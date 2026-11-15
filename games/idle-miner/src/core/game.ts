@@ -2,9 +2,11 @@
 
 import type { CrewId } from '../content/crew.ts';
 import type { MachineType } from '../content/machines.ts';
+import type { PartId, PartMode } from '../content/parts.ts';
 import type { PerkId } from '../content/perks.ts';
 import type { ResearchId } from '../content/research.ts';
 import type { ShipUpgrade } from '../content/ships.ts';
+import type { TreeId } from '../content/tree.ts';
 import type { Dir } from './direction.ts';
 
 export interface BeltItem {
@@ -43,6 +45,8 @@ export interface Machine {
 	link?: number;
 	/** bridge only: true for the end items come out of */
 	end?: boolean;
+	/** assembler only: the part it makes */
+	recipe?: PartId;
 }
 
 export interface Ship {
@@ -112,6 +116,12 @@ export interface Game {
 	/** crew slots bought with stardust. Kept through a nova. */
 	slots: number;
 	research: Record<ResearchId, number>;
+	/** parts kept at home, for the skill tree. Reset by a nova. */
+	parts: Record<PartId, number>;
+	/** what to do with each part that comes home. Kept through a nova. */
+	partMode: Record<PartId, PartMode>;
+	/** skill tree nodes bought. Kept through a nova. */
+	tree: TreeId[];
 	planets: PlanetState[];
 	goals: string[];
 	unlocks: string[];

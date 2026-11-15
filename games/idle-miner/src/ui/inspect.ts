@@ -1,7 +1,11 @@
 // The inspect card: what a selected machine does, why it is stuck, and its buttons.
 
 import { sfx } from '../audio.ts';
+import { FORM_NAMES } from '../content/items.ts';
 import { MACHINES } from '../content/machines.ts';
+import { PARTS } from '../content/parts.ts';
+import type { PartId } from '../content/parts.ts';
+import { openRecipes, setRecipe } from '../core/assembler.ts';
 import { beltSpeed, levelSpeed, pylonBoost } from '../core/levels.ts';
 import { TILE_ROCK, TILE_VEIN, isOreTile } from '../core/tiles.ts';
 import { ROCK_STONE } from '../content/land.ts';
@@ -83,6 +87,12 @@ export function updateInspect() {
 		else if (p.pads.length < p.ships.length) desc = 'Your new ships wait here until you place their pads. Pick the Pad tool.';
 	} else if (m.t === 'pylon') {
 		stats = `<span>Boost <b>+${Math.round(pylonBoost(m.lv) * 100)}%</b> to the 8 tiles around</span>`;
+	} else if (m.t === 'assembler') {
+		const part = m.recipe ? PARTS[m.recipe] : null;
+		const rate = part ? (levelSpeed(m.lv) * boost * crewMult) / part.time : 0;
+		const takes = part ? part.takes.map((t) => `${t.count} ${FORM_NAMES[t.form]}`).join(' + ') : '';
+		stats = `<span>Makes <b>${part?.name ?? 'nothing'}</b></span><span><b>${rate.toFixed(2)}</b>/s</span><span>Takes <b>${takes}</b></span><span>Holds <b>${m.inb.length}</b> in</span>`;
+		desc = 'Pick what it makes. Belts bring the items in on any side; parts come out the notch.';
 	} else {
 		const jobs = (levelSpeed(m.lv) * boost * crewMult) / def.time;
 		stats = `<span>Makes <b>${(jobs * def.outCount).toFixed(2)}</b>/s</span><span>Holds <b>${m.inb.length}</b> in</span>`;
@@ -121,7 +131,11 @@ export function updateInspect() {
 			: `${fixBtn}${canUp ? `<button class="btn btn--small" data-act="upgrade" ${!maxed && session.g.credits >= upCost ? '' : 'disabled'}>${maxed ? 'Max level' : `Upgrade ${fmt(upCost)}`}</button>` : ''}
 				${m.t !== 'pylon' && m.t !== 'cross' && m.t !== 'bridge' ? '<button class="btn btn--small btn--ghost" data-act="rotate">Turn</button>' : ''}
 				<button class="btn btn--small btn--danger" data-act="remove">Remove</button>`;
-	const html = `<div class="inspect__head"><b style="color:${def.color}">${def.name}</b>${lvText}<button class="inspect__close" data-act="close" aria-label="Close">×</button></div><p>${desc}</p>${warn ? `<p class="inspect__warn${dead || held?.kind === 'dead' ? '' : ' is-slow'}">${warn}</p>` : ''}<div class="inspect__stats">${stats}</div><div class="inspect__row">${buttons}</div>`;
+	const recipes =
+		m.t === 'assembler'
+			? `<div class="inspect__row">${openRecipes(session.g).map((id) => `<button class="btn btn--small ${m.recipe === id ? '' : 'btn--ghost'}" data-act="recipe-${id}" aria-pressed="${m.recipe === id}">${PARTS[id].name}</button>`).join('')}</div>`
+			: '';
+	const html = `<div class="inspect__head"><b style="color:${def.color}">${def.name}</b>${lvText}<button class="inspect__close" data-act="close" aria-label="Close">×</button></div><p>${desc}</p>${warn ? `<p class="inspect__warn${dead || held?.kind === 'dead' ? '' : ' is-slow'}">${warn}</p>` : ''}<div class="inspect__stats">${stats}</div>${recipes}<div class="inspect__row">${buttons}</div>`;
 	if (ui.inspect.dataset.html !== html) {
 		ui.inspect.dataset.html = html;
 		ui.inspect.innerHTML = html;
@@ -134,7 +148,10 @@ export function inspectAct(act: string) {
 	if (c === null) return;
 	const x = cellX(c);
 	const y = cellY(c);
-	if (act === 'upgrade') {
+	if (act.startsWith('recipe-')) {
+		if (setRecipe(session.g, pv.pi, c, act.slice(7) as PartId)) sfx.place();
+		else sfx.error();
+	} else if (act === 'upgrade') {
 		if (upgradeMachine(session.g, pv.pi, x, y)) {
 			sfx.upgrade();
 			buzz(12);

@@ -380,7 +380,7 @@ export class PlanetView {
 				if (b) blink(ctx, i, s, b.kind === 'dead' ? RED : AMBER, time, 2, this.offX, this.offY);
 				continue;
 			}
-			drawMachine(ctx, { t: m.t, d: m.d, lv: m.lv, glow: m.glow || 0, prog: m.job ? m.prog : 0 }, this.tileX(i) * s, this.tileY(i) * s, s, time);
+			drawMachine(ctx, { t: m.t, d: m.d, lv: m.lv, glow: m.glow || 0, prog: m.job ? m.prog : 0, recipe: m.recipe }, this.tileX(i) * s, this.tileY(i) * s, s, time);
 			const b = blockOf.get(i);
 			// blocked: red blink for a dead end, amber for a backup
 			if (b) blink(ctx, i, s, b.kind === 'dead' ? RED : AMBER, time, 2, this.offX, this.offY);

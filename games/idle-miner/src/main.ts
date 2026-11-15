@@ -101,6 +101,10 @@ function handleEvents() {
 				}
 				bumpCredits();
 				break;
+			case 'kept':
+				// Parts in the hold make no credits, so there is no sale to show. Only a sound.
+				if (session.view === 'planet') sfx.coin();
+				break;
 			case 'made':
 				if (session.view === 'planet' && e.planet === pv.pi) pv.onMade(e.cell, e.t);
 				break;

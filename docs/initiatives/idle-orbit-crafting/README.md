@@ -5,14 +5,14 @@ altitude: initiative
 tags:
   - idle-orbit
   - design
-status: draft
+status: decided
 ---
 
 [Wiki](../../README.md) / Idle Orbit crafting
 
 # Idle Orbit crafting
 
-> Draft. This page is for thinking. Nothing here is built yet.
+> The open questions are answered (see Decisions). Building starts with Brick and Plate.
 
 ## The problem
 
@@ -79,11 +79,26 @@ The tree holds the big unlocks. Each node costs parts. Some sample nodes:
 
 The research you have now stays. It costs credits and gives number boosts (faster belts, better prices). The tree costs parts and gives new things to do.
 
-## Open questions
+## Built so far
 
-1. **Per planet or shared?** Is a plate from Cinder the same as a plate from Glacia? If parts are shared, the tree is simple. If each planet's parts are different, you must trade between planets, which is deeper but harder.
-2. **Where does a craft happen?** On a planet (the assembler, with belts), or at home (a menu)? This page picks the planet, so crafting is part of the factory puzzle.
-3. **What part of the tree resets in a nova?** Maybe the tree stays, and only kept parts reset.
-4. **Do planets need parts to unlock?** For example, Glacia needs 10 plates and 3000 credits.
-5. **Sell or keep:** a switch per part at home, or keep until the tree node is full and sell the rest?
-6. **Does the Assembler hold one recipe forever**, or can you change it?
+The first slice is in `games/idle-miner`:
+
+- **Assembler** with the Brick and Plate recipes. Unlocks at 1,500 credits earned, or 20 flights.
+- **Parts** are shared across planets, with their own item numbers (`PART_KIND_BASE`).
+- **Sell or keep** per part, with three modes: keep for the tree (the default), keep all, sell.
+- **Skill tree** with 3 nodes: Quick Belts, Bridge Works, Trade Pact. The data is in `content/tree.ts`.
+- **Parts panel** in the HUD. A nova keeps the tree and resets the kept parts.
+- Test: `npm run test:parts`.
+
+Not built yet: Gear, Circuit and Engine, per-planet recipes, planets that need parts to unlock, and the Grinder, Pad and Jump Gate nodes. Prices and costs are first guesses and need play-testing.
+
+## Decisions
+
+These were open questions. Each one is answered now.
+
+1. **Per planet or shared?** Shared. A plate is a plate on every planet. Per-planet parts may come later as a twist.
+2. **Where does a craft happen?** On the planet, at the Assembler, with belts. Crafting is part of the factory puzzle.
+3. **What resets in a nova?** The tree stays. Kept parts reset.
+4. **Do planets need parts to unlock?** Yes, but with few parts and little money. A planet asks you to make something, not only to wait.
+5. **Sell or keep?** A switch per part at home, plus a "keep until the node is full" option.
+6. **Does the Assembler hold one recipe forever?** No. You can change the recipe, and it is cheap.

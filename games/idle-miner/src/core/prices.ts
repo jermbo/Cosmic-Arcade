@@ -12,7 +12,8 @@ import { RESEARCH } from '../content/research.ts';
 import type { ResearchId } from '../content/research.ts';
 import { SHIP_UPS } from '../content/ships.ts';
 import type { ShipUpgrade } from '../content/ships.ts';
-import { formOfKind, isCrate, planetOfKind } from './items.ts';
+import { PARTS } from '../content/parts.ts';
+import { formOfKind, isCrate, isPart, partOfKind, planetOfKind } from './items.ts';
 import { buyablePlots, nextPlotCost } from './grid.ts';
 import type { Game, Machine } from './game.ts';
 import { statAdd } from './effects.ts';
@@ -22,6 +23,7 @@ export function sellMult(g: Game) {
 }
 
 export function itemValue(k: number) {
+	if (isPart(k)) return PARTS[partOfKind(k)].value;
 	const f = formOfKind(k);
 	const base = PLANETS[planetOfKind(k)].value * FORM_VALUE[f];
 	return isCrate(k) ? base * CRATE_SIZE * CRATE_BONUS : base;

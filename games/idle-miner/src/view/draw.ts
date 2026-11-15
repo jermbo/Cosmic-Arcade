@@ -4,7 +4,9 @@
 import { MACHINES } from '../content/machines.ts';
 import type { MachineType } from '../content/machines.ts';
 import { PLANETS } from '../content/planets.ts';
-import { formOfKind, isCrate, planetOfKind } from '../core/items.ts';
+import { formOfKind, isCrate, isPart, partOfKind, planetOfKind } from '../core/items.ts';
+import { PARTS } from '../content/parts.ts';
+import type { PartId } from '../content/parts.ts';
 
 export const INK = '#0b1020';
 export const PANEL = '#151b2e';
@@ -81,6 +83,10 @@ const ORE_SHAPE = [-0.9, -0.3, -0.3, -0.95, 0.6, -0.7, 1, 0.1, 0.5, 0.85, -0.5, 
 
 /** Draws one item centered at x, y. u is about the item radius. */
 export function drawItem(ctx: Ctx, kind: number, x: number, y: number, u: number) {
+	if (isPart(kind)) {
+		drawPart(ctx, partOfKind(kind), x, y, u);
+		return;
+	}
 	const def = PLANETS[planetOfKind(kind)];
 	const form = formOfKind(kind);
 	if (isCrate(kind)) {
@@ -152,6 +158,39 @@ export function drawItem(ctx: Ctx, kind: number, x: number, y: number, u: number
 	}
 }
 
+/** A part: the same on every planet, so it has its own colours. */
+function drawPart(ctx: Ctx, id: PartId, x: number, y: number, u: number) {
+	const def = PARTS[id];
+	if (id === 'brick') {
+		roundRect(ctx, x - u * 1.1, y - u * 0.75, u * 2.2, u * 1.5, u * 0.18);
+		ctx.fillStyle = def.color;
+		ctx.fill();
+		ctx.strokeStyle = withAlpha(def.light, 0.8);
+		ctx.lineWidth = u * 0.14;
+		ctx.beginPath();
+		ctx.moveTo(x - u * 1.1, y);
+		ctx.lineTo(x + u * 1.1, y);
+		ctx.moveTo(x - u * 0.3, y - u * 0.75);
+		ctx.lineTo(x - u * 0.3, y);
+		ctx.moveTo(x + u * 0.4, y);
+		ctx.lineTo(x + u * 0.4, y + u * 0.75);
+		ctx.stroke();
+		return;
+	}
+	roundRect(ctx, x - u * 1.15, y - u * 0.5, u * 2.3, u, u * 0.22);
+	ctx.fillStyle = def.color;
+	ctx.fill();
+	ctx.lineWidth = u * 0.14;
+	ctx.strokeStyle = def.light;
+	ctx.stroke();
+	ctx.fillStyle = def.light;
+	for (const dx of [-0.75, 0.75]) {
+		ctx.beginPath();
+		ctx.arc(x + dx * u, y, u * 0.14, 0, Math.PI * 2);
+		ctx.fill();
+	}
+}
+
 // ---------- machines ----------
 
 export interface MachineLook {
@@ -160,6 +199,8 @@ export interface MachineLook {
 	lv: number;
 	glow: number;
 	prog: number;
+	/** assembler only: the part it makes */
+	recipe?: PartId;
 }
 
 const DIR_ANGLE = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
@@ -341,6 +382,31 @@ export function drawMachine(ctx: Ctx, m: MachineLook, x: number, y: number, s: n
 			ctx.fillRect(-s * 0.22, s * 0.17 - press * s * 0.1, s * 0.44, s * 0.08);
 			roundRect(ctx, -s * 0.1, -s * 0.08, s * 0.2, s * 0.16, s * 0.03);
 			ctx.fillStyle = '#e2ccff';
+			ctx.fill();
+			break;
+		}
+		case 'assembler': {
+			// two gears that mesh, and a small part between them
+			for (const [ox, dir] of [
+				[-0.15, 1],
+				[0.15, -1],
+			]) {
+				ctx.save();
+				ctx.translate(ox * s, -s * 0.06);
+				ctx.rotate(spin * dir * 1.2);
+				ctx.beginPath();
+				for (let i = 0; i < 12; i++) {
+					const a = (i / 12) * Math.PI * 2;
+					const r = i % 2 ? s * 0.1 : s * 0.14;
+					ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+				}
+				ctx.closePath();
+				ctx.fillStyle = dir > 0 ? col : '#d6fff0';
+				ctx.fill();
+				ctx.restore();
+			}
+			roundRect(ctx, -s * 0.16, s * 0.1, s * 0.32, s * 0.1, s * 0.03);
+			ctx.fillStyle = m.recipe ? PARTS[m.recipe].color : col;
 			ctx.fill();
 			break;
 		}

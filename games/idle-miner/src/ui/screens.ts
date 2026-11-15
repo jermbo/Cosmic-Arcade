@@ -15,6 +15,7 @@ import { openConfirmNew } from './panels/confirm-new.ts';
 import { openCrew } from './panels/crew.ts';
 import { openNova } from './panels/nova.ts';
 import { openPause } from './panels/pause.ts';
+import { openParts } from './panels/parts.ts';
 import { openResearch } from './panels/research.ts';
 import { openSettings } from './panels/settings.ts';
 import { openShips } from './panels/ships.ts';
@@ -265,6 +266,11 @@ export function initScreens() {
 	$('btn-research').addEventListener('click', () => {
 		sfx.click();
 		openResearch();
+	});
+
+	$('btn-parts').addEventListener('click', () => {
+		sfx.click();
+		openParts();
 	});
 
 	$('btn-nova').addEventListener('click', () => {

@@ -4,6 +4,10 @@ import { CREW, CREW_MAX } from '../content/crew.ts';
 import type { CrewId } from '../content/crew.ts';
 import { BLAST_COST, BLAST_GROWTH } from '../content/land.ts';
 import { MACHINES } from '../content/machines.ts';
+import { PARTS, PART_IDS, PART_MODES } from '../content/parts.ts';
+import type { PartId, PartMode } from '../content/parts.ts';
+import { TREE_IDS } from '../content/tree.ts';
+import type { TreeId } from '../content/tree.ts';
 import type { MachineType } from '../content/machines.ts';
 import { SLOT_COSTS } from '../content/nova.ts';
 import { PERKS } from '../content/perks.ts';
@@ -91,7 +95,7 @@ export function serialize(g: Game): string {
 		...g,
 		planets: g.planets.map((p) => ({
 			...p,
-			cells: p.cells.map((m) => (m ? { t: m.t, d: m.d, lv: m.lv, inb: m.inb, out: m.out, prog: round(m.prog), job: m.job, kind: m.kind, items: m.items.map((i) => ({ k: i.k, p: round(i.p), e: i.e })), thru: m.thru?.length ? m.thru.map((i) => ({ k: i.k, p: round(i.p), e: i.e })) : undefined, link: m.link, end: m.end || undefined } : null)),
+			cells: p.cells.map((m) => (m ? { t: m.t, d: m.d, lv: m.lv, inb: m.inb, out: m.out, prog: round(m.prog), job: m.job, kind: m.kind, items: m.items.map((i) => ({ k: i.k, p: round(i.p), e: i.e })), thru: m.thru?.length ? m.thru.map((i) => ({ k: i.k, p: round(i.p), e: i.e })) : undefined, link: m.link, end: m.end || undefined, recipe: m.recipe } : null)),
 		})),
 	};
 	return JSON.stringify(plain);
@@ -126,6 +130,7 @@ function cleanMachine(v: unknown): Machine | null {
 	if (Array.isArray(v.thru)) m.thru = cleanItems(v.thru);
 	if (Number.isInteger(v.link)) m.link = v.link as number;
 	if (v.end === true) m.end = true;
+	if (t === 'assembler') m.recipe = typeof v.recipe === 'string' && Object.hasOwn(PARTS, v.recipe) ? (v.recipe as PartId) : PART_IDS[0];
 	return m;
 }
 
@@ -225,6 +230,14 @@ export function deserialize(text: string): Game | null {
 		g.slots = Math.min(SLOT_COSTS.length, count(raw.slots));
 		const research = isObj(raw.research) ? raw.research : {};
 		for (const id of Object.keys(g.research) as ResearchId[]) g.research[id] = Math.min(RESEARCH[id].max, count(research[id]));
+		const parts = isObj(raw.parts) ? raw.parts : {};
+		const partMode = isObj(raw.partMode) ? raw.partMode : {};
+		for (const id of PART_IDS) {
+			g.parts[id] = count(parts[id]);
+			const mode = partMode[id];
+			if (PART_MODES.includes(mode as PartMode)) g.partMode[id] = mode as PartMode;
+		}
+		g.tree = strings(raw.tree).filter((id): id is TreeId => TREE_IDS.includes(id as TreeId));
 		const settings = isObj(raw.settings) ? raw.settings : {};
 		const def = defaultSettings();
 		g.settings = {

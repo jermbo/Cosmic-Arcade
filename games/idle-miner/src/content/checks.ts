@@ -4,6 +4,7 @@ import type { MachineType } from './machines.ts';
 import type { PlanetId } from './planets.ts';
 import type { ResearchId } from './research.ts';
 import type { ShipUpgrade } from './ships.ts';
+import type { TreeId } from './tree.ts';
 
 export type Check =
 	// Taps on planets, ships that flew home and sold, and Nova Resets: in all runs.
@@ -21,6 +22,8 @@ export type Check =
 	// The highest level of a machine type, or of any machine but the pad.
 	| { kind: 'machineLevel'; machine: MachineType | 'any'; level: number }
 	| { kind: 'research'; research: ResearchId; level: number }
+	// A node of the skill tree that the player has bought.
+	| { kind: 'tree'; node: TreeId }
 	// Levels of ship upgrades on one route, added up.
 	| { kind: 'shipUpgrades'; upgrades: ShipUpgrade[]; on: PlanetId; count: number }
 	// Ships on the route that has the most.

@@ -992,6 +992,11 @@ svg {
 	min-width: 96px;
 }
 
+.panel__sub {
+	margin: 18px 0 8px;
+	font-size: 17px;
+}
+
 .row--done {
 	opacity: 0.6;
 }

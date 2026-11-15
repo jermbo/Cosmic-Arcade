@@ -5,6 +5,7 @@ import type { MachineType } from '../content/machines.ts';
 import { CORE_TOOLS, PLANETS } from '../content/planets.ts';
 import { DX, DY, opposite } from './direction.ts';
 import type { Dir } from './direction.ts';
+import { firstRecipe } from './assembler.ts';
 import { upgradeCost } from './prices.ts';
 import { TILE_ROCK, isOreTile } from './tiles.ts';
 import { buyablePlots, cellX, cellY, countOreInCells, inPlay, nextPlotCost, ownedPlots, plotCells } from './grid.ts';
@@ -97,6 +98,7 @@ export function place(g: Game, pi: number, x: number, y: number, t: MachineType,
 		removeAt(g, pi, x, y);
 		g.credits -= check.cost;
 		const m = makeMachine(t, d);
+		if (t === 'assembler') m.recipe = firstRecipe(g);
 		for (const k of carried) (uses(m, k) && m.inb.length < (MACHINES[t].holds ?? BUF_IN) ? m.inb : m.out).push(k);
 		p.cells[idx(x, y)] = m;
 		p.built[t] = (p.built[t] || 0) + 1;
@@ -104,7 +106,9 @@ export function place(g: Game, pi: number, x: number, y: number, t: MachineType,
 		return true;
 	}
 	g.credits -= check.cost;
-	p.cells[idx(x, y)] = makeMachine(t, d);
+	const made = makeMachine(t, d);
+	if (t === 'assembler') made.recipe = firstRecipe(g);
+	p.cells[idx(x, y)] = made;
 	p.built[t] = (p.built[t] || 0) + 1;
 	markDirty(p);
 	return true;

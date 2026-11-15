@@ -29,7 +29,7 @@ export interface PlanetDef {
 }
 
 /** Tools that every planet has, once they are unlocked. */
-export const CORE_TOOLS: MachineType[] = ['drill', 'belt', 'bridge', 'grinder'];
+export const CORE_TOOLS: MachineType[] = ['drill', 'belt', 'bridge', 'grinder', 'assembler'];
 
 export const PLANETS: PlanetDef[] = [
 	{ id: 'cinder', name: 'Cinder', ore: 'Rustite', color: '#ff7a45', light: '#ffc29e', dark: '#7a2a12', value: 1, unlock: 0, travel: 5, newMachine: null, machines: ['smelter'], pad: [20, 20], seed: 11, rings: false },

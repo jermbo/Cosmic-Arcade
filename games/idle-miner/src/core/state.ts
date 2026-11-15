@@ -1,6 +1,8 @@
 // A fresh game: its planets, machines and ships, at the start or after a nova.
 
 import type { CrewId } from '../content/crew.ts';
+import { PART_IDS, PART_MODE_DEFAULT } from '../content/parts.ts';
+import type { PartId, PartMode } from '../content/parts.ts';
 import type { MachineType } from '../content/machines.ts';
 import { NOVA_KIT } from '../content/nova.ts';
 import { PLANETS } from '../content/planets.ts';
@@ -47,10 +49,16 @@ export function noResearch(): Record<ResearchId, number> {
 	return Object.fromEntries(Object.keys(RESEARCH).map((id) => [id, 0])) as Record<ResearchId, number>;
 }
 
+/** Each part at one value. */
+export function partsOf<T>(v: T): Record<PartId, T> {
+	return Object.fromEntries(PART_IDS.map((id) => [id, v])) as Record<PartId, T>;
+}
+
 export function newGame(keep?: Game): Game {
 	const perks = keep ? keep.perks : {};
-	// A new run has no research yet, so only the perks count.
-	const owned = { research: noResearch(), perks };
+	const tree = keep ? keep.tree.slice() : [];
+	// A new run has no research yet, so only the perks and the skill tree count.
+	const owned = { research: noResearch(), perks, tree };
 	const extra = statAdd(owned, 'extraShips');
 	const g: Game = {
 		v: 1,
@@ -63,6 +71,9 @@ export function newGame(keep?: Game): Game {
 		crewAt: keep ? crewHome(keep.crewAt) : {},
 		slots: keep ? keep.slots : 0,
 		research: noResearch(),
+		parts: partsOf(0),
+		partMode: keep ? { ...keep.partMode } : partsOf<PartMode>(PART_MODE_DEFAULT),
+		tree,
 		blasted: keep ? keep.blasted.map((a) => a.slice()) : PLANETS.map(() => []),
 		worn: keep ? keep.worn.map((w) => ({ ...w })) : PLANETS.map(() => ({})),
 		kinds: KIND_VERSION,

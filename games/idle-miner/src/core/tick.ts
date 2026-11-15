@@ -3,10 +3,13 @@
 import { BASE_OFFLINE_HOURS } from '../content/economy.ts';
 import { CRATE_SIZE, FORM_ORE, FORM_STONE } from '../content/items.ts';
 import { BELT_SPACING, BUF_IN, BUF_OUT, MACHINE_LEVEL, MACHINES } from '../content/machines.ts';
+import type { PartId } from '../content/parts.ts';
 import { SHIP } from '../content/ships.ts';
 import { DX, DY, opposite } from './direction.ts';
 import type { Dir } from './direction.ts';
-import { crateOf, isCrate, kindOf, planetOfKind } from './items.ts';
+import { recipeTime, takeInputs, wants } from './assembler.ts';
+import { crateOf, isCrate, isPart, kindOf, partKind, partOfKind, planetOfKind } from './items.ts';
+import { keepsPart } from './parts.ts';
 import { beltSpeed, levelSpeed } from './levels.ts';
 import { statAdd } from './effects.ts';
 import { TILE_ROCK, isOreTile } from './tiles.ts';
@@ -24,6 +27,7 @@ import { padAt, shipPad } from './pads.ts';
 import { PLANETS } from '../content/planets.ts';
 
 function accepts(m: Machine, k: number): boolean {
+	if (m.t === 'assembler') return wants(m, k);
 	return uses(m, k) && m.inb.length < (MACHINES[m.t].holds ?? BUF_IN);
 }
 
@@ -161,6 +165,13 @@ function startJob(m: Machine): boolean {
 		}
 		return false;
 	}
+	if (m.t === 'assembler') {
+		if (!m.recipe || m.out.length + 1 > BUF_OUT || !takeInputs(m)) return false;
+		m.kind = partKind(m.recipe);
+		m.job = true;
+		m.prog = 0;
+		return true;
+	}
 	if (m.inb.length < def.need || m.out.length + def.outCount > BUF_OUT) return false;
 	const k = m.inb[0];
 	m.inb.splice(0, def.need);
@@ -266,7 +277,7 @@ function tickPlanet(g: Game, pi: number, dt: number) {
 				if (!m.job) startJob(m);
 				if (m.job) {
 					const def = MACHINES[m.t];
-					m.prog += (dt / def.time) * levelSpeed(m.lv) * boost[i] * crew.machine;
+					m.prog += (dt / (m.t === 'assembler' ? recipeTime(m) : def.time)) * levelSpeed(m.lv) * boost[i] * crew.machine;
 					working = true;
 					if (m.prog >= 1) {
 						const k = m.kind ?? kindOf(pi, def.outForm);
@@ -329,14 +340,24 @@ function tickShips(g: Game, pi: number, dt: number) {
 function sell(g: Game, pi: number, cargo: number[]) {
 	let v = 0;
 	let count = 0;
+	const kept: Partial<Record<PartId, number>> = {};
 	for (const k of cargo) {
-		v += itemValue(k);
 		count += isCrate(k) ? CRATE_SIZE : 1;
+		// A part that the player keeps goes in the hold, not to the market.
+		if (isPart(k) && keepsPart(g, partOfKind(k))) {
+			const id = partOfKind(k);
+			g.parts[id]++;
+			kept[id] = (kept[id] || 0) + 1;
+			continue;
+		}
+		v += itemValue(k);
 	}
 	v *= sellMult(g) * crewOf(g.planets[pi]).sell;
-	earn(g, v, true);
 	g.stats.shipped += count;
 	g.stats.flights++;
+	for (const id of Object.keys(kept) as PartId[]) emit({ type: 'kept', planet: pi, part: id, count: kept[id]! });
+	if (v <= 0 && Object.keys(kept).length) return;
+	earn(g, v, true);
 	emit({ type: 'sold', planet: pi, amount: v, count });
 }
 
