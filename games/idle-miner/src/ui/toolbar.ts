@@ -5,6 +5,7 @@ import { BUILD_ORDER, MACHINES } from '../content/machines.ts';
 import type { MachineType } from '../content/machines.ts';
 import { fmt } from '../core/format.ts';
 import { toolOnPlanet } from '../core/build.ts';
+import { padsToPlace } from '../core/pads.ts';
 import { buildCost } from '../core/prices.ts';
 import { machineIcon } from '../view/draw.ts';
 import type { Tool } from '../view/planet.ts';
@@ -61,8 +62,13 @@ export function updateToolbar() {
 		b.classList.toggle('is-active', pv.tool === t);
 		b.setAttribute('aria-pressed', String(pv.tool === t));
 		if (t === 'remove') continue;
-		const cost = buildCost(session.g, pv.pi, t);
 		const el = b.querySelector('.tool__cost')!;
+		if (t === 'pad') {
+			const txt = `${padsToPlace(session.g.planets[pv.pi])} new`;
+			if (el.textContent !== txt) el.textContent = txt;
+			continue;
+		}
+		const cost = buildCost(session.g, pv.pi, t);
 		const txt = fmt(cost);
 		if (el.textContent !== txt) el.textContent = txt;
 		b.classList.toggle('is-poor', session.g.credits < cost);
@@ -71,6 +77,7 @@ export function updateToolbar() {
 
 export function setTool(t: Tool) {
 	pv.tool = t;
+	pv.build.cancelPending();
 	if (t) select(null);
 	sfx.click();
 	updateToolbar();

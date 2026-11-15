@@ -5,8 +5,9 @@ import type { MachineType } from '../content/machines.ts';
 import { PLANETS } from '../content/planets.ts';
 import { DX, DY } from '../core/direction.ts';
 import type { Dir } from '../core/direction.ts';
-import { TILE_ROCK } from '../core/tiles.ts';
-import { MAX_COLS, MAX_ROWS, cellIdx, cellX, cellY } from '../core/grid.ts';
+import { TILE_ROCK, isOreTile } from '../core/tiles.ts';
+import { MAX_COLS, MAX_ROWS, cellIdx, cellX, cellY, inPlayCell } from '../core/grid.ts';
+import { padsToPlace } from '../core/pads.ts';
 import { autoDir, blastRock, buyPlot, canBlast, canBridge, canPlace, makeCross, place, placeBridge, removeAt, rotateAt } from '../core/build.ts';
 import { straightBelt } from '../core/layout.ts';
 import { blastCost } from '../core/prices.ts';
@@ -19,28 +20,39 @@ import { burst, popup, ring } from './fx.ts';
 import type { PlanetHooks, PlanetView } from './planet.ts';
 
 export interface Drag {
-	path: number[];
+	/** pan: the finger moved, so the press moves the camera. */
 	moved: boolean;
-	mode: 'belt' | 'bridge' | 'machine' | 'remove' | 'none' | 'pan';
 	pointer: number;
 	startX: number;
 	startY: number;
 	lastX: number;
 	lastY: number;
-	/** pan only: plot for sale under the press, bought if it was a tap */
-	plot?: number | null;
+	/** the cell under the press, or null off your land */
+	cell: number | null;
+	/** a plot for sale under the press, bought if it was a tap */
+	plot: number | null;
+}
+
+/** The first tap of a belt line or a bridge. The next tap ends it. */
+export interface Pending {
+	kind: 'belt' | 'bridge';
+	start: number;
+	/** belt only: a line was built from here, so a tap here again just ends the chain */
+	chained: boolean;
 }
 
 /** Screen pixels a press may move and still count as a tap. */
-const TAP_SLOP = 8;
+const TAP_SLOP = 10;
 
 const idx = cellIdx;
 const cx = cellX;
 const cy = cellY;
 
 export class PlanetBuilder {
-	/** The press or drag in progress, if any. */
+	/** The press in progress, if any. Every drag pans the camera. */
 	drag: Drag | null = null;
+	/** The start of a belt line or bridge, waiting for its end. */
+	pending: Pending | null = null;
 	private view: PlanetView;
 	private hooks: PlanetHooks;
 
@@ -51,7 +63,7 @@ export class PlanetBuilder {
 
 	/** Start a camera drag (mouse right / middle button). */
 	startPan(sx: number, sy: number, id: number) {
-		this.drag = { path: [], moved: true, mode: 'pan', pointer: id, startX: sx, startY: sy, lastX: sx, lastY: sy, plot: null };
+		this.drag = { moved: true, pointer: id, startX: sx, startY: sy, lastX: sx, lastY: sy, cell: null, plot: null };
 	}
 
 	tryBuyPlot(g: Game, plot: number): boolean {
@@ -67,100 +79,111 @@ export class PlanetBuilder {
 	}
 
 	pointerDown(g: Game, sx: number, sy: number, id: number) {
-		const c = this.view.cellAt(sx, sy, g.planets[this.view.pi]);
-		if (c === null) {
-			// Off your land: drag to pan, tap a plot for sale to buy it.
-			this.drag = { path: [], moved: false, mode: 'pan', pointer: id, startX: sx, startY: sy, lastX: sx, lastY: sy, plot: this.view.plotAt(sx, sy, g) };
-			return;
-		}
-		const mode = this.view.tool === 'belt' ? 'belt' : this.view.tool === 'bridge' ? 'bridge' : this.view.tool === 'remove' ? 'remove' : this.view.tool ? 'machine' : 'none';
-		this.drag = { path: [c], moved: false, mode, pointer: id, startX: sx, startY: sy, lastX: sx, lastY: sy };
-		if (mode === 'remove') this.removeCell(g, c, true);
+		const p = g.planets[this.view.pi];
+		const c = this.view.cellAt(sx, sy, p);
+		this.drag = { moved: false, pointer: id, startX: sx, startY: sy, lastX: sx, lastY: sy, cell: c, plot: c === null ? this.view.plotAt(sx, sy, g) : null };
 	}
 
 	pointerMove(g: Game, sx: number, sy: number, id: number) {
-		const c = this.view.cellAt(sx, sy, g.planets[this.view.pi]);
-		this.view.hover = c;
+		this.view.hover = this.view.cellAt(sx, sy, g.planets[this.view.pi]);
 		const d = this.drag;
 		if (!d || d.pointer !== id) return;
-		if (d.mode === 'pan') {
-			if (!d.moved && Math.hypot(sx - d.startX, sy - d.startY) > TAP_SLOP) d.moved = true;
-			if (d.moved) this.view.panBy(sx - d.lastX, sy - d.lastY);
-			d.lastX = sx;
-			d.lastY = sy;
-			return;
-		}
-		if (!d.moved && Math.hypot(sx - d.startX, sy - d.startY) > this.view.ts * 0.45) {
-			d.moved = true;
-			// Dragging with no tool lays belts.
-			if (d.mode === 'none') d.mode = 'belt';
-		}
-		if (c === null || !d.moved) return;
-		if (d.mode === 'bridge') {
-			const end = straightEnd(d.path[0], c);
-			if (end !== d.path[d.path.length - 1]) this.hooks.sound('click');
-			d.path = end === d.path[0] ? [end] : [d.path[0], end];
-			return;
-		}
-		if (d.mode === 'machine') {
-			d.path = [c];
-			return;
-		}
-		const last = d.path[d.path.length - 1];
-		if (c === last) return;
-		// Step one cell at a time so the path stays connected.
-		let x = cx(last);
-		let y = cy(last);
-		const tx = cx(c);
-		const ty = cy(c);
-		let guard = 0;
-		while ((x !== tx || y !== ty) && guard++ < 40) {
-			if (Math.abs(tx - x) >= Math.abs(ty - y)) x += Math.sign(tx - x);
-			else y += Math.sign(ty - y);
-			const n = idx(x, y);
-			const at = d.path.indexOf(n);
-			if (at >= 0) d.path.length = at + 1;
-			else d.path.push(n);
-			if (d.mode === 'remove') this.removeCell(g, n);
-			else if (d.mode === 'belt') this.hooks.sound('click');
-		}
+		if (!d.moved && Math.hypot(sx - d.startX, sy - d.startY) > TAP_SLOP) d.moved = true;
+		if (d.moved) this.view.panBy(sx - d.lastX, sy - d.lastY);
+		d.lastX = sx;
+		d.lastY = sy;
 	}
 
-	pointerUp(g: Game, sx: number, sy: number, id: number) {
+	pointerUp(g: Game, _sx: number, _sy: number, id: number) {
 		const d = this.drag;
 		if (!d || d.pointer !== id) return;
 		this.drag = null;
-		if (d.mode === 'pan') {
-			if (d.moved) return;
-			if (d.plot != null) {
-				if (!this.tryBuyPlot(g, d.plot)) this.hooks.sound('error');
-			} else this.hooks.select(null);
-			return;
-		}
-		const c = this.view.cellAt(sx, sy, g.planets[this.view.pi]);
-		if (d.mode === 'belt') {
-			if (!d.moved && d.path.length === 1) this.tapBelt(g, d.path[0]);
-			else this.commitBelts(g, d.path);
-		} else if (d.mode === 'bridge') {
-			if (d.path.length === 2) this.placeBridge(g, d.path[0], d.path[1]);
-			else {
-				this.hooks.toast(`Drag from where items go in to where they come out. Up to ${BRIDGE_SPAN - 1} tiles between.`);
-				this.hooks.sound('error');
-			}
-		} else if (d.mode === 'machine' && this.view.tool && this.view.tool !== 'remove') {
-			const target = d.moved ? (c ?? d.path[0]) : d.path[0];
-			this.placeMachine(g, target, this.view.tool);
-		} else if (d.mode === 'none') {
-			const m = g.planets[this.view.pi].cells[d.path[0]];
-			this.hooks.select(m ? d.path[0] : null);
-			if (!m && !d.moved && tilesOf(this.view.pi, g.blasted[this.view.pi])[d.path[0]] === TILE_ROCK) {
-				this.hooks.toast(hasPower(g, 'blastRocks') ? `Rock. Tap it with Remove to blast it for ${fmtShort(blastCost(g, this.view.pi))}.` : 'Rock. Research Blast Charges to clear rocks.');
-			}
-		}
+		if (d.moved) return;
+		this.tapAt(g, d.cell, d.plot);
 	}
 
 	pointerCancel() {
 		this.drag = null;
+	}
+
+	/** Drops a half-made belt line or bridge. */
+	cancelPending() {
+		this.pending = null;
+	}
+
+	/** A tap on a cell of your land, or (cell null) off it. */
+	tapAt(g: Game, c: number | null, plot: number | null = null) {
+		const tool = this.view.tool;
+		if (c === null) {
+			if (plot != null) {
+				if (!this.tryBuyPlot(g, plot)) this.hooks.sound('error');
+			} else if (this.pending) this.pending = null;
+			else this.hooks.select(null);
+			return;
+		}
+		if (tool === 'belt') return this.tapBeltTool(g, c);
+		if (tool === 'bridge') return this.tapBridgeTool(g, c);
+		if (tool === 'remove') return this.removeCell(g, c, true);
+		if (tool) return this.placeMachine(g, c, tool);
+		const m = g.planets[this.view.pi].cells[c];
+		if (m) {
+			this.hooks.select(c);
+			return;
+		}
+		this.hooks.select(null);
+		const tile = tilesOf(this.view.pi, g.blasted[this.view.pi])[c];
+		if (isOreTile(tile)) this.hooks.mine?.(c);
+		else if (tile === TILE_ROCK) {
+			this.hooks.toast(
+				hasPower(g, 'blastRocks')
+					? `Rock. Put a Grinder on it for stone, or tap it with Remove to blast it for ${fmtShort(blastCost(g, this.view.pi))}.`
+					: 'Rock. Put a Grinder bot on it to grind it into stone.',
+			);
+		}
+	}
+
+	private tapBeltTool(g: Game, c: number) {
+		const pend = this.pending?.kind === 'belt' ? this.pending : null;
+		if (!pend) {
+			this.pending = { kind: 'belt', start: c, chained: false };
+			this.hooks.sound('click');
+			return;
+		}
+		if (c === pend.start) {
+			this.pending = null;
+			if (!pend.chained) this.tapBelt(g, c);
+			else this.hooks.sound('click');
+			return;
+		}
+		const path = linePath(pend.start, c);
+		if (this.commitBelts(g, path)) this.pending = { kind: 'belt', start: c, chained: true };
+	}
+
+	private tapBridgeTool(g: Game, c: number) {
+		const pend = this.pending?.kind === 'bridge' ? this.pending : null;
+		if (!pend) {
+			this.pending = { kind: 'bridge', start: c, chained: false };
+			this.hooks.sound('click');
+			return;
+		}
+		this.pending = null;
+		if (c === pend.start) {
+			this.hooks.sound('click');
+			return;
+		}
+		this.placeBridge(g, pend.start, c);
+	}
+
+	/** The cells a belt line or bridge would take now: from the first tap to the cell under the pointer. */
+	preview(): { kind: 'belt' | 'bridge'; path: number[] } | null {
+		const pend = this.pending;
+		if (!pend) return null;
+		const to = this.view.hover ?? pend.start;
+		if (pend.kind === 'bridge') {
+			const end = straightEnd(pend.start, to);
+			return { kind: 'bridge', path: end === pend.start ? [end] : [pend.start, end] };
+		}
+		return { kind: 'belt', path: linePath(pend.start, to) };
 	}
 
 	private tapBelt(g: Game, c: number) {
@@ -222,11 +245,17 @@ export class PlanetBuilder {
 		return out;
 	}
 
-	private commitBelts(g: Game, path: number[]) {
+	/** Lays a belt line. Returns true if the line is there now. */
+	private commitBelts(g: Game, path: number[]): boolean {
 		const p = g.planets[this.view.pi];
 		const tiles = tilesOf(this.view.pi, g.blasted[this.view.pi]);
 		const dirs = this.pathDirs(g, path);
 		const cross = this.crossings(g, path);
+		if (path.some((c) => !inPlayCell(c, p))) {
+			this.hooks.toast('Part of that line is off your land');
+			this.hooks.sound('error');
+			return false;
+		}
 		let placed = 0;
 		let short = false;
 		for (let i = 0; i < path.length; i++) {
@@ -260,6 +289,7 @@ export class PlanetBuilder {
 			this.hooks.sound('error');
 		}
 		this.hooks.changed();
+		return !short;
 	}
 
 	private placeBridge(g: Game, a: number, b: number) {
@@ -287,7 +317,7 @@ export class PlanetBuilder {
 		const check = canPlace(g, this.view.pi, x, y, t);
 		if (!check.ok) {
 			const m = g.planets[this.view.pi].cells[c];
-			if (m && check.why === 'Space is taken') {
+			if (m && check.why === 'Space is taken' && t !== 'pad') {
 				this.hooks.select(c);
 				return;
 			}
@@ -297,6 +327,8 @@ export class PlanetBuilder {
 		}
 		const d = autoDir(g, this.view.pi, x, y, 0);
 		place(g, this.view.pi, x, y, t, d);
+		// The last pad that was waiting: put the tool away.
+		if (t === 'pad' && !padsToPlace(g.planets[this.view.pi])) this.view.tool = null;
 		const s = this.view.cellCenter(c);
 		burst(s.x, s.y, MACHINES[t].color, 14, 160, { size: 3, life: 0.5 });
 		ring(s.x, s.y, MACHINES[t].color, this.view.ts * 0.3, 90, 0.4);
@@ -308,7 +340,18 @@ export class PlanetBuilder {
 	private removeCell(g: Game, c: number, tap = false) {
 		const m = g.planets[this.view.pi].cells[c];
 		if (!m && tap) this.blastCell(g, c);
-		if (!m || m.t === 'pad') return;
+		if (!m) return;
+		if (m.t === 'pad') {
+			if (removeAt(g, this.view.pi, cx(c), cy(c)) === 0 && g.planets[this.view.pi].cells[c]) {
+				this.hooks.toast('The first pad stays. Other pads can be moved.');
+				this.hooks.sound('error');
+				return;
+			}
+			this.hooks.select(null);
+			this.hooks.sound('remove');
+			this.hooks.changed();
+			return;
+		}
 		const refund = removeAt(g, this.view.pi, cx(c), cy(c));
 		const s = this.view.cellCenter(c);
 		burst(s.x, s.y, '#ff6b8a', 8, 120, { size: 2.5, life: 0.4 });
@@ -338,7 +381,25 @@ export class PlanetBuilder {
 	}
 }
 
-/** The far end of a bridge dragged from a toward c: straight, and at most BRIDGE_SPAN away. */
+/** A belt line from a to b: along the longer side first, then the shorter, so it bends at most once. */
+export function linePath(a: number, b: number): number[] {
+	const path = [a];
+	let x = cx(a);
+	let y = cy(a);
+	const tx = cx(b);
+	const ty = cy(b);
+	const xFirst = Math.abs(tx - x) >= Math.abs(ty - y);
+	for (const axis of xFirst ? [0, 1] : [1, 0]) {
+		while (axis === 0 ? x !== tx : y !== ty) {
+			if (axis === 0) x += Math.sign(tx - x);
+			else y += Math.sign(ty - y);
+			path.push(idx(x, y));
+		}
+	}
+	return path;
+}
+
+/** The far end of a bridge from a toward c: straight, and at most BRIDGE_SPAN away. */
 function straightEnd(a: number, c: number): number {
 	const dx = cx(c) - cx(a);
 	const dy = cy(c) - cy(a);

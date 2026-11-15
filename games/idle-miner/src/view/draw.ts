@@ -82,7 +82,7 @@ const ORE_SHAPE = [-0.9, -0.3, -0.3, -0.95, 0.6, -0.7, 1, 0.1, 0.5, 0.85, -0.5, 
 /** Draws one item centered at x, y. u is about the item radius. */
 export function drawItem(ctx: Ctx, kind: number, x: number, y: number, u: number) {
 	const def = PLANETS[planetOfKind(kind)];
-	const form = formOfKind(kind) % 5;
+	const form = formOfKind(kind);
 	if (isCrate(kind)) {
 		roundRect(ctx, x - u * 1.05, y - u * 1.05, u * 2.1, u * 2.1, u * 0.3);
 		ctx.fillStyle = '#2a2140';
@@ -138,6 +138,15 @@ export function drawItem(ctx: Ctx, kind: number, x: number, y: number, u: number
 			ctx.fill();
 			poly(ctx, [0, -1.4, 0.25, -0.25, 1.4, 0, 0.25, 0.25, 0, 1.4, -0.25, 0.25, -1.4, 0, -0.25, -0.25], x, y, u);
 			ctx.fillStyle = '#ffffff';
+			ctx.fill();
+			break;
+		case 5:
+			// stone: a grey block with a hint of the planet's colour
+			poly(ctx, [-0.85, -0.45, -0.2, -0.85, 0.75, -0.6, 0.9, 0.35, 0.2, 0.8, -0.75, 0.55], x, y, u);
+			ctx.fillStyle = mix('#8a8fa6', def.color, 0.15);
+			ctx.fill();
+			ctx.fillStyle = withAlpha('#ffffff', 0.25);
+			poly(ctx, [-0.6, -0.35, -0.15, -0.6, 0.3, -0.4], x, y, u);
 			ctx.fill();
 			break;
 	}
@@ -250,6 +259,29 @@ export function drawMachine(ctx: Ctx, m: MachineLook, x: number, y: number, s: n
 			}
 			ctx.beginPath();
 			ctx.arc(0, 0, s * 0.08, 0, Math.PI * 2);
+			ctx.fillStyle = INK;
+			ctx.fill();
+			break;
+		}
+		case 'grinder': {
+			// a toothed wheel that bites into the rock, with two small treads
+			ctx.fillStyle = withAlpha(col, 0.5);
+			ctx.fillRect(-s * 0.26, -s * 0.3, s * 0.1, s * 0.6);
+			ctx.fillRect(s * 0.16, -s * 0.3, s * 0.1, s * 0.6);
+			ctx.save();
+			ctx.rotate(spin * 1.4);
+			ctx.beginPath();
+			for (let i = 0; i < 16; i++) {
+				const a = (i / 16) * Math.PI * 2;
+				const r = i % 2 ? s * 0.12 : s * 0.17;
+				ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+			}
+			ctx.closePath();
+			ctx.fillStyle = col;
+			ctx.fill();
+			ctx.restore();
+			ctx.beginPath();
+			ctx.arc(0, 0, s * 0.05, 0, Math.PI * 2);
 			ctx.fillStyle = INK;
 			ctx.fill();
 			break;

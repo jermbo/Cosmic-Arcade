@@ -38,6 +38,7 @@ function deadWhy(g: Game, pi: number, c: number, d: Dir): string | null {
 	const n = g.planets[pi].cells[t];
 	if (!n) return tilesOf(pi, g.blasted[pi])[t] === TILE_ROCK ? 'points at a rock' : 'points at empty ground';
 	if (n.t === 'drill') return 'points into a drill';
+	if (n.t === 'grinder') return 'points into a grinder';
 	if (n.t === 'pylon') return 'points into a pylon';
 	if (n.t === 'belt' && n.d === opposite(d)) return 'points into a belt going the other way';
 	if (n.t === 'bridge' && n.d === opposite(d)) return 'points into the wrong end of a bridge';
@@ -160,8 +161,9 @@ export function findProblem(g: Game): Problem | null {
 	for (let pi = 0; pi < g.planets.length; pi++) {
 		const p = g.planets[pi];
 		if (!p.unlocked) continue;
-		if (p.pad.length >= padCap(p)) {
-			const cell = p.cells.findIndex((m) => m?.t === 'pad');
+		const full = p.pads.find((pd) => pd.items.length >= padCap(p));
+		if (full) {
+			const cell = full.at;
 			return { kind: 'pad', planet: pi, cell, text: `${PLANETS[pi].name} pad is full. Buy ships or cargo space.` };
 		}
 		for (const b of planetBlocks(g, pi, STUCK_DEAD)) {
@@ -179,7 +181,7 @@ export type PlanetBadge = 'warn' | 'full' | 'survey' | null;
 export function planetBadge(g: Game, pi: number): PlanetBadge {
 	const p = g.planets[pi];
 	if (!p.unlocked) return null;
-	if (p.pad.length >= padCap(p)) return 'full';
+	if (p.pads.some((pd) => pd.items.length >= padCap(p))) return 'full';
 	if (buyablePlots(p).length && g.credits >= nextPlotCost(pi, p)) return 'survey';
 	for (const b of planetBlocks(g, pi, STUCK_DEAD)) {
 		if (b.kind === 'dead') return 'warn';

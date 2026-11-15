@@ -13,14 +13,14 @@ import { SHIP_UPS } from '../src/content/ships.ts';
 import type { ShipUpgrade } from '../src/content/ships.ts';
 import { DX, DY, opposite } from '../src/core/direction.ts';
 import type { Dir } from '../src/core/direction.ts';
-import { TILE_ORE, TILE_ROCK } from '../src/core/tiles.ts';
+import { TILE_ORE, TILE_ROCK, TILE_VEIN, isOreTile } from '../src/core/tiles.ts';
+import { padStock } from '../src/core/pads.ts';
 import { STRIDE, buyablePlots, countOreInCells, nextPlotCost, ownedBounds, plotCells } from '../src/core/grid.ts';
 import { GOALS } from '../src/content/goals.ts';
 import { currentGoal } from '../src/core/goals.ts';
 import { countOf } from '../src/core/machine-count.ts';
-import { machineUnlocked } from '../src/core/machine-unlock.ts';
 import { checkProgress } from '../src/core/progress.ts';
-import { buyPlot, place, removeAt, upgradeMachine } from '../src/core/build.ts';
+import { buyPlot, place, removeAt, toolOnPlanet, upgradeMachine } from '../src/core/build.ts';
 import { events, setEvents } from '../src/core/events.ts';
 import { tap } from '../src/core/hand-mining.ts';
 import { incomeRate } from '../src/core/income.ts';
@@ -81,11 +81,11 @@ function planFor(pi: number): Plan {
 			const ny = y + DY[d];
 			if (!inGrid(g, pi, nx, ny)) continue;
 			const n = idx(nx, ny);
-			if (n === pad || cells.includes(n) || tiles[n] === TILE_ROCK) continue;
+			if (n === pad || cells.includes(n) || tiles[n] === TILE_ROCK || g.planets[pi].cells[n]) continue;
 			const straight = dirs.length && opposite(dirs[dirs.length - 1]) === d ? 0.2 : 0;
 			cells.push(n);
 			dirs.push(opposite(d));
-			walk(cells, dirs, score + (tiles[n] === TILE_ORE ? 0 : 1) + straight);
+			walk(cells, dirs, score + (isOreTile(tiles[n]) ? 0 : 1) + straight);
 			cells.pop();
 			dirs.pop();
 		}
@@ -131,7 +131,7 @@ function pathToNet(pi: number, start: number, dryRun: boolean): number {
 				break;
 			}
 			if (!free(pi, n) || plan.chain.includes(n)) continue;
-			const w = dc + (tiles[n] === TILE_ORE ? 6 : 1);
+			const w = dc + (isOreTile(tiles[n]) ? 6 : 1);
 			if (w < (dist.get(n) ?? Infinity)) {
 				dist.set(n, w);
 				prev.set(n, c);
@@ -180,8 +180,9 @@ function nextDrillSpot(pi: number): { ore: number; cost: number; start: number; 
 	const cells = g.planets[pi].cells;
 	let best: { ore: number; cost: number; start: number; dir: Dir } | null = null;
 	for (let i = 0; i < tiles.length; i++) {
-		if (tiles[i] !== TILE_ORE || cells[i] || plan.chain.includes(i)) continue;
+		if (!isOreTile(tiles[i]) || cells[i] || plan.chain.includes(i)) continue;
 		const [x, y] = xy(i);
+		if (!inGrid(g, pi, x, y)) continue;
 		for (const d of [0, 1, 2, 3] as Dir[]) {
 			const nx = x + DX[d];
 			const ny = y + DY[d];
@@ -191,7 +192,7 @@ function nextDrillSpot(pi: number): { ore: number; cost: number; start: number; 
 			let cost: number;
 			if (m && m.t === 'belt' && plan.net.has(n) && m.d !== opposite(d)) cost = 0;
 			else if (n === plan.chain[plan.chain.length - 1]) cost = 0;
-			else if (free(pi, n) && !plan.chain.includes(n) && tiles[n] !== TILE_ORE) {
+			else if (free(pi, n) && !plan.chain.includes(n) && !isOreTile(tiles[n])) {
 				cost = pathToNet(pi, n, true);
 				if (cost < 0) continue;
 				cost += buildCost(g, pi, 'belt');
@@ -271,8 +272,7 @@ function options(): Option[] {
 		// processing stages
 		for (let k = 0; k < CHAIN.length; k++) {
 			const t = CHAIN[k]!;
-			if (!machineUnlocked(g, t)) continue;
-			if (t === 'compactor' && pi < 1) continue;
+			if (!toolOnPlanet(g, pi, t)) continue;
 			const m = p.cells[plan.chain[k]];
 			if (m && m.t === t) {
 				// upgrade when it is the bottleneck
@@ -298,7 +298,7 @@ function options(): Option[] {
 		if (up && (drills >= 3 || goal === 'upgrade')) opts.push({ what: `up drill p${pi}`, cost: up.cost, score: goal === 'upgrade' ? 5 : jam ? 0.2 : 1.6, run: up.run });
 		if (jam && g.unlocks.includes('research') && g.research.belt < RESEARCH.belt.max) opts.push({ what: 'research belt', cost: researchCost(g, 'belt'), score: 3, run: () => buyResearch(g, 'belt') });
 		// pylon next to the chain
-		if (machineUnlocked(g, 'pylon') && countOf(g, pi, 'pylon') < 2) {
+		if (toolOnPlanet(g, pi, 'pylon') && countOf(g, pi, 'pylon') < 2) {
 			const near = [plan.chain[2], plan.chain[3]].flatMap((c) => {
 				const [x, y] = xy(c);
 				return [0, 1, 2, 3]
@@ -310,7 +310,7 @@ function options(): Option[] {
 		const pyl = upgradeLowest(pi, 'pylon');
 		if (pyl) opts.push({ what: `up pylon p${pi}`, cost: pyl.cost, score: 1.2, run: pyl.run });
 		// ships when the pad backs up
-		const padFull = p.pad.length > 20;
+		const padFull = padStock(p) > 20;
 		if (goal === 'market' && g.unlocks.includes('research')) opts.push({ what: 'research market', cost: researchCost(g, 'market'), score: 5, run: () => buyResearch(g, 'market') });
 		if (goal === 'glaciaShip' && pi === 1) opts.push({ what: 'ships p1', cost: shipUpCost(g, 1, 'ships'), score: 5, run: () => buyShipUp(g, 1, 'ships') });
 		if ((goal === 'belts' || goal === 'belts3') && g.unlocks.includes('research')) opts.push({ what: 'research belt', cost: researchCost(g, 'belt'), score: 5, run: () => buyResearch(g, 'belt') });
@@ -455,7 +455,7 @@ if (process.argv.includes('--map')) {
 	const arrow = ['>', 'v', '<', '^'];
 	g.planets.forEach((p, pi) => {
 		if (!p.unlocked) return;
-		console.log(`\n${PLANETS[pi].name}  ships ${p.ships.length} cargo ${p.up.cargo} speed ${p.up.speed}  pad ${p.pad.length}`);
+		console.log(`\n${PLANETS[pi].name}  ships ${p.ships.length} cargo ${p.up.cargo} speed ${p.up.speed}  pad ${padStock(p)}`);
 		const tiles = tilesOf(pi);
 		const box = ownedBounds(p);
 		for (let y = box.y0; y <= box.y1; y++) {
@@ -463,7 +463,7 @@ if (process.argv.includes('--map')) {
 			for (let x = box.x0; x <= box.x1; x++) {
 				const m = p.cells[idx(x, y)];
 				const tl = tiles[idx(x, y)];
-				row += m ? (m.t === 'belt' ? arrow[m.d] : sym[m.t] + (m.lv > 9 ? '+' : m.lv)) .padEnd(2) : tl === TILE_ORE ? 'o ' : tl === TILE_ROCK ? 'X ' : '. ';
+				row += m ? (m.t === 'belt' ? arrow[m.d] : sym[m.t] + (m.lv > 9 ? '+' : m.lv)) .padEnd(2) : tl === TILE_ORE ? 'o ' : tl === TILE_VEIN ? 'v ' : tl === TILE_ROCK ? 'X ' : '. ';
 			}
 			console.log('  ' + row);
 		}

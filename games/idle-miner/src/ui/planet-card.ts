@@ -36,7 +36,7 @@ export function updateCard() {
 		const badge = planetBadge(session.g, i);
 		const flag =
 			badge === 'warn' ? ' ⚠ Stalled' : badge === 'full' ? ' 📦 Pad full' : badge === 'survey' ? ' 🗺 Land for sale' : '';
-		const tip = drills === 0 ? 'Tap the planet to mine by hand. Open it to build drills.' : `${drills} drill${drills > 1 ? 's' : ''}, ${p.ships.length} ship${p.ships.length > 1 ? 's' : ''}. Each tap mines ${fmt(tapValue(session.g, i))}.${flag}`;
+		const tip = drills === 0 ? 'Open it, then tap ore to mine by hand.' : `${drills} drill${drills > 1 ? 's' : ''}, ${p.ships.length} ship${p.ships.length > 1 ? 's' : ''}. Each tap on ore mines ${fmt(tapValue(session.g, i))}.${flag}`;
 		html = `<div class="card__head"><span class="card__dot" style="color:${def.color}"></span><span class="card__title">${def.name}</span><span class="card__sub">${def.ore}<br>${sub}</span></div>
 			<p>${tip}</p>
 			<div class="card__row"><button class="btn" data-act="open" id="card-open">Open factory</button>${session.g.unlocks.includes('ships') ? `<button class="btn btn--ghost" data-act="ships">Ships</button>` : ''}${session.g.unlocks.includes('crew') ? `<button class="btn btn--ghost" data-act="crew">Crew</button>` : ''}</div>`;

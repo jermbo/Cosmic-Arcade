@@ -13,9 +13,11 @@ import { RESEARCH } from '../content/research.ts';
 import type { ResearchId } from '../content/research.ts';
 import type { Dir } from './direction.ts';
 import { upgradeCost } from './prices.ts';
-import { TILE_ORE, TILE_ROCK } from './tiles.ts';
-import type { BeltItem, Game, Machine, PlanetState, Ship, Stats } from './game.ts';
-import { CENTER_PLOT, MAX_CELLS, cellIdx } from './grid.ts';
+import { TILE_ROCK, isOreTile } from './tiles.ts';
+import { KIND_VERSION, kindFromV1 } from './items.ts';
+import { layPad, padCells } from './pads.ts';
+import type { BeltItem, Game, Machine, Pad, PlanetState, Ship, Stats } from './game.ts';
+import { CENTER_PLOT, MAX_CELLS, cellIdx, cellX, cellY, inPlay } from './grid.ts';
 import { MAP_VERSION, baseTilesOf, tilesOf } from './planet-map.ts';
 import { defaultSettings, makeMachine, makePlanet, makeShip, newGame } from './state.ts';
 
@@ -47,11 +49,21 @@ function fitToMap(g: Game) {
 		});
 		g.blasted[pi] = kept;
 		const now = tilesOf(pi, kept);
+		const worn: Record<number, number> = {};
+		for (const [c, n] of Object.entries(g.worn[pi])) if (tiles[Number(c)] === TILE_ROCK) worn[Number(c)] = n;
+		g.worn[pi] = worn;
 		const p = g.planets[pi];
+		// A pad on a new rock is lifted, so the player can place it again.
+		p.pads = p.pads.filter((pd, n) => {
+			if (n === 0 || padCells(pd.at).every((c) => now[c] !== TILE_ROCK)) return true;
+			for (const c of padCells(pd.at)) p.cells[c] = null;
+			p.pads[0].items.push(...pd.items);
+			return false;
+		});
 		const bad = new Set<number>();
 		p.cells.forEach((m, c) => {
 			if (!m || m.t === 'pad') return;
-			if (now[c] === TILE_ROCK || (m.t === 'drill' && now[c] !== TILE_ORE)) bad.add(c);
+			if (m.t === 'grinder' ? now[c] !== TILE_ROCK : now[c] === TILE_ROCK || (m.t === 'drill' && !isOreTile(now[c]))) bad.add(c);
 		});
 		for (const c of [...bad]) {
 			const link = p.cells[c]?.link;
@@ -117,6 +129,62 @@ function cleanMachine(v: unknown): Machine | null {
 	return m;
 }
 
+/** Moves the item numbers of an old save to KIND_VERSION. */
+function moveKinds(planets: PlanetState[]) {
+	const items = (list: BeltItem[] | undefined) => list?.forEach((it) => (it.k = kindFromV1(it.k)));
+	for (const p of planets) {
+		for (const m of p.cells) {
+			if (!m) continue;
+			m.inb = m.inb.map(kindFromV1);
+			m.out = m.out.map(kindFromV1);
+			if (m.kind !== undefined) m.kind = kindFromV1(m.kind);
+			items(m.items);
+			items(m.thru);
+		}
+		for (const pd of p.pads) pd.items = pd.items.map(kindFromV1);
+		for (const s of p.ships) s.cargo = s.cargo.map(kindFromV1);
+	}
+}
+
+/**
+ * Lays the pads of a save on its cells. Old saves had one pad of one cell, with its stock in `pad`.
+ * A pad that does not fit is dropped (its ship waits at the first pad). What was under a pad is paid back.
+ */
+function cleanPads(pi: number, planet: PlanetState, src: Record<string, unknown>): Machine[] {
+	const [px, py] = PLANETS[pi].pad;
+	const first = cellIdx(px, py);
+	const wanted: Pad[] = [];
+	if (Array.isArray(src.pads)) {
+		for (const v of src.pads) if (isObj(v) && Number.isInteger(v.at)) wanted.push({ at: v.at as number, items: ints(v.items) });
+	}
+	if (!wanted.length || wanted[0].at !== first) wanted.unshift({ at: first, items: ints(src.pad) });
+	for (let c = 0; c < planet.cells.length; c++) if (planet.cells[c]?.t === 'pad') planet.cells[c] = null;
+	const under: Machine[] = [];
+	planet.pads = [];
+	const taken = new Set<number>();
+	for (const pd of wanted.slice(0, Math.max(1, planet.ships.length))) {
+		const cells = padCells(pd.at);
+		const fits = cells.every((c) => !taken.has(c) && inPlay(cellX(c), cellY(c), planet, pi) && Math.abs(cellX(c) - cellX(pd.at)) < 2 && Math.abs(cellY(c) - cellY(pd.at)) < 2);
+		if (!fits && planet.pads.length) {
+			planet.pads[0].items.push(...pd.items);
+			continue;
+		}
+		for (const c of cells) {
+			const m = planet.cells[c];
+			if (m) {
+				under.push(m);
+				planet.built[m.t] = Math.max(0, (planet.built[m.t] ?? 0) - 1);
+				// A bridge is one piece: its other end goes too.
+				if (m.t === 'bridge' && m.link !== undefined && planet.cells[m.link]?.t === 'bridge') planet.cells[m.link] = null;
+			}
+			taken.add(c);
+		}
+		planet.pads.push(layPad(planet.cells, pd.at));
+		planet.pads[planet.pads.length - 1].items = pd.items;
+	}
+	return under;
+}
+
 function cleanShip(v: unknown): Ship {
 	const s = makeShip();
 	if (!isObj(v)) return s;
@@ -167,6 +235,13 @@ export function deserialize(text: string): Game | null {
 		};
 		const blasted = Array.isArray(raw.blasted) ? raw.blasted : [];
 		g.blasted = PLANETS.map((_, i) => ints(blasted[i]));
+		const worn = Array.isArray(raw.worn) ? raw.worn : [];
+		g.worn = PLANETS.map((_, i) => {
+			const out: Record<number, number> = {};
+			const w = worn[i];
+			if (isObj(w)) for (const [c, n] of Object.entries(w)) if (Number.isInteger(Number(c)) && count(n) > 0) out[Number(c)] = count(n);
+			return out;
+		});
 		g.planets = PLANETS.map((_, i) => {
 			const base = makePlanet(i, i === 0, 0);
 			const src = rawPlanets[i];
@@ -176,7 +251,7 @@ export function deserialize(text: string): Game | null {
 			const planet: PlanetState = {
 				...base,
 				unlocked: i === 0 || src.unlocked === true,
-				pad: ints(src.pad),
+				pads: base.pads,
 				ships: Array.isArray(src.ships) && src.ships.length ? src.ships.map(cleanShip) : base.ships,
 				up: { ships: count(up.ships), speed: count(up.speed), cargo: count(up.cargo) },
 				built: {},
@@ -186,9 +261,7 @@ export function deserialize(text: string): Game | null {
 			if (Array.isArray(src.plots) && src.cells.length === MAX_CELLS) {
 				planet.plots = ints(src.plots);
 				if (!planet.plots.includes(CENTER_PLOT)) planet.plots.unshift(CENTER_PLOT);
-				const [px, py] = PLANETS[i].pad;
-				const padCell = cellIdx(px, py);
-				if (planet.cells[padCell]?.t !== 'pad') planet.cells[padCell] = makeMachine('pad', 0);
+				g.credits += layoutRefund(i, cleanPads(i, planet, src));
 				return planet;
 			}
 			// Saves from before land plots: the old map does not fit, so clear it and pay the machines back.
@@ -196,6 +269,8 @@ export function deserialize(text: string): Game | null {
 			g.blasted[i] = [];
 			return { ...planet, cells: base.cells, built: {}, plots: base.plots };
 		});
+		if (raw.kinds !== KIND_VERSION) moveKinds(g.planets);
+		g.kinds = KIND_VERSION;
 		if (raw.map !== MAP_VERSION) fitToMap(g);
 		return g;
 	} catch {

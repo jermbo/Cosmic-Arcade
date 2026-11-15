@@ -39,7 +39,7 @@ export interface Machine {
 	thru?: BeltItem[];
 	/** blocked for a while (seconds), for hints */
 	stuck?: number;
-	/** bridge only: the cell of the other end */
+	/** bridge: the cell of the other end. pad: the top-left cell of the pad, which keys its stock. */
 	link?: number;
 	/** bridge only: true for the end items come out of */
 	end?: boolean;
@@ -53,10 +53,19 @@ export interface Ship {
 	wait: number;
 }
 
+/** A launch pad: PAD_SIZE × PAD_SIZE cells, with its own stock. Ship n loads at pad n. */
+export interface Pad {
+	/** the top-left cell */
+	at: number;
+	/** items waiting for a ship */
+	items: number[];
+}
+
 export interface PlanetState {
 	unlocked: boolean;
 	cells: (Machine | null)[];
-	pad: number[];
+	/** The first pad comes with the planet. Each extra ship brings one more, for the player to place. */
+	pads: Pad[];
 	ships: Ship[];
 	up: Record<ShipUpgrade, number>;
 	/** counts of each machine bought, for prices */
@@ -87,6 +96,10 @@ export interface Game {
 	map: number;
 	/** per planet: rock cells that were blasted away. Kept through a nova. */
 	blasted: number[][];
+	/** per planet: stone a grinder bot took from each rock cell. A rock with ROCK_STONE taken is gone, and in blasted. Kept through a nova. */
+	worn: Record<number, number>[];
+	/** which item numbers the save uses (see KIND_VERSION) */
+	kinds: number;
 	credits: number;
 	/** earned this run */
 	runEarned: number;

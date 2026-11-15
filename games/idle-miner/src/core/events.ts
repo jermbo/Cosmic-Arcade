@@ -5,8 +5,9 @@ import type { MachineType } from '../content/machines.ts';
 export type GameEvent =
 	| { type: 'sold'; planet: number; amount: number; count: number }
 	| { type: 'made'; planet: number; cell: number; t: MachineType }
-	| { type: 'depart'; planet: number }
-	| { type: 'dock'; planet: number }
+	| { type: 'depart'; planet: number; pad: number }
+	| { type: 'dock'; planet: number; pad: number }
+	| { type: 'cleared'; planet: number; cell: number; refund: number }
 	| { type: 'unlock'; id: string; title: string; text: string }
 	| { type: 'goal'; text: string; reward: number };
 

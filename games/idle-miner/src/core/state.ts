@@ -10,6 +10,8 @@ import type { Dir } from './direction.ts';
 import type { Game, Machine, PlanetState, Settings, Ship } from './game.ts';
 import { CENTER_PLOT, MAX_CELLS, cellIdx } from './grid.ts';
 import { MAP_VERSION } from './planet-map.ts';
+import { KIND_VERSION } from './items.ts';
+import { layPad, padCells } from './pads.ts';
 import { hasPower, startUnlocks, statAdd } from './effects.ts';
 
 export function makeShip(): Ship {
@@ -23,10 +25,10 @@ export function makeMachine(t: MachineType, d: Dir): Machine {
 export function makePlanet(index: number, unlocked: boolean, extraShips: number): PlanetState {
 	const cells: (Machine | null)[] = new Array(MAX_CELLS).fill(null);
 	const [px, py] = PLANETS[index].pad;
-	cells[cellIdx(px, py)] = makeMachine('pad', 0);
+	const pads = [layPad(cells, cellIdx(px, py))];
 	const ships: Ship[] = [];
 	for (let i = 0; i < 1 + extraShips; i++) ships.push(makeShip());
-	return { unlocked, cells, pad: [], ships, up: { ships: 0, speed: 0, cargo: 0 }, built: {}, plots: [CENTER_PLOT] };
+	return { unlocked, cells, pads, ships, up: { ships: 0, speed: 0, cargo: 0 }, built: {}, plots: [CENTER_PLOT] };
 }
 
 export function defaultSettings(): Settings {
@@ -62,6 +64,8 @@ export function newGame(keep?: Game): Game {
 		slots: keep ? keep.slots : 0,
 		research: noResearch(),
 		blasted: keep ? keep.blasted.map((a) => a.slice()) : PLANETS.map(() => []),
+		worn: keep ? keep.worn.map((w) => ({ ...w })) : PLANETS.map(() => ({})),
+		kinds: KIND_VERSION,
 		planets: PLANETS.map((_, i) => makePlanet(i, i === 0, extra)),
 		goals: [],
 		unlocks: [],
@@ -75,8 +79,17 @@ export function newGame(keep?: Game): Game {
 	if (keep && hasPower(owned, 'keepFactory')) {
 		const old = keep.planets[0];
 		const p = g.planets[0];
-		// The layout comes back at level 1. Kept machines keep their count for prices.
-		p.cells = old.cells.map((m) => (m ? makeMachine(m.t, m.d) : null));
+		// The layout comes back at level 1. Kept machines keep their count for prices. Pads stay where they were.
+		p.cells = old.cells.map((m) => (m && m.t !== 'pad' ? makeMachine(m.t, m.d) : null));
+		p.pads = [];
+		for (const pd of old.pads.slice(0, p.ships.length)) {
+			if (padCells(pd.at).every((c) => !p.cells[c])) p.pads.push(layPad(p.cells, pd.at));
+		}
+		if (!p.pads.length) {
+			const [px, py] = PLANETS[0].pad;
+			for (const c of padCells(cellIdx(px, py))) p.cells[c] = null;
+			p.pads.push(layPad(p.cells, cellIdx(px, py)));
+		}
 		p.built = { ...old.built };
 		p.plots = old.plots.slice();
 	}

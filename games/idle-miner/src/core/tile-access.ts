@@ -5,7 +5,7 @@
 // 3. Each plot keeps its edge doors open and its ground in one piece, so any owned land can be crossed.
 
 import { DX, DY } from './direction.ts';
-import { TILE_GROUND, TILE_ORE } from './tiles.ts';
+import { TILE_GROUND, isOreTile } from './tiles.ts';
 import { MAX_CELLS, MAX_COLS, MAX_ROWS, PLOT, STRIDE, cellIdx, plotBounds, plotCells } from './grid.ts';
 
 export type OreAccessIssue = { cell: number; reason: 'no-exit' | 'no-path' };
@@ -47,7 +47,7 @@ export function plotIssues(tiles: Uint8Array, plot: number): PlotIssue[] {
 	}
 	for (const c of plotCells(plot)) {
 		if (tiles[c] === TILE_GROUND && !seen.has(c)) issues.push({ plot, cell: c, reason: 'pocket' });
-		else if (tiles[c] === TILE_ORE && !cellNeighbors(c).some((n) => inside(n) && tiles[n] === TILE_GROUND)) {
+		else if (isOreTile(tiles[c]) && !cellNeighbors(c).some((n) => inside(n) && tiles[n] === TILE_GROUND)) {
 			issues.push({ plot, cell: c, reason: 'no-exit' });
 		}
 	}
@@ -59,7 +59,7 @@ export function oreClusterSizes(tiles: Uint8Array): number[] {
 	const seen = new Uint8Array(MAX_CELLS);
 	const sizes: number[] = [];
 	for (let c = 0; c < MAX_CELLS; c++) {
-		if (tiles[c] !== TILE_ORE || seen[c]) continue;
+		if (!isOreTile(tiles[c]) || seen[c]) continue;
 		const q = [c];
 		seen[c] = 1;
 		for (let i = 0; i < q.length; i++) {
@@ -71,7 +71,7 @@ export function oreClusterSizes(tiles: Uint8Array): number[] {
 					const ny = y + dy;
 					if (nx < 0 || ny < 0 || nx >= MAX_COLS || ny >= MAX_ROWS) continue;
 					const n = cellIdx(nx, ny);
-					if (tiles[n] !== TILE_ORE || seen[n]) continue;
+					if (!isOreTile(tiles[n]) || seen[n]) continue;
 					seen[n] = 1;
 					q.push(n);
 				}
@@ -125,7 +125,7 @@ export function validatePlanetTiles(tiles: Uint8Array, px: number, py: number): 
 	const reach = reachableGroundFromPad(tiles, px, py);
 	const issues: OreAccessIssue[] = [];
 	for (let c = 0; c < MAX_CELLS; c++) {
-		if (tiles[c] !== TILE_ORE) continue;
+		if (!isOreTile(tiles[c])) continue;
 		const exits = oreGroundExits(tiles, c);
 		if (!exits.length) issues.push({ cell: c, reason: 'no-exit' });
 		else if (!exits.some((n) => reach.has(n))) issues.push({ cell: c, reason: 'no-path' });

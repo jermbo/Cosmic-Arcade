@@ -3,7 +3,11 @@
 import { sfx } from '../audio.ts';
 import { MACHINES } from '../content/machines.ts';
 import { beltSpeed, levelSpeed, pylonBoost } from '../core/levels.ts';
-import { TILE_ORE } from '../core/tiles.ts';
+import { TILE_ROCK, TILE_VEIN, isOreTile } from '../core/tiles.ts';
+import { ROCK_STONE } from '../content/land.ts';
+import { PLANETS } from '../content/planets.ts';
+import { liftPad, padAt } from '../core/pads.ts';
+import { orePlanetAt } from '../core/planet-map.ts';
 import { cellX, cellY } from '../core/grid.ts';
 import { tilesOf } from '../core/planet-map.ts';
 import { fmt } from '../core/format.ts';
@@ -50,13 +54,19 @@ export function updateInspect() {
 	let stats = '';
 	let desc = def.desc;
 	if (m.t === 'drill') {
-		const ore = tilesOf(pv.pi, session.g.blasted[pv.pi])[c] === TILE_ORE;
-		stats = `<span>Digs <b>${((levelSpeed(m.lv) * boost * crewMult) / def.time).toFixed(2)}</b>/s</span>`;
-		if (!ore) desc = 'This drill is not on ore.';
+		const tile = tilesOf(pv.pi, session.g.blasted[pv.pi])[c];
+		stats = `<span>Digs <b>${((levelSpeed(m.lv) * boost * crewMult) / def.time).toFixed(2)}</b>/s</span><span>Ore <b>${PLANETS[orePlanetAt(pv.pi, tile)].ore}</b></span>`;
+		if (!isOreTile(tile)) desc = 'This drill is not on ore.';
+		else if (tile === TILE_VEIN) desc = `A vein of ${PLANETS[orePlanetAt(pv.pi, tile)].ore}: ore from another planet, worth more.`;
+	} else if (m.t === 'grinder') {
+		const rock = tilesOf(pv.pi, session.g.blasted[pv.pi])[c] === TILE_ROCK;
+		const left = ROCK_STONE - (session.g.worn[pv.pi][c] || 0);
+		stats = `<span>Grinds <b>${((levelSpeed(m.lv) * boost * crewMult) / def.time).toFixed(2)}</b>/s</span><span>Stone left <b>${rock ? left : 0}</b></span>`;
+		if (!rock) desc = 'This grinder is not on a rock.';
 	} else if (m.t === 'belt') {
 		const sp = beltSpeed(session.g);
 		stats = `<span>Speed <b>${sp.toFixed(1)}</b> tiles/s</span><span>Carries up to <b>${(sp * 2).toFixed(1)}</b>/s</span>`;
-		desc = 'Tap Turn, or drag a new line over it. Research Mag Belts for speed.';
+		desc = 'Tap Turn, or lay a new line over it. Tap a smelter or other machine onto it to swap. Research Mag Belts for speed.';
 	} else if (m.t === 'bridge') {
 		const span = m.link !== undefined ? bridgeSpan(c, m.link) : 0;
 		desc = m.end ? 'Items land here from the other end, then go on.' : 'Items go in here and hop to the other end.';
@@ -66,7 +76,11 @@ export function updateInspect() {
 		stats = '';
 	} else if (m.t === 'pad') {
 		const cap = padCap(p);
-		stats = `<span>Stock <b>${p.pad.length}</b>/${cap}</span><span>Ships <b>${p.ships.length}</b></span>`;
+		const pad = padAt(p, c);
+		const n = pad ? p.pads.indexOf(pad) : 0;
+		stats = `<span>Pad <b>${n + 1}</b> of ${p.pads.length}</span><span>Stock <b>${pad?.items.length ?? 0}</b>/${cap}</span><span>Ships <b>${p.ships.length}</b></span>`;
+		if (n > 0) desc = `Ship ${n + 1} loads here. Move it if you want it somewhere else.`;
+		else if (p.pads.length < p.ships.length) desc = 'Your new ships wait here until you place their pads. Pick the Pad tool.';
 	} else if (m.t === 'pylon') {
 		stats = `<span>Boost <b>+${Math.round(pylonBoost(m.lv) * 100)}%</b> to the 8 tiles around</span>`;
 	} else {
@@ -89,7 +103,7 @@ export function updateInspect() {
 			fixBtn = '<button class="btn btn--small btn--fix" data-act="fix">Fix</button>';
 		} else warn = `Blocked: it ${dead.why}, and no side is open. Lay a belt next to it.`;
 	} else if (slowHere && m.t === 'pad') {
-		if (p.pad.length >= padCap(p)) warn = 'Pad is full. Buy ships or cargo space.';
+		if ((padAt(p, c)?.items.length ?? 0) >= padCap(p)) warn = 'Pad is full. Buy ships or cargo space.';
 	} else if (slowHere) warn = 'Backed up: items come in faster than it works. Upgrade it or build another.';
 	else if (held) {
 		const what = session.g.planets[pv.pi].cells[held.cell]!;
@@ -103,7 +117,7 @@ export function updateInspect() {
 	const lvText = canUp ? `<small>Level ${m.lv}${maxed ? ' (max)' : ''}</small>` : '';
 	const buttons =
 		m.t === 'pad'
-			? `${fixBtn}<button class="btn btn--small" data-act="ships">Ships</button>`
+			? `${fixBtn}<button class="btn btn--small" data-act="ships">Ships</button>${padAt(p, c) !== p.pads[0] ? '<button class="btn btn--small btn--ghost" data-act="lift">Move</button>' : ''}`
 			: `${fixBtn}${canUp ? `<button class="btn btn--small" data-act="upgrade" ${!maxed && session.g.credits >= upCost ? '' : 'disabled'}>${maxed ? 'Max level' : `Upgrade ${fmt(upCost)}`}</button>` : ''}
 				${m.t !== 'pylon' && m.t !== 'cross' && m.t !== 'bridge' ? '<button class="btn btn--small btn--ghost" data-act="rotate">Turn</button>' : ''}
 				<button class="btn btn--small btn--danger" data-act="remove">Remove</button>`;
@@ -150,6 +164,12 @@ export function inspectAct(act: string) {
 			const s = pv.cellCenter(c);
 			popupAt(s.x, s.y, '+' + fmt(refund), '#9dffb0');
 			select(null);
+		}
+	} else if (act === 'lift') {
+		if (liftPad(session.g, pv.pi, c)) {
+			sfx.remove();
+			select(null);
+			pv.tool = 'pad';
 		}
 	} else if (act === 'ships') openShips(pv.pi);
 	else if (act === 'close') select(null);

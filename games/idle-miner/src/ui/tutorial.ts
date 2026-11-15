@@ -1,7 +1,7 @@
 // The tutorial: the coach bubble that points at the next step.
 
 import { sfx } from '../audio.ts';
-import { TILE_ORE } from '../core/tiles.ts';
+import { isOreTile } from '../core/tiles.ts';
 import { cellX, cellY } from '../core/grid.ts';
 import { tilesOf } from '../core/planet-map.ts';
 import { fmt } from '../core/format.ts';
@@ -10,7 +10,6 @@ import { buildCost } from '../core/prices.ts';
 import { panelOpen } from './modal.ts';
 import { session } from '../session.ts';
 import { $, ui } from './elements.ts';
-import { updateCard } from './planet-card.ts';
 import { pv, space } from '../views.ts';
 
 export function coach(text: string | null, target?: HTMLElement | { x: number; y: number; h?: number } | null, anchor?: HTMLElement) {
@@ -61,23 +60,28 @@ export function updateTutorial() {
 		session.g.tutorial = n;
 	};
 	if (step === 0) {
-		if (session.g.stats.taps >= 8 && session.g.credits >= buildCost(session.g, 0, 'drill')) advance(1);
-		else if (session.view === 'space') {
+		if (session.g.stats.taps >= 8 && session.g.credits >= buildCost(session.g, 0, 'drill')) return advance(session.view === 'planet' && pv.pi === 0 ? 2 : 1);
+		if (session.view === 'space') {
 			space.pointAt = 0;
 			const p = space.screenPos(0);
-			coach(session.g.stats.taps === 0 ? 'Tap Cinder to mine ore. Each tap earns credits.' : `Keep tapping! A drill costs ${fmt(buildCost(session.g, 0, 'drill'))}.`, { x: p.x, y: p.y - p.r, h: p.r * 2 + 36 });
+			coach('Tap Cinder to open it.', { x: p.x, y: p.y - p.r, h: p.r * 2 + 36 });
+		} else if (pv.pi === 0) {
+			const tiles = tilesOf(0);
+			const pad = p0.pads[0].at;
+			const ores = [...tiles.keys()].filter((i) => isOreTile(tiles[i]) && !p0.cells[i]);
+			ores.sort((a, b) => dist(a, pad) - dist(b, pad));
+			pv.highlight = ores.slice(0, 3);
+			const c = pv.cellCenter(ores[0]);
+			coach(session.g.stats.taps === 0 ? 'Tap the glowing ore to mine it. Each tap earns credits.' : `Keep tapping ore! A drill costs ${fmt(buildCost(session.g, 0, 'drill'))}.`, { x: c.x, y: c.y - pv.ts * 0.5, h: pv.ts });
 		} else coach(null);
 		return;
 	}
 	if (step === 1) {
 		if (session.view === 'planet' && pv.pi === 0) return advance(2);
 		if (session.view === 'space') {
-			if (space.selected !== 0) {
-				space.selected = 0;
-				updateCard();
-			}
-			const btn = document.getElementById('card-open');
-			if (btn) coach('You can afford a drill. Open Cinder to build your first factory.', btn, ui.card);
+			space.pointAt = 0;
+			const p = space.screenPos(0);
+			coach('You can afford a drill. Tap Cinder to build your first factory.', { x: p.x, y: p.y - p.r, h: p.r * 2 + 36 });
 		}
 		return;
 	}
@@ -98,8 +102,8 @@ export function updateTutorial() {
 		if (drills > 0) return advance(4);
 		if (pv.tool !== 'drill') return advance(2);
 		const tiles = tilesOf(0);
-		const pad = p0.cells.findIndex((m) => m?.t === 'pad');
-		const ores = [...tiles.keys()].filter((i) => tiles[i] === TILE_ORE && !p0.cells[i]);
+		const pad = p0.pads[0].at;
+		const ores = [...tiles.keys()].filter((i) => isOreTile(tiles[i]) && !p0.cells[i]);
 		ores.sort((a, b) => dist(a, pad) - dist(b, pad));
 		pv.highlight = ores.slice(0, 3);
 		const c = pv.cellCenter(ores[0]);
@@ -107,19 +111,20 @@ export function updateTutorial() {
 		return;
 	}
 	if (step === 4) {
-		if (pv.tool && pv.tool !== 'belt' && countOf(session.g, 0, 'belt') === 0) {
-			coach('Pick the Belt. Then drag from the drill to the launch pad.', ui.toolbar.querySelector<HTMLElement>('[data-tool="belt"]'), ui.pvTop);
+		if (pv.tool !== 'belt' && countOf(session.g, 0, 'belt') === 0) {
+			coach('Pick the Belt. Then tap the drill, and tap the launch pad.', ui.toolbar.querySelector<HTMLElement>('[data-tool="belt"]'), ui.pvTop);
 			return;
 		}
-		const flowing = p0.pad.length > 0 || session.g.stats.flights > 0 || p0.ships.some((s) => s.cargo.length > 0 || s.ph !== 0);
+		const flowing = p0.pads.some((pd) => pd.items.length > 0) || session.g.stats.flights > 0 || p0.ships.some((s) => s.cargo.length > 0 || s.ph !== 0);
 		if (flowing) return advance(5);
 		const drill = p0.cells.findIndex((m) => m?.t === 'drill');
-		const pad = p0.cells.findIndex((m) => m?.t === 'pad');
+		const pad = p0.pads[0].at;
 		pv.highlight = [drill, pad];
 		const c = pv.cellCenter(pad);
 		const dc = pv.cellCenter(drill);
 		const belts = countOf(session.g, 0, 'belt');
-		coach(belts === 0 ? 'Now drag from the drill to the launch pad. Belts follow your finger.' : 'Connect the belts to the launch pad (the round pad). Arrows show the way items move.', { x: (c.x + dc.x) / 2, y: Math.min(c.y, dc.y) - pv.ts * 0.5, h: Math.abs(c.y - dc.y) + pv.ts });
+		coach(
+			pv.build.pending ? 'Now tap the launch pad. A belt line goes from your first tap to it.' : belts === 0 ? 'Tap the drill, then tap the launch pad. A belt line goes between them.' : 'Connect the belts to the launch pad (the round pad). Arrows show the way items move.', { x: (c.x + dc.x) / 2, y: Math.min(c.y, dc.y) - pv.ts * 0.5, h: Math.abs(c.y - dc.y) + pv.ts });
 		return;
 	}
 	if (step === 5) {

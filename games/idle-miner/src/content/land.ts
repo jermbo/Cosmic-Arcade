@@ -4,6 +4,9 @@
 export const BLAST_COST = 40;
 export const BLAST_GROWTH = 2.5;
 
+/** A rock gives this much stone to a grinder bot. Then it is gone. */
+export const ROCK_STONE = 24;
+
 /**
  * A plot costs a share of the planet's unlock price, times the planet's value.
  * Each plot bought on a planet makes its next plot cost more.

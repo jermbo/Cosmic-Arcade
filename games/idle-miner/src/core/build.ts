@@ -1,28 +1,28 @@
 // Building on a planet: place, remove, turn and upgrade machines, lay crossings and bridges, blast rocks, buy land.
 
-import { BRIDGE_SPAN, MACHINE_LEVEL, MACHINES } from '../content/machines.ts';
+import { BRIDGE_SPAN, MACHINE_LEVEL, MACHINES, ON_BELT } from '../content/machines.ts';
 import type { MachineType } from '../content/machines.ts';
-import { PLANETS } from '../content/planets.ts';
+import { CORE_TOOLS, PLANETS } from '../content/planets.ts';
 import { DX, DY, opposite } from './direction.ts';
 import type { Dir } from './direction.ts';
 import { upgradeCost } from './prices.ts';
-import { TILE_ORE, TILE_ROCK } from './tiles.ts';
+import { TILE_ROCK, isOreTile } from './tiles.ts';
 import { buyablePlots, cellX, cellY, countOreInCells, inPlay, nextPlotCost, ownedPlots, plotCells } from './grid.ts';
-import { introPlanet, machineUnlocked } from './machine-unlock.ts';
+import { machineUnlocked } from './machine-unlock.ts';
+import { canPlacePad, liftPad, padsToPlace, placePad } from './pads.ts';
 import { hasPower } from './effects.ts';
 import { tilesOf } from './planet-map.ts';
 import { makeMachine } from './state.ts';
 import type { Game } from './game.ts';
 import { buildCost, refundOf, machineUpCost, blastCost } from './prices.ts';
-import { idx, straightBelt, markDirty } from './layout.ts';
+import { idx, straightBelt, markDirty, uses } from './layout.ts';
+import { BUF_IN } from '../content/machines.ts';
 
-/** Toolbar on a planet: no crushers on Cinder, etc. */
+/** Toolbar on a planet: the tools of every planet, and the machines that this planet lists. A pad shows while one waits to be placed. */
 export function toolOnPlanet(g: Game, pi: number, t: MachineType): boolean {
+	if (t === 'pad') return padsToPlace(g.planets[pi]) > 0;
 	if (!machineUnlocked(g, t)) return false;
-	if (MACHINES[t].unlock) return true;
-	const intro = introPlanet(t);
-	if (intro < 0) return true;
-	return pi >= intro;
+	return CORE_TOOLS.includes(t) || PLANETS[pi].machines.includes(t);
 }
 
 export function buyPlot(g: Game, pi: number, plot: number): { ok: true; ore: number } | { ok: false } {
@@ -33,22 +33,32 @@ export function buyPlot(g: Game, pi: number, plot: number): { ok: true; ore: num
 	g.credits -= cost;
 	ownedPlots(p).push(plot);
 	markDirty(p);
-	return { ok: true, ore: countOreInCells(tilesOf(pi, g.blasted[pi]), plotCells(plot), TILE_ORE) };
+	return { ok: true, ore: countOreInCells(tilesOf(pi, g.blasted[pi]), plotCells(plot)) };
 }
 
 export type PlaceCheck = { ok: true; cost: number } | { ok: false; why: string; cost: number };
 
 export function canPlace(g: Game, pi: number, x: number, y: number, t: MachineType): PlaceCheck {
 	const cost = buildCost(g, pi, t);
-	if (t === 'cross') return { ok: false, why: 'Drag a belt across a belt', cost };
-	if (t === 'bridge') return { ok: false, why: 'Drag from one end to the other', cost };
+	if (t === 'cross') return { ok: false, why: 'Lay a belt line across a belt', cost };
+	if (t === 'bridge') return { ok: false, why: 'Tap one end, then the other', cost };
+	if (t === 'pad') {
+		const check = canPlacePad(g, pi, idx(x, y));
+		return check.ok ? { ok: true, cost: 0 } : { ok: false, why: check.why, cost: 0 };
+	}
+	if (!toolOnPlanet(g, pi, t)) return { ok: false, why: `No ${MACHINES[t].short.toLowerCase()} on ${PLANETS[pi].name}`, cost };
 	if (!inPlay(x, y, g.planets[pi], pi)) return { ok: false, why: 'Off the map', cost };
 	const tile = tilesOf(pi, g.blasted[pi])[idx(x, y)];
 	const here = g.planets[pi].cells[idx(x, y)];
-	if (tile === TILE_ROCK) return { ok: false, why: 'Rock in the way', cost };
-	if (here) return { ok: false, why: 'Space is taken', cost };
-	if (t === 'drill' && tile !== TILE_ORE) return { ok: false, why: 'Drills need an ore tile', cost };
-	if (g.credits < cost) return { ok: false, why: 'Not enough credits', cost };
+	if (t === 'grinder') {
+		if (tile !== TILE_ROCK) return { ok: false, why: 'Grinders go on a rock', cost };
+	} else if (tile === TILE_ROCK) return { ok: false, why: 'Rock in the way', cost };
+	// A machine can take the place of a belt. The belt is paid back.
+	const swap = here?.t === 'belt' && ON_BELT.includes(t);
+	if (here && !swap) return { ok: false, why: 'Space is taken', cost };
+	if (t === 'drill' && !isOreTile(tile)) return { ok: false, why: 'Drills need an ore tile', cost };
+	const back = swap ? refundOf(g, pi, 'belt') : 0;
+	if (g.credits + back < cost) return { ok: false, why: 'Not enough credits', cost };
 	return { ok: true, cost };
 }
 
@@ -69,7 +79,7 @@ export function autoDir(g: Game, pi: number, x: number, y: number, fallback: Dir
 		const ny = y + DY[d];
 		if (!inPlay(nx, ny, planet, pi)) continue;
 		const m = cells[idx(nx, ny)];
-		if (m && m.t !== 'belt' && m.t !== 'drill' && m.t !== 'pylon') return d;
+		if (m && m.t !== 'belt' && m.t !== 'drill' && m.t !== 'grinder' && m.t !== 'pylon') return d;
 	}
 	return fallback;
 }
@@ -77,8 +87,23 @@ export function autoDir(g: Game, pi: number, x: number, y: number, fallback: Dir
 export function place(g: Game, pi: number, x: number, y: number, t: MachineType, d: Dir): boolean {
 	const check = canPlace(g, pi, x, y, t);
 	if (!check.ok) return false;
-	g.credits -= check.cost;
+	if (t === 'pad') return placePad(g, pi, idx(x, y));
 	const p = g.planets[pi];
+	const old = p.cells[idx(x, y)];
+	if (old?.t === 'belt') {
+		// On a belt: face the way the belt went, and keep what it carried.
+		d = old.d;
+		const carried = old.items.map((it) => it.k);
+		removeAt(g, pi, x, y);
+		g.credits -= check.cost;
+		const m = makeMachine(t, d);
+		for (const k of carried) (uses(m, k) && m.inb.length < (MACHINES[t].holds ?? BUF_IN) ? m.inb : m.out).push(k);
+		p.cells[idx(x, y)] = m;
+		p.built[t] = (p.built[t] || 0) + 1;
+		markDirty(p);
+		return true;
+	}
+	g.credits -= check.cost;
 	p.cells[idx(x, y)] = makeMachine(t, d);
 	p.built[t] = (p.built[t] || 0) + 1;
 	markDirty(p);
@@ -110,7 +135,7 @@ export function canBridge(g: Game, pi: number, a: number, b: number): PlaceCheck
 	const by = cellY(b);
 	const span = Math.abs(bx - ax) + Math.abs(by - ay);
 	if (ax !== bx && ay !== by) return { ok: false, why: 'Go in a straight line', cost };
-	if (span < 2) return { ok: false, why: 'Drag further', cost };
+	if (span < 2) return { ok: false, why: 'Pick an end further away', cost };
 	if (span > BRIDGE_SPAN) return { ok: false, why: `Up to ${BRIDGE_SPAN - 1} tiles between`, cost };
 	const tiles = tilesOf(pi, g.blasted[pi]);
 	const cells = g.planets[pi].cells;
@@ -146,7 +171,11 @@ export function placeBridge(g: Game, pi: number, a: number, b: number): boolean 
 export function removeAt(g: Game, pi: number, x: number, y: number): number {
 	const p = g.planets[pi];
 	const m = p.cells[idx(x, y)];
-	if (!m || m.t === 'pad') return 0;
+	if (m?.t === 'pad') {
+		liftPad(g, pi, idx(x, y));
+		return 0;
+	}
+	if (!m) return 0;
 	let refund = refundOf(g, pi, m.t);
 	// Half the upgrade money comes back too.
 	for (let lv = 1; lv < m.lv; lv++) refund += Math.floor(upgradeCost(m.t, lv, PLANETS[pi].value) * MACHINE_LEVEL.refund);

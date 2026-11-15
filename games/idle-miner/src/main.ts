@@ -18,14 +18,14 @@ import { panelOpen, refreshPanel } from './ui/modal.ts';
 import { openCrash } from './ui/panels/crash.ts';
 import { initPanels } from './ui/panels/host.ts';
 import { setupPwa } from './ui/pwa.ts';
-import { drawFx, stepFx } from './view/fx.ts';
+import { burst, drawFx, popup, stepFx } from './view/fx.ts';
 import { session } from './session.ts';
 import { canvas, ui } from './ui/elements.ts';
 import { bumpCredits, initHud, updateGoal, updateHud } from './ui/hud.ts';
 import { initInput } from './ui/input.ts';
-import { initInspect, updateInspect } from './ui/inspect.ts';
+import { initInspect, select, updateInspect } from './ui/inspect.ts';
 import { initPlanetCard, updateCard } from './ui/planet-card.ts';
-import { afterLoad, applySettings, freshGame, initScreens, resize, runAway, showTitle, toPlanet, toTitle } from './ui/screens.ts';
+import { afterLoad, applySettings, freshGame, initScreens, resize, runAway, showTitle, toPlanet, toTitle, updatePlanetHeader } from './ui/screens.ts';
 import { pushToast, toast, toastUnlock } from './ui/toasts.ts';
 import { initToolbar, markToolbarStale, updateToolbar } from './ui/toolbar.ts';
 import { initTutorial, updateTutorial } from './ui/tutorial.ts';
@@ -51,6 +51,7 @@ initPanels({
 	afterBuy: () => {
 		updateHud();
 		updateToolbar();
+		if (session.view === 'planet') updatePlanetHeader();
 	},
 	save: () => saveGame(session.g),
 	resetAll: () => {
@@ -106,12 +107,22 @@ function handleEvents() {
 			case 'depart':
 				if (session.view === 'space') space.onDepart(e.planet);
 				else if (e.planet === pv.pi) {
-					pv.onShip('up');
+					pv.onShip('up', e.pad);
 					sfx.depart();
 				}
 				break;
+			case 'cleared':
+				if (session.view === 'planet' && e.planet === pv.pi) {
+					pv.invalidateBoard();
+					const s = pv.cellCenter(e.cell);
+					burst(s.x, s.y, '#c9b48f', 16, 180, { size: 3, life: 0.6 });
+					popup(s.x, s.y - pv.ts * 0.4, '+' + fmt(e.refund), '#9dffb0', 13);
+					if (pv.selected === e.cell) select(null);
+					toast('Rock ground away. The grinder bot came back to you.');
+				}
+				break;
 			case 'dock':
-				if (session.view === 'planet' && e.planet === pv.pi) pv.onShip('down');
+				if (session.view === 'planet' && e.planet === pv.pi) pv.onShip('down', e.pad);
 				break;
 			case 'unlock':
 				toastUnlock(e.title, e.text);
@@ -175,7 +186,7 @@ function frame(now: number) {
 			saveGame(session.g);
 		}
 	} else if (session.demo) {
-		for (const p of session.demo.planets) while (p.pad.length < 30) p.pad.push(0);
+		for (const p of session.demo.planets) while (p.pads[0].items.length < 30) p.pads[0].items.push(0);
 		setEvents(false);
 		tick(session.demo, dt);
 	}

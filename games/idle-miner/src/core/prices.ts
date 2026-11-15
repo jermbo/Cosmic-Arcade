@@ -3,7 +3,7 @@
 import { CREW, CREW_GROWTH } from '../content/crew.ts';
 import type { CrewId } from '../content/crew.ts';
 import { CRATE_BONUS, CRATE_SIZE, FORM_VALUE } from '../content/items.ts';
-import { BLAST_COST, BLAST_GROWTH } from '../content/land.ts';
+import { BLAST_COST, BLAST_GROWTH, ROCK_STONE } from '../content/land.ts';
 import { MACHINE_LEVEL, MACHINES } from '../content/machines.ts';
 import type { MachineType } from '../content/machines.ts';
 import { DUST_BONUS, SLOT_COSTS, STARDUST } from '../content/nova.ts';
@@ -23,7 +23,7 @@ export function sellMult(g: Game) {
 
 export function itemValue(k: number) {
 	const f = formOfKind(k);
-	const base = PLANETS[planetOfKind(k)].value * FORM_VALUE[f % 5];
+	const base = PLANETS[planetOfKind(k)].value * FORM_VALUE[f];
 	return isCrate(k) ? base * CRATE_SIZE * CRATE_BONUS : base;
 }
 
@@ -55,8 +55,14 @@ export function researchCost(g: Game, r: ResearchId) {
 	return Math.ceil(def.cost * Math.pow(def.growth, g.research[r]));
 }
 
+/** Rocks blasted on a planet: cleared rocks that a grinder did not use up. */
+export function blastCount(g: Game, pi: number) {
+	const worn = g.worn[pi];
+	return g.blasted[pi].filter((c) => (worn[c] || 0) < ROCK_STONE).length;
+}
+
 export function blastCost(g: Game, pi: number) {
-	return Math.ceil(BLAST_COST * PLANETS[pi].value * Math.pow(BLAST_GROWTH, g.blasted[pi].length));
+	return Math.ceil(BLAST_COST * PLANETS[pi].value * Math.pow(BLAST_GROWTH, blastCount(g, pi)));
 }
 
 export function crewCost(g: Game, id: CrewId) {
