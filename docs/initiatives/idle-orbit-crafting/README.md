@@ -89,6 +89,7 @@ The first slice is in `games/idle-miner`:
 - **Skill tree** with 3 nodes: Quick Belts, Bridge Works, Trade Pact. The data is in `content/tree.ts`.
 - **Parts panel** in the HUD. A nova keeps the tree and resets the kept parts.
 - Test: `npm run test:parts`.
+- **Example game:** add `?debug` to the game address. It opens Cinder with a money line, a brick line and a plate line, and Glacia with a crusher line. Nothing is saved, so your own save is safe. The code is `core/example.ts`.
 
 Not built yet: Gear, Circuit and Engine, per-planet recipes, planets that need parts to unlock, and the Grinder, Pad and Jump Gate nodes. Prices and costs are first guesses and need play-testing.
 

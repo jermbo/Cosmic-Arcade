@@ -1398,6 +1398,8 @@ svg {
 
 	.hud__actions {
 		margin-left: 0;
+		/* Its own row, so more buttons do not squeeze the credits. */
+		flex: 1 0 100%;
 	}
 
 	.hud .pill span {

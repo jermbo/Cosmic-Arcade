@@ -291,7 +291,14 @@ export function deserialize(text: string): Game | null {
 	}
 }
 
+/** Debug games must never touch the player's save. */
+let saving = true;
+export function stopSaving() {
+	saving = false;
+}
+
 export function saveGame(g: Game) {
+	if (!saving) return;
 	g.savedAt = Date.now();
 	try {
 		localStorage.setItem(KEY, serialize(g));
@@ -310,6 +317,7 @@ export function loadGame(): Game | null {
 }
 
 export function clearSave() {
+	if (!saving) return;
 	try {
 		localStorage.removeItem(KEY);
 		localStorage.removeItem(OLD_KEY);

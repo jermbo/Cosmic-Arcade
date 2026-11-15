@@ -19,8 +19,8 @@ import { openCrash } from './ui/panels/crash.ts';
 import { initPanels } from './ui/panels/host.ts';
 import { setupPwa } from './ui/pwa.ts';
 import { burst, drawFx, popup, stepFx } from './view/fx.ts';
-import { session } from './session.ts';
-import { canvas, ui } from './ui/elements.ts';
+import { debug, session } from './session.ts';
+import { $, canvas, ui } from './ui/elements.ts';
 import { bumpCredits, initHud, updateGoal, updateHud } from './ui/hud.ts';
 import { initInput } from './ui/input.ts';
 import { initInspect, select, updateInspect } from './ui/inspect.ts';
@@ -297,6 +297,7 @@ setupPwa();
 resize();
 showTitle();
 applySettings();
+if (debug) $('title-note').textContent = 'Debug example · Nothing is saved. Remove ?debug from the address to play your own game.';
 requestAnimationFrame(frame);
 
 // Dev only, for quick checks in the console: window.__game(), window.__speed(n) to run faster.

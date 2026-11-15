@@ -15,6 +15,7 @@ import { tick } from '../src/core/tick.ts';
 import { statAdd } from '../src/core/effects.ts';
 import { prestige } from '../src/core/nova.ts';
 import { padAt } from '../src/core/pads.ts';
+import { exampleGame } from '../src/core/example.ts';
 
 let failed = 0;
 const check = (ok: boolean, what: string) => {
@@ -82,6 +83,15 @@ check(back.tree.includes('quickBelts') && back.partMode.brick === 'fill', 'the t
 check(back.planets[0].cells[cellIdx(ax, ay)]?.recipe === 'brick', 'the recipe survives a save');
 const nova = prestige(g);
 check(nova.tree.includes('quickBelts') && nova.parts.brick === 0, 'a nova keeps the tree and resets the kept parts');
+
+// The ?debug example: every line is built, and parts reach home.
+const demo = exampleGame();
+const count = (pi: number, t: string) => demo.planets[pi].cells.filter((m) => m?.t === t).length;
+check(count(0, 'drill') === 2 && count(0, 'grinder') === 1 && count(0, 'assembler') === 2, 'the example has its lines on Cinder');
+check(count(1, 'crusher') === 1 && count(1, 'smelter') === 1, 'the example has a crusher line on Glacia');
+const start = { brick: demo.parts.brick, plate: demo.parts.plate };
+for (let i = 0; i < 1800; i++) tick(demo, 0.1);
+check(demo.parts.brick > start.brick && demo.parts.plate > start.plate, 'the example makes bricks and plates');
 
 if (failed) {
 	console.error(`parts: ${failed} issue(s)`);
