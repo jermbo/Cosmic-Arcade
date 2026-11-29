@@ -23,4 +23,4 @@ Tap a planet to mine by hand. Then open it and build a small factory: drills on 
 - Tap a machine to upgrade, turn or remove it.
 - Follow the **Next** bar at the top. Unlock six planets, then go nova for stardust.
 - Keyboard: **1–8** tools, **R** turn, **Esc** back, **Tab** map / planet.
-- Works offline after the first load (PWA).
+- Works offline after your first visit.

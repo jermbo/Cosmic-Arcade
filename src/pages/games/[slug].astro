@@ -42,7 +42,7 @@ const parsed = readGameMarkdown(entry.id);
 const related = neighborsInCatalog(catalog, entry.id, 4);
 
 const toc = [
-	{ id: 'intro', label: 'Overview' },
+	{ id: 'intro', label: 'About' },
 	...parsed.sections.map((section) => ({ id: section.id, label: section.title })),
 	...(game.built ? [{ id: 'built', label: 'How it was built' }] : []),
 ];

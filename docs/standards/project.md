@@ -49,6 +49,7 @@ The `docs-wiki` and `code-standards` skills have the baseline rules. A file here
 | ---------- | ---- |
 | Page rules | `docs/standards/page-rules.md` |
 | Code rules | `docs/standards/code-rules.md` |
+| Voice of the site's text | `docs/standards/voice.md` |
 
 ## Forms
 

@@ -14,7 +14,7 @@ inputs: [mouse, keyboard, touch]
 tags: [cards, solitaire, puzzle, pwa]
 ---
 
-Three classic patience games at one table. Standard rules only: no Vegas scoring, no twists.
+Solitaire with no ads between deals. Klondike, Spider and FreeCell at one table, with the standard rules: no Vegas scoring, no twists.
 
 ## Games
 
@@ -31,7 +31,7 @@ Three classic patience games at one table. Standard rules only: no Vegas scoring
 - When every card can go home, **Finish** plays the game out.
 - Keyboard: **Tab** and the **arrows** move between piles, **Enter** picks up and puts down, **U** undo, **H** hint, **N** new deal, **P** pause.
 
-Works offline after the first load. Tap **Install** on the title screen (or Add to Home Screen on iPhone) to keep it as an app.
+Works offline after your first visit. To keep it as an app, tap **Install** on the title screen. On an iPhone, use Share, then Add to Home Screen.
 
 Hints are fine to use. A win with a hint counts, but only hint-free wins set a best. Auto-move to the foundations is in Settings, under Accessibility.
 

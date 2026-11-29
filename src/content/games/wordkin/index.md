@@ -39,10 +39,10 @@ Hearts are your mistakes. Keep them all for three stars.
 - **Kin Book:** every group you solve is a sticker. Fill a set and Kip wins a hat.
 - **Daily chain:** each daily you win shows 2 letters of a bonus word. Play all three, then solve it.
 
-Works offline after the first load. Tap **Install** on the title screen (or Add to Home Screen on iPhone) to keep it as an app.
+Works offline after your first visit. To keep it as an app, tap **Install** on the title screen. On an iPhone, use Share, then Add to Home Screen.
 
 ## Credits
 
 Guess word list: Webster's Second International (public domain), from the system word list.
 
-**Style:** Soft (soft clay) or Bold (ink outlines and hard shadows), a free setting. The themes are shared with the arcade's other cozy puzzle games.
+**Style:** Soft (clay) or Bold (ink outlines and hard shadows), free in Settings. The themes are the same ones the other cozy games use.

@@ -24,9 +24,11 @@ The words on the site sounded generic, like text that an AI wrote. This initiati
 - All games, game pages, How I use AI: plainer text. The "How it was built" box shows only when a game has its own `built` notes.
 - Fonts come from `@fontsource`, with a fallback sized to Sora, so the text does not jump on load.
 - Logo: `src/components/Logo.astro`, the header mark, and `public/favicon.svg`.
+- Voice: `docs/standards/voice.md` describes how the site sounds. Every page and game entry was swept against it.
+- How I use AI: rewritten in the owner's voice, with real examples from building the site.
 
 ## Still to do
 
-- How I use AI: real examples from the games, in the owner's voice.
-- All games and game pages: a pass in the owner's voice.
+- The owner reads the swept pages and comments. Tweaks go back into the voice doc.
 - An About page with the longer story.
+- "How it was built" notes for each game, in the owner's words.

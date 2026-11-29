@@ -38,7 +38,7 @@ Each window you mend earns coins: more for harder levels, no hints, a new best t
 
 ## Play offline
 
-Mozzi works offline after the first visit. Tap **Install** on the title screen to keep it as an app, or on an iPhone use Share, then Add to Home Screen.
+Works offline after your first visit. To keep it as an app, tap **Install** on the title screen. On an iPhone, use Share, then Add to Home Screen.
 
 ## Controls
 
@@ -50,4 +50,4 @@ Mozzi works offline after the first visit. Tap **Install** on the title screen t
 
 A hint goes in three steps: where to look, why it must be so, and what goes there. Mozzi always checks for a wrong tile first. Every window can be finished with hints alone, with no guessing.
 
-**Style:** Soft (soft clay) or Bold (ink outlines and hard shadows), a free setting. The themes are shared with the arcade's other cozy puzzle games.
+**Style:** Soft (clay) or Bold (ink outlines and hard shadows), free in Settings. The themes are the same ones the other cozy games use.

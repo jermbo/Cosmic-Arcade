@@ -1,36 +1,65 @@
 ---
 import Base from '../layouts/base.astro';
+import { GAMES_PATH } from '../games/game-urls';
 ---
 
 <Base
 	title="How I use AI"
-	description="Where AI helps me build these games, and where it doesn't."
+	description="My job makes me use AI every day. This is where I use it because I want to, and what that looks like."
 	compactHeader
 >
 	<article class="ai-page">
 		<h1>How I use AI</h1>
 		<p>
-			I use AI at work every day. Here I try it on my own projects, where I make every call. Games
-			are a good test: you find out fast if something is fun.
+			I'm a developer, and my job makes me use AI every day. Some days it's great. Some days I spend
+			more time fixing its work than it saved me. This site is where I use it because I want to, not
+			because a ticket says so.
 		</p>
-		<h2>What it helps with</h2>
-		<ul>
-			<li>Boilerplate, refactors, and test scaffolding when I already know the shape I want.</li>
-			<li>Exploring awkward corners of APIs (Three.js, service workers, layout bugs).</li>
-			<li>Drafting text. I don't always edit enough. This page was one of them.</li>
-		</ul>
-		<h2>What it misses</h2>
-		<ul>
-			<li>Whether a mechanic actually feels good after five minutes of play.</li>
-			<li>Accessibility tradeoffs that only show up with a keyboard or a screen reader.</li>
-			<li>The call to cut scope when something is merely interesting, not fun.</li>
-		</ul>
-		<h2>What I still do by hand</h2>
-		<ul>
-			<li>Design calls, palette choices, and what belongs on the landing page.</li>
-			<li>Game feel, audio timing, and difficulty curves.</li>
-			<li>Final merges and publish steps.</li>
-		</ul>
+
+		<h2>Where it earns its keep</h2>
+		<p>
+			The boring setup. Most games here need mouse, keyboard and touch controls, a pause screen, and
+			a way to work offline. I know how to build all of that. I just don't want to type it out for the
+			thirteenth time. AI does that part, and I get to the fun part on day one instead of day four.
+		</p>
+		<p>
+			Trying lots of versions fast. A few of these games don't have a single image or sound file. The
+			art, the sound effects and the music are all made in code. AI is great at spitting out ten
+			versions of a sound so I can pick the one that doesn't make me wince.
+		</p>
+
+		<h2>Where it falls flat</h2>
+		<p>
+			It has no taste. The first words on this site read like every other AI-written page on the
+			internet. Polished and empty. I threw it out and wrote the home page myself.
+		</p>
+		<p>
+			It can't tell if something is fun. It'll build a feature that works perfectly and is boring as
+			hell. The only way to know is to play it.
+		</p>
+		<p>
+			And it doesn't know when to stop. For the light and dark switch it pitched a coin dropping into
+			a slot, a ring of marquee lights, and an eclipse. I tried them all, then picked the growing
+			circle you've seen on a hundred other sites, because it just works.
+		</p>
+
+		<h2>What stays mine</h2>
+		<p>
+			The ideas, and the call on whether a game feels right. The logo came out of a back and forth
+			with AI. Then I nudged the little "COSMIC" into the gap in "Arcade" by hand until it sat exactly
+			where I wanted it. That's how most of this goes.
+		</p>
+
+		<h2>Using it for good</h2>
+		<p>
+			Here's what I mean by that. The games are offline first, with no ads, and nothing you do here
+			gets sent anywhere. If one of these replaces a data-hungry app on your phone, that's a win.
+		</p>
+		<p>
+			I'll keep being upfront about it. When a game page has a "How it was built" box, that's me
+			telling you what AI did on that game and what I did.
+		</p>
+		<p>Thanks for reading. Now <a href={GAMES_PATH}>go play something</a>.</p>
 	</article>
 </Base>
 

@@ -14,7 +14,7 @@ inputs: [mouse, keyboard, touch]
 tags: [logic, puzzle, daily, pwa]
 ---
 
-Each color has two dots. Draw a line to join them. Lines can't cross, and every square on the board must be filled. Tint, a little drop of paint, keeps you company and takes on the color you draw.
+Connect the colors, with a new puzzle every day and no ads. Each color has two dots. Draw a line to join them. Lines can't cross, and every square on the board must be filled. Tint, a little drop of paint, keeps you company and takes on the color you draw.
 
 ## Modes
 
@@ -34,11 +34,11 @@ Each solved puzzle earns coins: more for bigger boards, no hints, perfect lines 
 
 ## Play offline
 
-Hueway works offline after the first visit. Tap **Install** on the title screen to keep it as an app, or on an iPhone use Share, then Add to Home Screen.
+Works offline after your first visit. To keep it as an app, tap **Install** on the title screen. On an iPhone, use Share, then Add to Home Screen.
 
 ## Controls
 
 - **Touch or mouse:** drag from a dot to its match. Drag back to shorten a line. Draw over a line to cut it. Tap a dot to clear its line.
 - **Keyboard:** arrows move, Space or Enter picks up and drops a line, Z undo, H hint, Esc back.
 
-**Style:** Soft (soft clay) or Bold (ink outlines and hard shadows), a free setting. The themes are shared with the arcade's other cozy puzzle games.
+**Style:** Soft (clay) or Bold (ink outlines and hard shadows), free in Settings. The themes are the same ones the other cozy games use.

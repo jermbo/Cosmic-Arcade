@@ -20,7 +20,8 @@ export function statusLabel(status: GameStatus): string {
 	return status.replace(/^./, (character) => character.toUpperCase());
 }
 
-/** Normalize legacy build manifest values for display. */
-export function engineLabel(engine: string): string {
+/** Normalize legacy build manifest values for display. No engine shows nothing. */
+export function engineLabel(engine: string): string | undefined {
+	if (engine === 'none' || engine === '') return undefined;
 	return engine === 'three' ? 'three.js' : engine;
 }
