@@ -55,6 +55,7 @@ export function Place(p: PlaceProps) {
 	const gridRef = useRef<HTMLDivElement>(null);
 	const [cell, setCell] = useState(32);
 	const [shake, setShake] = useState<ShipId | null>(null);
+	const [landed, setLanded] = useState<{ ship: ShipId; id: number } | null>(null);
 
 	// The tray boats and the ghost use the harbor's cell size.
 	useLayoutEffect(() => {
@@ -83,6 +84,16 @@ export function Place(p: PlaceProps) {
 		fleetRef.current = next;
 		setFleet(next);
 	};
+
+	// A boat put down by hand settles from its lifted size, as a ring spreads under it.
+	useLayoutEffect(() => {
+		if (!landed || p.calm) return;
+		boatEl(landed.ship)?.animate([{ transform: 'scale(1.06) translateY(-4%)' }, { transform: 'scale(0.98)', offset: 0.6 }, { transform: 'none' }], {
+			duration: 320,
+			easing: 'ease-out',
+		});
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [landed]);
 
 	// Each moved boat starts where it was (turned and sized to match), then glides
 	// to its new spot. They land one after another, each with a soft bump.
@@ -178,6 +189,7 @@ export function Place(p: PlaceProps) {
 		const t = targetOf(d);
 		if (t?.ok) {
 			commit([...fleetRef.current.filter((o) => o.id !== d.id), { id: d.id, at: t.at, dir: d.dir }]);
+			setLanded({ ship: d.id, id: Date.now() });
 			audio.play('place');
 			audio.buzz(8);
 		} else if (t) audio.play('blocked');
@@ -284,6 +296,7 @@ export function Place(p: PlaceProps) {
 					calm={p.calm}
 					onBoatDown={(e, b) => begin(e, b.id, b)}
 					turnBadges
+					landed={landed}
 				/>
 			</div>
 

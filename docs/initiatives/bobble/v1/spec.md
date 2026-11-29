@@ -29,7 +29,7 @@ Example: a player picks Medium. They drag their boats into place and tap Start. 
 1. The rules of Battleship (D1)
    - a. A 10×10 harbor for each side. Five boats: Ferry 5, Trawler 4, Sailboat 3, Tug 3, Dinghy 2
    - b. Boats lie across or up and down. They may touch but not overlap
-   - c. The player shoots first. Then the sides take turns, one shot each
+   - c. The player shoots first. A hit lets the same side shoot again; a miss passes the turn
    - d. A boat sinks when all its cells are hit. The sunk boat shows on the board
    - e. The first side to sink the whole fleet wins
 2. Sonar ripples (D1, D5)
@@ -37,9 +37,9 @@ Example: a player picks Medium. They drag their boats into place and tap Start. 
    - b. A setting, on by default, shades the cells that a ripple of 0 proves empty
 3. Charms (D5, D6)
    - a. Each sink gives the side that sank it one random charm
-   - b. Flare: shoots a 3×3 area. It uses the turn
-   - c. Spyglass: peeks at one cell. It does not use the turn
-   - d. Gull: tells how many boat cells are in one row. It does not use the turn
+   - b. Flare: shoots a 3×3 area. It always ends the turn, even when it hits
+   - c. Spyglass: sees a cell and the 4 cells beside it (a plus), and marks each one boat or water. It does not use the turn
+   - d. Gull: tells how many boat cells are in one row. It does not use the turn. The row stays tinted, with a gull perched at its right end on a count of the boat cells still to find. At 0 it shows a check, the tint fades and the gull flies off
    - e. The computer uses its charms too
 4. Three levels (D4)
    - a. Easy shoots at random and sometimes follows up a hit

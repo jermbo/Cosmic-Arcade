@@ -142,3 +142,27 @@ parent: README.md
 **Choice:** Bobble.
 
 **Reason:** The boats bob, and a sunk boat bobbles over. It's short and cozy.
+
+## D12. A hit shoots again
+
+**Date:** 2026-11-29
+
+**Question:** Does a hit keep the turn?
+
+**Options:** Classic (one shot each), a hit shoots again.
+
+**Choice:** A hit lets the same side shoot again until it misses. A Flare always ends the turn, even when it hits. Spyglass and Gull stay free, one per turn.
+
+**Reason:** The owner asked for it after play-testing. It makes a found boat feel like a run. A Flare that kept the turn would be too strong.
+
+## D13. The Spyglass sees a plus
+
+**Date:** 2026-11-29
+
+**Question:** How can the Spyglass be worth finding?
+
+**Options:** A plus-shaped peek (the cell and the 4 beside it), or sight one cell of a random boat still afloat.
+
+**Choice:** A plus-shaped peek. Each of the 5 cells is marked boat or water. It still keeps the turn.
+
+**Reason:** A one-cell peek told no more than a shot, and with "a hit shoots again" a shot was usually better. The plus is strongest on a lone hit, where it shows which way the boat runs. It keeps the game about deduction, not luck.

@@ -115,6 +115,9 @@ export function beside(i: number): number[] {
 	return out;
 }
 
+/** The plus a Spyglass sees: the cell and the 4 next to it, cut at the edges. */
+export const plusArea = (i: number) => [i, ...beside(i)].sort((a, b) => a - b);
+
 /** The 3×3 area of a Flare, cut at the edges. */
 export const flareArea = (i: number) => [i, ...around(i)].sort((a, b) => a - b);
 
@@ -200,9 +203,9 @@ export interface CharmDef {
 }
 
 export const CHARMS: CharmDef[] = [
-	{ id: 'flare', name: 'Flare', blurb: 'Shoots a 3×3 area. Uses your turn.', usesTurn: true },
-	{ id: 'spyglass', name: 'Spyglass', blurb: 'Peeks at one cell. Free.', usesTurn: false },
-	{ id: 'gull', name: 'Gull', blurb: 'Counts the boat cells in one row. Free.', usesTurn: false },
+	{ id: 'flare', name: 'Flare', blurb: 'Shoots a 3×3 area. Ends your turn.', usesTurn: true },
+	{ id: 'spyglass', name: 'Spyglass', blurb: 'Sees a cell and the 4 beside it. Keeps your turn.', usesTurn: false },
+	{ id: 'gull', name: 'Gull', blurb: 'Counts the boat cells in one row. Keeps your turn.', usesTurn: false },
 ];
 
 export const charmDef = (id: CharmId) => CHARMS.find((c) => c.id === id)!;

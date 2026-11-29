@@ -9,7 +9,7 @@
  */
 import type { Action, GameState, Level, Side } from './game.ts';
 import { canAct, targetSea } from './game.ts';
-import { CELLS, FLEET, HIT, MISS, N, around, beside, cellsOf, colOf, flareArea, rowCells, rowOf, shipCells } from './rules.ts';
+import { CELLS, FLEET, HIT, MISS, N, around, beside, cellsOf, colOf, flareArea, plusArea, rowCells, rowOf, shipCells } from './rules.ts';
 
 /** What the rival knows of a cell. */
 const UNK = 0;
@@ -192,8 +192,11 @@ export function rivalAction(g: GameState, side: Side, usedFree: boolean, rand = 
 	const wants = () => rand() < brain.charmUse;
 
 	if (!usedFree && unknown.length) {
-		if (charms.includes('spyglass') && hunting && wants()) {
-			const i = smart ? best(unknown, (j) => score[j], rand) : pick(unknown, rand);
+		// Hard aims its Spyglass where the plus sees the most likely boat cells, often
+		// right on a lone hit to learn which way the boat runs. The others peek at random.
+		if (charms.includes('spyglass') && (smart || hunting) && wants()) {
+			const plusScore = (c: number) => plusArea(c).reduce((sum, j) => sum + (v.k[j] === UNK ? score[j] : 0), 0);
+			const i = smart ? best([...Array(CELLS).keys()], plusScore, rand) : pick(unknown, rand);
 			const a: Action = { kind: 'spyglass', i };
 			if (canAct(g, side, a)) return a;
 		}

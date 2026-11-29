@@ -217,7 +217,20 @@
 	inset: 22%;
 	border-radius: 50%;
 	pointer-events: none;
-	animation: pop-in 0.4s ease both;
+	animation: focus-in 0.7s cubic-bezier(0.3, 1.2, 0.5, 1) both;
+}
+
+/* A Spyglass lens slides in large and soft, then comes into focus on the cell. */
+@keyframes focus-in {
+	from {
+		transform: translate(-60%, -60%) scale(2.6);
+		filter: blur(3px);
+		opacity: 0;
+	}
+	55% {
+		filter: blur(0);
+		opacity: 1;
+	}
 }
 
 .peek.ship {
@@ -227,37 +240,6 @@
 
 .peek.water {
 	border: max(1.5px, 0.35cqw) dashed var(--foam);
-}
-
-/* Gull counts sit at the left end of their row. */
-.row-badge {
-	position: absolute;
-	left: 0;
-	height: 10%;
-	display: grid;
-	place-items: center;
-	min-width: 5.6cqw;
-	padding: 0 1cqw;
-	transform: translateX(-62%);
-	pointer-events: none;
-	animation: pop-in 0.4s ease both;
-}
-
-.row-badge::before {
-	content: '';
-	position: absolute;
-	inset: 18% 0;
-	border: var(--bw) solid var(--outline);
-	border-radius: 999px;
-	background: var(--accent);
-	box-shadow: var(--shadow-sm);
-}
-
-.row-badge {
-	color: var(--accent-ink);
-	font-weight: 800;
-	font-size: 3.4cqw;
-	z-index: 3;
 }
 
 /* ============================================================ boats */
@@ -436,7 +418,19 @@
 }
 
 .boat.sunk .bob {
-	animation: tip 1.4s cubic-bezier(0.4, 0, 0.3, 1) both;
+	animation: tip 1.4s cubic-bezier(0.4, 0, 0.3, 1) var(--sd, 0ms) both;
+}
+
+/* A rival boat you sink rises out of the water, then tips over. */
+.harbor.big .boat-slot.sunk {
+	animation: surface 0.8s cubic-bezier(0.3, 1.25, 0.5, 1) var(--sd, 0ms) both;
+}
+
+@keyframes surface {
+	from {
+		transform: translateY(22%) scale(0.9);
+		opacity: 0;
+	}
 }
 
 @keyframes tip {
@@ -571,6 +565,7 @@
 /* ============================================================ play */
 
 .play {
+	position: relative;
 	--bs: min(calc(100vw - 32px), 528px, calc((100dvh - 252px) / 1.72));
 	display: flex;
 	flex-direction: column;
@@ -594,19 +589,6 @@
 
 .harbor.small .cell {
 	border-radius: 24%;
-}
-
-.your-turn .harbor.big {
-	box-shadow:
-		var(--shadow-lg),
-		0 0 0 3px var(--accent),
-		inset 0 2px 0 rgb(255 255 255 / 0.16);
-}
-
-.their-turn .harbor.small {
-	box-shadow:
-		var(--shadow),
-		0 0 0 3px color-mix(in oklab, var(--bad) 70%, transparent);
 }
 
 .side {
@@ -1415,7 +1397,6 @@
 
 .calm .ripple-mark,
 .calm .peek,
-.calm .row-badge,
 .calm .charm-count,
 .calm .mini-charm {
 	animation: none;
@@ -1474,4 +1455,366 @@
 .place .lead .icon {
 	vertical-align: -0.2em;
 	color: var(--accent);
+}
+
+/* ============================================================ shot and charm motion */
+
+/* Lanterns in flight: one per cell, cast from the shooter's side. */
+.casts {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	z-index: 4;
+}
+
+.cast {
+	position: absolute;
+	width: 10%;
+	height: 10%;
+	display: grid;
+	place-items: center;
+	opacity: 0;
+}
+
+/* The rival's aim: a soft ring that glides to its target and tightens. */
+.reticle {
+	position: absolute;
+	z-index: 5;
+	pointer-events: none;
+	border: max(2px, 0.5cqw) solid color-mix(in oklab, var(--bad) 75%, #fff 25%);
+	border-radius: 30%;
+	box-shadow:
+		0 0 0 max(2px, 0.4cqw) color-mix(in oklab, var(--bad) 25%, transparent),
+		inset 0 0 0 max(2px, 0.4cqw) color-mix(in oklab, var(--bad) 18%, transparent);
+	animation: reticle-in 0.3s ease both;
+}
+
+@keyframes reticle-in {
+	from {
+		opacity: 0;
+	}
+}
+
+/* A Flare's area glows warm for a moment before its lanterns drop. */
+.flare-glow {
+	position: absolute;
+	z-index: 3;
+	pointer-events: none;
+	border-radius: 18%;
+	background: radial-gradient(circle, color-mix(in oklab, var(--lamp) 55%, transparent), transparent 75%);
+	animation: flare-glow 1.4s ease-out both;
+}
+
+@keyframes flare-glow {
+	0% {
+		opacity: 0;
+		transform: scale(0.6);
+	}
+	25% {
+		opacity: 1;
+		transform: scale(1.05);
+	}
+	100% {
+		opacity: 0;
+		transform: scale(1.1);
+	}
+}
+
+/* A Gull's shadow glides across its row. */
+.gull-fly {
+	position: absolute;
+	left: 0;
+	z-index: 5;
+	width: 16%;
+	height: 10%;
+	pointer-events: none;
+	animation: gull-fly 1.2s cubic-bezier(0.4, 0, 0.6, 1) both;
+}
+
+.gull-fly svg {
+	width: 100%;
+	height: 100%;
+	fill: rgb(10 20 40 / 0.28);
+	animation: flap 0.4s ease-in-out infinite alternate;
+	transform-origin: center;
+}
+
+@keyframes gull-fly {
+	from {
+		transform: translateX(-110%);
+		opacity: 0;
+	}
+	15% {
+		opacity: 1;
+	}
+	85% {
+		opacity: 1;
+	}
+	to {
+		transform: translateX(640%);
+		opacity: 0;
+	}
+}
+
+@keyframes flap {
+	to {
+		transform: scaleY(0.55) translateY(8%);
+	}
+}
+
+/* A found charm on its way to the tray. */
+.charm-flight {
+	position: fixed;
+	z-index: 60;
+	display: grid;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	border: var(--bw) solid var(--outline);
+	border-radius: 50%;
+	background: var(--surface);
+	color: var(--accent);
+	box-shadow:
+		0 0 0 4px color-mix(in oklab, var(--lamp) 35%, transparent),
+		var(--shadow);
+	pointer-events: none;
+}
+
+.charm-flight.rival {
+	color: var(--muted);
+}
+
+/* The turn outline: it glides from one harbor to the other. */
+.turn-ring {
+	position: absolute;
+	z-index: 2;
+	margin: -6px;
+	padding: 6px;
+	box-sizing: content-box;
+	border: 3px solid color-mix(in oklab, var(--bad) 65%, transparent);
+	border-radius: calc(var(--r-lg) + 10px);
+	pointer-events: none;
+	transition:
+		left 0.55s cubic-bezier(0.5, 0, 0.2, 1),
+		top 0.55s cubic-bezier(0.5, 0, 0.2, 1),
+		width 0.55s cubic-bezier(0.5, 0, 0.2, 1),
+		height 0.55s cubic-bezier(0.5, 0, 0.2, 1),
+		border-color 0.4s ease;
+}
+
+.turn-ring.mine {
+	border-color: var(--accent);
+}
+
+/* End sheet: each earning slides in after the last. */
+.earn-in {
+	animation: earn-in 0.4s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+
+@keyframes earn-in {
+	from {
+		transform: translateX(-14px);
+		opacity: 0;
+	}
+}
+
+/* Placement: a ring spreads under a boat as it is put down, and a lifted boat rises. */
+.land-ring {
+	position: absolute;
+	inset: -8%;
+	border: 2px solid var(--foam);
+	border-radius: 40%;
+	pointer-events: none;
+	animation: land-ring 0.7s ease-out both;
+}
+
+@keyframes land-ring {
+	from {
+		transform: scale(0.85);
+		opacity: 0.9;
+	}
+	to {
+		transform: scale(1.25, 1.6);
+		opacity: 0;
+	}
+}
+
+.ghost-boat .boat {
+	animation: lift-in 0.18s ease-out both;
+}
+
+@keyframes lift-in {
+	from {
+		transform: scale(1);
+		filter: drop-shadow(0 2px 2px var(--drop));
+	}
+}
+
+.calm .turn-ring {
+	transition: none;
+}
+
+.calm .earn-in,
+.calm .harbor.big .boat-slot.sunk,
+.calm .ghost-boat .boat {
+	animation: none;
+}
+
+/* ============================================================ Gull rows */
+
+/* A counted row keeps a soft tint until every boat cell in it is found. */
+.gull-row {
+	position: absolute;
+	left: 0;
+	width: 100%;
+	height: 10%;
+	border-radius: 2.4cqw;
+	background: color-mix(in oklab, var(--accent) 16%, transparent);
+	box-shadow: inset 0 0 0 max(1px, 0.25cqw) color-mix(in oklab, var(--accent) 45%, transparent);
+	pointer-events: none;
+	animation: row-in 0.6s ease 0.9s both;
+	transition: opacity 0.6s ease;
+}
+
+.gull-row.done {
+	opacity: 0;
+}
+
+@keyframes row-in {
+	from {
+		opacity: 0;
+		clip-path: inset(0 100% 0 0);
+	}
+	to {
+		clip-path: inset(0 0 0 0);
+	}
+}
+
+/* The gull lands at the right end of its row, on a chip with the boat cells still to find. */
+.gull-perch {
+	position: absolute;
+	right: 0;
+	z-index: 6;
+	height: 10%;
+	display: grid;
+	place-items: center;
+	transform: translateX(50%);
+	pointer-events: none;
+	animation: perch-in 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) 1.05s both;
+}
+
+.gull-chip {
+	display: grid;
+	place-items: center;
+	min-width: 8.6cqw;
+	height: 8cqw;
+	padding: 0 1.6cqw;
+	border: var(--bw) solid var(--outline);
+	border-radius: 999px;
+	background: var(--accent);
+	color: var(--accent-ink);
+	font-weight: 800;
+	font-size: 5.2cqw;
+	line-height: 1;
+	box-shadow: var(--shadow-sm);
+	animation: pop-in 0.35s ease both;
+}
+
+.gull-chip .icon {
+	width: 5cqw;
+	height: 5cqw;
+}
+
+.gull-perch.done .gull-chip {
+	background: var(--good);
+	color: #1f1823;
+}
+
+.perched {
+	position: absolute;
+	bottom: 70%;
+	left: 50%;
+	width: 11cqw;
+	margin-left: -5cqw;
+	overflow: visible;
+	animation: perch-bob 2.6s ease-in-out 1.6s infinite;
+	transition:
+		transform 0.7s ease-in,
+		opacity 0.7s ease-in;
+}
+
+/* When the row is done, the gull flies off. */
+.gull-perch.done .perched {
+	animation: none;
+	transform: translate(60%, -140%) rotate(-12deg);
+	opacity: 0;
+}
+
+.gull-body {
+	fill: #fbf7f0;
+	stroke: #4a4f5c;
+	stroke-width: 1.6;
+	stroke-linejoin: round;
+}
+
+.gull-wing {
+	fill: #c9ced8;
+	stroke: #4a4f5c;
+	stroke-width: 1.2;
+}
+
+.gull-eye {
+	fill: #2b2430;
+}
+
+.gull-beak {
+	fill: #f4a640;
+}
+
+@keyframes perch-in {
+	from {
+		transform: translateX(50%) translateY(-60%) scale(0.6);
+		opacity: 0;
+	}
+}
+
+@keyframes perch-bob {
+	50% {
+		transform: translateY(-6%) rotate(-3deg);
+	}
+}
+
+.calm .gull-row,
+.calm .gull-perch,
+.calm .perched {
+	animation: none;
+	transition: none;
+}
+
+/* ============================================================ Spyglass */
+
+/* A soft plus of light over the 5 cells the Spyglass sees, while each lens focuses. */
+.spy-plus > span {
+	position: absolute;
+	z-index: 3;
+	border-radius: 2.4cqw;
+	background: color-mix(in oklab, var(--lamp) 26%, transparent);
+	box-shadow: inset 0 0 0 max(1.5px, 0.35cqw) color-mix(in oklab, var(--lamp) 60%, transparent);
+	pointer-events: none;
+	animation: spy-plus 1.1s ease-out both;
+}
+
+@keyframes spy-plus {
+	0% {
+		opacity: 0;
+		transform: scale(0.7);
+	}
+	25% {
+		opacity: 1;
+		transform: scale(1.03);
+	}
+	100% {
+		opacity: 0;
+		transform: scale(1);
+	}
 }

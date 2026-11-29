@@ -61,21 +61,34 @@ for (let k = 0; k < 200; k++) {
 		{ id: 'dinghy', at: 80, dir: 'h' },
 	];
 	let g = newGame('easy', mine, theirs);
-	g = act(g, 'you', { kind: 'shoot', i: 80 })!.game;
-	assert.equal(g.turn, 'rival');
-	g = { ...g, turn: 'you' };
+	const miss = act(g, 'you', { kind: 'shoot', i: 90 })!;
+	assert.equal(miss.game.turn, 'rival', 'a miss passes the turn');
+	const hit = act(g, 'you', { kind: 'shoot', i: 80 })!;
+	assert.equal(hit.game.turn, 'you', 'a hit shoots again');
+	assert.ok(hit.goAgain && !hit.endsTurn);
+	g = hit.game;
 	const r = act(g, 'you', { kind: 'shoot', i: 81 }, () => 0)!;
 	assert.deepEqual(r.found, ['flare']);
 	g = { ...r.game, turn: 'you', charms: { ...r.game.charms, you: ['flare', 'spyglass', 'gull'] } };
+	// The Spyglass at A6 sees A5, A6, A7 and B6 (no row above). Only A5 is the Ferry.
 	const spy = act(g, 'you', { kind: 'spyglass', i: 5 })!;
-	assert.equal(spy.peek!.ship, false);
+	assert.deepEqual(
+		spy.peeks!.map((x) => [x.i, x.ship]),
+		[
+			[4, true],
+			[5, false],
+			[6, false],
+			[15, false],
+		],
+	);
 	assert.equal(spy.game.turn, 'you', 'Spyglass is free');
 	const gull = act(spy.game, 'you', { kind: 'gull', row: 2 })!;
 	assert.equal(gull.row!.total, 4);
 	assert.equal(gull.game.turn, 'you', 'Gull is free');
 	const flare = act(gull.game, 'you', { kind: 'flare', i: 11 })!;
 	assert.equal(flare.shots.length, 9);
-	assert.equal(flare.game.turn, 'rival', 'Flare uses the turn');
+	assert.ok(flare.shots.some((s) => s.hit));
+	assert.equal(flare.game.turn, 'rival', 'Flare uses the turn, even with hits');
 	assert.equal(flare.game.charms.you.length, 0);
 }
 
@@ -91,7 +104,8 @@ function shotsToWin(level: Level): number {
 		const a = rivalAction(g, 'rival', usedFree);
 		const r = act(g, 'rival', a);
 		assert.ok(r, `${level} made a legal move: ${JSON.stringify(a)}`);
-		usedFree = !r.endsTurn;
+		if (a.kind === 'spyglass' || a.kind === 'gull') usedFree = true;
+		if (r.endsTurn) usedFree = false;
 		g = r.game;
 		assert.ok(++guard < CELLS * 3, 'the game ends');
 	}
