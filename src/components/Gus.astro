@@ -104,8 +104,35 @@
 <script>
 	import { startGus } from '../scripts/gus';
 
+	import type { GagName } from '../scripts/gus';
+	import { GAGS } from '../scripts/gus';
+
 	const layer = document.querySelector<HTMLElement>('[data-gus-layer]');
 	if (layer) startGus(layer);
+
+	// Dev only: `__gusTest('coin')` in the console plays a bit on this page with a same-page
+	// view transition, so Gus can be checked without a page change. Pass a change (for
+	// example flipping the theme) to see the sweep reveal something new.
+	if (import.meta.env.DEV && layer) {
+		(window as unknown as { __gusTest: (gag: GagName, change?: () => void) => void }).__gusTest = (gag, change) => {
+			const root = document.documentElement;
+			root.style.setProperty('--gus-length', `${GAGS[gag].duration}ms`);
+			root.classList.add('is-gus');
+			const transition = document.startViewTransition(() => {
+				document.body.dataset.gusTest = String(Date.now());
+				change?.();
+			});
+			const handoff = { transition, gag, start: null as number | null };
+			window.__gus = handoff;
+			transition.ready.then(() => (handoff.start = performance.now()));
+			transition.finished.finally(() => {
+				if (window.__gus !== handoff) return;
+				root.classList.remove('is-gus');
+				window.__gus = null;
+			});
+			startGus(layer);
+		};
+	}
 </script>
 
 <style>

@@ -140,3 +140,41 @@ a:not([class]):hover {
 		clip-path: circle(var(--reveal-r) at var(--reveal-x) var(--reveal-y));
 	}
 }
+
+/* ---------- Page changes: Gus sweeps the old page away (see src/scripts/gus.ts) ---------- */
+
+@view-transition {
+	navigation: auto;
+}
+
+/*
+ * The old page stays on top, still, for the length of Gus's bit. src/scripts/gus.ts clips it
+ * at his broom. The hold animation is what keeps the transition running that long.
+ */
+.is-gus::view-transition-old(root) {
+	z-index: 1;
+	animation: gus-hold var(--gus-length, 2s) linear both;
+}
+
+.is-gus::view-transition-new(root) {
+	animation: none;
+}
+
+/* Gus's layer draws above both, live, with no fade of its own. */
+.is-gus::view-transition-group(gus),
+.is-gus::view-transition-new(gus) {
+	animation: none;
+}
+
+.is-gus::view-transition-group(gus) {
+	z-index: 2;
+}
+
+@keyframes gus-hold {
+	from {
+		opacity: 1;
+	}
+	to {
+		opacity: 1;
+	}
+}

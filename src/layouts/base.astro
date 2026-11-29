@@ -5,6 +5,11 @@ import soraRegular from '@fontsource/sora/files/sora-latin-400-normal.woff2?url'
 import '../styles/global.css';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
+import Gus from '../components/Gus.astro';
+import { GAGS } from '../scripts/gus';
+
+// Gus's bits and their lengths, for the page-change script in <head>.
+const gusLengths = Object.fromEntries(Object.entries(GAGS).map(([name, gag]) => [name, gag.duration]));
 
 interface Props {
 	title: string;
@@ -26,6 +31,46 @@ const { title, description, fullBleed = false, compactHeader = false, hideHeader
 		<link rel="preload" href={soraRegular} as="font" type="font/woff2" crossorigin />
 		{description && <meta name="description" content={description} />}
 		<title>{title} · Cosmic Arcade</title>
+		<!--
+			Gus, the page transition. This runs on the new page before it first paints: it catches
+			the browser's page transition, picks one of Gus's bits (never the same one twice in a
+			row), and hands it to src/scripts/gus.ts. Reduced motion skips the transition.
+		-->
+		<script is:inline define:vars={{ gusLengths }}>
+			addEventListener('pagereveal', function (event) {
+				var transition = event.viewTransition;
+				if (!transition) return;
+				if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+					transition.skipTransition();
+					return;
+				}
+				var last = null;
+				try {
+					last = sessionStorage.getItem('gus-last');
+				} catch (e) {}
+				var names = Object.keys(gusLengths).filter(function (name) {
+					return name !== last;
+				});
+				var gag = names[Math.floor(Math.random() * names.length)];
+				try {
+					sessionStorage.setItem('gus-last', gag);
+				} catch (e) {}
+				var root = document.documentElement;
+				root.style.setProperty('--gus-length', gusLengths[gag] + 'ms');
+				root.classList.add('is-gus');
+				var handoff = { transition: transition, gag: gag, start: null };
+				window.__gus = handoff;
+				transition.ready.then(function () {
+					handoff.start = performance.now();
+				});
+				// Clean up only if this is still the current transition.
+				transition.finished.finally(function () {
+					if (window.__gus !== handoff) return;
+					root.classList.remove('is-gus');
+					window.__gus = null;
+				});
+			});
+		</script>
 	</head>
 	<body class:list={['site', fullBleed && 'site--bleed']}>
 		{!hideHeader && <SiteHeader compact={compactHeader} />}
@@ -33,6 +78,7 @@ const { title, description, fullBleed = false, compactHeader = false, hideHeader
 			<slot />
 		</main>
 		{!hideFooter && <SiteFooter />}
+		<Gus />
 	</body>
 </html>
 

@@ -96,3 +96,17 @@ The prototype that compared these options was removed after this decision.
 **Choice:** None of these. Next: a mascot, Gus, the night janitor, who sweeps the old page away.
 
 **Reason:** The strips are the site's signature, and using them everywhere makes them ordinary. The cartridge sounded good but did not translate. The other two were plain. The owner wants something no other site has: a character, in the spirit of a deadpan janitor who does the bare minimum.
+
+## D8. Gus, the night janitor, is the page transition
+
+**Date:** 2026-11-29
+
+**Question:** What does Gus do on a page change?
+
+**Options:** A quick sweep every time with a rare gag; one of his bits on every page change.
+
+**Choice:** A bit on every page change, never the same one twice in a row: leans first, yawns, finds a coin, wet floor sign, grumbles, looks at you. Each is about 2 seconds. Any click or key skips to the new page. Reduced motion turns him off.
+
+**Reason:** The quick sweep went by too fast to read. The part-way bits are where his character shows, and they are the fun part. He is an original character, a deadpan robot janitor in the spirit of a tired cartoon custodian: one half-shut eye, a dented body, a push broom, and a coin slot in his belly like the logo's.
+
+**How:** The browser's page transition between pages keeps the old page as a snapshot. Gus is drawn on the new page above it, and the snapshot is clipped at his broom. The bits are data in `src/scripts/gus.ts`. Browsers without page transitions (Firefox for now) change pages without him.
