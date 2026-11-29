@@ -1,0 +1,1447 @@
+/*
+ * Bobble's own parts. The themes, the two styles (Soft and Bold), the fonts and the
+ * shared parts (buttons, sheets, settings, tabs) come from the cozy kit
+ * (games/cozy-kit), loaded first in main.tsx. shared.css holds the menu parts that
+ * Bobble shares with Flippity. Rules here use only kit tokens and Bobble's own
+ * tokens below, so they follow every theme and both styles.
+ */
+@import './shared.css';
+
+/* Bobble tokens. The water mixes the kit's blue with the board and a little ink, so it
+   is a mid tone on every theme: boats, cream decks and lanterns all read on it. */
+:root,
+[data-theme] {
+	--water: color-mix(in oklab, color-mix(in oklab, color-mix(in oklab, var(--c1) 60%, var(--c6)) 78%, var(--board)) 92%, var(--ink) 8%);
+	--well: color-mix(in oklab, var(--water) 88%, #0a1a3a 12%);
+	--foam: color-mix(in oklab, var(--water) 40%, #fff 60%);
+	--lamp: #ffb547;
+	--lamp-core: #fff3c4;
+	--lamp-glow: rgb(255 186 80 / 0.55);
+	--wood: #b48a5e;
+	--coin: var(--c2);
+}
+
+.hero,
+.big-face {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+
+.big-face {
+	justify-content: center;
+	width: 58px;
+	height: 58px;
+	flex: none;
+}
+
+.hero {
+	gap: 6px;
+	margin: 4px 0 6px;
+}
+
+/* ============================================================ the harbor */
+
+.harbor {
+	position: relative;
+	padding: 2.2%;
+	border: var(--bw) solid var(--outline);
+	border-radius: calc(var(--r-lg) + 4px);
+	background:
+		radial-gradient(ellipse 80% 55% at 25% 0%, rgb(255 255 255 / 0.16), transparent 70%),
+		repeating-radial-gradient(ellipse 140% 60% at 50% 120%, transparent 0 14px, rgb(255 255 255 / 0.045) 14px 16px),
+		var(--water);
+	box-shadow:
+		var(--shadow-lg),
+		inset 0 2px 0 rgb(255 255 255 / 0.16),
+		inset 0 -4px 0 rgb(0 0 0 / 0.12);
+	transition: box-shadow 0.3s ease;
+}
+
+.harbor-in {
+	position: relative;
+	aspect-ratio: 1;
+	container-type: size;
+}
+
+.cells {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	grid-template-columns: repeat(10, 1fr);
+	grid-template-rows: repeat(10, 1fr);
+}
+
+.cell-row {
+	display: contents;
+}
+
+.cell {
+	position: relative;
+	min-width: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 28%;
+	background: none;
+	color: var(--ink);
+	font: inherit;
+}
+
+.harbor.tappable .cell {
+	cursor: crosshair;
+}
+
+.harbor.locked .cell {
+	cursor: default;
+}
+
+.cell:focus-visible {
+	outline-offset: -2px;
+}
+
+.well {
+	position: absolute;
+	inset: 7%;
+	border-radius: 28%;
+	background: var(--well);
+	box-shadow:
+		inset 0 2px 3px rgb(0 0 0 / 0.16),
+		inset 0 -1px 0 rgb(255 255 255 / 0.1);
+	transition: background 0.15s ease;
+}
+
+.harbor.tappable:not(.locked) .cell:not(.miss):not(.hit):hover .well {
+	background: color-mix(in oklab, var(--well) 78%, #fff 22%);
+}
+
+.cell.miss .well {
+	background: color-mix(in oklab, var(--well) 70%, var(--water) 30%);
+	box-shadow: none;
+}
+
+/* Clear water: cells a ripple of 0 proves empty. Calm, flat and dotted. */
+.cell.clear .well {
+	background: transparent;
+	box-shadow: none;
+	border: 2px dotted color-mix(in oklab, var(--foam) 55%, transparent);
+}
+
+.cell.aim-aim .well {
+	background: color-mix(in oklab, var(--accent) 55%, var(--well));
+}
+
+.cell.aim-ok .well {
+	background: color-mix(in oklab, var(--good) 55%, var(--well));
+}
+
+.cell.aim-bad .well {
+	background: color-mix(in oklab, var(--bad) 60%, var(--well));
+}
+
+.cell.shake .well {
+	animation: shake 0.4s ease;
+}
+
+/* A miss: a ripple ring with its number. */
+.ripple-mark {
+	position: absolute;
+	inset: 14%;
+	display: grid;
+	place-items: center;
+	pointer-events: none;
+	animation: pop-in 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) var(--d, 0ms) both;
+}
+
+.ripple-mark .ring {
+	position: absolute;
+	inset: 0;
+	border-radius: 50%;
+	border: max(1.5px, 0.35cqw) solid var(--foam);
+}
+
+.ripple-mark .ring.wave {
+	animation: wave 1s ease-out var(--d, 0ms) both;
+}
+
+.ripple-mark b {
+	position: relative;
+	font-family: var(--font-display);
+	font-weight: var(--display-weight);
+	font-size: 4cqw;
+	line-height: 1;
+	color: var(--ink);
+	text-shadow: 0 1px 0 color-mix(in oklab, var(--foam) 60%, transparent);
+}
+
+.ripple-mark.r0 {
+	opacity: 0.55;
+}
+
+.ripple-mark.r0 .ring {
+	border-style: dashed;
+}
+
+.ripple-mark.r2 .ring,
+.ripple-mark.r3 .ring,
+.ripple-mark.r4 .ring {
+	border-width: max(2px, 0.55cqw);
+	background: color-mix(in oklab, var(--foam) 18%, transparent);
+}
+
+.ripple-mark.r3 .ring,
+.ripple-mark.r4 .ring {
+	background: color-mix(in oklab, var(--lamp) 22%, transparent);
+}
+
+@keyframes pop-in {
+	from {
+		transform: scale(0.3);
+		opacity: 0;
+	}
+}
+
+@keyframes wave {
+	from {
+		transform: scale(0.6);
+		opacity: 0.9;
+	}
+	to {
+		transform: scale(2.3);
+		opacity: 0;
+	}
+}
+
+/* A Spyglass note: a lens with a dot (a boat) or an empty dashed lens (water). */
+.peek {
+	position: absolute;
+	inset: 22%;
+	border-radius: 50%;
+	pointer-events: none;
+	animation: pop-in 0.4s ease both;
+}
+
+.peek.ship {
+	border: max(2px, 0.5cqw) solid var(--lamp);
+	background: radial-gradient(circle, var(--lamp) 0 26%, transparent 28%);
+}
+
+.peek.water {
+	border: max(1.5px, 0.35cqw) dashed var(--foam);
+}
+
+/* Gull counts sit at the left end of their row. */
+.row-badge {
+	position: absolute;
+	left: 0;
+	height: 10%;
+	display: grid;
+	place-items: center;
+	min-width: 5.6cqw;
+	padding: 0 1cqw;
+	transform: translateX(-62%);
+	pointer-events: none;
+	animation: pop-in 0.4s ease both;
+}
+
+.row-badge::before {
+	content: '';
+	position: absolute;
+	inset: 18% 0;
+	border: var(--bw) solid var(--outline);
+	border-radius: 999px;
+	background: var(--accent);
+	box-shadow: var(--shadow-sm);
+}
+
+.row-badge {
+	color: var(--accent-ink);
+	font-weight: 800;
+	font-size: 3.4cqw;
+	z-index: 3;
+}
+
+/* ============================================================ boats */
+
+.boats,
+.lanterns {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+.boat-slot {
+	position: absolute;
+}
+
+.boat-slot.grabbable {
+	pointer-events: auto;
+	cursor: grab;
+	touch-action: none;
+}
+
+.boat {
+	display: block;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+}
+
+.boat .hull {
+	fill: var(--hull);
+	stroke: rgb(0 0 0 / 0.16);
+	stroke-width: 1.5px;
+	vector-effect: non-scaling-stroke;
+}
+
+.boat .hull-shadow {
+	fill: var(--drop);
+}
+
+.boat .deck {
+	fill: color-mix(in oklab, var(--hull) 50%, var(--deck));
+}
+
+.boat .trim {
+	fill: none;
+	stroke: var(--trim);
+	stroke-width: 5;
+	opacity: 0.9;
+}
+
+.boat .shine {
+	fill: none;
+	stroke: rgb(255 255 255 / 0.5);
+	stroke-width: 5;
+	stroke-linecap: round;
+}
+
+.boat .cabin {
+	fill: var(--cabin);
+	stroke: color-mix(in oklab, var(--hull) 65%, #000 35%);
+	stroke-width: 3;
+}
+
+.boat .roof {
+	fill: var(--hull);
+	opacity: 0.85;
+}
+
+.boat .window {
+	fill: color-mix(in oklab, var(--hull) 45%, #24324d 55%);
+}
+
+.boat .funnel {
+	fill: var(--hull);
+	stroke: color-mix(in oklab, var(--hull) 60%, #000 40%);
+	stroke-width: 3;
+}
+
+.boat .funnel-top,
+.boat .tire {
+	fill: #3b3541;
+}
+
+.boat .ring {
+	fill: none;
+	stroke: #e5484d;
+	stroke-width: 6;
+	stroke-dasharray: 7.85 7.85;
+}
+
+.boat .seat {
+	fill: var(--hull);
+	opacity: 0.8;
+}
+
+.boat .oar,
+.boat .boom {
+	stroke: var(--wood);
+	stroke-width: 6;
+	stroke-linecap: round;
+}
+
+.boat .boom {
+	stroke-width: 4;
+}
+
+.boat .mast {
+	fill: var(--wood);
+	stroke: color-mix(in oklab, var(--wood) 60%, #000 40%);
+	stroke-width: 2;
+}
+
+.boat .sail {
+	fill: #fffdf8;
+	stroke: rgb(0 0 0 / 0.14);
+	stroke-width: 2;
+}
+
+.boat .flag {
+	fill: var(--c5);
+}
+
+.boat .rig {
+	fill: none;
+	stroke: #8a7b6a;
+	stroke-width: 3;
+}
+
+.boat .crate {
+	fill: #c79b6a;
+	stroke: #8f6b45;
+	stroke-width: 2;
+}
+
+.boat .net {
+	stroke: #8f6b45;
+	stroke-width: 2.5;
+}
+
+/* Every boat bobs a little, each to its own beat. */
+.boat .bob {
+	transform-box: fill-box;
+	transform-origin: center;
+	animation: bob 3.4s ease-in-out infinite;
+}
+
+.boat-slot:nth-child(2) .bob {
+	animation-delay: -0.8s;
+	animation-duration: 3.9s;
+}
+
+.boat-slot:nth-child(3) .bob {
+	animation-delay: -1.7s;
+}
+
+.boat-slot:nth-child(4) .bob {
+	animation-delay: -2.4s;
+	animation-duration: 3s;
+}
+
+.boat-slot:nth-child(5) .bob {
+	animation-delay: -1.1s;
+	animation-duration: 4.2s;
+}
+
+@keyframes bob {
+	50% {
+		transform: translateY(2.5%) rotate(0.6deg);
+	}
+}
+
+/* A sunk boat tips over and settles low in the water. */
+.boat.sunk {
+	filter: saturate(0.45) brightness(0.92);
+	opacity: 0.88;
+}
+
+.boat.sunk .bob {
+	animation: tip 1.4s cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+
+@keyframes tip {
+	0% {
+		transform: none;
+	}
+	30% {
+		transform: rotate(-5deg) scale(1.03);
+	}
+	100% {
+		transform: rotate(-3deg) translateY(4%) scale(0.94);
+	}
+}
+
+.boat.ghost {
+	opacity: 0.42;
+	filter: grayscale(0.35);
+}
+
+.boat.ghost .bob {
+	animation: none;
+}
+
+.boat.bad .hull {
+	fill: color-mix(in oklab, var(--hull) 45%, var(--bad));
+}
+
+.boat-slot:has(.boat.bad) {
+	animation: shake 0.4s ease;
+}
+
+/* ============================================================ lanterns and bubbles */
+
+.lantern-slot {
+	position: absolute;
+	width: 10%;
+	height: 10%;
+	display: grid;
+	place-items: center;
+}
+
+.lantern {
+	position: relative;
+	display: block;
+	width: 46%;
+	height: 46%;
+	border-radius: 50%;
+	isolation: isolate;
+	background: radial-gradient(circle at 40% 35%, var(--lamp-core), var(--lamp) 58%, #e2872b);
+	box-shadow:
+		0 0 0 max(1.5px, 0.3cqw) rgb(110 55 15 / 0.45),
+		0 2px 0 rgb(0 0 0 / 0.2);
+}
+
+.lantern .glow {
+	position: absolute;
+	inset: -75%;
+	border-radius: 50%;
+	background: radial-gradient(circle, var(--lamp-glow), transparent 66%);
+	animation: flicker 2.6s ease-in-out infinite;
+	z-index: -1;
+}
+
+.lantern .flame {
+	position: absolute;
+	left: 34%;
+	top: 22%;
+	width: 32%;
+	height: 40%;
+	border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%;
+	background: #fff;
+	opacity: 0.85;
+	animation: flame 1.3s ease-in-out infinite;
+}
+
+@keyframes flicker {
+	50% {
+		opacity: 0.6;
+		transform: scale(0.9);
+	}
+}
+
+@keyframes flame {
+	50% {
+		transform: scale(0.82, 1.08) translateY(-4%);
+	}
+}
+
+.bubbles {
+	position: absolute;
+	width: 10%;
+	height: 10%;
+}
+
+.bubbles i {
+	position: absolute;
+	left: 40%;
+	top: 50%;
+	width: 22%;
+	aspect-ratio: 1;
+	border-radius: 50%;
+	border: max(1.5px, 0.3cqw) solid var(--foam);
+	animation: bubble 1.5s ease-out var(--d, 0ms) both;
+}
+
+.bubbles i:nth-child(2) {
+	left: 18%;
+	width: 15%;
+	animation-delay: calc(var(--d, 0ms) + 180ms);
+}
+
+.bubbles i:nth-child(3) {
+	left: 62%;
+	width: 12%;
+	animation-delay: calc(var(--d, 0ms) + 360ms);
+}
+
+@keyframes bubble {
+	from {
+		transform: translateY(20%) scale(0.4);
+		opacity: 0;
+	}
+	30% {
+		opacity: 1;
+	}
+	to {
+		transform: translateY(-180%) scale(1);
+		opacity: 0;
+	}
+}
+
+/* ============================================================ play */
+
+.play {
+	--bs: min(calc(100vw - 32px), 528px, calc((100dvh - 252px) / 1.72));
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+}
+
+.play > .bar {
+	align-self: stretch;
+}
+
+.harbor.big {
+	width: var(--bs);
+	min-width: 250px;
+}
+
+.harbor.small {
+	width: calc(var(--bs) * 0.72);
+	min-width: 180px;
+}
+
+.harbor.small .cell {
+	border-radius: 24%;
+}
+
+.your-turn .harbor.big {
+	box-shadow:
+		var(--shadow-lg),
+		0 0 0 3px var(--accent),
+		inset 0 2px 0 rgb(255 255 255 / 0.16);
+}
+
+.their-turn .harbor.small {
+	box-shadow:
+		var(--shadow),
+		0 0 0 3px color-mix(in oklab, var(--bad) 70%, transparent);
+}
+
+.side {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+}
+
+.side-head {
+	width: max(var(--bs), 250px);
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.side-name {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-width: 0;
+	line-height: 1.15;
+}
+
+.side-name b,
+.home-info > b {
+	font-weight: 800;
+}
+
+.fleet-dots {
+	display: flex;
+	gap: 4px;
+	margin-top: 4px;
+}
+
+.fd {
+	width: calc(var(--len) * 6px);
+	height: 7px;
+	border-radius: 4px;
+	background: var(--accent);
+	box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.15);
+}
+
+.fd.down {
+	background: var(--line);
+	opacity: 0.8;
+}
+
+.their-charms {
+	display: flex;
+	gap: 4px;
+}
+
+.mini-charm {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border: var(--bw) solid var(--outline);
+	border-radius: 50%;
+	background: var(--surface-2);
+	color: var(--accent);
+	animation: pop-in 0.4s ease both;
+}
+
+.mini-charm small {
+	position: absolute;
+	right: -5px;
+	top: -5px;
+	font-size: 0.65rem;
+	font-weight: 800;
+	color: var(--ink);
+}
+
+.status {
+	width: max(var(--bs), 250px);
+	min-height: 2.7em;
+	margin: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	flex-wrap: wrap;
+	text-align: center;
+	color: var(--muted);
+	font-weight: 700;
+	font-size: 0.92rem;
+	line-height: 1.3;
+}
+
+.status.note,
+.status.armed {
+	color: var(--ink);
+}
+
+.turn-pill {
+	padding: 1px 9px;
+	border-radius: 999px;
+	background: var(--accent);
+	color: var(--accent-ink);
+	font-size: 0.72rem;
+	font-weight: 800;
+	white-space: nowrap;
+}
+
+.their-turn .turn-pill {
+	background: var(--surface-2);
+	color: var(--muted);
+}
+
+.charm-tray {
+	width: max(var(--bs), 250px);
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 8px;
+}
+
+.charm {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	min-height: 48px;
+	padding: 6px 8px;
+	border: var(--bw) solid var(--outline);
+	border-radius: var(--r);
+	background: var(--surface-2);
+	color: var(--muted);
+	text-align: left;
+	box-shadow: var(--shadow-sm);
+	transition:
+		transform 0.12s ease,
+		background 0.2s ease;
+}
+
+.charm.has {
+	background: var(--surface);
+	color: var(--ink);
+	box-shadow: var(--shadow);
+}
+
+.charm.has .charm-icon {
+	color: var(--accent);
+}
+
+.charm.on {
+	background: var(--accent);
+	color: var(--accent-ink);
+	transform: translateY(-2px);
+}
+
+.charm.on .charm-icon {
+	color: inherit;
+}
+
+.charm:disabled {
+	cursor: default;
+}
+
+.charm:disabled:not(.has) {
+	opacity: 0.6;
+	box-shadow: none;
+}
+
+.charm-icon {
+	display: grid;
+	place-items: center;
+	flex: none;
+}
+
+.charm-text {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	line-height: 1.1;
+}
+
+.charm-text b {
+	font-weight: 800;
+	font-size: 0.86rem;
+}
+
+.charm-text small {
+	font-size: 0.68rem;
+	opacity: 0.8;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.charm-count {
+	position: absolute;
+	top: -7px;
+	right: -6px;
+	display: grid;
+	place-items: center;
+	min-width: 21px;
+	height: 21px;
+	padding: 0 5px;
+	border: var(--bw) solid var(--outline);
+	border-radius: 999px;
+	background: var(--lamp);
+	color: #2b2430;
+	font-size: 0.75rem;
+	font-weight: 800;
+	animation: pop-in 0.35s ease both;
+}
+
+.charm:not(.has) .charm-count {
+	display: none;
+}
+
+.home-side {
+	flex-direction: row;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 10px;
+	width: max(var(--bs), 250px);
+}
+
+.home-info {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	flex: 1;
+	min-width: 0;
+	font-size: 0.85rem;
+}
+
+.fleet-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+}
+
+.fleet-list li {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	font-size: 0.75rem;
+	font-weight: 700;
+	color: var(--muted);
+}
+
+.fleet-list li.down span:first-child {
+	text-decoration: line-through;
+}
+
+.fleet-list li.down {
+	opacity: 0.55;
+}
+
+.hp {
+	display: flex;
+	gap: 2px;
+}
+
+.hp i {
+	width: 8px;
+	height: 6px;
+	border-radius: 2px;
+	background: var(--good);
+}
+
+.hp i.lit {
+	background: var(--lamp);
+}
+
+/* ============================================================ end sheet */
+
+.end-sheet {
+	align-items: stretch;
+}
+
+.end-face {
+	display: grid;
+	place-items: center;
+}
+
+.end-stats {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 8px;
+}
+
+.end-stats span {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 8px 4px;
+	border-radius: var(--r);
+	background: var(--surface-2);
+}
+
+.end-stats b {
+	font-family: var(--font-display);
+	font-weight: var(--display-weight);
+	font-size: 1.3rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.end-stats small {
+	color: var(--muted);
+	font-size: 0.75rem;
+}
+
+/* ============================================================ placement */
+
+.place {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.place .lead {
+	margin: 0;
+	font-size: 0.92rem;
+}
+
+.place-board {
+	display: grid;
+	place-items: center;
+}
+
+.harbor.place {
+	width: min(100%, 480px, calc(100dvh - 380px));
+	min-width: 260px;
+}
+
+.tray {
+	list-style: none;
+	margin: 0;
+	padding: 12px;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	align-items: center;
+	gap: 10px 14px;
+	border: var(--bw) solid var(--outline);
+	border-radius: var(--r-lg);
+	background: color-mix(in oklab, var(--water) 30%, var(--surface-2));
+	--tc: min(calc(var(--cell) * 0.82), 34px);
+}
+
+.tray-slot {
+	width: calc(var(--len) * var(--tc));
+	height: var(--tc);
+}
+
+.tray-slot.empty {
+	display: grid;
+	place-items: center;
+	border: 2px dashed var(--line);
+	border-radius: 12px;
+	color: var(--muted);
+	font-size: 0.72rem;
+	font-weight: 700;
+}
+
+.tray-boat {
+	display: block;
+	width: 100%;
+	height: 100%;
+	padding: 0;
+	border: 0;
+	border-radius: 12px;
+	background: none;
+	cursor: grab;
+	touch-action: none;
+}
+
+.tray-boat:active {
+	cursor: grabbing;
+}
+
+.place-tools {
+	justify-content: center;
+}
+
+.place .start-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+}
+
+.ghost-boat {
+	position: fixed;
+	z-index: 50;
+	pointer-events: none;
+}
+
+.ghost-boat.snap {
+	transition:
+		left 0.07s ease-out,
+		top 0.07s ease-out;
+}
+
+.ghost-boat .boat {
+	filter: drop-shadow(0 10px 8px var(--drop));
+	transform: scale(1.06);
+}
+
+.ghost-boat .boat .bob {
+	animation: none;
+}
+
+.is-dragging,
+.is-dragging * {
+	cursor: grabbing !important;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+/* ============================================================ title */
+
+.logo {
+	margin: 0;
+	font-size: clamp(3.2rem, 17vw, 4.6rem);
+	line-height: 1.05;
+	font-weight: 800;
+	letter-spacing: -0.035em;
+}
+
+[data-style='bold'] .logo {
+	font-weight: var(--display-weight);
+	letter-spacing: var(--display-spacing);
+}
+
+/* The o is a striped life ring. */
+.logo-ring {
+	display: inline-block;
+	width: 0.6em;
+	height: 0.6em;
+	margin: 0 0.02em;
+	border-radius: 50%;
+	background: conic-gradient(from 45deg, #e5484d 0 25%, #fffaf0 0 50%, #e5484d 0 75%, #fffaf0 0);
+	-webkit-mask: radial-gradient(circle, transparent 0 33%, #000 34%);
+	mask: radial-gradient(circle, transparent 0 33%, #000 34%);
+	box-shadow: inset 0 -0.04em 0 rgb(0 0 0 / 0.18);
+	vertical-align: -0.02em;
+	animation: ring-bob 2.8s ease-in-out infinite;
+}
+
+[data-style='bold'] .logo-ring {
+	outline: none;
+	filter: drop-shadow(calc(3px * var(--sx)) 3px 0 var(--shade));
+}
+
+@keyframes ring-bob {
+	50% {
+		transform: translateY(0.06em) rotate(12deg);
+	}
+}
+
+.hero-sea {
+	position: relative;
+	width: min(330px, 86vw);
+	height: 118px;
+	margin-top: 10px;
+	overflow: hidden;
+	border: var(--bw) solid var(--outline);
+	border-radius: calc(var(--r-lg) + 4px);
+	background:
+		radial-gradient(ellipse 80% 70% at 25% 0%, rgb(255 255 255 / 0.18), transparent 70%),
+		var(--water);
+	box-shadow:
+		var(--shadow-lg),
+		inset 0 2px 0 rgb(255 255 255 / 0.16),
+		inset 0 -4px 0 rgb(0 0 0 / 0.12);
+}
+
+.wave {
+	position: absolute;
+	left: -40px;
+	right: -40px;
+	height: 12px;
+	background: radial-gradient(circle at 10px -2px, transparent 9px, color-mix(in oklab, var(--foam) 45%, transparent) 10px 11.5px, transparent 12.5px) 0 0 / 20px 12px repeat-x;
+	opacity: 0.7;
+	animation: drift 7s linear infinite;
+}
+
+.wave.w1 {
+	top: 26px;
+}
+
+.wave.w2 {
+	top: 84px;
+	animation-duration: 9s;
+	animation-direction: reverse;
+	opacity: 0.5;
+}
+
+@keyframes drift {
+	to {
+		transform: translateX(40px);
+	}
+}
+
+.hero-boat {
+	position: absolute;
+	left: 50%;
+	top: 30px;
+	width: 156px;
+	height: 52px;
+	margin-left: -96px;
+	padding: 0;
+	border: 0;
+	background: none;
+	animation: sail 9s ease-in-out infinite;
+}
+
+.hero-dinghy {
+	position: absolute;
+	right: 20px;
+	top: 70px;
+	width: 66px;
+	height: 33px;
+	animation: sail 11s ease-in-out -3s infinite reverse;
+}
+
+.hero-lantern {
+	position: absolute;
+	left: 26px;
+	top: 72px;
+	width: 34px;
+	height: 34px;
+	display: grid;
+	place-items: center;
+	animation: bob-up 3s ease-in-out infinite;
+	container-type: size;
+}
+
+.hero-lantern .lantern {
+	width: 52%;
+	height: 52%;
+}
+
+.hero-ring {
+	position: absolute;
+	left: 50%;
+	top: 56px;
+	width: 120px;
+	height: 40px;
+	margin: -20px 0 0 -80px;
+	border-radius: 50%;
+	border: 2px solid var(--foam);
+	pointer-events: none;
+	animation: wave 1s ease-out both;
+}
+
+@keyframes sail {
+	50% {
+		transform: translateX(26px) rotate(-1.5deg);
+	}
+}
+
+@keyframes bob-up {
+	50% {
+		transform: translateY(-4px);
+	}
+}
+
+.big-boat {
+	display: block;
+	width: 58px;
+	height: 20px;
+}
+
+.big-card.new:not(.quiet) .big-boat .hull {
+	stroke: rgb(0 0 0 / 0.22);
+}
+
+/* ============================================================ rival face */
+
+.rival-face {
+	overflow: visible;
+	flex: none;
+}
+
+.rf-body {
+	fill: var(--c3);
+	stroke: rgb(0 0 0 / 0.12);
+	stroke-width: 1.4;
+}
+
+.lv-medium .rf-body {
+	fill: var(--c6);
+}
+
+.lv-hard .rf-body {
+	fill: var(--c0);
+}
+
+[data-style='bold'] .rf-body,
+[data-style='bold'] .rf-cap,
+[data-style='bold'] .rf-band {
+	stroke: var(--outline);
+	stroke-width: 2.4;
+}
+
+.rf-shadow {
+	fill: var(--drop);
+}
+
+[data-style='bold'] .rf-shadow {
+	fill: var(--shade);
+}
+
+.rf-eye {
+	fill: var(--on-color);
+}
+
+.rf-glint {
+	fill: #fff;
+}
+
+.rf-line {
+	fill: none;
+	stroke: var(--on-color);
+	stroke-width: 2.3;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.rf-cheek {
+	fill: #ff7d9c;
+	opacity: 0.38;
+}
+
+.rf-cap {
+	fill: #fbf7f0;
+	stroke: rgb(0 0 0 / 0.14);
+	stroke-width: 1.2;
+}
+
+.rf-band {
+	fill: #2f3a56;
+}
+
+.rf-peak {
+	fill: none;
+	stroke: #2f3a56;
+	stroke-width: 2.6;
+	stroke-linecap: round;
+}
+
+.rf-badge {
+	fill: var(--c2);
+	stroke: #2f3a56;
+	stroke-width: 1;
+}
+
+.rf-z {
+	fill: var(--muted);
+	font: 800 11px var(--font-ui);
+	animation: float-z 2.4s ease-in-out infinite;
+}
+
+@keyframes float-z {
+	50% {
+		transform: translate(2px, -3px);
+		opacity: 0.4;
+	}
+}
+
+.rival-face.mood-think {
+	animation: think 0.9s ease-in-out infinite;
+}
+
+.rival-face.mood-happy {
+	animation: hop 0.7s ease 2;
+}
+
+@keyframes think {
+	50% {
+		transform: translateY(-3px) rotate(-3deg);
+	}
+}
+
+@keyframes hop {
+	40% {
+		transform: translateY(-6px) scale(1.04, 0.96);
+	}
+}
+
+/* ============================================================ coins */
+
+.coin-icon .coin-body {
+	fill: var(--coin);
+	stroke: color-mix(in oklab, var(--coin) 60%, #000);
+	stroke-width: 1.4;
+}
+
+.coin-icon .coin-mark {
+	fill: none;
+	stroke: color-mix(in oklab, var(--coin) 45%, #000);
+	stroke-width: 1.8;
+	stroke-linecap: round;
+}
+
+[data-style='bold'] .coin-icon .coin-body {
+	stroke: var(--outline);
+	stroke-width: 2;
+}
+
+.coin-extra {
+	margin-left: 2px;
+	padding: 0 6px;
+	border-radius: 999px;
+	background: var(--accent-soft);
+	font-size: 0.8rem;
+}
+
+/* ============================================================ shop previews */
+
+.pv-sea {
+	position: relative;
+	width: 88px;
+	height: 66px;
+	border-radius: 14px;
+	background: var(--water);
+	box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.12);
+	overflow: hidden;
+}
+
+.pv-boat {
+	position: absolute;
+}
+
+.pv-boat.b1 {
+	left: 6px;
+	top: 6px;
+	width: 54px;
+	height: 18px;
+}
+
+.pv-boat.b2 {
+	right: 6px;
+	top: 26px;
+	width: 34px;
+	height: 17px;
+}
+
+.pv-boat.b3 {
+	left: 10px;
+	bottom: 4px;
+	width: 54px;
+	height: 18px;
+}
+
+/* ============================================================ Bold style */
+
+[data-style='bold'] .boat .hull {
+	stroke: var(--outline);
+	stroke-width: 2.5px;
+}
+
+[data-style='bold'] .boat .hull-shadow {
+	fill: var(--shade);
+}
+
+[data-style='bold'] .harbor,
+[data-style='bold'] .hero-sea {
+	background: var(--water);
+}
+
+[data-style='bold'] .well {
+	box-shadow: inset calc(2px * var(--sx)) 2px 0 rgb(0 0 0 / 0.2);
+}
+
+[data-style='bold'] .lantern {
+	box-shadow:
+		0 0 0 2px var(--outline),
+		calc(2px * var(--sx)) 2px 0 var(--shade);
+}
+
+[data-style='bold'] .pv {
+	border: var(--bw) solid var(--outline);
+}
+
+/* ============================================================ calm motion */
+
+.calm .boat .bob,
+.calm .lantern .glow,
+.calm .lantern .flame,
+.calm .logo-ring,
+.calm .wave,
+.calm .hero-boat,
+.calm .hero-dinghy,
+.calm .hero-lantern,
+.calm .rival-face,
+.calm .rf-z {
+	animation: none !important;
+}
+
+.calm .boat.sunk .bob {
+	animation: none;
+	transform: rotate(-3deg) translateY(4%) scale(0.94);
+}
+
+.calm .ripple-mark,
+.calm .peek,
+.calm .row-badge,
+.calm .charm-count,
+.calm .mini-charm {
+	animation: none;
+}
+
+/* ============================================================ small screens */
+
+@media (max-width: 380px) {
+	.charm-text small {
+		display: none;
+	}
+	.charm {
+		min-height: 44px;
+		padding: 6px;
+	}
+	.end-stats b {
+		font-size: 1.1rem;
+	}
+}
+
+@media (max-height: 700px) {
+	.hero-sea {
+		height: 92px;
+	}
+	.hero-dinghy,
+	.wave.w2 {
+		display: none;
+	}
+}
