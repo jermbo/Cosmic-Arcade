@@ -21,6 +21,11 @@ This page is for the site's own words: pages, headings, buttons, game page frame
 - **Short and long, mixed.** A long sentence, then a fragment. "My playground."
 - **Plain words and contractions.** "I'm", "it's", "don't". The word you'd say out loud.
 - **Show it with a real example.** A game, a feature, a thing that happened. One real example beats three vague ones.
+- **Say what you haven't figured out.** "Where's the line? That's still an open question." Leave it open. Don't tidy it into an answer.
+- **Voice the reader's doubt, then answer it.** "And if it's so easy, I have the same tools you do. Why don't I build it myself?"
+- **Talk about yourself.** What you tried, wondered and decided. A tool shows up inside your story.
+- **Keep one thread.** Finish your own story before you turn to the reader. Bridge the turn by picking up the last thing you said: "…the hidden gem that's waiting to be built." then "Hidden gem? Maybe you're thinking…"
+- **Swearing is fine when it's aimed at something real.** "I call bullshit." Keep it out of headings, buttons and labels.
 - **Strong feelings are allowed.** "Hell yeah." A pile-up of words when something is annoying: "an invasive, data-stealing, info-selling, ad-ridden app". That's emphasis with a point, not a tidy list.
 - **Jokes go in small places.** A count line, a label, a last sentence. One per section at most.
 
@@ -28,14 +33,16 @@ This page is for the site's own words: pages, headings, buttons, game page frame
 
 These are the marks of generic, AI-written text. Cut them on sight.
 
-- **Tidy groups of three.** "Small enough to break, varied enough to learn from, and public enough to keep me honest." If three items show up, ask if two, or one, says it better.
+- **Tidy groups of three.** "Small enough to break, varied enough to learn from, and public enough to keep me honest." A real list is fine, even with three things in it: "iterations, improvements and a road map". Don't pad to three for the rhythm.
 - **Em-dashes.** Use a period or a comma.
 - **Slogans and taglines.** "Games I always wanted to make." "AI gets it close, I get it right." If it sounds like it belongs on a poster, rewrite it as a sentence you'd say.
-- **"Not X, but Y" and "X, not Y" framing.** Just say Y.
-- **Filler and hype words:** actually, truly, really, simply, seamless, elevate, craft, journey, delve, unlock, empower, curated, experience (as a noun), on my own terms.
+- **"Not X, but Y" and "X, not Y" as a flourish.** "AI gets it close, I get it right." Just say Y. A real difference is fine: "I'm a web developer, not a game developer."
+- **Filler and hype words:** actually, truly, really, simply, seamless, elevate, craft, journey, delve, unlock, empower, curated, experience (as a noun), on my own terms. One of these can stay when the sentence means something else without it: "Quality comes from actually playing the game."
 - **Describing the site to itself.** "This list is the friendly fallback for search and screen readers." Visitors don't need to know how the page works.
 - **Boilerplate.** The same paragraph on every game page. If it isn't specific to that game, it doesn't go on that game's page.
-- **Summing up at the end.** No "In short…", no closing moral. End on the last real thing, or a short thanks.
+- **Summing up at the end.** No "In short…", no recap, no closing moral. End on the last real thing, a short thanks, or by handing the choice to the reader: "let you decide if it's worth your time".
+- **Reviewing the AI.** Verdicts like "It has no taste." Say what you did with what it gave you.
+- **Promises the code doesn't keep.** "I know nothing about what you're doing" stays only while it's true.
 - **Claims with no example.** "AI helps with lots of things." Which things? On which game?
 - **Corporate "we".** It's one person.
 
@@ -61,13 +68,15 @@ From this site, the first draft and what it became.
 
 **Game count.** Before: "Total · Playable · Prototype" as stat boxes. After: "Right now there are 13 games, some fully done, others still prototypes." A sentence, in the text, where it belongs.
 
-**How I use AI.** Before: "Games are small enough to break, varied enough to learn from, and public enough to keep me honest." After: "My job makes me use AI every day. This site is where I use it because I want to."
+**How I use AI.** Before: "Games are small enough to break, varied enough to learn from, and public enough to keep me honest." After: the owner's own thoughts, starting "I think a lot about AI and art. Is it a good idea?"
 
 ## Check before you ship text
 
 1. Read it out loud. Would the owner say it to a friend?
-2. Count the groups of three. Cut most of them.
+2. Find the groups of three. Cut the padded ones.
 3. Search for "—". Replace each one.
 4. Is there one real example? If not, add one or cut the claim.
-5. Does the last sentence sum up? Cut it.
-6. When in doubt, ask the owner and quote their words back. Their words win.
+5. Does each paragraph follow from the one before?
+6. Does the last sentence recap or moralize? Cut it.
+7. Is every promise about the site still true? Check the code.
+8. When in doubt, ask the owner and quote their words back. Their words win.
