@@ -1,6 +1,6 @@
 ---
 title: Mozzi
-tagline: A daily tile puzzle. Fill a small mosaic window with Mozzi, a little creature made of four tiles.
+tagline: A daily 4×4 mosaic, with a little four-tile creature giving hints.
 status: playable
 date: 2026-11-27
 palette:

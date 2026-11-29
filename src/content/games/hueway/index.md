@@ -1,6 +1,6 @@
 ---
 title: Hueway
-tagline: A cozy color-line puzzle. Join every color, fill every square.
+tagline: Join each pair of dots. Fill every square. Never cross.
 status: playable
 date: 2026-11-27
 palette:

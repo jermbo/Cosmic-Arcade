@@ -1,6 +1,6 @@
 ---
 title: Flippity
-tagline: A cozy pebble-flipping game. Trap a line, flip it over.
+tagline: Trap a line of pebbles and flip it to your color.
 status: playable
 date: 2026-11-27
 palette:

@@ -1,6 +1,6 @@
 ---
 title: Kerplunk
-tagline: Color-matching puzzle. Chain clears in the well, earn power-ups, play offline.
+tagline: Push pieces up into the well. Chain colors to clear them.
 status: playable
 date: 2026-11-27
 palette:

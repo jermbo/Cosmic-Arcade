@@ -1,4 +1,5 @@
 ---
+import LogoMark from './LogoMark.astro';
 import ThemeToggle from './ThemeToggle.astro';
 import { AI_PATH, GAMES_PATH, HOME_PATH } from '../games/game-urls';
 
@@ -11,7 +12,8 @@ const { compact = false } = Astro.props;
 
 <header class:list={['site-header', compact && 'site-header--compact']}>
 	<a class="site-header__wordmark" href={HOME_PATH}>
-		Cosmic <strong>Arcade</strong>
+		<LogoMark class="site-header__mark" />
+		<span>Cosmic <strong>Arcade</strong></span>
 	</a>
 	<nav class="site-header__nav" aria-label="Site">
 		<a class="link-quiet" href={GAMES_PATH}>All games</a>
@@ -39,10 +41,19 @@ const { compact = false } = Astro.props;
 	}
 
 	.site-header__wordmark {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.55rem;
 		color: var(--text);
 		font-size: var(--text-body);
 		font-weight: 300;
 		text-decoration: none;
+	}
+
+	.site-header__wordmark :global(.site-header__mark) {
+		width: auto;
+		height: 1.6rem;
+		flex: none;
 	}
 
 	.site-header__wordmark strong {

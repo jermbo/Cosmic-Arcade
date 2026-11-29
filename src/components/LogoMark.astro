@@ -1,0 +1,25 @@
+---
+/**
+ * The small logo mark: the open strip with an "A", and one narrow strip on each side.
+ * Used in the site header. public/favicon.svg draws the same mark.
+ */
+import { LOGO_ON_OPEN, LOGO_STRIPS, SORA_A_PATH } from './logo';
+
+interface Props {
+	class?: string;
+}
+
+const { class: className } = Astro.props;
+
+// Open strip: x 10–54 in a 64 × 48 box. "A" 26 units tall, centered.
+const scale = 26 / 730;
+const aX = 32 - ((13 + 769) / 2) * scale;
+const aBaseline = 24 + 13;
+---
+
+<svg class={className} viewBox="0 0 64 48" aria-hidden="true" focusable="false">
+	<rect x="0" y="5" width="7" height="38" rx="2.5" fill={LOGO_STRIPS.left[0]}></rect>
+	<rect x="10" y="0" width="44" height="48" rx="7" fill={LOGO_STRIPS.open}></rect>
+	<path d={SORA_A_PATH} transform={`translate(${aX} ${aBaseline}) scale(${scale})`} fill={LOGO_ON_OPEN}></path>
+	<rect x="57" y="5" width="7" height="38" rx="2.5" fill={LOGO_STRIPS.right[0]}></rect>
+</svg>

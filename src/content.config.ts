@@ -33,6 +33,15 @@ const builds = defineCollection({
 	}),
 });
 
+/** Short notes for the "How it was built" box. The box is hidden when this is missing. */
+const builtSchema = z
+	.object({
+		helped: z.string(),
+		missed: z.string(),
+		hand: z.string(),
+	})
+	.optional();
+
 const sharedFields = {
 	title: z.string(),
 	tagline: z.string(),
@@ -41,6 +50,7 @@ const sharedFields = {
 	palette: paletteSchema,
 	art: artSchema,
 	tags: z.array(z.string()).default([]),
+	built: builtSchema,
 };
 
 const videoGame = z

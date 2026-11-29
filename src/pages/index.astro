@@ -2,46 +2,53 @@
 import Base from '../layouts/base.astro';
 import StripsRow from '../components/StripsRow.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
+import Logo from '../components/Logo.astro';
 import { catalogCounts, loadGameCatalog } from '../games/catalog';
 import { AI_PATH, GAMES_PATH } from '../games/game-urls';
 
 const games = await loadGameCatalog();
 const counts = catalogCounts(games);
 const description =
-	"Games I've always wanted to make—built in public while I learn what AI is actually good at.";
+	'My playground for making games with AI. Some polished, some silly prototypes, none with ads.';
 ---
 
 <Base title="Home" description={description} fullBleed hideHeader>
 	<div class="home">
 		<section class="home__hero" aria-labelledby="home-heading">
-			<a class="home__wordmark label" href="/">Cosmic <strong>Arcade</strong></a>
-			<h1 id="home-heading" class="home__display">
-				Games I always <span class="home__accent">wanted to make.</span>
-			</h1>
-			<p class="home__intro">
-				A personal arcade of browser games and tabletop ideas. Walk up, play for a few minutes, and
-				wander back. No store, no accounts, no ads.
-			</p>
-			<dl class="home__counts">
-				<div>
-					<dt class="label">Total</dt>
-					<dd>{counts.total}</dd>
-				</div>
-				<div>
-					<dt class="label">Playable</dt>
-					<dd>{counts.playable}</dd>
-				</div>
-				<div>
-					<dt class="label">Prototype</dt>
-					<dd>{counts.prototype}</dd>
-				</div>
-			</dl>
+			<Logo id="home-heading" class="home__display" />
+			<div class="home__intro">
+				<p>
+					I was looking at the games on my phone and wishing they were slightly different. What if
+					this game had power-ups? What if that game was mashed up with another genre? And what are
+					these apps doing with the data they collect from me?
+				</p>
+				<p>
+					As a professional developer who's forced to use AI all the time, I wondered: is it possible
+					to have fun with this technology? That's what this site turned into. My playground. A place
+					to get the silly ideas out of my head and into my hands. If you find them cool and they
+					replace an invasive, data-stealing, info-selling, ad-ridden app, I'm all for it.
+				</p>
+				<p>
+					Every game here is offline first, with no ads and no sign-up. Some will get an online mode
+					to play with friends. I'll make it very clear which ones do, and only keep the bare minimum
+					needed to play.
+				</p>
+				<p>
+					Right now there are <strong>{counts.total} games</strong>, some fully done, others still
+					prototypes. If you like one, add it to your home screen and have fun.
+				</p>
+				<p>
+					I know there's a lot of controversy around AI and whether it's good or bad. I'm a
+					technologist by nature, and I'm torn. I see the negatives. I also see the positives. This
+					site is my attempt at using it for good.
+				</p>
+				<p>Thanks for visiting. I hope you find something fun to play.</p>
+			</div>
 			<div class="home__actions">
 				<a class="btn btn--outline" href={AI_PATH}>How I use AI</a>
-				<a class="link-quiet" href={GAMES_PATH}>All games as a list</a>
+				<a class="link-quiet" href={GAMES_PATH}>See them all</a>
 				<ThemeToggle />
 			</div>
-			<p class="home__fine label">No store · no ads · no sign-ups</p>
 		</section>
 
 		<section class="home__strips" aria-label="Games">
@@ -62,58 +69,23 @@ const description =
 		border-inline-end: 1px solid var(--border);
 	}
 
-	.home__wordmark {
-		display: inline-block;
-		margin: 0 0 var(--space-3);
-		font-weight: 600;
-		color: var(--text);
-		text-decoration: none;
-	}
-
-	.home__wordmark strong {
-		font-weight: 700;
-	}
-
-	.home__display {
-		margin: 0;
-		font-size: var(--text-display);
-		font-weight: 300;
-		line-height: 1.1;
-		max-width: 12ch;
-	}
-
-	.home__accent {
-		display: block;
-		color: var(--accent);
-		font-weight: 600;
-	}
-
 	.home__intro {
 		margin: var(--space-3) 0;
 		color: var(--muted);
 		max-width: 28rem;
 	}
 
-	.home__counts {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-3);
-		margin: var(--space-4) 0;
+	.home__intro p {
+		margin: 0 0 var(--space-2);
 	}
 
-	.home__counts div {
-		min-width: 4.5rem;
-	}
-
-	.home__counts dt {
-		margin: 0;
-		color: var(--muted);
-	}
-
-	.home__counts dd {
-		margin: var(--space-1) 0 0;
-		font-size: var(--text-heading);
+	.home__intro strong {
+		color: var(--text);
 		font-weight: 700;
+	}
+
+	.home__intro p:last-child {
+		margin-block-end: 0;
 	}
 
 	.home__actions {
@@ -122,11 +94,6 @@ const description =
 		align-items: center;
 		gap: var(--space-2);
 		margin-block: var(--space-3);
-	}
-
-	.home__fine {
-		margin: var(--space-4) 0 0;
-		color: var(--muted);
 	}
 
 	.home__strips {
@@ -153,50 +120,31 @@ const description =
 	@media (min-width: 641px) and (max-width: 1024px) {
 		.home__hero {
 			display: grid;
-			grid-template-columns: minmax(0, 1fr) minmax(15rem, 18rem);
+			grid-template-columns: minmax(0, 1fr) auto;
 			column-gap: var(--space-4);
-			align-items: start;
+			align-items: end;
 			padding: var(--space-3);
 		}
 
-		.home__wordmark {
-			grid-column: 1 / -1;
-		}
-
 		.home__display {
-			grid-area: 2 / 1;
-			max-width: 16ch;
-		}
-
-		.home__intro {
-			grid-area: 3 / 1;
-			margin-block-end: 0;
-		}
-
-		.home__counts {
-			grid-area: 2 / 2;
-			margin: 0;
+			grid-area: 1 / 1;
 		}
 
 		.home__actions {
-			grid-area: 3 / 2;
-			margin-block-end: 0;
+			grid-area: 1 / 2;
+			margin: 0;
 		}
-	}
 
-	@media (max-width: 1024px) {
-		.home__fine {
-			display: none;
+		.home__intro {
+			grid-column: 1 / -1;
+			max-width: 40rem;
+			margin-block-end: 0;
 		}
 	}
 
 	@media (max-width: 640px) {
 		.home__hero {
 			padding: var(--space-3) var(--space-2);
-		}
-
-		.home__counts {
-			margin-block: var(--space-3);
 		}
 
 		.home__strips {

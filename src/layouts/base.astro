@@ -1,5 +1,7 @@
 ---
+import '../styles/fonts.css';
 import '../styles/tokens.css';
+import soraRegular from '@fontsource/sora/files/sora-latin-400-normal.woff2?url';
 import '../styles/global.css';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
@@ -20,13 +22,7 @@ const { title, description, fullBleed = false, compactHeader = false, hideHeader
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<link rel="preconnect" href="https://fonts.googleapis.com" />
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<link
-			href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Sora:wght@300;400;600;700&display=swap"
-			rel="stylesheet"
-		/>
+		<link rel="preload" href={soraRegular} as="font" type="font/woff2" crossorigin />
 		{description && <meta name="description" content={description} />}
 		<title>{title} · Cosmic Arcade</title>
 	</head>

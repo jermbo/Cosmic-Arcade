@@ -1,6 +1,6 @@
 ---
 title: Bobble
-tagline: Cozy Battleship with toy boats. Hide your fleet, read the ripples.
+tagline: Hide five toy boats. Find theirs by reading the ripples.
 status: playable
 date: 2026-11-29
 palette:

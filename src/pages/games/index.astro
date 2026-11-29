@@ -10,7 +10,7 @@ const counts = catalogCounts(games);
 
 <Base
 	title="All games"
-	description="Every game in the Cosmic Arcade—A to Z list with the same details as the home strips."
+	description="Every game in the Cosmic Arcade, A to Z."
 	compactHeader
 	fullBleed
 >
@@ -19,24 +19,23 @@ const counts = catalogCounts(games);
 			<p class="label games-index__kicker">
 				<a class="games-index__home" href={HOME_PATH}>Cosmic Arcade</a>
 				<span aria-hidden="true">/</span>
-				<span>Catalog</span>
+				<span>All games</span>
 			</p>
 			<h1>All games</h1>
 			<p class="games-index__lede">
-				A straight scan of every cabinet—sorted A to Z. The <a href={HOME_PATH}>home page</a> uses
-				strips; this list is the friendly fallback for search, screen readers, and quick jumps.
+				Every game, A to Z.
 			</p>
 			<dl class="games-index__counts">
 				<div>
-					<dt class="label">Total</dt>
+					<dt class="label">Games</dt>
 					<dd>{counts.total}</dd>
 				</div>
 				<div>
-					<dt class="label">Playable</dt>
+					<dt class="label">Ready</dt>
 					<dd>{counts.playable}</dd>
 				</div>
 				<div>
-					<dt class="label">Prototype</dt>
+					<dt class="label">Still rough</dt>
 					<dd>{counts.prototype}</dd>
 				</div>
 			</dl>

@@ -20,7 +20,7 @@
 	--color-accent: var(--accent);
 	--color-on-accent: var(--on-accent);
 
-	--font-sans: 'Sora', system-ui, sans-serif;
+	--font-sans: 'Sora', 'Sora Fallback', system-ui, sans-serif;
 	--font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
 	--text-display: 3.5rem;

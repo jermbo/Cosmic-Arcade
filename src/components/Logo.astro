@@ -1,0 +1,113 @@
+---
+/**
+ * The full logo, for the home headline. "Cosmic" is moved into the gap above "rca",
+ * between the A and the d of "Arcade".
+ */
+import { LOGO_DOT, LOGO_ON_OPEN, LOGO_STRIPS, SPARKLE_PATH } from './logo';
+
+interface Props {
+	id?: string;
+	class?: string;
+}
+
+const { id, class: className } = Astro.props;
+---
+
+<h1 id={id} class:list={['logo', className]}>
+	{LOGO_STRIPS.left.map((color) => <span class="logo__strip" style={`--strip:${color}`} />)}
+	<span class="logo__open">
+		<svg class="logo__sparkle" viewBox="0 0 24 24" aria-hidden="true"><path d={SPARKLE_PATH} /></svg>
+		<span class="logo__word"><span class="logo__cosmic">Cosmic</span> Arcade</span>
+	</span>
+	{LOGO_STRIPS.right.map((color) => <span class="logo__strip" style={`--strip:${color}`} />)}
+</h1>
+
+<style define:vars={{ open: LOGO_STRIPS.open, onOpen: LOGO_ON_OPEN, dot: LOGO_DOT }}>
+	.logo {
+		--logo-h: 8.75rem;
+		--strip-w: 0.95rem;
+		display: flex;
+		gap: 5px;
+		height: var(--logo-h);
+		max-width: 22rem;
+		margin: 0;
+	}
+
+	.logo__strip {
+		position: relative;
+		flex: none;
+		width: var(--strip-w);
+		border-radius: 7px;
+		background: var(--strip);
+	}
+
+	/* The dot at the foot of each strip, like the status dots on the home strips. */
+	.logo__strip::after {
+		content: '';
+		position: absolute;
+		left: 50%;
+		bottom: 0.45rem;
+		width: 0.32rem;
+		height: 0.32rem;
+		translate: -50% 0;
+		border-radius: 50%;
+		background: var(--dot);
+		opacity: 0.55;
+	}
+
+	.logo__open {
+		position: relative;
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		align-items: flex-end;
+		padding: 0 1.05rem 0.85rem;
+		border-radius: 12px;
+		background: var(--open);
+		color: var(--onOpen);
+	}
+
+	.logo__sparkle {
+		position: absolute;
+		top: 0.85rem;
+		right: 0.9rem;
+		width: 1rem;
+		height: 1rem;
+		fill: currentColor;
+	}
+
+	.logo__word {
+		position: relative;
+		font-size: 3.35rem;
+		font-weight: 700;
+		line-height: 1;
+		letter-spacing: -0.035em;
+		white-space: nowrap;
+	}
+
+	/*
+	 * Sora Bold, measured. "Cosmic" is 0.17 of "Arcade", so its own em is 0.17em.
+	 * left: starts after the A (0.797em of Arcade).
+	 * letter-spacing: spreads it to the width of "rca" (1.418em of Arcade).
+	 * top: its cap tops line up with the A, with 0.035em above "rca".
+	 */
+	.logo__cosmic {
+		position: absolute;
+    top: 0.25em;
+    left: 4.75em;
+    font-size: 0.17em;
+    letter-spacing: 1.20em;
+    text-transform: uppercase;
+	}
+
+	@media (max-width: 640px) {
+		.logo {
+			--logo-h: 7.75rem;
+			--strip-w: 0.8rem;
+		}
+
+		.logo__word {
+			font-size: 2.9rem;
+		}
+	}
+</style>

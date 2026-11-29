@@ -44,8 +44,7 @@ const related = neighborsInCatalog(catalog, entry.id, 4);
 const toc = [
 	{ id: 'intro', label: 'Overview' },
 	...parsed.sections.map((section) => ({ id: section.id, label: section.title })),
-	...(parsed.hasDevlog ? [] : [{ id: 'devlog', label: 'Devlog' }]),
-	{ id: 'built', label: 'How it was built' },
+	...(game.built ? [{ id: 'built', label: 'How it was built' }] : []),
 ];
 
 const factRows: { label: string; value: string }[] = [
@@ -103,38 +102,33 @@ if (current.inputs?.length) factRows.push({ label: 'Inputs', value: current.inpu
 				</section>
 
 				{
-					!parsed.hasDevlog && (
-						<section id="devlog" class="game-section">
-							<h2>Devlog</h2>
-							<p>No entries yet.</p>
+					game.built && (
+						<section
+							id="built"
+							class="game-built"
+							style={`background: ${game.palette.base}; color: ${game.palette.ink};`}
+						>
+							<h2 class="game-built__title">How it was built</h2>
+							<div class="game-built__cards">
+								<div class="game-built__card">
+									<h3 class="label">AI helped</h3>
+									<p>{game.built.helped}</p>
+								</div>
+								<div class="game-built__card">
+									<h3 class="label">AI missed</h3>
+									<p>{game.built.missed}</p>
+								</div>
+								<div class="game-built__card">
+									<h3 class="label">By hand</h3>
+									<p>{game.built.hand}</p>
+								</div>
+							</div>
+							<p class="game-built__foot">
+								<a class="game-built__link" href={AI_PATH}>How I use AI</a>
+							</p>
 						</section>
 					)
 				}
-
-				<section
-					id="built"
-					class="game-built"
-					style={`background: ${game.palette.base}; color: ${game.palette.ink};`}
-				>
-					<h2 class="game-built__title">How it was built</h2>
-					<div class="game-built__cards">
-						<div class="game-built__card">
-							<h3 class="label">AI helped</h3>
-							<p>Scaffolding, refactors, and docs drafts that I edit before they ship.</p>
-						</div>
-						<div class="game-built__card">
-							<h3 class="label">AI missed</h3>
-							<p>Feel, fairness, and whether the thing is still fun after five minutes.</p>
-						</div>
-						<div class="game-built__card">
-							<h3 class="label">By hand</h3>
-							<p>Design calls, merges, playtesting, and what goes on the landing page.</p>
-						</div>
-					</div>
-					<p class="game-built__foot">
-						<a class="game-built__link" href={AI_PATH}>How I use AI in the arcade</a>
-					</p>
-				</section>
 			</div>
 
 			<aside class="game-main__aside" aria-label="Facts and sections">
@@ -169,8 +163,8 @@ if (current.inputs?.length) factRows.push({ label: 'Inputs', value: current.inpu
 
 		<section class="game-related" aria-labelledby="related-heading">
 			<div class="game-related__head">
-				<h2 id="related-heading">Related games</h2>
-				<a class="link-quiet" href={GAMES_PATH}>Full catalog</a>
+				<h2 id="related-heading">More games</h2>
+				<a class="link-quiet" href={GAMES_PATH}>All games</a>
 			</div>
 			<ol class="game-related__list">
 				{related.map((item) => (
