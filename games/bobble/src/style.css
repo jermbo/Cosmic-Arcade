@@ -1445,3 +1445,33 @@
 		display: none;
 	}
 }
+
+/* ============================================================ turn badge (placement) */
+
+/* A round turn button on the stern of each placed boat. A tap anywhere on the boat turns it. */
+.turn-badge {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	display: grid;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	margin: -12px 0 0 -12px;
+	border: var(--bw) solid var(--outline);
+	border-radius: 50%;
+	background: var(--surface);
+	color: var(--accent);
+	box-shadow: var(--shadow-sm);
+	pointer-events: none;
+}
+
+.boat-slot.grabbable:hover .turn-badge {
+	background: var(--accent);
+	color: var(--accent-ink);
+}
+
+.place .lead .icon {
+	vertical-align: -0.2em;
+	color: var(--accent);
+}

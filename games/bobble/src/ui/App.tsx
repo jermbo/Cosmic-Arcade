@@ -107,7 +107,7 @@ export function App() {
 
 	const setSail = (fleet: GameState['seas']['you']['fleet']) => {
 		const g = newGame(dataRef.current.setup.level, fleet, randomFleet());
-		update((d) => ({ ...d, game: g, setup: { ...d.setup, fleet } }));
+		update((d) => ({ ...d, game: g }));
 		setPlaying(g);
 		audio.play('splash');
 		setPlayKey((k) => k + 1);
@@ -179,11 +179,9 @@ export function App() {
 			body = (
 				<Place
 					level={data.setup.level}
-					start={data.setup.fleet}
 					paint={paint}
 					coins={data.coins}
 					calm={calm}
-					onChange={(fleet) => update((d) => ({ ...d, setup: { ...d.setup, fleet: fleet.length === 5 ? fleet : d.setup.fleet } }))}
 					onReady={setSail}
 					onBack={() => setScreen({ name: 'new' })}
 				/>

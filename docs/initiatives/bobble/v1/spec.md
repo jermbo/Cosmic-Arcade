@@ -50,7 +50,7 @@ Example: a player picks Medium. They drag their boats into place and tap Start. 
    - a. Drag a boat from the tray onto the harbor. The dragged boat floats above the finger
    - b. Tap a boat on the harbor to turn it. Tap a boat in the tray to drop it in a free spot
    - c. Shuffle places every boat at random. Clear sends them back to the tray
-   - d. Start works when all five boats are placed. The next game starts with the same layout
+   - d. Start works when all five boats are placed. Every new game starts with an empty tray
 6. Play screen (D9)
    - a. The rival's harbor is on top, and the player taps it to shoot
    - b. The charm tray sits between the two harbors

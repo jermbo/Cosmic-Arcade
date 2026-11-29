@@ -109,7 +109,7 @@ These are the layers of the site. Each game project has its own layers.
 
 | Fact      | Value                                                                                                                                                                  |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Test data | Two minimal stubs, each titled with the prefix `STUB:`. `STUB: Game` has a build (`@arcade/stub-game`). `STUB: Tabletop` has no build. They hold only the required fields. |
+| Test data | None. Game entries live under `src/content/games/` and must satisfy the games collection schema. |
 
 ## The persona test
 

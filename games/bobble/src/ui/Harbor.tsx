@@ -9,6 +9,7 @@ import type { Placed, ShipId } from '../core/rules.ts';
 import { CELLS, HIT, MISS, N, cellName, colOf, rowName, rowOf, shipDef } from '../core/rules.ts';
 import type { BoatState } from './Boat.tsx';
 import { Boat } from './Boat.tsx';
+import { Icon } from './bits.tsx';
 
 export interface HarborBoat {
 	p: Placed;
@@ -47,6 +48,8 @@ interface HarborProps {
 	gridRef?: Ref<HTMLDivElement>;
 	calm: boolean;
 	hidden?: ShipId | null;
+	/** Placement: a round turn button on each boat (a tap on the boat turns it). */
+	turnBadges?: boolean;
 }
 
 const at = (i: number) => ({ left: `${colOf(i) * 10}%`, top: `${rowOf(i) * 10}%` });
@@ -172,10 +175,16 @@ export function Harbor(p: HarborProps) {
 							<div
 								key={b.id}
 								className={`boat-slot ${state}${p.onBoatDown ? ' grabbable' : ''}`}
+								data-boat={b.id}
 								style={boatBox(b)}
 								onPointerDown={p.onBoatDown ? (e) => p.onBoatDown!(e, b) : undefined}
 							>
 								<Boat id={b.id} dir={b.dir} paint={p.paint} state={state} />
+								{p.turnBadges && (
+									<span className="turn-badge" aria-hidden="true">
+										<Icon name="turn" size={14} />
+									</span>
+								)}
 							</div>
 						),
 					)}

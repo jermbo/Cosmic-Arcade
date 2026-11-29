@@ -5,6 +5,7 @@
  */
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { audio } from '../app/audio.ts';
 import type { Paint } from '../app/shop.ts';
 import type { Level } from '../core/game.ts';
@@ -38,17 +39,15 @@ interface Target {
 
 interface PlaceProps {
 	level: Level;
-	start: Placed[] | null;
 	paint: Paint;
 	coins: number;
 	calm: boolean;
 	onReady: (fleet: Placed[]) => void;
-	onChange: (fleet: Placed[]) => void;
 	onBack: () => void;
 }
 
 export function Place(p: PlaceProps) {
-	const [fleet, setFleet] = useState<Placed[]>(p.start ?? []);
+	const [fleet, setFleet] = useState<Placed[]>([]);
 	const fleetRef = useRef(fleet);
 	fleetRef.current = fleet;
 	const [drag, setDrag] = useState<Drag | null>(null);
@@ -66,11 +65,54 @@ export function Place(p: PlaceProps) {
 		return () => ro.disconnect();
 	}, []);
 
-	const commit = (next: Placed[]) => {
+	const rootRef = useRef<HTMLElement>(null);
+	/** Where each boat was before a Shuffle or Clear, so it can fly to its new spot. */
+	const flip = useRef<Map<ShipId, { rect: DOMRect; dir: Dir }> | null>(null);
+	const boatEl = (id: ShipId) => rootRef.current?.querySelector<HTMLElement>(`[data-boat="${id}"]`) ?? null;
+	const dirIn = (list: Placed[], id: ShipId): Dir => list.find((b) => b.id === id)?.dir ?? 'h';
+
+	const commit = (next: Placed[], animate = false) => {
+		if (animate && !p.calm) {
+			const from = new Map<ShipId, { rect: DOMRect; dir: Dir }>();
+			for (const s of FLEET) {
+				const el = boatEl(s.id);
+				if (el) from.set(s.id, { rect: el.getBoundingClientRect(), dir: dirIn(fleetRef.current, s.id) });
+			}
+			flip.current = from;
+		}
 		fleetRef.current = next;
 		setFleet(next);
-		p.onChange(next);
 	};
+
+	// Each moved boat starts where it was (turned and sized to match), then glides
+	// to its new spot. They land one after another, each with a soft bump.
+	useLayoutEffect(() => {
+		const from = flip.current;
+		if (!from) return;
+		flip.current = null;
+		let k = 0;
+		for (const s of FLEET) {
+			const was = from.get(s.id);
+			const el = boatEl(s.id);
+			if (!was || !el) continue;
+			const to = el.getBoundingClientRect();
+			const dir = dirIn(fleet, s.id);
+			const dx = was.rect.left + was.rect.width / 2 - (to.left + to.width / 2);
+			const dy = was.rect.top + was.rect.height / 2 - (to.top + to.height / 2);
+			const scale = Math.max(was.rect.width, was.rect.height) / Math.max(to.width, to.height);
+			const turn = was.dir === dir ? 0 : dir === 'v' ? -90 : 90;
+			if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && !turn && Math.abs(scale - 1) < 0.02) continue;
+			const delay = k++ * 70;
+			el.animate([{ transform: `translate(${dx}px, ${dy}px) rotate(${turn}deg) scale(${scale})` }, { transform: 'none' }], {
+				duration: 560,
+				delay,
+				easing: 'cubic-bezier(.3,1.25,.5,1)',
+				fill: 'backwards',
+			});
+			audio.play('place', { delay: (delay + 470) / 1000, gain: 0.5 });
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [fleet]);
 
 	const targetOf = (d: Drag): Target | null => {
 		const el = gridRef.current;
@@ -128,8 +170,7 @@ export function Place(p: PlaceProps) {
 			else {
 				const spot = randomSpot(fleetRef.current, d.id);
 				if (spot) {
-					commit([...fleetRef.current, spot]);
-					audio.play('place');
+					commit([...fleetRef.current, spot], true);
 				} else wobble(d.id);
 			}
 			return;
@@ -206,15 +247,17 @@ export function Place(p: PlaceProps) {
 			left = box.left + (target.at % N) * cell;
 			top = box.top + Math.floor(target.at / N) * cell;
 		}
-		ghost = (
+		// On <body>: the screen's fade-in animation makes its own box for fixed parts, which shifts them.
+		ghost = createPortal(
 			<div className={`ghost-boat${target?.ok ? ' snap' : ''}`} style={{ left, top, width: w, height: h }}>
 				<Boat id={drag.id} dir={drag.dir} paint={p.paint} state={target && !target.ok ? 'bad' : 'lifted'} />
-			</div>
+			</div>,
+			document.body,
 		);
 	}
 
 	return (
-		<main className={`place${dragging ? ' is-dragging' : ''}`} data-layer="" style={{ ['--cell' as string]: `${cell}px` }}>
+		<main ref={rootRef} className={`place${dragging ? ' is-dragging' : ''}`} data-layer="" style={{ ['--cell' as string]: `${cell}px` }}>
 			<header className="bar">
 				<button type="button" className="icon-btn" onClick={p.onBack} aria-label="Back">
 					<Icon name="back" />
@@ -226,7 +269,7 @@ export function Place(p: PlaceProps) {
 				<CoinChip coins={p.coins} />
 			</header>
 			<p className="lead center">
-				Drag boats onto the water. Tap a boat to turn it. <span className="muted">Boats may touch.</span>
+				Drag boats onto the water. Tap a boat or its <Icon name="turn" size={15} /> to turn it. <span className="muted">Boats may touch.</span>
 			</p>
 
 			<div className="place-board">
@@ -240,6 +283,7 @@ export function Place(p: PlaceProps) {
 					gridRef={gridRef}
 					calm={p.calm}
 					onBoatDown={(e, b) => begin(e, b.id, b)}
+					turnBadges
 				/>
 			</div>
 
@@ -251,7 +295,7 @@ export function Place(p: PlaceProps) {
 							{placed || lifted === s.id ? (
 								<span className="tray-name">{s.name}</span>
 							) : (
-								<button type="button" className="tray-boat" aria-label={`${s.name}, ${s.len} cells. Tap to place it.`} onPointerDown={(e) => begin(e, s.id, null)} onKeyDown={(e) => {
+								<button type="button" className="tray-boat" data-boat={s.id} aria-label={`${s.name}, ${s.len} cells. Tap to place it.`} onPointerDown={(e) => begin(e, s.id, null)} onKeyDown={(e) => {
 									if (e.key !== 'Enter' && e.key !== ' ') return;
 									e.preventDefault();
 									finish({ id: s.id, dir: 'h', grab: 0, from: null, x: 0, y: 0, sx: 0, sy: 0, moved: false, lift: 0 });
@@ -269,7 +313,7 @@ export function Place(p: PlaceProps) {
 					type="button"
 					className="btn"
 					onClick={() => {
-						commit(randomFleet());
+						commit(randomFleet(), true);
 						audio.play('turn');
 					}}
 				>
@@ -280,7 +324,7 @@ export function Place(p: PlaceProps) {
 					className="btn"
 					disabled={!fleet.length}
 					onClick={() => {
-						commit([]);
+						commit([], true);
 						audio.play('ui');
 					}}
 				>

@@ -1,8 +1,6 @@
 /** Everything the game keeps between visits, in one localStorage entry. */
 import type { GameState, Level } from '../core/game.ts';
 import { LEVELS } from '../core/game.ts';
-import type { Placed } from '../core/rules.ts';
-import { isComplete } from '../core/rules.ts';
 import type { Earning, Looks } from './shop.ts';
 import { DEFAULT_LOOKS, EARN, FREE_ITEMS } from './shop.ts';
 
@@ -18,10 +16,9 @@ export interface Settings {
 	style: 'soft' | 'bold';
 }
 
-/** The last picks: the level, and the fleet layout to start the next placement with. */
+/** The last pick on the New game screen. Each game's fleet is placed fresh. */
 export interface Setup {
 	level: Level;
-	fleet: Placed[] | null;
 }
 
 export interface LevelStats {
@@ -63,7 +60,7 @@ export const freshSave = (): SaveData => ({
 	coins: 0,
 	owned: [...FREE_ITEMS],
 	looks: { ...DEFAULT_LOOKS },
-	setup: { level: 'easy', fleet: null },
+	setup: { level: 'easy' },
 	game: null,
 	stats: blankStats(),
 });
@@ -76,13 +73,12 @@ export function load(): SaveData {
 		const data = JSON.parse(raw) as SaveData;
 		if (data.v !== 1) return freshSave();
 		const base = freshSave();
-		const fleet = data.setup?.fleet;
 		return {
 			...base,
 			...data,
 			settings: { ...base.settings, ...data.settings },
 			looks: { ...base.looks, ...data.looks },
-			setup: { ...base.setup, ...data.setup, fleet: fleet && isComplete(fleet) ? fleet : null },
+			setup: { level: data.setup?.level ?? base.setup.level },
 			stats: { ...base.stats, ...data.stats },
 			owned: [...new Set([...FREE_ITEMS, ...(data.owned ?? [])])],
 		};
