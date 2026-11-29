@@ -1,15 +1,15 @@
-import { defineCollection, reference } from 'astro:content';
-import { glob } from 'astro/loaders';
-import { z } from 'astro/zod';
-import { readGameProjects } from '../scripts/game-projects.js';
-import { GAME_STATUSES, INPUTS, PLATFORMS } from './games/game-fields';
+import { defineCollection, reference } from "astro:content";
+import { glob } from "astro/loaders";
+import { z } from "astro/zod";
+import { readGameProjects } from "../scripts/game-projects.js";
+import { GAME_STATUSES, INPUTS, PLATFORMS } from "./games/game-fields";
 
 const gameProjects = readGameProjects();
 const gameProjectIds = new Set(gameProjects.map((project) => project.id));
 
 const hexColor = z
 	.string()
-	.regex(/^#[0-9A-Fa-f]{6}$/, 'Use a #RRGGBB hex color.');
+	.regex(/^#[0-9A-Fa-f]{6}$/, "Use a #RRGGBB hex color.");
 
 const paletteSchema = z.object({
 	base: hexColor,
@@ -56,32 +56,35 @@ const sharedFields = {
 const videoGame = z
 	.object({
 		...sharedFields,
-		kind: z.literal('video'),
-		build: reference('builds').optional(),
+		kind: z.literal("video"),
+		build: reference("builds").optional(),
 		platforms: z.array(z.enum(PLATFORMS)).optional(),
 		inputs: z.array(z.enum(INPUTS)).optional(),
 	})
 	.superRefine((game, context) => {
 		if (!game.build || gameProjectIds.has(game.build.id)) return;
 		context.addIssue({
-			code: 'custom',
+			code: "custom",
 			message: `The build "${game.build.id}" names no game project in games/.`,
-			path: ['build'],
+			path: ["build"],
 		});
 	})
-	.refine((game) => !game.build || (game.platforms?.length && game.inputs?.length), {
-		message: 'A video game with a build must give its platforms and inputs.',
-		path: ['build'],
-	});
+	.refine(
+		(game) => !game.build || (game.platforms?.length && game.inputs?.length),
+		{
+			message: "A video game with a build must give its platforms and inputs.",
+			path: ["build"],
+		},
+	);
 
 const tabletopGame = z.strictObject({
 	...sharedFields,
-	kind: z.literal('tabletop'),
+	kind: z.literal("tabletop"),
 });
 
 const games = defineCollection({
-	loader: glob({ pattern: '*/index.md', base: './src/content/games' }),
-	schema: z.discriminatedUnion('kind', [videoGame, tabletopGame]),
+	loader: glob({ pattern: "*/index.md", base: "./src/content/games" }),
+	schema: z.discriminatedUnion("kind", [videoGame, tabletopGame]),
 });
 
 export const collections = { builds, games };
