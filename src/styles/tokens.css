@@ -48,7 +48,7 @@
 
 	--strip-closed: 4.75rem;
 	--strip-open: 33.75rem;
-	--strip-height: 40rem;
+	--strip-height: clamp(26rem, 74dvh, 40rem);
 	--strip-gap: 6px;
 	--hero-width: 25rem;
 }
@@ -88,13 +88,23 @@
 	--on-accent: #1a0a02;
 }
 
+@media (min-width: 641px) and (max-width: 1024px) {
+	:root {
+		--text-display: 3rem;
+		--strip-closed: 4rem;
+		--strip-open: 26rem;
+		--strip-height: clamp(24rem, 58dvh, 34rem);
+		--hero-width: 100%;
+	}
+}
+
 @media (max-width: 640px) {
 	:root {
 		--text-display: 2.5rem;
 		--text-heading: 1.625rem;
 		--strip-closed: 3.75rem;
-		--strip-open: 17rem;
-		--strip-height: 31.25rem;
+		--strip-open: 100%;
+		--strip-height: clamp(22rem, 64dvh, 30rem);
 		--hero-width: 100%;
 	}
 }

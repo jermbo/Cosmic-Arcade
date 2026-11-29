@@ -72,6 +72,7 @@ const shellStyle = `--strip-base: ${game.palette.base}; --strip-shape: ${game.pa
 					class="game-strip__toggle"
 					aria-expanded={initialOpen ? 'true' : 'false'}
 					aria-controls={`strip-panel-${game.slug}`}
+					aria-label={`Show ${game.title}`}
 				>
 					<span class="game-strip__pill label">{game.number}</span>
 					<span class="game-strip__title-pill">
@@ -93,7 +94,7 @@ const shellStyle = `--strip-base: ${game.palette.base}; --strip-shape: ${game.pa
 					<div
 						class="game-strip__panel"
 						id={`strip-panel-${game.slug}`}
-						hidden={!initialOpen}
+						inert={!initialOpen}
 					>
 						<div class="game-strip__card">
 							<p class="game-strip__meta label">
@@ -122,13 +123,13 @@ const shellStyle = `--strip-base: ${game.palette.base}; --strip-shape: ${game.pa
 
 <style>
 	.game-strip {
+		--strip-ease: cubic-bezier(0.33, 1, 0.68, 1);
 		position: relative;
 		flex: 0 0 auto;
 		width: var(--strip-closed);
 		height: var(--strip-height);
-		transition-property: width;
-		transition-duration: 0.34s;
-		transition-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+		contain: layout paint;
+		transition: width 0.34s var(--strip-ease);
 	}
 
 	.game-strip--open {
@@ -148,23 +149,36 @@ const shellStyle = `--strip-base: ${game.palette.base}; --strip-shape: ${game.pa
 		background: var(--strip-base);
 	}
 
+	/* Art and card keep the open width so they are revealed, not reflowed, as the strip grows */
 	.game-strip__art {
 		position: absolute;
+		inset-block: 0;
+		inset-inline-start: 0;
+		width: var(--strip-open);
+	}
+
+	.game-strip--mini .game-strip__art {
 		inset: 0;
+		width: auto;
 	}
 
 	.game-strip__shade {
 		position: absolute;
 		inset: 0;
 		background: color-mix(in srgb, var(--page) 45%, transparent);
-		opacity: 1;
-		transition: opacity 0.34s cubic-bezier(0.33, 1, 0.68, 1);
+		transition: opacity 0.34s var(--strip-ease);
 		pointer-events: none;
 		z-index: 2;
 	}
 
 	.game-strip--open .game-strip__shade {
 		opacity: 0;
+	}
+
+	@media (hover: hover) {
+		.game-strip:not(.game-strip--open):hover .game-strip__shade {
+			opacity: 0.4;
+		}
 	}
 
 	.game-strip__toggle {
@@ -177,13 +191,26 @@ const shellStyle = `--strip-base: ${game.palette.base}; --strip-shape: ${game.pa
 		justify-content: space-between;
 		padding: var(--space-2) var(--space-1);
 		border: none;
+		border-radius: var(--radius);
 		background: transparent;
 		cursor: pointer;
 		color: var(--strip-ink);
+		transition:
+			opacity 0.24s var(--strip-ease),
+			visibility 0s;
+	}
+
+	.game-strip__toggle:focus-visible {
+		outline-offset: -4px;
 	}
 
 	.game-strip--open .game-strip__toggle {
+		opacity: 0;
+		visibility: hidden;
 		pointer-events: none;
+		transition:
+			opacity 0.16s var(--strip-ease),
+			visibility 0s linear 0.16s;
 	}
 
 	.game-strip__pill {
@@ -224,53 +251,30 @@ const shellStyle = `--strip-base: ${game.palette.base}; --strip-shape: ${game.pa
 	.game-strip__dot--half {
 		background: linear-gradient(to right, var(--strip-ink) 50%, transparent 50%);
 		box-shadow: inset 0 0 0 2px var(--strip-ink);
-		background: transparent;
 	}
 
 	.game-strip__panel {
 		position: absolute;
-		inset-inline: 0;
-		bottom: 0;
+		inset-block-end: 0;
+		inset-inline-start: 0;
+		width: var(--strip-open);
 		z-index: 4;
 		padding: var(--space-2);
+		opacity: 0;
+		transform: translateY(0.5rem);
 		pointer-events: none;
+		transition:
+			opacity 0.16s var(--strip-ease),
+			transform 0.16s var(--strip-ease);
 	}
 
 	.game-strip--open .game-strip__panel {
+		opacity: 1;
+		transform: none;
 		pointer-events: auto;
-	}
-
-	.game-strip__panel[hidden] {
-		display: none;
-	}
-
-	.game-strip__panel:not([hidden]) {
-		animation: strip-panel-in 0.32s cubic-bezier(0.33, 1, 0.68, 1);
-	}
-
-	@keyframes strip-panel-in {
-		from {
-			opacity: 0;
-			transform: translateY(0.35rem);
-		}
-		to {
-			opacity: 1;
-			transform: translateY(0);
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.game-strip {
-			transition-duration: 0.01ms;
-		}
-
-		.game-strip__shade {
-			transition-duration: 0.01ms;
-		}
-
-		.game-strip__panel:not([hidden]) {
-			animation: none;
-		}
+		transition:
+			opacity 0.3s var(--strip-ease) 0.12s,
+			transform 0.34s var(--strip-ease) 0.12s;
 	}
 
 	.game-strip__card {
@@ -319,4 +323,39 @@ const shellStyle = `--strip-base: ${game.palette.base}; --strip-shape: ${game.pa
 	.game-strip__toggle--fake {
 		pointer-events: none;
 	}
+
+	/* Phone: every strip is a full card in a swipe carousel */
+	@media (max-width: 640px) {
+		.game-strip[data-strip] {
+			transition: none;
+		}
+
+		.game-strip[data-strip] .game-strip__toggle {
+			display: none;
+		}
+
+		.game-strip[data-strip] .game-strip__shade {
+			opacity: 0;
+		}
+
+		.game-strip[data-strip] .game-strip__panel {
+			opacity: 1;
+			transform: none;
+			pointer-events: auto;
+			transition: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.game-strip,
+		.game-strip__shade,
+		.game-strip__toggle,
+		.game-strip__panel,
+		.game-strip--open .game-strip__toggle,
+		.game-strip--open .game-strip__panel {
+			transition-duration: 0.01ms;
+			transition-delay: 0ms;
+		}
+	}
 </style>
+

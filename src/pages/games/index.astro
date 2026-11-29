@@ -1,100 +1,113 @@
 ---
 import Base from '../../layouts/base.astro';
-import { loadGameCatalog } from '../../games/catalog';
-import { gamePath, playPath } from '../../games/game-urls';
+import GameListItem from '../../components/GameListItem.astro';
+import { catalogCounts, loadGameCatalog } from '../../games/catalog';
+import { HOME_PATH } from '../../games/game-urls';
 
 const games = await loadGameCatalog();
+const counts = catalogCounts(games);
 ---
 
 <Base
 	title="All games"
-	description="Every game in the Cosmic Arcade—semantic list for browsing, search, and assistive tech."
+	description="Every game in the Cosmic Arcade—A to Z list with the same details as the home strips."
 	compactHeader
+	fullBleed
 >
-	<div class="games-list">
-		<header class="games-list__head">
-			<h1>All games</h1>
-			<p>
-				A plain list of every cabinet in the arcade. The <a href="/">home page</a> uses the strips
-				layout; this page is the fallback when you need headings, tables, or a simple scan.
+	<div class="games-index">
+		<header class="games-index__head">
+			<p class="label games-index__kicker">
+				<a class="games-index__home" href={HOME_PATH}>Cosmic Arcade</a>
+				<span aria-hidden="true">/</span>
+				<span>Catalog</span>
 			</p>
+			<h1>All games</h1>
+			<p class="games-index__lede">
+				A straight scan of every cabinet—sorted A to Z. The <a href={HOME_PATH}>home page</a> uses
+				strips; this list is the friendly fallback for search, screen readers, and quick jumps.
+			</p>
+			<dl class="games-index__counts">
+				<div>
+					<dt class="label">Total</dt>
+					<dd>{counts.total}</dd>
+				</div>
+				<div>
+					<dt class="label">Playable</dt>
+					<dd>{counts.playable}</dd>
+				</div>
+				<div>
+					<dt class="label">Prototype</dt>
+					<dd>{counts.prototype}</dd>
+				</div>
+			</dl>
 		</header>
 
-		<table class="games-list__table">
-			<caption class="visually-hidden">Games sorted A to Z by title</caption>
-			<thead>
-				<tr>
-					<th scope="col">#</th>
-					<th scope="col">Title</th>
-					<th scope="col">Status</th>
-					<th scope="col">Kind</th>
-					<th scope="col">Engine</th>
-					<th scope="col">Play</th>
-				</tr>
-			</thead>
-			<tbody>
-				{
-					games.map((game) => (
-						<tr>
-							<td>{game.number}</td>
-							<td>
-								<a href={gamePath(game.slug)}>{game.title}</a>
-								<p class="games-list__tagline">{game.tagline}</p>
-							</td>
-							<td>{game.status}</td>
-							<td>{game.kind}</td>
-							<td>{game.engine ?? '—'}</td>
-							<td>
-								{game.hasPlay ? (
-									<a href={playPath(game.slug)}>Play {game.title}</a>
-								) : (
-									'—'
-								)}
-							</td>
-						</tr>
-					))
-				}
-			</tbody>
-		</table>
+		<ol class="games-index__list">
+			{games.map((game) => <GameListItem game={game} />)}
+		</ol>
 	</div>
 </Base>
 
 <style>
-	.games-list__head {
-		max-width: 66ch;
+	.games-index {
+		max-width: 42rem;
+		margin-inline: auto;
+		padding: var(--space-4) var(--space-3) var(--space-4);
+	}
+
+	.games-index__head {
 		margin-block-end: var(--space-4);
 	}
 
-	.games-list__head h1 {
-		font-size: var(--text-display);
+	.games-index__kicker {
 		margin: 0 0 var(--space-2);
-	}
-
-	.games-list__table {
-		width: 100%;
-		border-collapse: collapse;
-		font-size: var(--text-body);
-	}
-
-	.games-list__table th,
-	.games-list__table td {
-		padding: var(--space-2);
-		border: 1px solid var(--border);
-		vertical-align: top;
-		text-align: start;
-	}
-
-	.games-list__table th {
-		font-family: var(--font-mono);
-		font-size: var(--text-label);
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
-		background: var(--surface);
-	}
-
-	.games-list__tagline {
-		margin: var(--space-1) 0 0;
 		color: var(--muted);
-		font-size: 0.9375rem;
+	}
+
+	.games-index__home {
+		color: var(--text);
+		text-decoration: none;
+	}
+
+	.games-index__home:hover {
+		color: var(--accent);
+	}
+
+	.games-index__head h1 {
+		margin: 0;
+		font-size: var(--text-display);
+		font-weight: 700;
+		line-height: 1.05;
+	}
+
+	.games-index__lede {
+		margin: var(--space-2) 0 0;
+		color: var(--muted);
+		max-width: 38rem;
+	}
+
+	.games-index__counts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		margin: var(--space-3) 0 0;
+	}
+
+	.games-index__counts dt {
+		margin: 0;
+		color: var(--muted);
+	}
+
+	.games-index__counts dd {
+		margin: var(--space-1) 0 0;
+		font-size: var(--text-heading);
+		font-weight: 700;
+	}
+
+	.games-index__list {
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--space-2);
 	}
 </style>

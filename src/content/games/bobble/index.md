@@ -14,7 +14,7 @@ inputs: [mouse, keyboard, touch]
 tags: [strategy, board, deduction, pwa]
 ---
 
-Hide five toy boats on your harbor, then take turns with the computer casting lanterns at each other's water. A hit lights a lantern. Sink the whole fleet first to win.
+Hide five toy boats on your harbor, then take turns with the computer casting lanterns at each other's water. A hit lights a lantern and lets you shoot again. Sink the whole fleet first to win.
 
 ## Rivals
 
@@ -29,7 +29,7 @@ The board is always 10×10 with the classic fleet: a Ferry (5), a Trawler (4), a
 ## Twists
 
 - **Ripples.** A miss shows how many boat cells are in the 8 cells around it.
-- **Charms.** Each boat you sink gives you a random charm. A Flare shoots a 3×3 area, a Spyglass peeks at one cell, and a Gull counts the boat cells in a row.
+- **Charms.** Each boat you sink gives you a random charm. A Flare shoots a 3×3 area, a Spyglass sees a cell and the 4 beside it, and a Gull counts the boat cells in a row, then counts down as you find them.
 
 The rival plays by the same rules.
 

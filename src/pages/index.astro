@@ -135,16 +135,72 @@ const description =
 		display: flex;
 		flex-direction: column;
 		justify-content: center;
+		overflow: hidden;
 	}
 
-	@media (max-width: 640px) {
+	@media (max-width: 1024px) {
 		.home {
 			grid-template-columns: 1fr;
+			min-height: 0;
 		}
 
 		.home__hero {
 			border-inline-end: none;
 			border-bottom: 1px solid var(--border);
+		}
+	}
+
+	@media (min-width: 641px) and (max-width: 1024px) {
+		.home__hero {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) minmax(15rem, 18rem);
+			column-gap: var(--space-4);
+			align-items: start;
+			padding: var(--space-3);
+		}
+
+		.home__wordmark {
+			grid-column: 1 / -1;
+		}
+
+		.home__display {
+			grid-area: 2 / 1;
+			max-width: 16ch;
+		}
+
+		.home__intro {
+			grid-area: 3 / 1;
+			margin-block-end: 0;
+		}
+
+		.home__counts {
+			grid-area: 2 / 2;
+			margin: 0;
+		}
+
+		.home__actions {
+			grid-area: 3 / 2;
+			margin-block-end: 0;
+		}
+	}
+
+	@media (max-width: 1024px) {
+		.home__fine {
+			display: none;
+		}
+	}
+
+	@media (max-width: 640px) {
+		.home__hero {
+			padding: var(--space-3) var(--space-2);
+		}
+
+		.home__counts {
+			margin-block: var(--space-3);
+		}
+
+		.home__strips {
+			padding-inline: 0;
 		}
 	}
 </style>
