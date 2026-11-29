@@ -1,0 +1,37 @@
+---
+import { GAMES_PATH } from '../games/game-urls';
+---
+
+<a class="all-games-strip" href={GAMES_PATH}>
+	<span class="all-games-strip__pill label">∞</span>
+	<span class="all-games-strip__title label">All games</span>
+</a>
+
+<style>
+	.all-games-strip {
+		flex: 0 0 var(--strip-closed);
+		height: 100%;
+		min-width: var(--strip-closed);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: space-between;
+		padding: var(--space-2) var(--space-1);
+		border-radius: var(--radius);
+		background: var(--surface);
+		border: 1px solid var(--border);
+		text-decoration: none;
+		color: var(--text);
+	}
+
+	.all-games-strip__pill {
+		padding: 0.35rem 0.55rem;
+		border-radius: 999px;
+		background: var(--page);
+	}
+
+	.all-games-strip__title {
+		writing-mode: vertical-rl;
+		transform: rotate(180deg);
+	}
+</style>

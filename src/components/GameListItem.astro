@@ -1,0 +1,152 @@
+---
+import PaletteArt from './PaletteArt.astro';
+import type { CatalogGame } from '../games/catalog';
+import { gamePath, playPath } from '../games/game-urls';
+
+interface Props {
+	game: CatalogGame;
+	compact?: boolean;
+}
+
+const { game, compact = false } = Astro.props;
+const statusPlayable = game.statusRaw === 'playable' || game.statusRaw === 'released';
+---
+
+<li class:list={['game-list-item', compact && 'game-list-item--compact']}>
+	<a class="game-list-item__art" href={gamePath(game.slug)} tabindex="-1" aria-hidden="true">
+		<PaletteArt palette={game.palette} art={game.art} variant="strip" alt="" />
+	</a>
+	<div class="game-list-item__body">
+		<p class="game-list-item__meta label">
+			<span class="game-list-item__number">{game.number}</span>
+			<span
+				class:list={[
+					'game-list-item__dot',
+					statusPlayable ? 'game-list-item__dot--full' : 'game-list-item__dot--half',
+				]}
+				aria-hidden="true"
+			></span>
+			<span>{game.status}</span>
+			<span aria-hidden="true">·</span>
+			<span>{game.kind}</span>
+			{game.engine && (
+				<>
+					<span aria-hidden="true">·</span>
+					<span>{game.engine}</span>
+				</>
+			)}
+		</p>
+		<h2 class="game-list-item__title">
+			<a href={gamePath(game.slug)}>{game.title}</a>
+		</h2>
+		<p class="game-list-item__tagline">{game.tagline}</p>
+		{
+			!compact && (
+				<div class="game-list-item__actions">
+					{game.hasPlay && (
+						<a class="btn" href={playPath(game.slug)}>
+							Play
+						</a>
+					)}
+					<a class="link-quiet" href={gamePath(game.slug)}>
+						Details
+					</a>
+				</div>
+			)
+		}
+	</div>
+</li>
+
+<style>
+	.game-list-item {
+		display: grid;
+		grid-template-columns: 5.5rem 1fr;
+		gap: var(--space-3);
+		padding: var(--space-3);
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--surface);
+		list-style: none;
+	}
+
+	.game-list-item--compact {
+		grid-template-columns: 4rem 1fr;
+		padding: var(--space-2);
+		gap: var(--space-2);
+	}
+
+	.game-list-item__art {
+		display: block;
+		height: 7.5rem;
+		border-radius: calc(var(--radius) - 4px);
+		overflow: hidden;
+		text-decoration: none;
+	}
+
+	.game-list-item--compact .game-list-item__art {
+		height: 5.5rem;
+	}
+
+	.game-list-item__meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.35rem 0.5rem;
+		margin: 0 0 var(--space-1);
+		color: var(--muted);
+	}
+
+	.game-list-item__number {
+		padding: 0.15rem 0.45rem;
+		border-radius: 999px;
+		background: var(--page);
+		color: var(--text);
+	}
+
+	.game-list-item__dot {
+		width: 0.55rem;
+		height: 0.55rem;
+		border-radius: 50%;
+		background: var(--accent);
+	}
+
+	.game-list-item__dot--half {
+		background: transparent;
+		box-shadow: inset 0 0 0 2px var(--accent);
+	}
+
+	.game-list-item__title {
+		margin: 0;
+		font-size: var(--text-heading);
+		font-weight: 700;
+		line-height: 1.15;
+	}
+
+	.game-list-item__title a {
+		color: var(--text);
+		text-decoration: none;
+	}
+
+	.game-list-item__title a:hover {
+		color: var(--accent);
+	}
+
+	.game-list-item__tagline {
+		margin: var(--space-1) 0 0;
+		color: var(--muted);
+	}
+
+	.game-list-item__actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+		margin-top: var(--space-2);
+	}
+
+	.game-list-item__actions .link-quiet {
+		min-height: 44px;
+		display: inline-flex;
+		align-items: center;
+	}
+</style>

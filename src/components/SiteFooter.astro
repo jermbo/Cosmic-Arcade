@@ -1,0 +1,29 @@
+---
+import { AI_PATH } from '../games/game-urls';
+---
+
+<footer class="site-footer">
+	<p class="site-footer__line label">No store · no ads · no sign-ups</p>
+	<p>
+		<a href={AI_PATH}>How I use AI</a>
+	</p>
+</footer>
+
+<style>
+	.site-footer {
+		padding: var(--space-4) var(--space-3);
+		border-top: 1px solid var(--border);
+		color: var(--muted);
+		font-size: var(--text-label);
+		text-align: center;
+	}
+
+	.site-footer__line {
+		margin: 0 0 var(--space-2);
+		color: var(--muted);
+	}
+
+	.site-footer p {
+		margin: 0;
+	}
+</style>

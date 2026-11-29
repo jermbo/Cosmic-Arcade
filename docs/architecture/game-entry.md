@@ -29,6 +29,9 @@ type GameEntry = {
   title: string;
   tagline: string;          // one line for the card
   status: "idea" | "prototype" | "playable" | "released";
+  date: string;             // ISO date for catalog sort order
+  palette: { base: string; shape: string; ink: string }; // #RRGGBB hex colors
+  art?: { tall?: string; wide?: string }; // images in the entry folder (3:4 and wide)
   cover?: string;           // an image in the entry folder
   tags?: string[];
 } & (

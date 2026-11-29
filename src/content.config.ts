@@ -7,6 +7,23 @@ import { GAME_STATUSES, INPUTS, PLATFORMS } from './games/game-fields';
 const gameProjects = readGameProjects();
 const gameProjectIds = new Set(gameProjects.map((project) => project.id));
 
+const hexColor = z
+	.string()
+	.regex(/^#[0-9A-Fa-f]{6}$/, 'Use a #RRGGBB hex color.');
+
+const paletteSchema = z.object({
+	base: hexColor,
+	shape: hexColor,
+	ink: hexColor,
+});
+
+const artSchema = z
+	.object({
+		tall: z.string().optional(),
+		wide: z.string().optional(),
+	})
+	.optional();
+
 const builds = defineCollection({
 	loader: () => gameProjects,
 	schema: z.object({
@@ -20,6 +37,9 @@ const sharedFields = {
 	title: z.string(),
 	tagline: z.string(),
 	status: z.enum(GAME_STATUSES),
+	date: z.coerce.date(),
+	palette: paletteSchema,
+	art: artSchema,
 	tags: z.array(z.string()).default([]),
 };
 

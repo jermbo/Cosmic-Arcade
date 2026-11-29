@@ -2,6 +2,11 @@
 title: Kerplunk
 tagline: Color-matching puzzle. Chain clears in the well, earn power-ups, play offline.
 status: playable
+date: 2026-11-27
+palette:
+  base: "#FF6F59"
+  shape: "#FFC4A8"
+  ink: "#2A0E08"
 kind: video
 build: "kerplunk"
 platforms: [desktop, mobile]

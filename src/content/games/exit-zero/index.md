@@ -2,6 +2,11 @@
 title: Exit 0
 tagline: You fell through a step on the stairs. Find the one exit down here that really opens.
 status: prototype
+date: 2026-11-25
+palette:
+  base: "#15181D"
+  shape: "#2C3340"
+  ink: "#9FE870"
 kind: video
 build: "exit-zero"
 platforms: [desktop]

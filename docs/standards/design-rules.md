@@ -32,11 +32,14 @@ Each scale has only the steps that the site uses now. A step comes with its firs
 
 ### Type size
 
-| Step name       | Maps to    |
-| --------------- | ---------- |
-| `--text-small`  | `0.875rem` |
-| `--text-body`   | `1rem`     |
-| `--text-title`  | `2rem`     |
+| Step name         | Maps to      |
+| ----------------- | ------------ |
+| `--text-label`    | `0.75rem`    |
+| `--text-body`     | `1.0625rem`  |
+| `--text-heading`  | `2rem`       |
+| `--text-display`  | `3.5rem`     |
+
+Legacy aliases `--text-small` and `--text-title` still map to label and heading.
 
 No two steps less than `0.125rem` apart.
 
@@ -44,27 +47,30 @@ No two steps less than `0.125rem` apart.
 
 | Step name       | Maps to   |
 | --------------- | --------- |
-| `--space-small` | `0.5rem`  |
-| `--space-body`  | `1rem`    |
-| `--space-large` | `2rem`    |
+| `--space-1`     | `0.5rem`  |
+| `--space-2`     | `1rem`    |
+| `--space-3`     | `1.5rem`  |
+| `--space-4`     | `2.5rem`  |
 
 ### Corner
 
 | Step name       | Maps to   |
 | --------------- | --------- |
-| `--corner-card` | `0.5rem`  |
+| `--radius`      | `14px`    |
 
 ### Colour (semantic)
 
 | Semantic name          | Role in the UI                           |
 | ---------------------- | ---------------------------------------- |
-| `--color-page`         | The background of each page.             |
-| `--color-surface`      | The background of a card or panel.       |
-| `--color-text`         | Body text.                               |
-| `--color-text-muted`   | Labels and secondary text.               |
-| `--color-border`       | The edge of a card.                      |
-| `--color-accent`       | Links and the main action, such as Play. |
-| `--color-on-accent`    | Text on the accent colour.               |
+| `--page` / `--color-page`     | Page background (Strips tokens).  |
+| `--surface` / `--color-surface` | Cards and panels.              |
+| `--text` / `--color-text`     | Body text.                        |
+| `--muted` / `--color-text-muted` | Secondary text.              |
+| `--border` / `--color-border` | Dividers and outlines.          |
+| `--accent` / `--color-accent` | Links and primary actions.      |
+| `--on-accent` / `--color-on-accent` | Text on accent.           |
+
+Dark is the default. Light follows `prefers-color-scheme` unless `data-theme` on `<html>` overrides it (toggle in `localStorage` key `cosmic-arcade-theme`).
 
 ## Adding a variable
 

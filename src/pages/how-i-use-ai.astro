@@ -1,0 +1,56 @@
+---
+import Base from '../layouts/base.astro';
+---
+
+<Base
+	title="How I use AI"
+	description="How AI shows up in the Cosmic Arcade build—and what still needs a human hand."
+	compactHeader
+>
+	<article class="ai-page">
+		<h1>How I use AI</h1>
+		<p>
+			I work with AI every day in my job, but this arcade is where I experiment on my own terms. Games
+			are small enough to break, varied enough to learn from, and public enough to keep me honest.
+		</p>
+		<h2>What it helps with</h2>
+		<ul>
+			<li>Boilerplate, refactors, and test scaffolding when I already know the shape I want.</li>
+			<li>Exploring awkward corners of APIs (Three.js, service workers, layout bugs).</li>
+			<li>Drafting copy I edit heavily before it ships.</li>
+		</ul>
+		<h2>What it misses</h2>
+		<ul>
+			<li>Whether a mechanic actually feels good after five minutes of play.</li>
+			<li>Accessibility tradeoffs that only show up with a keyboard or a screen reader.</li>
+			<li>The call to cut scope when something is merely interesting, not fun.</li>
+		</ul>
+		<h2>What I still do by hand</h2>
+		<ul>
+			<li>Design calls, palette choices, and what belongs on the landing page.</li>
+			<li>Game feel, audio timing, and difficulty curves.</li>
+			<li>Final merges, publish steps, and anything that touches player data.</li>
+		</ul>
+		<p>
+			Each game page includes a short “How it was built” band. When those notes are thin, it usually
+			means the game predates the new layout—not that AI had nothing to do with it.
+		</p>
+	</article>
+</Base>
+
+<style>
+	.ai-page {
+		max-width: 66ch;
+	}
+
+	.ai-page h1 {
+		font-size: var(--text-display);
+		font-weight: 700;
+		line-height: 1.1;
+	}
+
+	.ai-page h2 {
+		font-size: var(--text-heading);
+		margin-block-start: var(--space-4);
+	}
+</style>

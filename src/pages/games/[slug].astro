@@ -1,8 +1,16 @@
 ---
-import { getCollection, getEntry, render } from 'astro:content';
+import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/base.astro';
-import { kindLabel } from '../../games/game-fields';
-import { playPath } from '../../games/game-urls';
+import PaletteArt from '../../components/PaletteArt.astro';
+import GameListItem from '../../components/GameListItem.astro';
+import { kindLabel, statusLabel, type GameKind } from '../../games/game-fields';
+import {
+	loadGameCatalog,
+	neighborsInCatalog,
+	type CatalogGame,
+} from '../../games/catalog';
+import { readGameMarkdown } from '../../games/markdown-sections';
+import { AI_PATH, GAMES_PATH, playPath } from '../../games/game-urls';
 
 export async function getStaticPaths() {
 	const entries = await getCollection('games');
@@ -10,99 +18,446 @@ export async function getStaticPaths() {
 }
 
 const { entry } = Astro.props;
-const { Content } = await render(entry);
 const game = entry.data;
-const build = game.kind === 'video' && game.build ? await getEntry(game.build) : undefined;
+const { Content } = await render(entry);
+const catalog = await loadGameCatalog();
+const current =
+	catalog.find((item) => item.slug === entry.id) ??
+	({
+		entry,
+		slug: entry.id,
+		number: 0,
+		title: game.title,
+		tagline: game.tagline,
+		status: statusLabel(game.status),
+		statusRaw: game.status,
+		kind: kindLabel(game.kind as GameKind),
+		hasPlay: game.kind === 'video' && Boolean(game.build),
+		palette: game.palette,
+		art: game.art,
+		date: game.date,
+	} as CatalogGame);
+
+const parsed = readGameMarkdown(entry.id);
+const related = neighborsInCatalog(catalog, entry.id, 4);
+
+const toc = [
+	{ id: 'intro', label: 'Overview' },
+	...parsed.sections.map((section) => ({ id: section.id, label: section.title })),
+	...(parsed.hasDevlog ? [] : [{ id: 'devlog', label: 'Devlog' }]),
+	{ id: 'built', label: 'How it was built' },
+];
+
+const factRows: { label: string; value: string }[] = [
+	{ label: 'Kind', value: current.kind ?? '—' },
+	{ label: 'Status', value: current.status ?? game.status },
+];
+if (current.engine) factRows.push({ label: 'Engine', value: current.engine });
+if (current.platforms?.length)
+	factRows.push({ label: 'Platforms', value: current.platforms.join(', ') });
+if (current.inputs?.length) factRows.push({ label: 'Inputs', value: current.inputs.join(', ') });
 ---
 
-<Base title={game.title} description={game.tagline}>
-	<article class="game">
-		<header class="game__header">
-			<h1 class="game__title">{game.title}</h1>
-			{build && <a class="game__play" href={playPath(entry.id)}>Play</a>}
+<Base title={game.title} description={game.tagline} fullBleed compactHeader>
+	<article
+		class="game-page"
+		style={`--section-bar: ${game.palette.base}; --game-base: ${game.palette.base}; --game-ink: ${game.palette.ink};`}
+	>
+		<header class="game-mast">
+			<p class="game-mast__crumb label">
+				<a href={GAMES_PATH}>All games</a>
+				<span aria-hidden="true">/</span>
+				<span>{game.title}</span>
+			</p>
+			<div class="game-mast__stage">
+				<div class="game-mast__art" aria-hidden="true">
+					<PaletteArt palette={game.palette} art={game.art} variant="hero" alt="" />
+				</div>
+				<div class="game-mast__card">
+					<p class="label game-mast__meta">
+						{current.number} · {current.status} · {current.kind}
+						{current.engine ? ` · ${current.engine}` : ''}
+					</p>
+					<h1 class="game-mast__title">{game.title}</h1>
+					<p class="game-mast__tagline">{game.tagline}</p>
+					{
+						current.hasPlay && (
+							<div class="game-mast__play">
+								<a class="btn" href={playPath(entry.id)}>
+									Play {game.title}
+								</a>
+								<span class="game-mast__note">Opens full screen.</span>
+							</div>
+						)
+					}
+				</div>
+			</div>
 		</header>
-		<p class="game__tagline">{game.tagline}</p>
 
-		<dl class="game__facts">
-			<dt>Kind</dt>
-			<dd>{kindLabel(game.kind)}</dd>
-			<dt>Status</dt>
-			<dd>{game.status}</dd>
-			{
-				build && (
-					<>
-						<dt>Engine</dt>
-						<dd>{build.data.engine}</dd>
-					</>
-				)
-			}
-			{
-				game.kind === 'video' && game.platforms && (
-					<>
-						<dt>Platforms</dt>
-						<dd>{game.platforms.join(', ')}</dd>
-					</>
-				)
-			}
-			{
-				game.kind === 'video' && game.inputs && (
-					<>
-						<dt>Inputs</dt>
-						<dd>{game.inputs.join(', ')}</dd>
-					</>
-				)
-			}
-		</dl>
+		<div class="game-main">
+			<div class="game-main__content">
+				<section id="intro" class="game-section">
+					<div class="game-markdown" data-game-markdown>
+						<Content />
+					</div>
+				</section>
 
-		<div class="game__body">
-			<Content />
+				{
+					!parsed.hasDevlog && (
+						<section id="devlog" class="game-section">
+							<h2>Devlog</h2>
+							<p>No entries yet.</p>
+						</section>
+					)
+				}
+
+				<section
+					id="built"
+					class="game-built"
+					style={`background: ${game.palette.base}; color: ${game.palette.ink};`}
+				>
+					<h2 class="game-built__title">How it was built</h2>
+					<div class="game-built__cards">
+						<div class="game-built__card">
+							<h3 class="label">AI helped</h3>
+							<p>Scaffolding, refactors, and docs drafts that I edit before they ship.</p>
+						</div>
+						<div class="game-built__card">
+							<h3 class="label">AI missed</h3>
+							<p>Feel, fairness, and whether the thing is still fun after five minutes.</p>
+						</div>
+						<div class="game-built__card">
+							<h3 class="label">By hand</h3>
+							<p>Design calls, merges, playtesting, and what goes on the landing page.</p>
+						</div>
+					</div>
+					<p class="game-built__foot">
+						<a class="game-built__link" href={AI_PATH}>How I use AI in the arcade</a>
+					</p>
+				</section>
+			</div>
+
+			<aside class="game-main__aside" aria-label="Facts and sections">
+				<div
+					class="game-aside__stripe"
+					style={`background: linear-gradient(90deg, ${game.palette.base}, ${game.palette.shape}, ${game.palette.ink})`}
+				></div>
+				<dl class="game-aside__facts">
+					{
+						factRows.map((row) => (
+							<div>
+								<dt class="label">{row.label}</dt>
+								<dd>{row.value}</dd>
+							</div>
+						))
+					}
+				</dl>
+				<nav class="game-aside__toc" aria-labelledby="toc-heading">
+					<h2 id="toc-heading" class="label">On this page</h2>
+					<ul>
+						{
+							toc.map((item) => (
+								<li>
+									<a href={`#${item.id}`}>{item.label}</a>
+								</li>
+							))
+						}
+					</ul>
+				</nav>
+			</aside>
 		</div>
+
+		<section class="game-related" aria-labelledby="related-heading">
+			<div class="game-related__head">
+				<h2 id="related-heading">Related games</h2>
+				<a class="link-quiet" href={GAMES_PATH}>Full catalog</a>
+			</div>
+			<ol class="game-related__list">
+				{related.map((item) => (
+					<GameListItem game={item} compact />
+				))}
+			</ol>
+		</section>
 	</article>
 </Base>
 
+<script>
+	const root = document.querySelector('[data-game-markdown]');
+	if (root) {
+		for (const heading of root.querySelectorAll('h2')) {
+			if (heading.id) continue;
+			const id = heading.textContent
+				?.trim()
+				.toLowerCase()
+				.replace(/[^a-z0-9]+/g, '-')
+				.replace(/(^-|-$)/g, '');
+			if (id) heading.id = id;
+		}
+	}
+</script>
+
 <style>
-	.game__header {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-body);
+	.game-page {
+		padding-bottom: var(--space-4);
 	}
 
-	.game__title {
-		margin: 0;
-		font-size: var(--text-title);
+	.game-mast {
+		padding: var(--space-3) var(--space-3) 0;
+		max-width: 72rem;
+		margin-inline: auto;
 	}
 
-	.game__play {
-		display: inline-flex;
-		align-items: center;
-		min-height: 44px;
-		padding-inline: var(--space-body);
-		border-radius: var(--corner-card);
-		background: var(--color-accent);
-		color: var(--color-on-accent);
-		font-weight: 700;
+	.game-mast__crumb {
+		margin: 0 0 var(--space-2);
+		color: var(--muted);
+	}
+
+	.game-mast__crumb a {
+		color: var(--text);
 		text-decoration: none;
 	}
 
-	.game__tagline {
-		color: var(--color-text-muted);
+	.game-mast__crumb a:hover {
+		color: var(--accent);
 	}
 
-	.game__facts {
-		display: grid;
-		grid-template-columns: max-content 1fr;
-		gap: var(--space-small) var(--space-body);
-		font-size: var(--text-small);
+	.game-mast__stage {
+		position: relative;
+		border-radius: var(--radius);
+		overflow: hidden;
+		border: 1px solid var(--border);
+		min-height: min(52vh, 26rem);
+		display: flex;
+		align-items: flex-end;
 	}
 
-	.game__facts dt {
-		color: var(--color-text-muted);
+	.game-mast__art {
+		position: absolute;
+		inset: 0;
 	}
 
-	.game__facts dd {
+	.game-mast__art::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(
+			to top,
+			color-mix(in srgb, var(--page) 92%, transparent) 0%,
+			color-mix(in srgb, var(--page) 35%, transparent) 55%,
+			transparent 100%
+		);
+		pointer-events: none;
+		z-index: 1;
+	}
+
+	.game-mast__card {
+		position: relative;
+		z-index: 2;
+		width: 100%;
+		max-width: 40rem;
+		padding: var(--space-4) var(--space-3);
+	}
+
+	.game-mast__meta {
+		margin: 0 0 var(--space-2);
+		color: var(--muted);
+	}
+
+	.game-mast__title {
 		margin: 0;
-		text-transform: capitalize;
+		font-size: var(--text-display);
+		font-weight: 700;
+		line-height: 1.05;
+	}
+
+	.game-mast__tagline {
+		margin: var(--space-2) 0 0;
+		font-size: 1.125rem;
+		color: var(--muted);
+		max-width: 36ch;
+	}
+
+	.game-mast__play {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+		margin-top: var(--space-3);
+	}
+
+	.game-mast__note {
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	.game-main {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 16.5rem;
+		gap: var(--space-4);
+		max-width: 72rem;
+		margin-inline: auto;
+		padding: var(--space-4) var(--space-3) 0;
+		align-items: start;
+	}
+
+	.game-main__content {
+		min-width: 0;
+		max-width: 66ch;
+	}
+
+	.game-markdown :global(h2) {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		font-size: var(--text-heading);
+		margin-block: var(--space-4) var(--space-2);
+	}
+
+	.game-markdown :global(h2::before) {
+		content: '';
+		width: 0.35rem;
+		height: 1.1em;
+		border-radius: 2px;
+		background: var(--section-bar);
+		flex-shrink: 0;
+	}
+
+	.game-built {
+		margin-top: var(--space-4);
+		padding: var(--space-3);
+		border-radius: var(--radius);
+	}
+
+	.game-built__title {
+		margin: 0 0 var(--space-3);
+		font-size: var(--text-heading);
+	}
+
+	.game-built__cards {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	.game-built__card {
+		padding: var(--space-2) var(--space-3);
+		border-radius: var(--radius);
+		background: var(--page);
+		color: var(--text);
+	}
+
+	.game-built__card h3 {
+		margin: 0 0 var(--space-1);
+		color: var(--muted);
+	}
+
+	.game-built__card p {
+		margin: 0;
+	}
+
+	.game-built__foot {
+		margin: var(--space-3) 0 0;
+	}
+
+	.game-built__link {
+		color: inherit;
+		font-weight: 600;
+	}
+
+	.game-main__aside {
+		position: sticky;
+		top: calc(var(--space-3) + 3rem);
+		padding: var(--space-3);
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--surface);
+	}
+
+	.game-aside__stripe {
+		height: 0.35rem;
+		border-radius: 999px;
+		margin-block-end: var(--space-3);
+	}
+
+	.game-aside__facts {
+		margin: 0 0 var(--space-3);
+	}
+
+	.game-aside__facts div {
+		margin-block-end: var(--space-2);
+	}
+
+	.game-aside__facts dt {
+		margin: 0;
+		color: var(--muted);
+	}
+
+	.game-aside__facts dd {
+		margin: 0.15rem 0 0;
+	}
+
+	.game-aside__toc ul {
+		margin: var(--space-2) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.game-aside__toc a {
+		display: inline-flex;
+		min-height: 44px;
+		align-items: center;
+		color: var(--text);
+		text-decoration: none;
+	}
+
+	.game-aside__toc a:hover {
+		color: var(--accent);
+	}
+
+	.game-related {
+		max-width: 42rem;
+		margin: var(--space-4) auto 0;
+		padding: var(--space-4) var(--space-3) 0;
+		border-top: 1px solid var(--border);
+	}
+
+	.game-related__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: var(--space-2);
+		margin-block-end: var(--space-3);
+	}
+
+	.game-related__head h2 {
+		margin: 0;
+		font-size: var(--text-heading);
+	}
+
+	.game-related__list {
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	@media (max-width: 900px) {
+		.game-main {
+			grid-template-columns: 1fr;
+		}
+
+		.game-main__aside {
+			position: static;
+		}
+	}
+
+	@media (max-width: 640px) {
+		.game-mast__stage {
+			min-height: 20rem;
+		}
+
+		.game-mast__title {
+			font-size: var(--text-heading);
+		}
 	}
 </style>

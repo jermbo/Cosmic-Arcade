@@ -2,6 +2,11 @@
 title: Solitary
 tagline: Klondike, Spider and FreeCell with a pixel deck. Classic rules, no tricks.
 status: prototype
+date: 2026-11-25
+palette:
+  base: "#1F6B45"
+  shape: "#2E8B5C"
+  ink: "#F5F0E1"
 kind: video
 build: "solitary"
 platforms: [desktop, mobile]

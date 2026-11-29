@@ -1,0 +1,223 @@
+---
+import GameStrip from './GameStrip.astro';
+import type { CatalogGame } from '../games/catalog';
+
+interface Props {
+	games: CatalogGame[];
+	ariaLabel: string;
+	initialOpenSlug?: string;
+	showActions?: boolean;
+	linkOnly?: boolean;
+	mini?: boolean;
+	interactive?: boolean;
+	class?: string;
+}
+
+const {
+	games,
+	ariaLabel,
+	initialOpenSlug,
+	showActions = true,
+	linkOnly = false,
+	mini = false,
+	interactive = true,
+	class: className,
+} = Astro.props;
+const showDots = interactive && !mini && !linkOnly;
+---
+
+<section
+	class:list={['strips-row', 'strips-row--at-start', className]}
+	data-strips-row={interactive ? true : undefined}
+	aria-label={ariaLabel}
+>
+	<div class="strips-row__controls">
+		<button type="button" class="strips-row__arrow" data-strips-prev aria-label="Previous game">
+			←
+		</button>
+		<button type="button" class="strips-row__arrow" data-strips-next aria-label="Next game">
+			→
+		</button>
+	</div>
+	<div class="strips-row__viewport">
+		<div class="strips-row__track" data-strips-track>
+			{
+				games.map((game) => (
+					<GameStrip
+						game={game}
+						mode={mini ? 'mini' : 'catalog'}
+						initialOpen={initialOpenSlug === game.slug}
+						showActions={showActions}
+						linkOnly={linkOnly}
+					/>
+				))
+			}
+		</div>
+	</div>
+	{
+		showDots && (
+			<div class="strips-row__dots">
+				{games.map((game) => (
+					<button
+						type="button"
+						class="strips-row__dot"
+						data-strips-dot
+						aria-label={`Go to ${game.title}`}
+						aria-current={initialOpenSlug === game.slug ? 'true' : undefined}
+					/>
+				))}
+			</div>
+		)
+	}
+</section>
+
+<script>
+	import { initStripsRow } from '../scripts/strips-row';
+
+	for (const root of document.querySelectorAll<HTMLElement>('[data-strips-row]')) {
+		initStripsRow(root);
+	}
+</script>
+
+<style>
+	.strips-row {
+		min-width: 0;
+	}
+
+	.strips-row__viewport {
+		position: relative;
+	}
+
+	/* Fades hint that more strips are off-screen on that side */
+	.strips-row__viewport::before,
+	.strips-row__viewport::after {
+		content: '';
+		position: absolute;
+		inset-block: 0 var(--space-1);
+		width: 2.5rem;
+		pointer-events: none;
+		z-index: 5;
+		transition: opacity 0.2s ease;
+	}
+
+	.strips-row__viewport::before {
+		left: 0;
+		background: linear-gradient(to right, var(--page), transparent);
+	}
+
+	.strips-row__viewport::after {
+		right: 0;
+		background: linear-gradient(to left, var(--page), transparent);
+	}
+
+	.strips-row--at-start .strips-row__viewport::before,
+	.strips-row--at-end .strips-row__viewport::after {
+		opacity: 0;
+	}
+
+	.strips-row__controls {
+		display: flex;
+		justify-content: flex-end;
+		gap: var(--space-1);
+		margin-block-end: var(--space-2);
+	}
+
+	.strips-row__arrow {
+		min-width: 44px;
+		min-height: 44px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--surface);
+		color: var(--text);
+		font-size: 1.25rem;
+		cursor: pointer;
+		transition: opacity 0.2s ease;
+	}
+
+	.strips-row__arrow[aria-disabled='true'] {
+		opacity: 0.35;
+		cursor: default;
+	}
+
+	.strips-row__track {
+		position: relative;
+		display: flex;
+		gap: var(--strip-gap);
+		overflow-x: auto;
+		overflow-y: hidden;
+		padding-block-end: var(--space-1);
+		overscroll-behavior-x: contain;
+		scrollbar-width: thin;
+	}
+
+	.strips-row__dots {
+		display: none;
+	}
+
+	.strips-row--hide-arrows .strips-row__controls {
+		display: none;
+	}
+
+	@media (max-width: 640px) {
+		.strips-row__controls {
+			padding-inline: var(--space-2);
+		}
+
+		.strips-row__track {
+			scroll-snap-type: x mandatory;
+			scroll-padding-inline: var(--space-2);
+			padding-inline: var(--space-2);
+			gap: var(--space-2);
+			scrollbar-width: none;
+		}
+
+		.strips-row__track::-webkit-scrollbar {
+			display: none;
+		}
+
+		.strips-row__track > :global(.game-strip[data-strip]) {
+			width: calc(100% - 2.5rem);
+			scroll-snap-align: start;
+			scroll-snap-stop: always;
+		}
+
+		.strips-row__viewport::before,
+		.strips-row__viewport::after {
+			display: none;
+		}
+
+		.strips-row__dots {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: center;
+			margin-block-start: var(--space-2);
+		}
+
+		.strips-row__dot {
+			width: 22px;
+			height: 32px;
+			padding: 0;
+			border: none;
+			background: transparent;
+			cursor: pointer;
+		}
+
+		.strips-row__dot::before {
+			content: '';
+			display: block;
+			width: 8px;
+			height: 8px;
+			margin-inline: auto;
+			border-radius: 999px;
+			background: var(--border);
+			transition:
+				width 0.2s ease,
+				background-color 0.2s ease;
+		}
+
+		.strips-row__dot[aria-current='true']::before {
+			width: 18px;
+			background: var(--accent);
+		}
+	}
+</style>

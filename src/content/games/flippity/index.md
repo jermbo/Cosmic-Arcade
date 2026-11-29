@@ -2,6 +2,11 @@
 title: Flippity
 tagline: A cozy pebble-flipping game. Trap a line, flip it over.
 status: playable
+date: 2026-11-27
+palette:
+  base: "#2C2520"
+  shape: "#C9A87C"
+  ink: "#F8F5F0"
 kind: video
 build: "flippity"
 platforms: [desktop, mobile]

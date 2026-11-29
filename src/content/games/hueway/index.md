@@ -2,6 +2,11 @@
 title: Hueway
 tagline: A cozy color-line puzzle. Join every color, fill every square.
 status: playable
+date: 2026-11-27
+palette:
+  base: "#2D2640"
+  shape: "#8B6CF7"
+  ink: "#F0EDFF"
 kind: video
 build: "hueway"
 platforms: [desktop, mobile]
