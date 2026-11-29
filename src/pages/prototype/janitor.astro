@@ -1,0 +1,956 @@
+---
+/*
+ * PROTOTYPE. Throw away after the verdict.
+ * Question: does Gus, the night janitor, sweeping the old page away, work as the site's
+ * page transition? How should he emote, and which gags earn a place?
+ * Dev only: the production build sends this page to the home page.
+ */
+import Base from '../../layouts/base.astro';
+import { loadGameCatalog } from '../../games/catalog';
+
+if (import.meta.env.PROD) return Astro.redirect('/');
+
+const games = await loadGameCatalog();
+const listGames = games.slice(0, 5);
+const hero = games.find((g) => g.slug === 'kerplunk') ?? games[0];
+
+const gags = [
+	{ id: 'sweep', label: 'Sweep' },
+	{ id: 'lean', label: 'Leans first' },
+	{ id: 'yawn', label: 'Yawns' },
+	{ id: 'wet', label: 'Wet floor sign' },
+	{ id: 'coin', label: 'Finds a coin' },
+	{ id: 'grumble', label: 'Grumbles' },
+	{ id: 'look', label: 'Looks at you' },
+	{ id: 'random', label: 'Real odds (1 in 10 gags)' },
+];
+---
+
+<Base title="Gus prototype" fullBleed compactHeader>
+	<div class="sandbox">
+		<p class="sandbox__q">
+			<strong>Prototype:</strong> Gus, the night janitor, sweeps the old page away. Click the stage
+			to skip.
+		</p>
+
+		<div class="stage" data-stage>
+			<!-- Two mock pages. They swap after each sweep, so every sweep shows a change. -->
+			<section class="mock mock--list" data-page>
+				<h2 class="mock__title">All games</h2>
+				{
+					listGames.map((game) => (
+						<div class="mock__row">
+							<span class="mock__art" style={`background:${game.palette.base}`} />
+							<span class="mock__text">
+								<b>{game.title}</b>
+								<span>{game.tagline}</span>
+							</span>
+						</div>
+					))
+				}
+			</section>
+			<section class="mock mock--game" data-page>
+				<div class="mock__hero" style={`background:${hero.palette.base}; color:${hero.palette.ink}`}>
+					<span class="mock__meta">{hero.status} · {hero.kind}</span>
+					<b class="mock__hero-title">{hero.title}</b>
+					<span>{hero.tagline}</span>
+				</div>
+				<div class="mock__lines">
+					<span style="width: 92%"></span>
+					<span style="width: 84%"></span>
+					<span style="width: 70%"></span>
+					<span style="width: 88%"></span>
+				</div>
+			</section>
+
+			<!-- Gus. Faces left; the broom head is his left edge, and it is the edge of the sweep. -->
+			<div class="gus" data-gus aria-hidden="true">
+				<svg viewBox="0 0 170 150" class="gus__svg">
+					<ellipse class="gus__shadow" cx="108" cy="146" rx="48" ry="4"></ellipse>
+
+					<g class="gus__bot" data-rig="bot">
+						<!-- Neck and body -->
+						<rect x="102" y="54" width="14" height="10" class="gus__dark"></rect>
+						<rect x="76" y="62" width="66" height="60" rx="14" class="gus__body"></rect>
+						<path d="M126 62.5q5 7 12 4" class="gus__dent"></path>
+						<rect x="88" y="78" width="36" height="30" rx="7" class="gus__panel"></rect>
+						<rect x="103" y="84" width="6" height="18" rx="3" class="gus__slot" data-rig="slot"></rect>
+						<circle cx="93" cy="83" r="1.6" class="gus__dark"></circle>
+						<circle cx="119" cy="83" r="1.6" class="gus__dark"></circle>
+						<circle cx="93" cy="103" r="1.6" class="gus__dark"></circle>
+						<circle cx="119" cy="103" r="1.6" class="gus__dark"></circle>
+
+						<!-- Head: tilts on the neck -->
+						<g class="gus__head-group" data-rig="head">
+							<g class="gus__antenna-group" data-rig="antenna">
+								<path d="M126 20 L128 9 L136 5" class="gus__antenna"></path>
+								<circle cx="137" cy="5" r="3.5" class="gus__antenna-tip"></circle>
+							</g>
+							<g class="gus__steam" data-rig="steam">
+								<circle cx="104" cy="14" r="3.5"></circle>
+								<circle cx="98" cy="8" r="2.6"></circle>
+							</g>
+							<rect x="80" y="20" width="60" height="38" rx="12" class="gus__head"></rect>
+							<rect x="100" y="17" width="12" height="4" rx="2" class="gus__dark"></rect>
+							<circle cx="141" cy="40" r="4" class="gus__dark"></circle>
+							<rect x="85" y="28" width="40" height="20" rx="10" class="gus__visor"></rect>
+							<g class="gus__eye-group" data-rig="eye">
+								<circle cx="97" cy="39" r="9" class="gus__eye-glow"></circle>
+								<circle cx="97" cy="39" r="5" class="gus__eye"></circle>
+							</g>
+							<!-- Bottom lid (visor color): rises for a happy squint. -->
+							<rect x="85" y="39" width="40" height="9" class="gus__lower-lid" data-rig="lower"></rect>
+							<!-- Top lid: half shut by default. Droops, closes, or tilts into a brow. -->
+							<rect x="84" y="26" width="42" height="10.5" rx="2" class="gus__lid" data-rig="lid"></rect>
+						</g>
+
+						<!-- Arms and broom: shrug together -->
+						<g class="gus__arms" data-rig="arms">
+							<line x1="12" y1="136" x2="78" y2="78" class="gus__handle"></line>
+							<rect x="0" y="131" width="30" height="8" rx="3" class="gus__broom-head"></rect>
+							<rect x="2" y="138" width="26" height="8" rx="1.5" class="gus__bristles"></rect>
+							<path d="M7 139v7M12 139v7M17 139v7M22 139v7" class="gus__bristle-lines"></path>
+							<path d="M90 76 L64 88" class="gus__arm"></path>
+							<path d="M98 84 L52 99" class="gus__arm"></path>
+							<circle cx="64" cy="88" r="5.5" class="gus__hand"></circle>
+							<circle cx="52" cy="99" r="5.5" class="gus__hand"></circle>
+						</g>
+					</g>
+
+					<!-- Treads -->
+					<rect x="74" y="118" width="72" height="24" rx="12" class="gus__tread"></rect>
+					<g class="gus__wheel" style="transform-origin: 90px 130px">
+						<circle cx="90" cy="130" r="7" class="gus__hub"></circle>
+						<path d="M85 130h10" class="gus__spoke"></path>
+					</g>
+					<g class="gus__wheel" style="transform-origin: 110px 130px">
+						<circle cx="110" cy="130" r="7" class="gus__hub"></circle>
+						<path d="M105 130h10" class="gus__spoke"></path>
+					</g>
+					<g class="gus__wheel" style="transform-origin: 130px 130px">
+						<circle cx="130" cy="130" r="7" class="gus__hub"></circle>
+						<path d="M125 130h10" class="gus__spoke"></path>
+					</g>
+
+					<!-- Dust kicked up at the broom -->
+					<g class="gus__dust">
+						<circle cx="10" cy="140" r="3"></circle>
+						<circle cx="18" cy="138" r="2.4"></circle>
+						<circle cx="4" cy="136" r="2"></circle>
+					</g>
+				</svg>
+			</div>
+
+			<!-- Gag props -->
+			<span class="bubble" data-bubble aria-hidden="true"></span>
+			<div class="wet-sign" data-wet aria-hidden="true">
+				<svg viewBox="0 0 40 52">
+					<path d="M6 50 L20 4 L34 50" class="wet-sign__frame"></path>
+					<path d="M11 40 L20 10 L29 40 Z" class="wet-sign__face"></path>
+					<text x="20" y="35" class="wet-sign__text">!</text>
+				</svg>
+			</div>
+			<span class="coin" data-coin aria-hidden="true"></span>
+			<span class="zzz" data-zzz aria-hidden="true">z</span>
+		</div>
+
+		<div class="controls">
+			{
+				gags.map((gag, i) => (
+					<button type="button" class:list={['btn', i > 0 && 'btn--ghost']} data-run={gag.id}>
+						{gag.label}
+					</button>
+				))
+			}
+		</div>
+		<p class="sandbox__note" data-note>
+			Normal sweep: 0.85 s, with a lean-back before he pushes and a quick glance your way. Gags run
+			longer. Use the header icon to check light and dark.
+		</p>
+	</div>
+</Base>
+
+<style>
+	.sandbox {
+		padding: var(--space-3);
+		max-width: 80rem;
+		margin-inline: auto;
+	}
+
+	.sandbox__q {
+		margin: 0 0 var(--space-2);
+		padding: 0.6rem 0.9rem;
+		border: 2px dashed #e040fb;
+		border-radius: 8px;
+		font-size: 0.95rem;
+	}
+
+	.sandbox__note {
+		color: var(--muted);
+		font-size: 0.9rem;
+	}
+
+	.controls {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1);
+		margin-block-start: var(--space-2);
+	}
+
+	/* ---------- Stage and mock pages ---------- */
+
+	.stage {
+		position: relative;
+		height: min(62vh, 34rem);
+		overflow: hidden;
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--page);
+		cursor: pointer;
+	}
+
+	.mock {
+		position: absolute;
+		inset: 0;
+		padding: var(--space-3);
+		background: var(--page);
+		overflow: hidden;
+	}
+
+	.mock__title {
+		margin: 0 0 var(--space-2);
+		font-size: var(--text-heading);
+	}
+
+	.mock__row {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		padding: 0.6rem;
+		margin-block-end: 0.6rem;
+		border-radius: 12px;
+		background: var(--surface);
+	}
+
+	.mock__art {
+		width: 3.5rem;
+		height: 3.5rem;
+		border-radius: 10px;
+		flex: none;
+	}
+
+	.mock__text {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		font-size: 0.9rem;
+		color: var(--muted);
+	}
+
+	.mock__text b {
+		color: var(--text);
+		font-size: 1.1rem;
+	}
+
+	.mock__hero {
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+		gap: 0.3rem;
+		height: 55%;
+		padding: var(--space-3);
+		border-radius: 16px;
+	}
+
+	.mock__meta {
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		opacity: 0.8;
+	}
+
+	.mock__hero-title {
+		font-size: 2.6rem;
+		line-height: 1;
+	}
+
+	.mock__lines {
+		display: grid;
+		gap: 0.7rem;
+		margin-block-start: var(--space-3);
+	}
+
+	.mock__lines span {
+		height: 0.8rem;
+		border-radius: 6px;
+		background: var(--border);
+	}
+
+	/* ---------- Gus ---------- */
+
+	.gus {
+		position: absolute;
+		left: 0;
+		bottom: 6px;
+		z-index: 5;
+		width: 10.5rem;
+		transform: translateX(-200%);
+		pointer-events: none;
+	}
+
+	.gus__svg {
+		display: block;
+		width: 100%;
+		height: auto;
+		overflow: visible;
+	}
+
+	/* Rig pivots, in the SVG's own units. */
+	.gus__svg g,
+	.gus__svg rect {
+		transform-box: view-box;
+	}
+
+	.gus__bot {
+		transform-origin: 110px 120px;
+	}
+
+	.gus__head-group {
+		transform-origin: 109px 58px;
+	}
+
+	.gus__antenna-group {
+		transform-origin: 126px 20px;
+	}
+
+	.gus__eye-group {
+		transform-origin: 97px 39px;
+	}
+
+	.gus__lid {
+		transform-origin: 105px 26px;
+	}
+
+	.gus__lower-lid {
+		transform-origin: 105px 48px;
+		transform: scaleY(0);
+	}
+
+	.gus__arms {
+		transform-origin: 94px 80px;
+	}
+
+	.gus__shadow {
+		fill: #000;
+		opacity: 0.25;
+	}
+
+	.gus__body {
+		fill: #9db4c0;
+	}
+
+	.gus__head,
+	.gus__lid,
+	.gus__hand {
+		fill: #b7cad3;
+	}
+
+	.gus__panel {
+		fill: #7e97a4;
+	}
+
+	.gus__dark,
+	.gus__hub {
+		fill: #5d7380;
+	}
+
+	.gus__visor,
+	.gus__lower-lid {
+		fill: #1a1220;
+	}
+
+	.gus__eye {
+		fill: #ffc857;
+	}
+
+	.gus__eye-glow {
+		fill: #ffc857;
+		opacity: 0.22;
+	}
+
+	/* The eye-light flickers now and then. It's an old bulb. */
+	.gus__eye-group {
+		animation: gus-flicker 5s steps(1, end) infinite;
+	}
+
+	.gus__slot {
+		fill: #1a1220;
+		stroke: #7556ec;
+		stroke-width: 2;
+	}
+
+	.gus__dent {
+		fill: none;
+		stroke: #7e97a4;
+		stroke-width: 2;
+		stroke-linecap: round;
+	}
+
+	.gus__antenna {
+		fill: none;
+		stroke: #5d7380;
+		stroke-width: 3;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.gus__antenna-tip {
+		fill: #ff6f59;
+	}
+
+	.gus__steam {
+		fill: #cfd8dc;
+		opacity: 0;
+	}
+
+	.gus__arm {
+		fill: none;
+		stroke: #6e8794;
+		stroke-width: 8;
+		stroke-linecap: round;
+	}
+
+	.gus__handle {
+		stroke: #a0703f;
+		stroke-width: 5;
+		stroke-linecap: round;
+	}
+
+	.gus__broom-head {
+		fill: #c98b4a;
+	}
+
+	.gus__bristles {
+		fill: #e9d49b;
+	}
+
+	.gus__bristle-lines {
+		stroke: #c9a85e;
+		stroke-width: 1;
+	}
+
+	.gus__tread {
+		fill: #2e3a42;
+	}
+
+	.gus__spoke {
+		stroke: #2e3a42;
+		stroke-width: 2;
+		stroke-linecap: round;
+	}
+
+	.gus__dust {
+		fill: #c9b892;
+		opacity: 0;
+	}
+
+	/* While rolling: wheels turn, the antenna wobbles, dust kicks up behind the broom. */
+	.is-rolling .gus__wheel {
+		animation: gus-wheel 260ms linear infinite reverse;
+	}
+
+	.is-rolling .gus__antenna-group {
+		animation: gus-wobble 240ms ease-in-out infinite alternate;
+	}
+
+	.is-rolling .gus__dust {
+		animation: gus-dust 300ms ease-out infinite;
+	}
+
+	@keyframes gus-wheel {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+
+	@keyframes gus-wobble {
+		from {
+			rotate: -8deg;
+		}
+		to {
+			rotate: 10deg;
+		}
+	}
+
+	@keyframes gus-dust {
+		0% {
+			opacity: 0.8;
+			transform: translate(0, 0) scale(0.6);
+		}
+		100% {
+			opacity: 0;
+			transform: translate(22px, -12px) scale(1.4);
+		}
+	}
+
+	@keyframes gus-flicker {
+		0%,
+		93%,
+		97%,
+		100% {
+			opacity: 1;
+		}
+		94%,
+		96% {
+			opacity: 0.25;
+		}
+	}
+
+	/* ---------- Gag props ---------- */
+
+	.bubble {
+		position: absolute;
+		left: 0;
+		bottom: 0;
+		z-index: 7;
+		min-width: 2.2rem;
+		padding: 0.25rem 0.55rem;
+		border-radius: 10px;
+		background: var(--surface);
+		box-shadow: 0 0 0 1.5px var(--border);
+		color: var(--text);
+		font: 700 1rem var(--font-mono);
+		text-align: center;
+		white-space: nowrap;
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	/* A little tail pointing down at Gus. */
+	.bubble::after {
+		content: '';
+		position: absolute;
+		left: 0.7rem;
+		bottom: -5px;
+		width: 10px;
+		height: 10px;
+		background: var(--surface);
+		box-shadow: 1.5px 1.5px 0 0 var(--border);
+		rotate: 45deg;
+	}
+
+	.wet-sign {
+		position: absolute;
+		bottom: 8px;
+		left: 0;
+		z-index: 4;
+		width: 2.6rem;
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	.wet-sign__frame {
+		fill: none;
+		stroke: #2e3a42;
+		stroke-width: 3;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.wet-sign__face {
+		fill: #f2c14e;
+	}
+
+	.wet-sign__text {
+		font: 700 16px var(--font-sans);
+		fill: #2e3a42;
+		text-anchor: middle;
+	}
+
+	.coin {
+		position: absolute;
+		left: 0;
+		bottom: 0;
+		z-index: 6;
+		width: 16px;
+		height: 16px;
+		border-radius: 50%;
+		background: #f2c14e;
+		box-shadow:
+			inset 0 0 0 2px #c9962a,
+			0 0 0 1px #6b4a10;
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	.zzz {
+		position: absolute;
+		left: 0;
+		bottom: 0;
+		z-index: 6;
+		font: 700 1.1rem var(--font-mono);
+		color: var(--muted);
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	@media (max-width: 640px) {
+		.sandbox {
+			padding: var(--space-2);
+		}
+
+		.gus {
+			width: 8rem;
+		}
+	}
+</style>
+
+<script>
+	type Kind = 'sweep' | 'lean' | 'yawn' | 'wet' | 'coin' | 'grumble' | 'look';
+	type Point = [number, number];
+
+	const stage = document.querySelector<HTMLElement>('[data-stage]')!;
+	const pages = [...stage.querySelectorAll<HTMLElement>('[data-page]')];
+	const gus = stage.querySelector<HTMLElement>('[data-gus]')!;
+	const rig = (name: string) => stage.querySelector<SVGElement>(`[data-rig="${name}"]`)!;
+	const bot = rig('bot');
+	const head = rig('head');
+	const antenna = rig('antenna');
+	const eye = rig('eye');
+	const lid = rig('lid');
+	const lower = rig('lower');
+	const arms = rig('arms');
+	const steam = rig('steam');
+	const slot = rig('slot');
+	const bubbleEl = stage.querySelector<HTMLElement>('[data-bubble]')!;
+	const wet = stage.querySelector<HTMLElement>('[data-wet]')!;
+	const coin = stage.querySelector<HTMLElement>('[data-coin]')!;
+	const zzz = stage.querySelector<HTMLElement>('[data-zzz]')!;
+	const note = document.querySelector<HTMLElement>('[data-note]')!;
+
+	let front = 0; // the page on top, the one that gets swept away
+	let running: Animation[] = []; // Gus and the sweep
+	let props: Animation[] = []; // expressions and props; some outlast the sweep
+
+	const layout = () => {
+		pages.forEach((page, i) => {
+			page.style.zIndex = i === front ? '2' : '1';
+			page.style.clipPath = 'none';
+		});
+	};
+	layout();
+
+	const EASE = 'cubic-bezier(0.45, 0, 0.55, 1)';
+
+	/** Gus's path: [offset 0..1, x px]. A hold is two points at the same x. */
+	function plan(kind: Kind, W: number, gw: number): { duration: number; points: Point[] } {
+		const start = W + 24;
+		const end = -gw - 24;
+		const parked = W - gw - 16;
+		const stopAt = (x: number, duration: number, from = 0.28, to = 0.74) => ({
+			duration,
+			points: [[0, start], [from, x], [to, x], [1, end]] as Point[],
+		});
+		switch (kind) {
+			case 'lean':
+				return stopAt(parked, 2000, 0.16, 0.7);
+			case 'yawn':
+				return stopAt(W * 0.45, 2300);
+			case 'coin':
+				return stopAt(W * 0.5, 2200);
+			case 'wet':
+				return stopAt(W * 0.28, 1900, 0.42, 0.76);
+			case 'grumble':
+				return stopAt(W * 0.55, 1900, 0.22, 0.66);
+			case 'look':
+				return stopAt(W * 0.5, 2100);
+			default:
+				return { duration: 850, points: [[0, start], [1, end]] };
+		}
+	}
+
+	function run(kind: Kind) {
+		[...running, ...props].forEach((a) => a.finish());
+		running = [];
+		props = [];
+		layout();
+
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			swap();
+			note.textContent = 'Reduced motion is on: the page just changes.';
+			return;
+		}
+
+		const W = stage.clientWidth;
+		const gw = gus.offsetWidth;
+		const { duration, points } = plan(kind, W, gw);
+		const old = pages[front];
+		// The broom head is Gus's left edge: everything to its right is swept away.
+		const edge = (x: number) => {
+			const e = x + gw * 0.08;
+			return `polygon(0 0, ${e}px 0, ${e}px 100%, 0 100%)`;
+		};
+
+		stage.classList.add('is-rolling');
+		const walk = gus.animate(
+			points.map(([offset, x]) => ({ offset, transform: `translateX(${x}px)`, easing: EASE })),
+			{ duration, fill: 'forwards' },
+		);
+		const sweep = old.animate(
+			points.map(([offset, x]) => ({ offset, clipPath: edge(x), easing: EASE })),
+			{ duration, fill: 'forwards' },
+		);
+		running.push(walk, sweep);
+		props = act(kind, W, gw, duration, points);
+
+		// The wheels stop while he's parked.
+		if (points.length > 2) {
+			const [, , [holdEnd]] = points;
+			const [, [holdStart]] = points;
+			setTimeout(() => stage.classList.remove('is-rolling'), holdStart * duration);
+			setTimeout(() => stage.classList.add('is-rolling'), holdEnd * duration);
+		}
+
+		walk.finished
+			.catch(() => {})
+			.finally(() => {
+				stage.classList.remove('is-rolling');
+				swap();
+			});
+	}
+
+	function swap() {
+		running.forEach((a) => a.cancel());
+		running = [];
+		gus.style.transform = 'translateX(-200%)';
+		front = 1 - front;
+		layout();
+	}
+
+	/* ---------- Gus's acting ---------- */
+
+	/** Everything Gus does on top of his path. Times are in ms from the start. */
+	function act(kind: Kind, W: number, gw: number, duration: number, points: Point[]): Animation[] {
+		const out: Animation[] = [];
+		const u = gw / 170; // px per SVG unit
+		const hold = points.length > 2 ? { x: points[1][1], from: points[1][0] * duration, to: points[2][0] * duration } : null;
+
+		/**
+		 * Animate one rig part over [at, at + dur] ms. Fill forwards only, so a later move on
+		 * the same part does not take over before it starts.
+		 */
+		// The easing goes on each step, not the whole move, so a springy ease pops into a pose
+		// and back out of it instead of overshooting past the end.
+		const anim = (el: Element, frames: Keyframe[], at: number, dur: number, easing = 'ease-in-out') =>
+			out.push(
+				el.animate(
+					frames.map((frame) => ({ easing, ...frame })),
+					{ delay: at, duration: dur, fill: 'forwards' },
+				),
+			);
+		const timers: number[] = [];
+
+		/** A speech bubble over Gus's head while he's parked at x. */
+		const say = (text: string, x: number, at: number, dur: number) => {
+			timers.push(window.setTimeout(() => (bubbleEl.textContent = text), at));
+			bubbleEl.style.left = `${x + 95 * u}px`;
+			bubbleEl.style.bottom = `${150 * u + 14}px`;
+			anim(
+				bubbleEl,
+				[
+					{ opacity: 0, transform: 'translateY(6px) scale(0.6)' },
+					{ opacity: 1, transform: 'translateY(0) scale(1.08)', offset: 0.12 },
+					{ opacity: 1, transform: 'translateY(0) scale(1)', offset: 0.2 },
+					{ opacity: 1, transform: 'translateY(0) scale(1)', offset: 0.85 },
+					{ opacity: 0, transform: 'translateY(-4px) scale(0.9)' },
+				],
+				at,
+				dur,
+			);
+		};
+
+		// Expressions. Each eases in, holds, and eases back to his normal half-lidded stare.
+		const hold3 = <T,>(a: T, b: T): T[] => [a, b, b, a];
+		const look = (at: number, dur: number) => {
+			anim(eye, hold3({ translate: '0 0' }, { translate: `${9}px 1px` }), at, dur);
+			anim(lid, hold3({ scale: '1 1' }, { scale: '1 0.85' }), at, dur);
+		};
+		const surprise = (at: number, dur: number) => {
+			anim(lid, hold3({ scale: '1 1' }, { scale: '1 0.15' }), at, dur, 'cubic-bezier(.2,1.6,.4,1)');
+			anim(eye, hold3({ scale: '1' }, { scale: '1.3' }), at, dur, 'cubic-bezier(.2,1.6,.4,1)');
+			anim(antenna, hold3({ rotate: '0deg' }, { rotate: '-28deg' }), at, dur, 'cubic-bezier(.2,1.6,.4,1)');
+		};
+		const happy = (at: number, dur: number) => {
+			anim(lower, hold3({ transform: 'scaleY(0)' }, { transform: 'scaleY(0.75)' }), at, dur);
+			anim(lid, hold3({ scale: '1 1' }, { scale: '1 0.7' }), at, dur);
+			anim(bot, [{ translate: '0 0' }, { translate: '0 -6px' }, { translate: '0 0' }, { translate: '0 -4px' }, { translate: '0 0' }], at, dur * 0.6, 'ease-out');
+		};
+		const angry = (at: number, dur: number) => {
+			anim(lid, hold3({ scale: '1 1', rotate: '0deg' }, { scale: '1 1.35', rotate: '-14deg' }), at, dur);
+			anim(antenna, hold3({ rotate: '0deg' }, { rotate: '-12deg' }), at, dur);
+		};
+		const sleepy = (at: number, dur: number) => {
+			// Shut: the lid stops just above the visor's bottom edge, a dark slit like a closed eye.
+			anim(lid, hold3({ scale: '1 1' }, { scale: '1 1.76' }), at, dur);
+			anim(antenna, hold3({ rotate: '0deg' }, { rotate: '58deg' }), at, dur);
+			anim(head, hold3({ rotate: '0deg' }, { rotate: '-9deg' }), at, dur);
+		};
+		const sigh = (at: number) => {
+			anim(bot, [{ translate: '0 0' }, { translate: '0 -3px' }, { translate: '0 4px' }, { translate: '0 0' }], at, 700);
+			anim(
+				steam,
+				[
+					{ opacity: 0, transform: 'translate(0, 0) scale(0.6)' },
+					{ opacity: 0.9, transform: 'translate(-4px, -6px) scale(1)', offset: 0.3 },
+					{ opacity: 0, transform: 'translate(-10px, -18px) scale(1.4)' },
+				],
+				at + 250,
+				700,
+				'ease-out',
+			);
+		};
+		const shrug = (at: number, dur: number) => {
+			anim(arms, hold3({ rotate: '0deg', translate: '0 0' }, { rotate: '-6deg', translate: '0 -5px' }), at, dur);
+			anim(head, hold3({ translate: '0 0' }, { translate: '0 3px' }), at, dur);
+		};
+		const boing = (at: number) =>
+			anim(
+				antenna,
+				[{ rotate: '58deg' }, { rotate: '-30deg' }, { rotate: '18deg' }, { rotate: '-10deg' }, { rotate: '4deg' }, { rotate: '0deg' }],
+				at,
+				600,
+				'ease-out',
+			);
+
+		// Every sweep: rears back before he pushes, leans into it, and the antenna trails.
+		const rear = kind === 'sweep' ? duration : (hold?.from ?? duration);
+		anim(bot, [{ rotate: '0deg' }, { rotate: '-7deg', offset: 0.25 }, { rotate: '4deg', offset: 0.6 }, { rotate: '4deg' }], 0, Math.min(rear, 420));
+
+		if (kind === 'sweep') {
+			// A quick deadpan glance your way as he passes the middle.
+			look(duration * 0.4, duration * 0.3);
+		}
+
+		if (!hold) return out;
+		const { x, from, to } = hold;
+		const span = to - from;
+		// Straighten up for the stop, lean back into the push when he leaves.
+		anim(bot, [{ rotate: '4deg' }, { rotate: '0deg' }], from - 120, 200);
+		anim(bot, [{ rotate: '0deg' }, { rotate: '-6deg', offset: 0.4 }, { rotate: '4deg' }], to - 160, 360);
+
+		if (kind === 'lean') {
+			// Parks, leans back on the broom, droops, sighs, glances at you like it's your fault.
+			anim(bot, hold3({ rotate: '0deg' }, { rotate: '-10deg' }), from, span * 0.8);
+			anim(lid, hold3({ scale: '1 1' }, { scale: '1 1.55' }), from + 80, span * 0.75);
+			anim(antenna, hold3({ rotate: '0deg' }, { rotate: '40deg' }), from + 80, span * 0.75);
+			say('…', x, from + 150, span * 0.55);
+			sigh(from + span * 0.35);
+			look(from + span * 0.62, span * 0.3);
+		}
+
+		if (kind === 'yawn') {
+			// Nods off mid-floor, "z"s float up, startles awake with an antenna boing, then on he goes.
+			sleepy(from, span * 0.62);
+			zzz.style.left = `${x + 110 * u}px`;
+			zzz.style.bottom = `${145 * u}px`;
+			for (const i of [0, 1]) {
+				anim(
+					zzz,
+					[
+						{ opacity: 0, transform: 'translate(0, 0) scale(0.7)' },
+						{ opacity: 1, transform: 'translate(6px, -14px) scale(1)', offset: 0.3 },
+						{ opacity: 0, transform: 'translate(16px, -40px) scale(1.3)' },
+					],
+					from + 180 + i * 420,
+					700,
+					'ease-out',
+				);
+			}
+			const wake = from + span * 0.62;
+			surprise(wake, span * 0.3);
+			boing(wake);
+			say('!', x, wake, span * 0.32);
+		}
+
+		if (kind === 'coin') {
+			// Spots it, perks up, bends down, flips it into his belly slot, happy squint and a tune.
+			surprise(from, span * 0.28);
+			say('!', x, from, span * 0.3);
+			anim(bot, hold3({ rotate: '0deg' }, { rotate: '9deg' }), from + span * 0.25, span * 0.3);
+			const sx = 106 * u - 8;
+			const sy = (150 - 93) * u - 8;
+			coin.style.left = `${x - 4}px`;
+			coin.style.bottom = '10px';
+			anim(
+				coin,
+				[
+					{ opacity: 0, transform: 'translate(0, 0) scale(0.6)' },
+					{ opacity: 1, transform: 'translate(0, 0) scale(1)', offset: 0.15 },
+					{ opacity: 1, transform: `translate(${(sx + 4) / 2}px, -${sy + 44}px) scaleX(0.4)`, offset: 0.55 },
+					{ opacity: 1, transform: `translate(${sx + 4}px, -${sy}px) scaleX(0.15)`, offset: 0.9 },
+					{ opacity: 0, transform: `translate(${sx + 4}px, -${sy - 6}px) scaleX(0.1)` },
+				],
+				from + span * 0.32,
+				span * 0.3,
+			);
+			const ding = from + span * 0.62;
+			anim(slot, [{ stroke: '#7556ec' }, { stroke: '#ffc857', strokeWidth: 3 }, { stroke: '#7556ec' }], ding, 300);
+			happy(ding, span * 0.38);
+			say('♪', x, ding + 60, span * 0.36);
+		}
+
+		if (kind === 'wet') {
+			// Sets down a wet floor sign, gives you a flat look, shrugs. The sign stays a while.
+			// Set down behind him, by the treads, so it is in view and left behind when he goes.
+			wet.style.left = `${x + 150 * u}px`;
+			anim(
+				wet,
+				[
+					{ opacity: 0, transform: 'translateY(-10px) rotate(-10deg)' },
+					{ opacity: 1, transform: 'translateY(0) rotate(0deg)', offset: 0.06 },
+					{ opacity: 1, transform: 'translateY(0)', offset: 0.9 },
+					{ opacity: 0, transform: 'translateY(0)' },
+				],
+				from + 60,
+				span + 1800,
+			);
+			look(from + span * 0.25, span * 0.6);
+			shrug(from + span * 0.4, span * 0.4);
+		}
+
+		if (kind === 'grumble') {
+			// The broom snags. He jolts, glares, grumbles, gives it a shove, and stomps off.
+			anim(bot, [{ translate: '0 0' }, { translate: '-3px 0' }, { translate: '3px 0' }, { translate: '-2px 0' }, { translate: '0 0' }], from, 260);
+			angry(from + 120, span * 0.85);
+			say('#@!', x, from + 160, span * 0.7);
+			anim(arms, [{ translate: '0 0' }, { translate: '-6px 2px' }, { translate: '0 0' }, { translate: '-6px 2px' }, { translate: '0 0' }], from + span * 0.4, span * 0.45);
+		}
+
+		if (kind === 'look') {
+			// Stops. Slowly turns to look right at you. Holds it. "…" Back to work.
+			anim(eye, hold3({ translate: '0 0' }, { translate: '9px 1px' }), from + 120, span * 0.85, 'cubic-bezier(.6,0,.3,1)');
+			anim(head, hold3({ rotate: '0deg' }, { rotate: '5deg' }), from + 120, span * 0.85, 'cubic-bezier(.6,0,.3,1)');
+			anim(lid, hold3({ scale: '1 1' }, { scale: '1 1.2' }), from + span * 0.35, span * 0.55);
+			say('…', x, from + span * 0.4, span * 0.5);
+		}
+
+		return out;
+	}
+
+	document.querySelectorAll<HTMLButtonElement>('[data-run]').forEach((button) => {
+		button.addEventListener('click', (event) => {
+			event.stopPropagation();
+			let kind = button.dataset.run as Kind | 'random';
+			if (kind === 'random') {
+				const pool: Kind[] = ['lean', 'yawn', 'wet', 'coin', 'grumble', 'look'];
+				kind = Math.random() < 0.1 ? pool[Math.floor(Math.random() * pool.length)] : 'sweep';
+				note.textContent = kind === 'sweep' ? 'Real odds: a normal sweep this time.' : `Real odds: gag! (${kind})`;
+			}
+			run(kind);
+		});
+	});
+
+	// Click the stage during a sweep to skip to the end.
+	stage.addEventListener('click', () => [...running, ...props].forEach((a) => a.finish()));
+</script>

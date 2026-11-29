@@ -1,6 +1,10 @@
 ---
-import LogoMark from './LogoMark.astro';
+/**
+ * The header on every page but home. A small strip logo, like the home logo laid flat,
+ * then the nav as small caps links and the theme icon.
+ */
 import ThemeToggle from './ThemeToggle.astro';
+import { LOGO_DOT, LOGO_ON_OPEN, LOGO_STRIPS } from './logo';
 import { AI_PATH, GAMES_PATH, HOME_PATH } from '../games/game-urls';
 
 interface Props {
@@ -8,28 +12,44 @@ interface Props {
 }
 
 const { compact = false } = Astro.props;
+const path = Astro.url.pathname;
+const links = [
+	{ href: GAMES_PATH, label: 'All games' },
+	{ href: AI_PATH, label: 'How I use AI' },
+];
+const isCurrent = (href: string) => path === href || path === href.replace(/\/$/, '');
 ---
 
 <header class:list={['site-header', compact && 'site-header--compact']}>
-	<a class="site-header__wordmark" href={HOME_PATH}>
-		<LogoMark class="site-header__mark" />
-		<span>Cosmic <strong>Arcade</strong></span>
+	<a class="site-header__logo" href={HOME_PATH} aria-label="Cosmic Arcade, home">
+		{LOGO_STRIPS.left.map((color) => <span class="site-header__strip" style={`--strip:${color}`} />)}
+		<span class="site-header__open">
+			<span class="site-header__name">Cosmic Arcade</span>
+		</span>
+		{LOGO_STRIPS.right.map((color) => <span class="site-header__strip" style={`--strip:${color}`} />)}
 	</a>
 	<nav class="site-header__nav" aria-label="Site">
-		<a class="link-quiet" href={GAMES_PATH}>All games</a>
-		<a class="link-quiet" href={AI_PATH}>How I use AI</a>
-		<ThemeToggle />
+		{
+			links.map((link) => (
+				<a class="site-header__link" href={link.href} aria-current={isCurrent(link.href) ? 'page' : undefined}>
+					{link.label}
+				</a>
+			))
+		}
 	</nav>
+	<div class="site-header__theme">
+		<ThemeToggle icon />
+	</div>
 </header>
 
-<style>
+<style define:vars={{ open: LOGO_STRIPS.open, onOpen: LOGO_ON_OPEN, dot: LOGO_DOT }}>
 	.site-header {
-		display: flex;
-		flex-wrap: wrap;
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		grid-template-areas: 'logo nav theme';
 		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-2) var(--space-3);
-		padding: var(--space-2) var(--space-3);
+		gap: var(--space-1) var(--space-2);
+		padding: var(--space-1) var(--space-3);
 		border-bottom: 1px solid var(--border);
 		background: var(--page);
 	}
@@ -40,30 +60,179 @@ const { compact = false } = Astro.props;
 		z-index: 20;
 	}
 
-	.site-header__wordmark {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.55rem;
-		color: var(--text);
-		font-size: var(--text-body);
-		font-weight: 300;
+	/* Small strip logo: two strips, the open strip with the name, two strips. */
+	.site-header__logo {
+		grid-area: logo;
+		display: flex;
+		align-items: stretch;
+		gap: 3px;
+		height: 2.75rem;
 		text-decoration: none;
 	}
 
-	.site-header__wordmark :global(.site-header__mark) {
-		width: auto;
-		height: 1.6rem;
-		flex: none;
+	.site-header__strip {
+		position: relative;
+		width: 0.45rem;
+		border-radius: 3px;
+		background: var(--strip);
 	}
 
-	.site-header__wordmark strong {
+	.site-header__strip::after {
+		content: '';
+		position: absolute;
+		left: 50%;
+		bottom: 0.25rem;
+		width: 0.18rem;
+		height: 0.18rem;
+		translate: -50% 0;
+		border-radius: 50%;
+		background: var(--dot);
+		opacity: 0.55;
+	}
+
+	.site-header__open {
+		position: relative;
+		display: flex;
+		align-items: baseline;
+		gap: 0.4rem;
+		padding: 0 0.7rem;
+		align-self: stretch;
+		border-radius: 6px;
+		background: var(--open);
+		color: var(--onOpen);
+		line-height: 2.75rem;
+		white-space: nowrap;
+		overflow: hidden;
+	}
+
+	/*
+	 * With a mouse, the logo rests as five strips, like the home strips closed. Hover or focus
+	 * opens the purple strip and the name slides in. Touch screens have no hover, so they
+	 * always show the name.
+	 */
+	@media (hover: hover) {
+		.site-header__open {
+			max-width: 0.45rem;
+			padding-inline: 0;
+			border-radius: 3px;
+			transition:
+				max-width 420ms cubic-bezier(0.3, 0.7, 0.2, 1),
+				padding 420ms cubic-bezier(0.3, 0.7, 0.2, 1),
+				border-radius 420ms ease;
+		}
+
+		.site-header__open > span {
+			opacity: 0;
+			translate: -0.5rem 0;
+			transition:
+				opacity 180ms ease,
+				translate 180ms ease;
+		}
+
+		/* Closed, it gets the same foot dot as the other strips. */
+		.site-header__open::after {
+			content: '';
+			position: absolute;
+			left: 50%;
+			bottom: 0.25rem;
+			width: 0.18rem;
+			height: 0.18rem;
+			translate: -50% 0;
+			border-radius: 50%;
+			background: var(--dot);
+			opacity: 0.55;
+			transition: opacity 120ms ease;
+		}
+
+		.site-header__logo:hover .site-header__open,
+		.site-header__logo:focus-visible .site-header__open {
+			/* Just over the name plus padding (about 10.2rem), so closing starts at once. */
+			max-width: 10.5rem;
+			padding-inline: 0.7rem;
+			border-radius: 6px;
+		}
+
+		.site-header__logo:hover .site-header__open > span,
+		.site-header__logo:focus-visible .site-header__open > span {
+			opacity: 1;
+			translate: 0 0;
+			transition-delay: 140ms;
+			transition-duration: 260ms;
+		}
+
+		.site-header__logo:hover .site-header__open::after,
+		.site-header__logo:focus-visible .site-header__open::after {
+			opacity: 0;
+		}
+	}
+
+	@media (hover: hover) and (prefers-reduced-motion: reduce) {
+		.site-header__open,
+		.site-header__open > span {
+			transition: none;
+		}
+	}
+
+	.site-header__name {
+		font-size: 1.15rem;
 		font-weight: 700;
+		letter-spacing: -0.02em;
 	}
 
 	.site-header__nav {
+		grid-area: nav;
 		display: flex;
-		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: var(--space-3);
+	}
+
+	/* Tall enough for a thumb (44px), but reads as plain text. */
+	.site-header__link {
+		display: inline-flex;
 		align-items: center;
-		gap: var(--space-2) var(--space-3);
+		min-height: 44px;
+		color: var(--muted);
+		font-family: var(--font-mono);
+		font-size: var(--text-label);
+		font-weight: 500;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		text-decoration: none;
+		text-underline-offset: 0.45em;
+		text-decoration-thickness: 2px;
+	}
+
+	.site-header__link:hover {
+		color: var(--accent);
+	}
+
+	.site-header__link[aria-current='page'] {
+		color: var(--text);
+		text-decoration: underline;
+		text-decoration-color: var(--accent);
+	}
+
+	.site-header__theme {
+		grid-area: theme;
+	}
+
+	/* Phone: logo and theme on top, the nav as a full row below. */
+	@media (max-width: 640px) {
+		.site-header {
+			grid-template-columns: 1fr auto;
+			grid-template-areas:
+				'logo theme'
+				'nav nav';
+			padding: var(--space-1) var(--space-2);
+		}
+
+		.site-header__logo {
+			justify-self: start;
+		}
+
+		.site-header__nav {
+			justify-content: flex-start;
+			gap: var(--space-3);
+		}
 	}
 </style>

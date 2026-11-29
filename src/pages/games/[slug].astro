@@ -63,11 +63,6 @@ if (current.inputs?.length) factRows.push({ label: 'Inputs', value: current.inpu
 		style={`--section-bar: ${game.palette.base}; --game-base: ${game.palette.base}; --game-ink: ${game.palette.ink};`}
 	>
 		<header class="game-mast">
-			<p class="game-mast__crumb label">
-				<a href={GAMES_PATH}>All games</a>
-				<span aria-hidden="true">/</span>
-				<span>{game.title}</span>
-			</p>
 			<div class="game-mast__stage">
 				<div class="game-mast__art" aria-hidden="true">
 					<PaletteArt palette={game.palette} art={game.art} variant="hero" alt="" />
@@ -199,20 +194,6 @@ if (current.inputs?.length) factRows.push({ label: 'Inputs', value: current.inpu
 		padding: var(--space-3) var(--space-3) 0;
 		max-width: 72rem;
 		margin-inline: auto;
-	}
-
-	.game-mast__crumb {
-		margin: 0 0 var(--space-2);
-		color: var(--muted);
-	}
-
-	.game-mast__crumb a {
-		color: var(--text);
-		text-decoration: none;
-	}
-
-	.game-mast__crumb a:hover {
-		color: var(--accent);
 	}
 
 	.game-mast__stage {

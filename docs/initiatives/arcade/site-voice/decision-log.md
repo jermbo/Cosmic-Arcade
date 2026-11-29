@@ -72,3 +72,27 @@ parent: README.md
 **Reason:** At header size, the tucked "COSMIC" is too small to read.
 
 The prototype that compared these options was removed after this decision.
+
+## D6. Theme switch: the growing circle
+
+**Date:** 2026-11-29
+
+**Question:** How does the light and dark switch change the page?
+
+**Options:** A coin dropped into the logo's slot; marquee lights around the screen edge; an eclipse sweep; the circle that grows from the click.
+
+**Choice:** The circle from the click. The icon keeps a small eclipse: a shadow slides over the sun to make the moon.
+
+**Reason:** The owner tried the first three and none felt right. The circle is familiar, and it works.
+
+## D7. Page transitions: not the strips
+
+**Date:** 2026-11-29
+
+**Question:** How does the site move from one page to the next?
+
+**Options:** The game art grows from its strip into the page; a shutter of the five logo strips; the header stays while the page sinks and rises; the new page drops in like a cartridge.
+
+**Choice:** None of these. Next: a mascot, Gus, the night janitor, who sweeps the old page away.
+
+**Reason:** The strips are the site's signature, and using them everywhere makes them ordinary. The cartridge sounded good but did not translate. The other two were plain. The owner wants something no other site has: a character, in the spirit of a deadpan janitor who does the bare minimum.

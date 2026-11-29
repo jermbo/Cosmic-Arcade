@@ -48,7 +48,7 @@ const description =
 
 		<section class="home__strips" aria-label="Games">
 			<StripsRow games={games} ariaLabel="Game strips" initialOpenSlug={games[0]?.slug}>
-				<a slot="controls" class="btn btn--ghost home__all" href={GAMES_PATH}>All games</a>
+				<a slot="controls" class="btn btn--ghost btn--chip" href={GAMES_PATH}>All games</a>
 				<ThemeToggle slot="controls" icon />
 			</StripsRow>
 		</section>
@@ -118,15 +118,6 @@ const description =
 	.home__intro a {
 		color: var(--accent);
 		font-weight: 600;
-	}
-
-	.home__all {
-		padding-inline: var(--space-2);
-		font-size: var(--text-label);
-		font-family: var(--font-mono);
-		font-weight: 500;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
 	}
 
 	.home__strips {
