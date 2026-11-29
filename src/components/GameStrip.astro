@@ -1,0 +1,322 @@
+---
+import PaletteArt from './PaletteArt.astro';
+import type { CatalogGame } from '../games/catalog';
+import { gamePath, playPath } from '../games/game-urls';
+
+interface Props {
+	game: CatalogGame;
+	mode?: 'catalog' | 'sidebar' | 'mini';
+	initialOpen?: boolean;
+	showActions?: boolean;
+	linkOnly?: boolean;
+}
+
+const { game, mode = 'catalog', initialOpen = false, showActions = true, linkOnly = false } = Astro.props;
+const isMini = mode === 'sidebar' || mode === 'mini';
+const statusPlayable = game.statusRaw === 'playable' || game.statusRaw === 'released';
+const shellClass = [
+	'game-strip',
+	isMini && 'game-strip--mini',
+	initialOpen && 'game-strip--open',
+	linkOnly && 'game-strip--link-only',
+];
+const shellStyle = `--strip-base: ${game.palette.base}; --strip-shape: ${game.palette.shape}; --strip-ink: ${game.palette.ink};`;
+---
+
+{
+	linkOnly ? (
+		<a
+			class:list={shellClass}
+			data-slug={game.slug}
+			href={gamePath(game.slug)}
+			style={shellStyle}
+		>
+			<div class="game-strip__frame">
+				<div class="game-strip__art" aria-hidden="true">
+					<PaletteArt palette={game.palette} art={game.art} variant="strip" alt="" />
+					<div class="game-strip__shade" />
+				</div>
+				<span class="game-strip__toggle game-strip__toggle--fake">
+					<span class="game-strip__pill label">{game.number}</span>
+					<span class="game-strip__title-pill">
+						<span class="game-strip__title-vertical" aria-hidden="true">{game.title}</span>
+						<span class="visually-hidden">{game.title}</span>
+					</span>
+					<span class="game-strip__status" aria-hidden="true">
+						<span
+							class:list={[
+								'game-strip__dot',
+								statusPlayable ? 'game-strip__dot--full' : 'game-strip__dot--half',
+							]}
+						/>
+					</span>
+					<span class="visually-hidden">{game.status}</span>
+				</span>
+			</div>
+		</a>
+	) : (
+		<article
+			class:list={shellClass}
+			data-strip
+			data-slug={game.slug}
+			style={shellStyle}
+		>
+			<div class="game-strip__frame">
+				<div class="game-strip__art" aria-hidden="true">
+					<PaletteArt palette={game.palette} art={game.art} variant="strip" alt="" />
+					<div class="game-strip__shade" />
+				</div>
+
+				<button
+					type="button"
+					class="game-strip__toggle"
+					aria-expanded={initialOpen ? 'true' : 'false'}
+					aria-controls={`strip-panel-${game.slug}`}
+				>
+					<span class="game-strip__pill label">{game.number}</span>
+					<span class="game-strip__title-pill">
+						<span class="game-strip__title-vertical" aria-hidden="true">{game.title}</span>
+						<span class="visually-hidden">{game.title}</span>
+					</span>
+					<span class="game-strip__status" aria-hidden="true">
+						<span
+							class:list={[
+								'game-strip__dot',
+								statusPlayable ? 'game-strip__dot--full' : 'game-strip__dot--half',
+							]}
+						/>
+					</span>
+					<span class="visually-hidden">{game.status}</span>
+				</button>
+
+				{showActions && (
+					<div
+						class="game-strip__panel"
+						id={`strip-panel-${game.slug}`}
+						hidden={!initialOpen}
+					>
+						<div class="game-strip__card">
+							<p class="game-strip__meta label">
+								{game.number} · {game.status} · {game.kind}
+								{game.engine ? ` · ${game.engine}` : ''}
+							</p>
+							<h2 class="game-strip__heading">{game.title}</h2>
+							<p class="game-strip__tagline">{game.tagline}</p>
+							<div class="game-strip__actions">
+								{game.hasPlay && (
+									<a class="btn" href={playPath(game.slug)}>
+										Play
+									</a>
+								)}
+								<a class="link-quiet game-strip__details" href={gamePath(game.slug)}>
+									Details
+								</a>
+							</div>
+						</div>
+					</div>
+				)}
+			</div>
+		</article>
+	)
+}
+
+<style>
+	.game-strip {
+		position: relative;
+		flex: 0 0 auto;
+		width: var(--strip-closed);
+		height: var(--strip-height);
+		transition-property: width;
+		transition-duration: 0.34s;
+		transition-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+	}
+
+	.game-strip--open {
+		width: var(--strip-open);
+	}
+
+	.game-strip--mini {
+		flex: 0 0 var(--strip-closed);
+		height: 100%;
+	}
+
+	.game-strip__frame {
+		position: relative;
+		height: 100%;
+		border-radius: var(--radius);
+		overflow: hidden;
+		background: var(--strip-base);
+	}
+
+	.game-strip__art {
+		position: absolute;
+		inset: 0;
+	}
+
+	.game-strip__shade {
+		position: absolute;
+		inset: 0;
+		background: color-mix(in srgb, var(--page) 45%, transparent);
+		opacity: 1;
+		transition: opacity 0.34s cubic-bezier(0.33, 1, 0.68, 1);
+		pointer-events: none;
+		z-index: 2;
+	}
+
+	.game-strip--open .game-strip__shade {
+		opacity: 0;
+	}
+
+	.game-strip__toggle {
+		position: absolute;
+		inset: 0;
+		z-index: 3;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: space-between;
+		padding: var(--space-2) var(--space-1);
+		border: none;
+		background: transparent;
+		cursor: pointer;
+		color: var(--strip-ink);
+	}
+
+	.game-strip--open .game-strip__toggle {
+		pointer-events: none;
+	}
+
+	.game-strip__pill {
+		padding: 0.35rem 0.55rem;
+		border-radius: 999px;
+		background: var(--page);
+		color: var(--text);
+	}
+
+	.game-strip__title-pill {
+		flex: 1;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: var(--space-2) var(--space-1);
+		border-radius: var(--radius);
+		background: var(--page);
+		writing-mode: vertical-rl;
+		transform: rotate(180deg);
+		max-height: 70%;
+	}
+
+	.game-strip__title-vertical {
+		font-size: var(--text-body);
+		font-weight: 600;
+		letter-spacing: 0.02em;
+		color: var(--text);
+	}
+
+	.game-strip__dot {
+		display: block;
+		width: 0.85rem;
+		height: 0.85rem;
+		border-radius: 50%;
+		background: var(--strip-ink);
+	}
+
+	.game-strip__dot--half {
+		background: linear-gradient(to right, var(--strip-ink) 50%, transparent 50%);
+		box-shadow: inset 0 0 0 2px var(--strip-ink);
+		background: transparent;
+	}
+
+	.game-strip__panel {
+		position: absolute;
+		inset-inline: 0;
+		bottom: 0;
+		z-index: 4;
+		padding: var(--space-2);
+		pointer-events: none;
+	}
+
+	.game-strip--open .game-strip__panel {
+		pointer-events: auto;
+	}
+
+	.game-strip__panel[hidden] {
+		display: none;
+	}
+
+	.game-strip__panel:not([hidden]) {
+		animation: strip-panel-in 0.32s cubic-bezier(0.33, 1, 0.68, 1);
+	}
+
+	@keyframes strip-panel-in {
+		from {
+			opacity: 0;
+			transform: translateY(0.35rem);
+		}
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.game-strip {
+			transition-duration: 0.01ms;
+		}
+
+		.game-strip__shade {
+			transition-duration: 0.01ms;
+		}
+
+		.game-strip__panel:not([hidden]) {
+			animation: none;
+		}
+	}
+
+	.game-strip__card {
+		padding: var(--space-2) var(--space-3);
+		border-radius: var(--radius);
+		background: var(--page);
+		color: var(--text);
+	}
+
+	.game-strip__meta {
+		margin: 0 0 var(--space-1);
+		color: var(--muted);
+	}
+
+	.game-strip__heading {
+		margin: 0;
+		font-size: var(--text-heading);
+		font-weight: 700;
+		line-height: 1.15;
+	}
+
+	.game-strip__tagline {
+		margin: var(--space-1) 0 var(--space-2);
+		color: var(--muted);
+	}
+
+	.game-strip__actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+	}
+
+	.game-strip__details {
+		min-height: 44px;
+		display: inline-flex;
+		align-items: center;
+		padding-inline: var(--space-1);
+	}
+
+	.game-strip--link-only {
+		text-decoration: none;
+		color: inherit;
+	}
+
+	.game-strip__toggle--fake {
+		pointer-events: none;
+	}
+</style>

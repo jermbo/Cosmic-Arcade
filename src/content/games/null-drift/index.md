@@ -2,6 +2,11 @@
 title: Nulldrift
 tagline: Cyberpunk deckbuilder. Breach the corp stack. Trace is your only life.
 status: prototype
+date: 2026-11-22
+palette:
+  base: "#0B0F14"
+  shape: "#1A2A33"
+  ink: "#2EF2C8"
 kind: video
 build: "null-drift"
 platforms: [desktop, mobile]

@@ -2,6 +2,11 @@
 title: Crystal Siege
 tagline: Hold the road. Save the Heart Crystal from the UFO fleet.
 status: prototype
+date: 2026-11-22
+palette:
+  base: "#2B1B6B"
+  shape: "#5B3FD6"
+  ink: "#9EF0FF"
 kind: video
 build: "tower-defense"
 platforms: [desktop, mobile]

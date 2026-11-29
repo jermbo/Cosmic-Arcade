@@ -2,6 +2,11 @@
 title: Crash Report
 tagline: Launch one car into a busy junction and cause the biggest pile-up you can.
 status: playable
+date: 2026-11-22
+palette:
+  base: "#F2C14E"
+  shape: "#E2552D"
+  ink: "#1E1B18"
 kind: video
 build: "crash-report"
 platforms: [desktop, mobile]

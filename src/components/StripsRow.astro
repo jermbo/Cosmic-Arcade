@@ -1,0 +1,111 @@
+---
+import GameStrip from './GameStrip.astro';
+import type { CatalogGame } from '../games/catalog';
+
+interface Props {
+	games: CatalogGame[];
+	ariaLabel: string;
+	initialOpenSlug?: string;
+	showActions?: boolean;
+	linkOnly?: boolean;
+	mini?: boolean;
+	interactive?: boolean;
+	class?: string;
+}
+
+const {
+	games,
+	ariaLabel,
+	initialOpenSlug,
+	showActions = true,
+	linkOnly = false,
+	mini = false,
+	interactive = true,
+	class: className,
+} = Astro.props;
+---
+
+<section
+	class:list={['strips-row', className]}
+	data-strips-row={interactive ? true : undefined}
+	aria-label={ariaLabel}
+>
+	<div class="strips-row__controls">
+		<button type="button" class="strips-row__arrow" data-strips-prev aria-label="Scroll strips left">
+			←
+		</button>
+		<button type="button" class="strips-row__arrow" data-strips-next aria-label="Scroll strips right">
+			→
+		</button>
+	</div>
+	<div class="strips-row__track" data-strips-track tabindex="-1">
+		{
+			games.map((game) => (
+				<GameStrip
+					game={game}
+					mode={mini ? 'mini' : 'catalog'}
+					initialOpen={initialOpenSlug === game.slug}
+					showActions={showActions}
+					linkOnly={linkOnly}
+				/>
+			))
+		}
+	</div>
+</section>
+
+<script>
+	import { initStripsRow } from '../scripts/strips-row';
+
+	for (const root of document.querySelectorAll<HTMLElement>('[data-strips-row]')) {
+		initStripsRow(root);
+	}
+</script>
+
+<style>
+	.strips-row {
+		position: relative;
+		min-width: 0;
+	}
+
+	.strips-row__controls {
+		display: flex;
+		justify-content: flex-end;
+		gap: var(--space-1);
+		margin-block-end: var(--space-2);
+	}
+
+	.strips-row__arrow {
+		min-width: 44px;
+		min-height: 44px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--surface);
+		color: var(--text);
+		font-size: 1.25rem;
+		cursor: pointer;
+	}
+
+	.strips-row__track {
+		display: flex;
+		gap: var(--strip-gap);
+		overflow-x: auto;
+		overflow-y: hidden;
+		scroll-snap-type: x proximity;
+		scroll-padding-inline: var(--space-2);
+		padding-block-end: var(--space-1);
+		-webkit-overflow-scrolling: touch;
+		scrollbar-width: thin;
+	}
+
+	.strips-row__track > :global(.game-strip) {
+		scroll-snap-align: start;
+	}
+
+	.strips-row__track > :global(.game-strip--open) {
+		scroll-snap-align: center;
+	}
+
+	.strips-row--hide-arrows .strips-row__controls {
+		display: none;
+	}
+</style>

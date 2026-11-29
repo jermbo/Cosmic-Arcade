@@ -10,7 +10,7 @@
 		"preview": "vite preview"
 	},
 	"arcade": {
-		"engine": "three",
+		"engine": "three.js",
 		"outDir": "dist"
 	},
 	"dependencies": {

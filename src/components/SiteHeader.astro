@@ -1,0 +1,58 @@
+---
+import ThemeToggle from './ThemeToggle.astro';
+import { AI_PATH, GAMES_PATH, HOME_PATH } from '../games/game-urls';
+
+interface Props {
+	compact?: boolean;
+}
+
+const { compact = false } = Astro.props;
+---
+
+<header class:list={['site-header', compact && 'site-header--compact']}>
+	<a class="site-header__wordmark" href={HOME_PATH}>
+		Cosmic <strong>Arcade</strong>
+	</a>
+	<nav class="site-header__nav" aria-label="Site">
+		<a class="link-quiet" href={GAMES_PATH}>All games</a>
+		<a class="link-quiet" href={AI_PATH}>How I use AI</a>
+		<ThemeToggle />
+	</nav>
+</header>
+
+<style>
+	.site-header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2) var(--space-3);
+		padding: var(--space-2) var(--space-3);
+		border-bottom: 1px solid var(--border);
+		background: var(--page);
+	}
+
+	.site-header--compact {
+		position: sticky;
+		top: 0;
+		z-index: 20;
+	}
+
+	.site-header__wordmark {
+		color: var(--text);
+		font-size: var(--text-body);
+		font-weight: 300;
+		text-decoration: none;
+	}
+
+	.site-header__wordmark strong {
+		font-weight: 700;
+	}
+
+	.site-header__nav {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2) var(--space-3);
+	}
+</style>

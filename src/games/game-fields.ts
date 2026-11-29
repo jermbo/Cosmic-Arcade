@@ -13,3 +13,14 @@ const KIND_LABELS: Record<GameKind, string> = {
 export function kindLabel(kind: GameKind): string {
 	return KIND_LABELS[kind];
 }
+
+export type GameStatus = (typeof GAME_STATUSES)[number];
+
+export function statusLabel(status: GameStatus): string {
+	return status.replace(/^./, (character) => character.toUpperCase());
+}
+
+/** Normalize legacy build manifest values for display. */
+export function engineLabel(engine: string): string {
+	return engine === 'three' ? 'three.js' : engine;
+}

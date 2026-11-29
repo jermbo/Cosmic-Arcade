@@ -1,0 +1,30 @@
+---
+import { themeBootScript } from '../scripts/theme';
+---
+
+<script is:inline set:html={themeBootScript} />
+
+<button type="button" class="theme-toggle label" id="theme-toggle" aria-pressed="false">
+	Dark theme
+</button>
+
+<script>
+	import { initThemeToggle } from '../scripts/theme';
+
+	const button = document.getElementById('theme-toggle');
+	if (button instanceof HTMLButtonElement) {
+		initThemeToggle(button);
+	}
+</script>
+
+<style>
+	.theme-toggle {
+		min-height: 44px;
+		padding: 0 var(--space-2);
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--surface);
+		color: var(--text);
+		cursor: pointer;
+	}
+</style>

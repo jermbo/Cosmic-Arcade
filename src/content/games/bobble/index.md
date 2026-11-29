@@ -2,6 +2,11 @@
 title: Bobble
 tagline: Cozy Battleship with toy boats. Hide your fleet, read the ripples.
 status: playable
+date: 2026-11-29
+palette:
+  base: "#1A3A4A"
+  shape: "#4A90A4"
+  ink: "#F4EDE4"
 kind: video
 build: "bobble"
 platforms: [desktop, mobile]

@@ -2,6 +2,11 @@
 title: Idle Orbit
 tagline: Idle space factory. Mine six planets, lay belts and fly the cargo home.
 status: playable
+date: 2026-11-09
+palette:
+  base: "#0E2A47"
+  shape: "#1F4E79"
+  ink: "#FFB347"
 kind: video
 build: "idle-orbit"
 platforms: [desktop, mobile]

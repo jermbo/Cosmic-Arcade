@@ -10,7 +10,7 @@
 		"validate": "node scripts/validate-level.ts"
 	},
 	"arcade": {
-		"engine": "three",
+		"engine": "three.js",
 		"outDir": "dist"
 	},
 	"dependencies": {

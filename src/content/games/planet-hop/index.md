@@ -2,6 +2,11 @@
 title: Planet Hop
 tagline: A small sheep with a big lantern hops across three tiny worlds to light the Star Lighthouse.
 status: prototype
+date: 2026-11-22
+palette:
+  base: "#1B2E5A"
+  shape: "#3A5BA0"
+  ink: "#FFE08A"
 kind: video
 build: "planet-hop"
 platforms: [desktop, mobile]

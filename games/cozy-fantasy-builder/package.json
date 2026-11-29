@@ -9,7 +9,7 @@
 		"preview": "vite preview --port 4007"
 	},
 	"arcade": {
-		"engine": "three",
+		"engine": "three.js",
 		"outDir": "dist"
 	},
 	"dependencies": {
