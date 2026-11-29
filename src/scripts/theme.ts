@@ -16,6 +16,29 @@ function applyTheme(choice: ThemeChoice | null) {
 	}
 }
 
+/* ---------- Reveal: the new theme grows as a circle from the click ---------- */
+
+/**
+ * Grows the new theme from (x, y) until it covers the screen. The icon's eclipse runs in
+ * CSS (ThemeToggle.astro), keyed off data-theme.
+ */
+function reveal(choice: ThemeChoice, x: number, y: number): Promise<void> {
+	if (!('startViewTransition' in document)) {
+		applyTheme(choice);
+		return Promise.resolve();
+	}
+	const root = document.documentElement;
+	// The distance to the farthest corner, so the circle always covers the screen.
+	const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+	root.style.setProperty('--reveal-x', `${x}px`);
+	root.style.setProperty('--reveal-y', `${y}px`);
+	root.style.setProperty('--reveal-r', `${radius}px`);
+	root.classList.add('is-revealing');
+	return document
+		.startViewTransition(() => applyTheme(choice))
+		.finished.finally(() => root.classList.remove('is-revealing'));
+}
+
 export function initThemeToggle(button: HTMLButtonElement) {
 	const stored = localStorage.getItem(STORAGE_KEY) as ThemeChoice | null;
 	if (stored === 'light' || stored === 'dark') {
@@ -35,12 +58,31 @@ export function initThemeToggle(button: HTMLButtonElement) {
 
 	syncLabel();
 
-	button.addEventListener('click', () => {
+	let busy = false;
+	button.addEventListener('click', async (event) => {
+		if (busy) return;
 		const current = (document.documentElement.dataset.theme as ThemeChoice | undefined) ?? null;
 		const next = resolveToggleTarget(current);
 		localStorage.setItem(STORAGE_KEY, next);
-		applyTheme(next);
-		syncLabel();
+
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			applyTheme(next);
+			syncLabel();
+			return;
+		}
+
+		busy = true;
+		try {
+			// A keyboard press has no pointer position, so it grows from the button's center.
+			const rect = button.getBoundingClientRect();
+			const fromPointer = event.detail > 0;
+			const x = fromPointer ? event.clientX : rect.left + rect.width / 2;
+			const y = fromPointer ? event.clientY : rect.top + rect.height / 2;
+			await reveal(next, x, y);
+		} finally {
+			syncLabel();
+			busy = false;
+		}
 	});
 }
 
