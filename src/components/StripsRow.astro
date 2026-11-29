@@ -38,6 +38,7 @@ const showDots = interactive && !mini && !linkOnly;
 		<button type="button" class="strips-row__arrow" data-strips-next aria-label="Next game">
 			→
 		</button>
+		<slot name="controls" />
 	</div>
 	<div class="strips-row__viewport">
 		<div class="strips-row__track" data-strips-track>
@@ -117,6 +118,7 @@ const showDots = interactive && !mini && !linkOnly;
 
 	.strips-row__controls {
 		display: flex;
+		align-items: center;
 		justify-content: flex-end;
 		gap: var(--space-1);
 		margin-block-end: var(--space-2);

@@ -27,7 +27,10 @@ export function initThemeToggle(button: HTMLButtonElement) {
 			(document.documentElement.dataset.theme as ThemeChoice | undefined) ??
 			(matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
 		button.setAttribute('aria-pressed', String(theme === 'dark'));
-		button.textContent = theme === 'dark' ? 'Light theme' : 'Dark theme';
+		// An icon button keeps its icons and its fixed label; aria-pressed tells the state.
+		if (!button.hasAttribute('data-icon')) {
+			button.textContent = theme === 'dark' ? 'Light theme' : 'Dark theme';
+		}
 	};
 
 	syncLabel();

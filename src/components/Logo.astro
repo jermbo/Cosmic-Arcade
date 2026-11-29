@@ -3,7 +3,7 @@
  * The full logo, for the home headline. "Cosmic" is moved into the gap above "rca",
  * between the A and the d of "Arcade".
  */
-import { LOGO_DOT, LOGO_ON_OPEN, LOGO_STRIPS, SPARKLE_PATH } from './logo';
+import { LOGO_DOT, LOGO_ON_OPEN, LOGO_STRIPS } from './logo';
 
 interface Props {
 	id?: string;
@@ -16,7 +16,10 @@ const { id, class: className } = Astro.props;
 <h1 id={id} class:list={['logo', className]}>
 	{LOGO_STRIPS.left.map((color) => <span class="logo__strip" style={`--strip:${color}`} />)}
 	<span class="logo__open">
-		<svg class="logo__sparkle" viewBox="0 0 24 24" aria-hidden="true"><path d={SPARKLE_PATH} /></svg>
+		<svg class="logo__slot" viewBox="0 0 16 24" aria-hidden="true">
+			<rect x="0.9" y="0.9" width="14.2" height="22.2" rx="3.5" />
+			<rect class="logo__slot-slit" x="6.4" y="6" width="3.2" height="12" rx="1.6" />
+		</svg>
 		<span class="logo__word"><span class="logo__cosmic">Cosmic</span> Arcade</span>
 	</span>
 	{LOGO_STRIPS.right.map((color) => <span class="logo__strip" style={`--strip:${color}`} />)}
@@ -29,7 +32,6 @@ const { id, class: className } = Astro.props;
 		display: flex;
 		gap: 5px;
 		height: var(--logo-h);
-		max-width: 22rem;
 		margin: 0;
 	}
 
@@ -67,13 +69,21 @@ const { id, class: className } = Astro.props;
 		color: var(--onOpen);
 	}
 
-	.logo__sparkle {
+	/* Coin slot: a rim and a slit, like the coin door on a cabinet. */
+	.logo__slot {
 		position: absolute;
 		top: 0.85rem;
 		right: 0.9rem;
 		width: 1rem;
-		height: 1rem;
+		height: 1.5rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.8;
+	}
+
+	.logo__slot-slit {
 		fill: currentColor;
+		stroke: none;
 	}
 
 	.logo__word {

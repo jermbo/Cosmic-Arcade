@@ -19,10 +19,6 @@ export const LOGO_ON_OPEN = '#FFFFFF';
 /** The dot at the foot of each narrow strip. */
 export const LOGO_DOT = '#1A1220';
 
-/** Four-point sparkle, in a 24 × 24 box. */
-export const SPARKLE_PATH =
-	'M12 0C12.9 7.2 16.8 11.1 24 12C16.8 12.9 12.9 16.8 12 24C11.1 16.8 7.2 12.9 0 12C7.2 11.1 11.1 7.2 12 0Z';
-
 /**
  * Sora Bold "A", from the font file, in font units (1000 per em). Baseline at y 0,
  * cap height 730, x from 13 to 769.

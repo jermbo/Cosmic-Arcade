@@ -50,7 +50,7 @@
 	--strip-open: 33.75rem;
 	--strip-height: clamp(26rem, 74dvh, 40rem);
 	--strip-gap: 6px;
-	--hero-width: 25rem;
+	--hero-width: 32rem;
 }
 
 @media (prefers-color-scheme: light) {

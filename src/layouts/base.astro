@@ -12,9 +12,10 @@ interface Props {
 	fullBleed?: boolean;
 	compactHeader?: boolean;
 	hideHeader?: boolean;
+	hideFooter?: boolean;
 }
 
-const { title, description, fullBleed = false, compactHeader = false, hideHeader = false } = Astro.props;
+const { title, description, fullBleed = false, compactHeader = false, hideHeader = false, hideFooter = false } = Astro.props;
 ---
 
 <html lang="en">
@@ -31,7 +32,7 @@ const { title, description, fullBleed = false, compactHeader = false, hideHeader
 		<main class="site__main">
 			<slot />
 		</main>
-		<SiteFooter />
+		{!hideFooter && <SiteFooter />}
 	</body>
 </html>
 

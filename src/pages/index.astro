@@ -12,10 +12,10 @@ const description =
 	'My playground for making games with AI. Some polished, some silly prototypes, none with ads.';
 ---
 
-<Base title="Home" description={description} fullBleed hideHeader>
+<Base title="Home" description={description} fullBleed hideHeader hideFooter>
 	<div class="home">
 		<section class="home__hero" aria-labelledby="home-heading">
-			<Logo id="home-heading" class="home__display" />
+			<Logo id="home-heading" />
 			<div class="home__intro">
 				<p>
 					I was looking at the games on my phone and wishing they were slightly different. What if
@@ -40,19 +40,17 @@ const description =
 				<p>
 					I know there's a lot of controversy around AI and whether it's good or bad. I'm a
 					technologist by nature, and I'm torn. I see the negatives. I also see the positives. This
-					site is my attempt at using it for good.
+					site is my attempt at <a href={AI_PATH}>using it for good</a>.
 				</p>
 				<p>Thanks for visiting. I hope you find something fun to play.</p>
-			</div>
-			<div class="home__actions">
-				<a class="btn btn--outline" href={AI_PATH}>How I use AI</a>
-				<a class="link-quiet" href={GAMES_PATH}>See them all</a>
-				<ThemeToggle />
 			</div>
 		</section>
 
 		<section class="home__strips" aria-label="Games">
-			<StripsRow games={games} ariaLabel="Game strips" initialOpenSlug={games[0]?.slug} />
+			<StripsRow games={games} ariaLabel="Game strips" initialOpenSlug={games[0]?.slug}>
+				<a slot="controls" class="btn btn--ghost home__all" href={GAMES_PATH}>All games</a>
+				<ThemeToggle slot="controls" icon />
+			</StripsRow>
 		</section>
 	</div>
 </Base>
@@ -61,7 +59,6 @@ const description =
 	.home {
 		display: grid;
 		grid-template-columns: var(--hero-width) 1fr;
-		min-height: calc(100dvh - 6rem);
 	}
 
 	.home__hero {
@@ -72,7 +69,37 @@ const description =
 	.home__intro {
 		margin: var(--space-3) 0;
 		color: var(--muted);
-		max-width: 28rem;
+	}
+
+	/* Desktop: the page fits one screen. The intro scrolls inside the hero. */
+	@media (min-width: 1025px) {
+		.home {
+			height: 100dvh;
+		}
+
+		.home__hero {
+			display: flex;
+			flex-direction: column;
+			min-height: 0;
+			padding-block-end: var(--space-3);
+		}
+
+		.home__intro {
+			flex: 1;
+			min-height: 0;
+			overflow-y: auto;
+			margin-block-end: 0;
+			padding-inline-end: var(--space-2);
+			padding-block-end: var(--space-4);
+			/* Fade the last lines so it reads as "more below"; the padding lets the end scroll clear of it. */
+			mask-image: linear-gradient(to bottom, #000 calc(100% - var(--space-4)), transparent);
+			scrollbar-width: thin;
+			scrollbar-color: var(--border) transparent;
+		}
+
+		.home__strips {
+			min-height: 0;
+		}
 	}
 
 	.home__intro p {
@@ -88,12 +115,18 @@ const description =
 		margin-block-end: 0;
 	}
 
-	.home__actions {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2);
-		margin-block: var(--space-3);
+	.home__intro a {
+		color: var(--accent);
+		font-weight: 600;
+	}
+
+	.home__all {
+		padding-inline: var(--space-2);
+		font-size: var(--text-label);
+		font-family: var(--font-mono);
+		font-weight: 500;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
 	}
 
 	.home__strips {
@@ -119,24 +152,10 @@ const description =
 
 	@media (min-width: 641px) and (max-width: 1024px) {
 		.home__hero {
-			display: grid;
-			grid-template-columns: minmax(0, 1fr) auto;
-			column-gap: var(--space-4);
-			align-items: end;
 			padding: var(--space-3);
 		}
 
-		.home__display {
-			grid-area: 1 / 1;
-		}
-
-		.home__actions {
-			grid-area: 1 / 2;
-			margin: 0;
-		}
-
 		.home__intro {
-			grid-column: 1 / -1;
 			max-width: 40rem;
 			margin-block-end: 0;
 		}
