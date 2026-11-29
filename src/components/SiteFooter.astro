@@ -1,12 +1,10 @@
 ---
-import { AI_PATH } from '../games/game-urls';
+
 ---
 
 <footer class="site-footer">
-	<p class="site-footer__line label">No store · no ads · no sign-ups</p>
-	<p>
-		<a href={AI_PATH}>How I use AI</a>
-	</p>
+	<p class="site-footer__line">Made by one developer, for fun. No ads, nothing tracked.</p>
+	<p class="site-footer__line">Copyright &copy; {new Date().getFullYear()} Cosmic Arcade. All rights reserved.</p>
 </footer>
 
 <style>
@@ -19,11 +17,6 @@ import { AI_PATH } from '../games/game-urls';
 	}
 
 	.site-footer__line {
-		margin: 0 0 var(--space-2);
-		color: var(--muted);
-	}
-
-	.site-footer p {
 		margin: 0;
 	}
 </style>

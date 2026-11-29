@@ -2,7 +2,6 @@
 import Base from '../../layouts/base.astro';
 import GameListItem from '../../components/GameListItem.astro';
 import { catalogCounts, loadGameCatalog } from '../../games/catalog';
-import { HOME_PATH } from '../../games/game-urls';
 
 const games = await loadGameCatalog();
 const counts = catalogCounts(games);
@@ -10,36 +9,17 @@ const counts = catalogCounts(games);
 
 <Base
 	title="All games"
-	description="Every game in the Cosmic Arcade—A to Z list with the same details as the home strips."
+	description="Every game I've made so far, A to Z. Some are done, some are still prototypes."
 	compactHeader
 	fullBleed
 >
 	<div class="games-index">
 		<header class="games-index__head">
-			<p class="label games-index__kicker">
-				<a class="games-index__home" href={HOME_PATH}>Cosmic Arcade</a>
-				<span aria-hidden="true">/</span>
-				<span>Catalog</span>
-			</p>
 			<h1>All games</h1>
 			<p class="games-index__lede">
-				A straight scan of every cabinet—sorted A to Z. The <a href={HOME_PATH}>home page</a> uses
-				strips; this list is the friendly fallback for search, screen readers, and quick jumps.
+				Everything I've made so far, A to Z. <strong>{counts.total} games</strong>:{' '}
+				{counts.playable} done, {counts.prototype} still prototypes.
 			</p>
-			<dl class="games-index__counts">
-				<div>
-					<dt class="label">Total</dt>
-					<dd>{counts.total}</dd>
-				</div>
-				<div>
-					<dt class="label">Playable</dt>
-					<dd>{counts.playable}</dd>
-				</div>
-				<div>
-					<dt class="label">Prototype</dt>
-					<dd>{counts.prototype}</dd>
-				</div>
-			</dl>
 		</header>
 
 		<ol class="games-index__list">
@@ -59,20 +39,6 @@ const counts = catalogCounts(games);
 		margin-block-end: var(--space-4);
 	}
 
-	.games-index__kicker {
-		margin: 0 0 var(--space-2);
-		color: var(--muted);
-	}
-
-	.games-index__home {
-		color: var(--text);
-		text-decoration: none;
-	}
-
-	.games-index__home:hover {
-		color: var(--accent);
-	}
-
 	.games-index__head h1 {
 		margin: 0;
 		font-size: var(--text-display);
@@ -86,22 +52,8 @@ const counts = catalogCounts(games);
 		max-width: 38rem;
 	}
 
-	.games-index__counts {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-3);
-		margin: var(--space-3) 0 0;
-	}
-
-	.games-index__counts dt {
-		margin: 0;
-		color: var(--muted);
-	}
-
-	.games-index__counts dd {
-		margin: var(--space-1) 0 0;
-		font-size: var(--text-heading);
-		font-weight: 700;
+	.games-index__lede strong {
+		color: var(--text);
 	}
 
 	.games-index__list {

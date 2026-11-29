@@ -1,6 +1,6 @@
 ---
 title: Flippity
-tagline: A cozy pebble-flipping game. Trap a line, flip it over.
+tagline: Trap a line of pebbles and flip it to your color.
 status: playable
 date: 2026-11-27
 palette:
@@ -14,7 +14,7 @@ inputs: [mouse, keyboard, touch]
 tags: [strategy, board, two-player, pwa]
 ---
 
-Put a pebble down so it traps a line of the other color, and the whole line flips to yours. When nobody can move, the player with more pebbles wins.
+The classic flip-the-line board game, with no ads between games. Put a pebble down so it traps a line of the other color, and the whole line flips to yours. When nobody can move, the player with more pebbles wins.
 
 ## Opponents
 
@@ -37,11 +37,11 @@ Each game has one free hint and one free undo. More cost a few Pips. Move dots, 
 
 ## Play offline
 
-Flippity works offline after the first visit. Tap **Install** on the title screen to keep it as an app, or on an iPhone use Share, then Add to Home Screen.
+Works offline after your first visit. To keep it as an app, tap **Install** on the title screen. On an iPhone, use Share, then Add to Home Screen.
 
 ## Controls
 
 - **Touch or mouse:** tap a square to put a pebble there.
 - **Keyboard:** arrows move, Enter or Space plays, Z undo, H hint, Esc back.
 
-**Style:** Soft (soft clay) or Bold (ink outlines and hard shadows), a free setting. The themes are shared with the arcade's other cozy puzzle games.
+**Style:** Soft (clay) or Bold (ink outlines and hard shadows), free in Settings. The themes are the same ones the other cozy games use.

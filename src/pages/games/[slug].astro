@@ -1,56 +1,33 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { render } from 'astro:content';
 import Base from '../../layouts/base.astro';
 import PaletteArt from '../../components/PaletteArt.astro';
 import GameListItem from '../../components/GameListItem.astro';
-import { kindLabel, statusLabel, type GameKind } from '../../games/game-fields';
-import {
-	loadGameCatalog,
-	neighborsInCatalog,
-	type CatalogGame,
-} from '../../games/catalog';
-import { readGameMarkdown } from '../../games/markdown-sections';
+import { loadGameCatalog, neighborsInCatalog } from '../../games/catalog';
 import { AI_PATH, GAMES_PATH, playPath } from '../../games/game-urls';
 
 export async function getStaticPaths() {
-	const entries = await getCollection('games');
-	return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+	const catalog = await loadGameCatalog();
+	return catalog.map((current) => ({
+		params: { slug: current.slug },
+		props: { current, related: neighborsInCatalog(catalog, current.slug, 4) },
+	}));
 }
 
-const { entry } = Astro.props;
+const { current, related } = Astro.props;
+const { entry } = current;
 const game = entry.data;
-const { Content } = await render(entry);
-const catalog = await loadGameCatalog();
-const current =
-	catalog.find((item) => item.slug === entry.id) ??
-	({
-		entry,
-		slug: entry.id,
-		number: 0,
-		title: game.title,
-		tagline: game.tagline,
-		status: statusLabel(game.status),
-		statusRaw: game.status,
-		kind: kindLabel(game.kind as GameKind),
-		hasPlay: game.kind === 'video' && Boolean(game.build),
-		palette: game.palette,
-		art: game.art,
-		date: game.date,
-	} as CatalogGame);
-
-const parsed = readGameMarkdown(entry.id);
-const related = neighborsInCatalog(catalog, entry.id, 4);
+const { Content, headings } = await render(entry);
 
 const toc = [
-	{ id: 'intro', label: 'Overview' },
-	...parsed.sections.map((section) => ({ id: section.id, label: section.title })),
-	...(parsed.hasDevlog ? [] : [{ id: 'devlog', label: 'Devlog' }]),
-	{ id: 'built', label: 'How it was built' },
+	{ id: 'intro', label: 'About' },
+	...headings.filter((heading) => heading.depth === 2).map((heading) => ({ id: heading.slug, label: heading.text })),
+	...(game.built ? [{ id: 'built', label: 'How it was built' }] : []),
 ];
 
 const factRows: { label: string; value: string }[] = [
-	{ label: 'Kind', value: current.kind ?? '—' },
-	{ label: 'Status', value: current.status ?? game.status },
+	{ label: 'Kind', value: current.kind },
+	{ label: 'Status', value: current.status },
 ];
 if (current.engine) factRows.push({ label: 'Engine', value: current.engine });
 if (current.platforms?.length)
@@ -64,11 +41,6 @@ if (current.inputs?.length) factRows.push({ label: 'Inputs', value: current.inpu
 		style={`--section-bar: ${game.palette.base}; --game-base: ${game.palette.base}; --game-ink: ${game.palette.ink};`}
 	>
 		<header class="game-mast">
-			<p class="game-mast__crumb label">
-				<a href={GAMES_PATH}>All games</a>
-				<span aria-hidden="true">/</span>
-				<span>{game.title}</span>
-			</p>
 			<div class="game-mast__stage">
 				<div class="game-mast__art" aria-hidden="true">
 					<PaletteArt palette={game.palette} art={game.art} variant="hero" alt="" />
@@ -97,44 +69,39 @@ if (current.inputs?.length) factRows.push({ label: 'Inputs', value: current.inpu
 		<div class="game-main">
 			<div class="game-main__content">
 				<section id="intro" class="game-section">
-					<div class="game-markdown" data-game-markdown>
+					<div class="game-markdown">
 						<Content />
 					</div>
 				</section>
 
 				{
-					!parsed.hasDevlog && (
-						<section id="devlog" class="game-section">
-							<h2>Devlog</h2>
-							<p>No entries yet.</p>
+					game.built && (
+						<section
+							id="built"
+							class="game-built"
+							style={`background: ${game.palette.base}; color: ${game.palette.ink};`}
+						>
+							<h2 class="game-built__title">How it was built</h2>
+							<div class="game-built__cards">
+								<div class="game-built__card">
+									<h3 class="label">AI helped</h3>
+									<p>{game.built.helped}</p>
+								</div>
+								<div class="game-built__card">
+									<h3 class="label">AI missed</h3>
+									<p>{game.built.missed}</p>
+								</div>
+								<div class="game-built__card">
+									<h3 class="label">By hand</h3>
+									<p>{game.built.hand}</p>
+								</div>
+							</div>
+							<p class="game-built__foot">
+								<a class="game-built__link" href={AI_PATH}>How I use AI</a>
+							</p>
 						</section>
 					)
 				}
-
-				<section
-					id="built"
-					class="game-built"
-					style={`background: ${game.palette.base}; color: ${game.palette.ink};`}
-				>
-					<h2 class="game-built__title">How it was built</h2>
-					<div class="game-built__cards">
-						<div class="game-built__card">
-							<h3 class="label">AI helped</h3>
-							<p>Scaffolding, refactors, and docs drafts that I edit before they ship.</p>
-						</div>
-						<div class="game-built__card">
-							<h3 class="label">AI missed</h3>
-							<p>Feel, fairness, and whether the thing is still fun after five minutes.</p>
-						</div>
-						<div class="game-built__card">
-							<h3 class="label">By hand</h3>
-							<p>Design calls, merges, playtesting, and what goes on the landing page.</p>
-						</div>
-					</div>
-					<p class="game-built__foot">
-						<a class="game-built__link" href={AI_PATH}>How I use AI in the arcade</a>
-					</p>
-				</section>
 			</div>
 
 			<aside class="game-main__aside" aria-label="Facts and sections">
@@ -169,8 +136,8 @@ if (current.inputs?.length) factRows.push({ label: 'Inputs', value: current.inpu
 
 		<section class="game-related" aria-labelledby="related-heading">
 			<div class="game-related__head">
-				<h2 id="related-heading">Related games</h2>
-				<a class="link-quiet" href={GAMES_PATH}>Full catalog</a>
+				<h2 id="related-heading">More games</h2>
+				<a class="link-quiet" href={GAMES_PATH}>All games</a>
 			</div>
 			<ol class="game-related__list">
 				{related.map((item) => (
@@ -181,21 +148,6 @@ if (current.inputs?.length) factRows.push({ label: 'Inputs', value: current.inpu
 	</article>
 </Base>
 
-<script>
-	const root = document.querySelector('[data-game-markdown]');
-	if (root) {
-		for (const heading of root.querySelectorAll('h2')) {
-			if (heading.id) continue;
-			const id = heading.textContent
-				?.trim()
-				.toLowerCase()
-				.replace(/[^a-z0-9]+/g, '-')
-				.replace(/(^-|-$)/g, '');
-			if (id) heading.id = id;
-		}
-	}
-</script>
-
 <style>
 	.game-page {
 		padding-bottom: var(--space-4);
@@ -205,20 +157,6 @@ if (current.inputs?.length) factRows.push({ label: 'Inputs', value: current.inpu
 		padding: var(--space-3) var(--space-3) 0;
 		max-width: 72rem;
 		margin-inline: auto;
-	}
-
-	.game-mast__crumb {
-		margin: 0 0 var(--space-2);
-		color: var(--muted);
-	}
-
-	.game-mast__crumb a {
-		color: var(--text);
-		text-decoration: none;
-	}
-
-	.game-mast__crumb a:hover {
-		color: var(--accent);
 	}
 
 	.game-mast__stage {

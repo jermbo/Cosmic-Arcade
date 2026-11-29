@@ -1,6 +1,6 @@
 ---
 title: Kerplunk
-tagline: Color-matching puzzle. Chain clears in the well, earn power-ups, play offline.
+tagline: Push pieces up into the well. Chain colors to clear them.
 status: playable
 date: 2026-11-27
 palette:
@@ -14,12 +14,13 @@ inputs: [mouse, keyboard, touch]
 tags: [puzzle, pwa]
 ---
 
-Drag pieces from the tray up into the well. They rise and stick to the ceiling. Pieces never turn. Link three or more blocks of one color (side to side, bends allowed, never diagonal) and chain clears for Prism, Blast, and Remix.
+Drag pieces from the tray up into the well, where they stick to the ceiling. Pieces never turn, so the fit is the puzzle. Link three or more blocks of one color (side by side, bends are fine, diagonals don't count) and they clear. Chain clears together to earn power-ups: Prism, Blast and Remix.
 
 ## How to play
 
 - Touch or mouse: drag a piece from the tray into the well.
 - Keyboard: **←** **→** move along the well, **↓** or **Tab** next piece, **1** **2** **3** pick a slot, **Space** or **Enter** drop, **P** or **Esc** pause.
-- **Endless** or **Timed** modes; earn Plunks (✦) for unlocks in the shop. Works offline after the first load (PWA).
+- Play **Endless** or **Timed**. Earn Plunks (✦) and spend them in the shop.
+- Works offline after your first visit.
 
-**Style:** Soft (soft clay) or Bold (ink outlines and hard shadows), a free setting. The themes are shared with the arcade's other cozy puzzle games.
+**Style:** Soft (clay) or Bold (ink outlines and hard shadows), free in Settings. The themes are the same ones the other cozy games use.

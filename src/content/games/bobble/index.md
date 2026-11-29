@@ -1,6 +1,6 @@
 ---
 title: Bobble
-tagline: Cozy Battleship with toy boats. Hide your fleet, read the ripples.
+tagline: Hide five toy boats. Find theirs by reading the ripples.
 status: playable
 date: 2026-11-29
 palette:
@@ -14,7 +14,7 @@ inputs: [mouse, keyboard, touch]
 tags: [strategy, board, deduction, pwa]
 ---
 
-Hide five toy boats on your harbor, then take turns with the computer casting lanterns at each other's water. A hit lights a lantern and lets you shoot again. Sink the whole fleet first to win.
+Sink-the-fleet with toy boats and lanterns, and no ads between rounds. Hide five boats on your harbor, then take turns with the computer casting lanterns at each other's water. A hit lights a lantern and lets you shoot again. Sink the whole fleet first to win.
 
 ## Rivals
 
@@ -39,11 +39,11 @@ Each boat you sink earns Coins, and a win pays more on a harder rival. Spend Coi
 
 ## Play offline
 
-Bobble works offline after the first visit. Tap **Install** on the title screen to keep it as an app, or on an iPhone use Share, then Add to Home Screen.
+Works offline after your first visit. To keep it as an app, tap **Install** on the title screen. On an iPhone, use Share, then Add to Home Screen.
 
 ## Controls
 
 - **Touch or mouse:** drag boats into place and tap a boat to turn it. Tap their harbor to shoot.
 - **Keyboard:** arrows move, Enter shoots, F, S and G pick a charm, Esc goes back.
 
-**Style:** Soft (soft clay) or Bold (ink outlines and hard shadows), a free setting. The themes are shared with the arcade's other cozy games.
+**Style:** Soft (clay) or Bold (ink outlines and hard shadows), free in Settings. The themes are the same ones the other cozy games use.

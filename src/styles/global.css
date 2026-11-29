@@ -79,16 +79,21 @@ a:not([class]):hover {
 	color: var(--on-accent);
 }
 
-.btn--outline {
-	background: transparent;
-	color: var(--accent);
-	box-shadow: inset 0 0 0 2px var(--accent);
-}
-
 .btn--ghost {
 	background: var(--surface);
 	color: var(--text);
 	box-shadow: inset 0 0 0 1px var(--border);
+}
+
+/* Small caps chip, for controls next to icon buttons (home strip controls). */
+.btn--chip {
+	padding-inline: var(--space-2);
+	font-family: var(--font-mono);
+	font-size: var(--text-label);
+	font-weight: 500;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	white-space: nowrap;
 }
 
 .link-quiet {
@@ -109,5 +114,61 @@ a:not([class]):hover {
 		animation-iteration-count: 1 !important;
 		transition-duration: 0.01ms !important;
 		scroll-behavior: auto !important;
+	}
+}
+/* ---------- Theme switch: circle reveal from the click (see src/scripts/theme.ts) ---------- */
+
+.is-revealing::view-transition-old(root) {
+	animation: none;
+}
+
+.is-revealing::view-transition-new(root) {
+	animation: theme-reveal 600ms cubic-bezier(0.45, 0, 0.25, 1) both;
+}
+
+@keyframes theme-reveal {
+	from {
+		clip-path: circle(0 at var(--reveal-x) var(--reveal-y));
+	}
+	to {
+		clip-path: circle(var(--reveal-r) at var(--reveal-x) var(--reveal-y));
+	}
+}
+
+/* ---------- Page changes: Gus sweeps the old page away (see src/scripts/gus.ts) ---------- */
+
+@view-transition {
+	navigation: auto;
+}
+
+/*
+ * The old page stays on top, still, for the length of Gus's bit. src/scripts/gus.ts clips it
+ * at his broom. The hold animation is what keeps the transition running that long.
+ */
+.is-gus::view-transition-old(root) {
+	z-index: 1;
+	animation: gus-hold var(--gus-length, 2s) linear both;
+}
+
+.is-gus::view-transition-new(root) {
+	animation: none;
+}
+
+/* Gus's layer draws above both, live, with no fade of its own. */
+.is-gus::view-transition-group(gus),
+.is-gus::view-transition-new(gus) {
+	animation: none;
+}
+
+.is-gus::view-transition-group(gus) {
+	z-index: 2;
+}
+
+@keyframes gus-hold {
+	from {
+		opacity: 1;
+	}
+	to {
+		opacity: 1;
 	}
 }
