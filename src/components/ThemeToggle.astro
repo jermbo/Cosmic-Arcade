@@ -1,43 +1,19 @@
 ---
-import { themeBootScript } from '../scripts/theme';
-
-interface Props {
-	/** Show a sun or moon icon instead of text. */
-	icon?: boolean;
-}
-
-const { icon = false } = Astro.props;
+/** The light and dark switch. base.astro applies the saved theme in <head>. */
 ---
 
-<script is:inline set:html={themeBootScript} />
-
-{
-	icon ? (
-		<button
-			type="button"
-			class="theme-toggle theme-toggle--icon"
-			id="theme-toggle"
-			aria-pressed="false"
-			aria-label="Dark theme"
-			data-icon
-		>
-			<svg class="eclipse" viewBox="0 0 24 24" aria-hidden="true">
-				<mask id="eclipse-shadow">
-					<rect width="24" height="24" fill="#fff" />
-					<circle class="eclipse__shadow" cx="16" cy="8" r="5.5" fill="#000" />
-				</mask>
-				<circle class="eclipse__disc" cx="12" cy="12" r="6" mask="url(#eclipse-shadow)" />
-				<g class="eclipse__rays">
-					<path d="M12 1.5v2M12 20.5v2M1.5 12h2M20.5 12h2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M4.6 19.4L6 18M18 6l1.4-1.4" />
-				</g>
-			</svg>
-		</button>
-	) : (
-		<button type="button" class="theme-toggle label" id="theme-toggle" aria-pressed="false">
-			Dark theme
-		</button>
-	)
-}
+<button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="Dark theme">
+	<svg class="eclipse" viewBox="0 0 24 24" aria-hidden="true">
+		<mask id="eclipse-shadow">
+			<rect width="24" height="24" fill="#fff" />
+			<circle class="eclipse__shadow" cx="16" cy="8" r="5.5" fill="#000" />
+		</mask>
+		<circle class="eclipse__disc" cx="12" cy="12" r="6" mask="url(#eclipse-shadow)" />
+		<g class="eclipse__rays">
+			<path d="M12 1.5v2M12 20.5v2M1.5 12h2M20.5 12h2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M4.6 19.4L6 18M18 6l1.4-1.4" />
+		</g>
+	</svg>
+</button>
 
 <script>
 	import { initThemeToggle } from '../scripts/theme';
@@ -50,20 +26,16 @@ const { icon = false } = Astro.props;
 
 <style>
 	.theme-toggle {
+		display: inline-grid;
+		place-items: center;
+		min-width: 44px;
 		min-height: 44px;
-		padding: 0 var(--space-2);
+		padding: 0;
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
 		background: var(--surface);
 		color: var(--text);
 		cursor: pointer;
-	}
-
-	.theme-toggle--icon {
-		display: inline-grid;
-		place-items: center;
-		min-width: 44px;
-		padding: 0;
 	}
 
 	/*

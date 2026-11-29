@@ -6,31 +6,12 @@ interface Props {
 	games: CatalogGame[];
 	ariaLabel: string;
 	initialOpenSlug?: string;
-	showActions?: boolean;
-	linkOnly?: boolean;
-	mini?: boolean;
-	interactive?: boolean;
-	class?: string;
 }
 
-const {
-	games,
-	ariaLabel,
-	initialOpenSlug,
-	showActions = true,
-	linkOnly = false,
-	mini = false,
-	interactive = true,
-	class: className,
-} = Astro.props;
-const showDots = interactive && !mini && !linkOnly;
+const { games, ariaLabel, initialOpenSlug } = Astro.props;
 ---
 
-<section
-	class:list={['strips-row', 'strips-row--at-start', className]}
-	data-strips-row={interactive ? true : undefined}
-	aria-label={ariaLabel}
->
+<section class="strips-row strips-row--at-start" data-strips-row aria-label={ariaLabel}>
 	<div class="strips-row__controls">
 		<button type="button" class="strips-row__arrow" data-strips-prev aria-label="Previous game">
 			←
@@ -42,34 +23,20 @@ const showDots = interactive && !mini && !linkOnly;
 	</div>
 	<div class="strips-row__viewport">
 		<div class="strips-row__track" data-strips-track>
-			{
-				games.map((game) => (
-					<GameStrip
-						game={game}
-						mode={mini ? 'mini' : 'catalog'}
-						initialOpen={initialOpenSlug === game.slug}
-						showActions={showActions}
-						linkOnly={linkOnly}
-					/>
-				))
-			}
+			{games.map((game) => <GameStrip game={game} initialOpen={initialOpenSlug === game.slug} />)}
 		</div>
 	</div>
-	{
-		showDots && (
-			<div class="strips-row__dots">
-				{games.map((game) => (
-					<button
-						type="button"
-						class="strips-row__dot"
-						data-strips-dot
-						aria-label={`Go to ${game.title}`}
-						aria-current={initialOpenSlug === game.slug ? 'true' : undefined}
-					/>
-				))}
-			</div>
-		)
-	}
+	<div class="strips-row__dots">
+		{games.map((game) => (
+			<button
+				type="button"
+				class="strips-row__dot"
+				data-strips-dot
+				aria-label={`Go to ${game.title}`}
+				aria-current={initialOpenSlug === game.slug ? 'true' : undefined}
+			></button>
+		))}
+	</div>
 </section>
 
 <script>
@@ -153,10 +120,6 @@ const showDots = interactive && !mini && !linkOnly;
 	}
 
 	.strips-row__dots {
-		display: none;
-	}
-
-	.strips-row--hide-arrows .strips-row__controls {
 		display: none;
 	}
 

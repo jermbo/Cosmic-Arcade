@@ -1,27 +1,19 @@
-/* Strips design — semantic tokens (dark default) */
+/* Strips design — semantic tokens. Each colour is light-dark(light, dark). */
 
 :root {
-	color-scheme: dark;
+	/* Follows the system. data-theme on <html> overrides it (see src/scripts/theme.ts). */
+	color-scheme: light dark;
 
-	--page: #0c0d12;
-	--surface: #15161d;
-	--text: #f2eee6;
-	--muted: #a3a0ae;
-	--border: #2a2b35;
-	--accent: #ff7a3d;
-	--on-accent: #1a0a02;
+	--page: light-dark(#f4f1ea, #0c0d12);
+	--surface: light-dark(#ffffff, #15161d);
+	--text: light-dark(#15151a, #f2eee6);
+	--muted: light-dark(#5c5a66, #a3a0ae);
+	--border: light-dark(#ddd8ce, #2a2b35);
+	--accent: light-dark(#c2410c, #ff7a3d);
+	--on-accent: light-dark(#ffffff, #1a0a02);
 
-	/* Aliases used by older components during migration */
-	--color-page: var(--page);
-	--color-surface: var(--surface);
-	--color-text: var(--text);
-	--color-text-muted: var(--muted);
-	--color-border: var(--border);
-	--color-accent: var(--accent);
-	--color-on-accent: var(--on-accent);
-
-	--font-sans: 'Sora', 'Sora Fallback', system-ui, sans-serif;
-	--font-mono: 'JetBrains Mono', ui-monospace, monospace;
+	--font-sans: "Sora", "Sora Fallback", system-ui, sans-serif;
+	--font-mono: "JetBrains Mono", ui-monospace, monospace;
 
 	--text-display: 3.5rem;
 	--text-heading: 2rem;
@@ -33,15 +25,8 @@
 	--space-2: 1rem;
 	--space-3: 1.5rem;
 	--space-4: 2.5rem;
-	--space-small: var(--space-1);
-	--space-body: var(--space-2);
-	--space-large: var(--space-4);
-
-	--text-small: var(--text-label);
-	--text-title: var(--text-heading);
 
 	--radius: 14px;
-	--corner-card: var(--radius);
 
 	--focus-ring: 3px solid var(--accent);
 	--focus-offset: 3px;
@@ -53,39 +38,12 @@
 	--hero-width: 32rem;
 }
 
-@media (prefers-color-scheme: light) {
-	:root:not([data-theme]) {
-		color-scheme: light;
-		--page: #f4f1ea;
-		--surface: #ffffff;
-		--text: #15151a;
-		--muted: #5c5a66;
-		--border: #ddd8ce;
-		--accent: #c2410c;
-		--on-accent: #ffffff;
-	}
-}
-
-:root[data-theme='light'] {
+:root[data-theme="light"] {
 	color-scheme: light;
-	--page: #f4f1ea;
-	--surface: #ffffff;
-	--text: #15151a;
-	--muted: #5c5a66;
-	--border: #ddd8ce;
-	--accent: #c2410c;
-	--on-accent: #ffffff;
 }
 
-:root[data-theme='dark'] {
+:root[data-theme="dark"] {
 	color-scheme: dark;
-	--page: #0c0d12;
-	--surface: #15161d;
-	--text: #f2eee6;
-	--muted: #a3a0ae;
-	--border: #2a2b35;
-	--accent: #ff7a3d;
-	--on-accent: #1a0a02;
 }
 
 @media (min-width: 641px) and (max-width: 1024px) {
@@ -106,11 +64,5 @@
 		--strip-open: 100%;
 		--strip-height: clamp(22rem, 64dvh, 30rem);
 		--hero-width: 100%;
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	:root {
-		--motion-ok: 0;
 	}
 }

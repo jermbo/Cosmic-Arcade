@@ -1,55 +1,33 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { render } from 'astro:content';
 import Base from '../../layouts/base.astro';
 import PaletteArt from '../../components/PaletteArt.astro';
 import GameListItem from '../../components/GameListItem.astro';
-import { kindLabel, statusLabel, type GameKind } from '../../games/game-fields';
-import {
-	loadGameCatalog,
-	neighborsInCatalog,
-	type CatalogGame,
-} from '../../games/catalog';
-import { readGameMarkdown } from '../../games/markdown-sections';
+import { loadGameCatalog, neighborsInCatalog } from '../../games/catalog';
 import { AI_PATH, GAMES_PATH, playPath } from '../../games/game-urls';
 
 export async function getStaticPaths() {
-	const entries = await getCollection('games');
-	return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+	const catalog = await loadGameCatalog();
+	return catalog.map((current) => ({
+		params: { slug: current.slug },
+		props: { current, related: neighborsInCatalog(catalog, current.slug, 4) },
+	}));
 }
 
-const { entry } = Astro.props;
+const { current, related } = Astro.props;
+const { entry } = current;
 const game = entry.data;
-const { Content } = await render(entry);
-const catalog = await loadGameCatalog();
-const current =
-	catalog.find((item) => item.slug === entry.id) ??
-	({
-		entry,
-		slug: entry.id,
-		number: 0,
-		title: game.title,
-		tagline: game.tagline,
-		status: statusLabel(game.status),
-		statusRaw: game.status,
-		kind: kindLabel(game.kind as GameKind),
-		hasPlay: game.kind === 'video' && Boolean(game.build),
-		palette: game.palette,
-		art: game.art,
-		date: game.date,
-	} as CatalogGame);
-
-const parsed = readGameMarkdown(entry.id);
-const related = neighborsInCatalog(catalog, entry.id, 4);
+const { Content, headings } = await render(entry);
 
 const toc = [
 	{ id: 'intro', label: 'About' },
-	...parsed.sections.map((section) => ({ id: section.id, label: section.title })),
+	...headings.filter((heading) => heading.depth === 2).map((heading) => ({ id: heading.slug, label: heading.text })),
 	...(game.built ? [{ id: 'built', label: 'How it was built' }] : []),
 ];
 
 const factRows: { label: string; value: string }[] = [
-	{ label: 'Kind', value: current.kind ?? '—' },
-	{ label: 'Status', value: current.status ?? game.status },
+	{ label: 'Kind', value: current.kind },
+	{ label: 'Status', value: current.status },
 ];
 if (current.engine) factRows.push({ label: 'Engine', value: current.engine });
 if (current.platforms?.length)
@@ -91,7 +69,7 @@ if (current.inputs?.length) factRows.push({ label: 'Inputs', value: current.inpu
 		<div class="game-main">
 			<div class="game-main__content">
 				<section id="intro" class="game-section">
-					<div class="game-markdown" data-game-markdown>
+					<div class="game-markdown">
 						<Content />
 					</div>
 				</section>
@@ -169,21 +147,6 @@ if (current.inputs?.length) factRows.push({ label: 'Inputs', value: current.inpu
 		</section>
 	</article>
 </Base>
-
-<script>
-	const root = document.querySelector('[data-game-markdown]');
-	if (root) {
-		for (const heading of root.querySelectorAll('h2')) {
-			if (heading.id) continue;
-			const id = heading.textContent
-				?.trim()
-				.toLowerCase()
-				.replace(/[^a-z0-9]+/g, '-')
-				.replace(/(^-|-$)/g, '');
-			if (id) heading.id = id;
-		}
-	}
-</script>
 
 <style>
 	.game-page {

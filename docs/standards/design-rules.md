@@ -1,7 +1,7 @@
 ---
 title: Design rules
 summary: "The token scales and tokenized categories of this project. The code-standards skill reads this page for audits of `tokens`."
-updated: 2026-11-05
+updated: 2026-11-29
 ---
 
 # Design rules
@@ -10,21 +10,21 @@ These rules belong to the arcade site only. A game project draws its own look an
 
 ## Files of the variables
 
-| Layer     | Path or note                                      |
-| --------- | ------------------------------------------------- |
-| Primitive | `src/styles/tokens.css`, the block "Primitive".   |
-| Semantic  | `src/styles/tokens.css`, the block "Semantic".    |
+| Layer     | Path or note                                    |
+| --------- | ----------------------------------------------- |
+| Primitive | `src/styles/tokens.css`, the block "Primitive". |
+| Semantic  | `src/styles/tokens.css`, the block "Semantic".  |
 
 ## Tokenized categories
 
-| Category    | Tokenized | Notes                                   |
-| ----------- | --------- | --------------------------------------- |
-| Colour      | Yes       | Light and dark with `light-dark()`.     |
-| Type size   | Yes       |                                         |
-| Line height | No        | Raw values are permitted.               |
-| Space       | Yes       |                                         |
-| Corner      | Yes       |                                         |
-| Motion      | Yes       | No step yet. Added with the first use.  |
+| Category    | Tokenized | Notes                                  |
+| ----------- | --------- | -------------------------------------- |
+| Colour      | Yes       | Light and dark with `light-dark()`.    |
+| Type size   | Yes       |                                        |
+| Line height | No        | Raw values are permitted.              |
+| Space       | Yes       |                                        |
+| Corner      | Yes       |                                        |
+| Motion      | Yes       | No step yet. Added with the first use. |
 
 ## Scales
 
@@ -32,45 +32,43 @@ Each scale has only the steps that the site uses now. A step comes with its firs
 
 ### Type size
 
-| Step name         | Maps to      |
-| ----------------- | ------------ |
-| `--text-label`    | `0.75rem`    |
-| `--text-body`     | `1.0625rem`  |
-| `--text-heading`  | `2rem`       |
-| `--text-display`  | `3.5rem`     |
-
-Legacy aliases `--text-small` and `--text-title` still map to label and heading.
+| Step name        | Maps to     |
+| ---------------- | ----------- |
+| `--text-label`   | `0.75rem`   |
+| `--text-body`    | `1.0625rem` |
+| `--text-heading` | `2rem`      |
+| `--text-display` | `3.5rem`    |
 
 No two steps less than `0.125rem` apart.
 
 ### Space
 
-| Step name       | Maps to   |
-| --------------- | --------- |
-| `--space-1`     | `0.5rem`  |
-| `--space-2`     | `1rem`    |
-| `--space-3`     | `1.5rem`  |
-| `--space-4`     | `2.5rem`  |
+| Step name   | Maps to  |
+| ----------- | -------- |
+| `--space-1` | `0.5rem` |
+| `--space-2` | `1rem`   |
+| `--space-3` | `1.5rem` |
+| `--space-4` | `2.5rem` |
 
 ### Corner
 
-| Step name       | Maps to   |
-| --------------- | --------- |
-| `--radius`      | `14px`    |
+| Step name  | Maps to |
+| ---------- | ------- |
+| `--radius` | `14px`  |
 
 ### Colour (semantic)
 
-| Semantic name          | Role in the UI                           |
-| ---------------------- | ---------------------------------------- |
-| `--page` / `--color-page`     | Page background (Strips tokens).  |
-| `--surface` / `--color-surface` | Cards and panels.              |
-| `--text` / `--color-text`     | Body text.                        |
-| `--muted` / `--color-text-muted` | Secondary text.              |
-| `--border` / `--color-border` | Dividers and outlines.          |
-| `--accent` / `--color-accent` | Links and primary actions.      |
-| `--on-accent` / `--color-on-accent` | Text on accent.           |
+| Semantic name | Role in the UI                   |
+| ------------- | -------------------------------- |
+| `--page`      | Page background (Strips tokens). |
+| `--surface`   | Cards and panels.                |
+| `--text`      | Body text.                       |
+| `--muted`     | Secondary text.                  |
+| `--border`    | Dividers and outlines.           |
+| `--accent`    | Links and primary actions.       |
+| `--on-accent` | Text on accent.                  |
 
-Dark is the default. Light follows `prefers-color-scheme` unless `data-theme` on `<html>` overrides it (toggle in `localStorage` key `cosmic-arcade-theme`).
+The theme follows `prefers-color-scheme` unless `data-theme` on `<html>` overrides it (toggle in `localStorage` key `cosmic-arcade-theme`).
 
 ## Adding a variable
 

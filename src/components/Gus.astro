@@ -108,7 +108,12 @@
 	import { GAGS } from '../scripts/gus';
 
 	const layer = document.querySelector<HTMLElement>('[data-gus-layer]');
-	if (layer) startGus(layer);
+	if (layer) {
+		// The head script announces each page change. It can fire before this script runs, so
+		// also check once now. It fires again when Back restores this page from memory.
+		addEventListener('gus', () => startGus(layer));
+		startGus(layer);
+	}
 
 	// Dev only: `__gusTest('coin')` in the console plays a bit on this page with a same-page
 	// view transition, so Gus can be checked without a page change. Pass a change (for
@@ -124,7 +129,10 @@
 			});
 			const handoff = { transition, gag, start: null as number | null };
 			window.__gus = handoff;
-			transition.ready.then(() => (handoff.start = performance.now()));
+			transition.ready.then(
+				() => (handoff.start = performance.now()),
+				() => {},
+			);
 			transition.finished.finally(() => {
 				if (window.__gus !== handoff) return;
 				root.classList.remove('is-gus');

@@ -5,121 +5,71 @@ import { gamePath, playPath } from '../games/game-urls';
 
 interface Props {
 	game: CatalogGame;
-	mode?: 'catalog' | 'sidebar' | 'mini';
 	initialOpen?: boolean;
-	showActions?: boolean;
-	linkOnly?: boolean;
 }
 
-const { game, mode = 'catalog', initialOpen = false, showActions = true, linkOnly = false } = Astro.props;
-const isMini = mode === 'sidebar' || mode === 'mini';
+const { game, initialOpen = false } = Astro.props;
 const statusPlayable = game.statusRaw === 'playable' || game.statusRaw === 'released';
-const shellClass = [
-	'game-strip',
-	isMini && 'game-strip--mini',
-	initialOpen && 'game-strip--open',
-	linkOnly && 'game-strip--link-only',
-];
 const shellStyle = `--strip-base: ${game.palette.base}; --strip-shape: ${game.palette.shape}; --strip-ink: ${game.palette.ink};`;
 ---
 
-{
-	linkOnly ? (
-		<a
-			class:list={shellClass}
-			data-slug={game.slug}
-			href={gamePath(game.slug)}
-			style={shellStyle}
-		>
-			<div class="game-strip__frame">
-				<div class="game-strip__art" aria-hidden="true">
-					<PaletteArt palette={game.palette} art={game.art} variant="strip" alt="" />
-					<div class="game-strip__shade" />
-				</div>
-				<span class="game-strip__toggle game-strip__toggle--fake">
-					<span class="game-strip__pill label">{game.number}</span>
-					<span class="game-strip__title-pill">
-						<span class="game-strip__title-vertical" aria-hidden="true">{game.title}</span>
-						<span class="visually-hidden">{game.title}</span>
-					</span>
-					<span class="game-strip__status" aria-hidden="true">
-						<span
-							class:list={[
-								'game-strip__dot',
-								statusPlayable ? 'game-strip__dot--full' : 'game-strip__dot--half',
-							]}
-						/>
-					</span>
-					<span class="visually-hidden">{game.status}</span>
-				</span>
-			</div>
-		</a>
-	) : (
-		<article
-			class:list={shellClass}
-			data-strip
-			data-slug={game.slug}
-			style={shellStyle}
-		>
-			<div class="game-strip__frame">
-				<div class="game-strip__art" aria-hidden="true">
-					<PaletteArt palette={game.palette} art={game.art} variant="strip" alt="" />
-					<div class="game-strip__shade" />
-				</div>
+<article
+	class:list={['game-strip', initialOpen && 'game-strip--open']}
+	data-strip
+	data-slug={game.slug}
+	style={shellStyle}
+>
+	<div class="game-strip__frame">
+		<div class="game-strip__art" aria-hidden="true">
+			<PaletteArt palette={game.palette} art={game.art} variant="strip" alt="" />
+			<div class="game-strip__shade"></div>
+		</div>
 
-				<button
-					type="button"
-					class="game-strip__toggle"
-					aria-expanded={initialOpen ? 'true' : 'false'}
-					aria-controls={`strip-panel-${game.slug}`}
-					aria-label={`Show ${game.title}`}
-				>
-					<span class="game-strip__pill label">{game.number}</span>
-					<span class="game-strip__title-pill">
-						<span class="game-strip__title-vertical" aria-hidden="true">{game.title}</span>
-						<span class="visually-hidden">{game.title}</span>
-					</span>
-					<span class="game-strip__status" aria-hidden="true">
-						<span
-							class:list={[
-								'game-strip__dot',
-								statusPlayable ? 'game-strip__dot--full' : 'game-strip__dot--half',
-							]}
-						/>
-					</span>
-					<span class="visually-hidden">{game.status}</span>
-				</button>
+		<button
+			type="button"
+			class="game-strip__toggle"
+			aria-expanded={initialOpen ? 'true' : 'false'}
+			aria-controls={`strip-panel-${game.slug}`}
+			aria-label={`Show ${game.title}`}
+		>
+			<span class="game-strip__pill label">{game.number}</span>
+			<span class="game-strip__title-pill">
+				<span class="game-strip__title-vertical" aria-hidden="true">{game.title}</span>
+				<span class="visually-hidden">{game.title}</span>
+			</span>
+			<span class="game-strip__status" aria-hidden="true">
+				<span
+					class:list={[
+						'game-strip__dot',
+						statusPlayable ? 'game-strip__dot--full' : 'game-strip__dot--half',
+					]}
+				></span>
+			</span>
+			<span class="visually-hidden">{game.status}</span>
+		</button>
 
-				{showActions && (
-					<div
-						class="game-strip__panel"
-						id={`strip-panel-${game.slug}`}
-						inert={!initialOpen}
-					>
-						<div class="game-strip__card">
-							<p class="game-strip__meta label">
-								{game.number} · {game.status} · {game.kind}
-								{game.engine ? ` · ${game.engine}` : ''}
-							</p>
-							<h2 class="game-strip__heading">{game.title}</h2>
-							<p class="game-strip__tagline">{game.tagline}</p>
-							<div class="game-strip__actions">
-								{game.hasPlay && (
-									<a class="btn" href={playPath(game.slug)}>
-										Play
-									</a>
-								)}
-								<a class="link-quiet game-strip__details" href={gamePath(game.slug)}>
-									Details
-								</a>
-							</div>
-						</div>
-					</div>
-				)}
+		<div class="game-strip__panel" id={`strip-panel-${game.slug}`} inert={!initialOpen}>
+			<div class="game-strip__card">
+				<p class="game-strip__meta label">
+					{game.number} · {game.status} · {game.kind}
+					{game.engine ? ` · ${game.engine}` : ''}
+				</p>
+				<h2 class="game-strip__heading">{game.title}</h2>
+				<p class="game-strip__tagline">{game.tagline}</p>
+				<div class="game-strip__actions">
+					{game.hasPlay && (
+						<a class="btn" href={playPath(game.slug)}>
+							Play
+						</a>
+					)}
+					<a class="link-quiet game-strip__details" href={gamePath(game.slug)}>
+						Details
+					</a>
+				</div>
 			</div>
-		</article>
-	)
-}
+		</div>
+	</div>
+</article>
 
 <style>
 	.game-strip {
@@ -136,11 +86,6 @@ const shellStyle = `--strip-base: ${game.palette.base}; --strip-shape: ${game.pa
 		width: var(--strip-open);
 	}
 
-	.game-strip--mini {
-		flex: 0 0 var(--strip-closed);
-		height: 100%;
-	}
-
 	.game-strip__frame {
 		position: relative;
 		height: 100%;
@@ -155,11 +100,6 @@ const shellStyle = `--strip-base: ${game.palette.base}; --strip-shape: ${game.pa
 		inset-block: 0;
 		inset-inline-start: 0;
 		width: var(--strip-open);
-	}
-
-	.game-strip--mini .game-strip__art {
-		inset: 0;
-		width: auto;
 	}
 
 	.game-strip__shade {
@@ -315,15 +255,6 @@ const shellStyle = `--strip-base: ${game.palette.base}; --strip-shape: ${game.pa
 		padding-inline: var(--space-1);
 	}
 
-	.game-strip--link-only {
-		text-decoration: none;
-		color: inherit;
-	}
-
-	.game-strip__toggle--fake {
-		pointer-events: none;
-	}
-
 	/* Phone: every strip is a full card in a swipe carousel */
 	@media (max-width: 640px) {
 		.game-strip[data-strip] {
@@ -358,4 +289,3 @@ const shellStyle = `--strip-base: ${game.palette.base}; --strip-shape: ${game.pa
 		}
 	}
 </style>
-

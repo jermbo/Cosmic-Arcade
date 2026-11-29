@@ -7,6 +7,7 @@ import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import Gus from '../components/Gus.astro';
 import { GAGS } from '../scripts/gus';
+import { themeBootScript } from '../scripts/theme';
 
 // Gus's bits and their lengths, for the page-change script in <head>.
 const gusLengths = Object.fromEntries(Object.entries(GAGS).map(([name, gag]) => [name, gag.duration]));
@@ -31,6 +32,8 @@ const { title, description, fullBleed = false, compactHeader = false, hideHeader
 		<link rel="preload" href={soraRegular} as="font" type="font/woff2" crossorigin />
 		{description && <meta name="description" content={description} />}
 		<title>{title} · Cosmic Arcade</title>
+		<!-- Applies the saved theme before the first paint. -->
+		<script is:inline set:html={themeBootScript} />
 		<!--
 			Gus, the page transition. This runs on the new page before it first paints: it catches
 			the browser's page transition, picks one of Gus's bits (never the same one twice in a
@@ -60,15 +63,20 @@ const { title, description, fullBleed = false, compactHeader = false, hideHeader
 				root.classList.add('is-gus');
 				var handoff = { transition: transition, gag: gag, start: null };
 				window.__gus = handoff;
-				transition.ready.then(function () {
-					handoff.start = performance.now();
-				});
+				// A skipped transition rejects `ready`. There is nothing to do then.
+				transition.ready.then(
+					function () {
+						handoff.start = performance.now();
+					},
+					function () {},
+				);
 				// Clean up only if this is still the current transition.
 				transition.finished.finally(function () {
 					if (window.__gus !== handoff) return;
 					root.classList.remove('is-gus');
 					window.__gus = null;
 				});
+				dispatchEvent(new Event('gus'));
 			});
 		</script>
 	</head>
