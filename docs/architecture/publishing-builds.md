@@ -37,7 +37,7 @@ flowchart LR
 
 The `public/games/` folder is made by these steps only. Git does not keep it.
 
-An entry with no build, such as an idea or a [tabletop game](tabletop-games.md), skips these steps.
+An entry with no build, such as an idea or a [tabletop game](tabletop-games.md) with no helper, skips these steps.
 
 ## Why the play page is not an Astro page
 

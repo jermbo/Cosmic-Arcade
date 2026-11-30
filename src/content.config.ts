@@ -53,38 +53,64 @@ const sharedFields = {
 	built: builtSchema,
 };
 
-const videoGame = z
-	.object({
-		...sharedFields,
-		kind: z.literal("video"),
-		build: reference("builds").optional(),
-		platforms: z.array(z.enum(PLATFORMS)).optional(),
-		inputs: z.array(z.enum(INPUTS)).optional(),
-	})
-	.superRefine((game, context) => {
-		if (!game.build || gameProjectIds.has(game.build.id)) return;
-		context.addIssue({
-			code: "custom",
-			message: `The build "${game.build.id}" names no game project in games/.`,
-			path: ["build"],
-		});
-	})
-	.refine(
-		(game) => !game.build || (game.platforms?.length && game.inputs?.length),
-		{
-			message: "A video game with a build must give its platforms and inputs.",
-			path: ["build"],
-		},
-	);
+/** The link from an entry to the game project that makes its build. */
+const buildFields = {
+	build: reference("builds").optional(),
+	platforms: z.array(z.enum(PLATFORMS)).optional(),
+	inputs: z.array(z.enum(INPUTS)).optional(),
+};
 
+const videoGame = z.object({
+	...sharedFields,
+	...buildFields,
+	kind: z.literal("video"),
+});
+
+/** A tabletop game may have a build too: a helper to use at the table. */
 const tabletopGame = z.strictObject({
 	...sharedFields,
+	...buildFields,
 	kind: z.literal("tabletop"),
+	/** The page of the build that prints the rulebook, such as "print.html". */
+	printable: z.string().optional(),
 });
+
+const gameEntry = z
+	.discriminatedUnion("kind", [videoGame, tabletopGame])
+	.superRefine((game, context) => {
+		if (!game.build) return;
+		if (!gameProjectIds.has(game.build.id)) {
+			context.addIssue({
+				code: "custom",
+				message: `The build "${game.build.id}" names no game project in games/.`,
+				path: ["build"],
+			});
+		}
+		if (!game.platforms?.length || !game.inputs?.length) {
+			context.addIssue({
+				code: "custom",
+				message: "A game with a build must give its platforms and inputs.",
+				path: ["build"],
+			});
+		}
+	});
 
 const games = defineCollection({
 	loader: glob({ pattern: "*/index.md", base: "./src/content/games" }),
-	schema: z.discriminatedUnion("kind", [videoGame, tabletopGame]),
+	schema: gameEntry,
 });
 
-export const collections = { builds, games };
+/**
+ * The rulebook chapters of a tabletop game: <game project>/rules/<chapter>.md. They live with
+ * the game, so the game has its rules wherever it runs.
+ */
+const rules = defineCollection({
+	loader: glob({ pattern: "*/rules/*.md", base: "./games" }),
+	schema: z.strictObject({
+		title: z.string(),
+		summary: z.string(),
+		order: z.number(),
+	}),
+});
+
+export const collections = { builds, games, rules };

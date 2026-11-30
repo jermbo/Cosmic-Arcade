@@ -1,0 +1,54 @@
+---
+import { render } from 'astro:content';
+import Base from '../../../../layouts/base.astro';
+import RulesNav from '../../../../components/RulesNav.astro';
+import { gamesWithRules } from '../../../../games/rules';
+import { gamePath, rulesPath } from '../../../../games/game-urls';
+import '../../../../styles/rules.css';
+
+export async function getStaticPaths() {
+	return (await gamesWithRules()).flatMap(({ game, chapters }) =>
+		chapters.map((chapter, index) => ({
+			params: { slug: game.id, chapter: chapter.id },
+			props: { game, chapters, chapter, previous: chapters[index - 1], next: chapters[index + 1] },
+		})),
+	);
+}
+
+const { game, chapters, chapter, previous, next } = Astro.props;
+const { Content } = await render(chapter.entry);
+const { title, summary } = chapter.entry.data;
+---
+
+<Base title={`${title} · ${game.data.title}`} description={summary} fullBleed compactHeader>
+	<div class="rules-frame">
+		<div class="rules-frame__grid">
+			<RulesNav slug={game.id} chapters={chapters} current={chapter.id} />
+			<article class="rules">
+				<p class="rules__crumbs">
+					<a href={gamePath(game.id)}>{game.data.title}</a>
+					<a href={rulesPath(game.id)}>All chapters</a>
+				</p>
+				<h1 class="rules__title">{title}</h1>
+				<div class="rules-body">
+					<Content />
+				</div>
+				<nav class="rules__turn" aria-label="Chapters">
+					{previous && <a href={rulesPath(game.id, previous.id)}>← {previous.entry.data.title}</a>}
+					{next && <a href={rulesPath(game.id, next.id)}>{next.entry.data.title} →</a>}
+				</nav>
+			</article>
+		</div>
+	</div>
+</Base>
+
+<script>
+	// Names each cell after its column, so a table can stack on a narrow screen.
+	for (const table of document.querySelectorAll<HTMLTableElement>('.rules-body table')) {
+		const names = [...table.querySelectorAll('thead th')].map((th) => th.textContent?.trim() ?? '');
+		for (const row of table.querySelectorAll('tbody tr')) {
+			[...row.children].forEach((cell, i) => cell.setAttribute('data-label', i ? (names[i] ?? '') : ''));
+		}
+		table.classList.add('is-stacked');
+	}
+</script>
