@@ -1,0 +1,117 @@
+/** The pitch, the client's reaction, the name of the dish and what comes after. */
+import { useState } from 'react';
+import { deleteDrawing } from '../app/drawings.ts';
+import type { Dish } from '../core/book.ts';
+import { finishSession } from '../core/book.ts';
+import type { ChalkEntry } from '../core/chalk.ts';
+import type { Session } from '../core/session.ts';
+import { flipReaction, isSolo, noteReaction, toNaming } from '../core/session.ts';
+import { dishName, reactionOf } from '../core/tables.ts';
+import { useApp } from './app-context.ts';
+import { Flipper, Next, PlayingCard } from './bits.tsx';
+import { Board } from './Chalkboard.tsx';
+import { PosterButton } from './Menu.tsx';
+import { DrawingView, useDrawing } from './Sketch.tsx';
+
+function Dishware({ s }: { s: Session }) {
+	const [strokes] = useDrawing(s.id);
+	if (s.canvas === 'paper') return <p className="paper-note">Hold up the sketchbook.</p>;
+	return <div className="dish-art">{strokes && <DrawingView strokes={strokes} />}</div>;
+}
+
+export function Present({ s }: { s: Session }) {
+	const { updateSession } = useApp();
+	const client = s.job.notes.client || 'your client';
+	return (
+		<>
+			<div className="body">
+				<h2>Sell it</h2>
+				{!s.reaction && (
+					<p>
+						{isSolo(s) ? 'Hold up the dish and pitch it' : 'Hold up the dish and pitch it together'} to {client}, in character. Justify every strange thing on the plate.
+					</p>
+				)}
+				{/* The reaction lands above the dish, where everyone can see it at once. */}
+				{s.reaction && (
+					<article className="encounter">
+						<PlayingCard card={s.reaction} />
+						<p className="big-text">{reactionOf(s.reaction)}</p>
+						<label htmlFor="after">What happened next?</label>
+						<textarea id="after" rows={3} maxLength={280} placeholder="Optional. Tell it first, then write it down." value={s.reactionNote} onChange={(e) => updateSession((x) => noteReaction(x, e.target.value))} />
+					</article>
+				)}
+				<Dishware s={s} />
+			</div>
+			<footer className="foot">
+				{s.reaction ? (
+					<Next onClick={() => updateSession(toNaming)}>Name the dish →</Next>
+				) : (
+					<Flipper label="Flip the client's reaction" className="btn primary big" onCard={(c) => updateSession((x) => flipReaction(x, c))} />
+				)}
+			</footer>
+		</>
+	);
+}
+
+export function Naming({ s }: { s: Session }) {
+	const { data, update, go } = useApp();
+	const [name, setName] = useState('');
+	const finish = (keep: boolean) => {
+		const result = finishSession(data, name, keep);
+		if (!result) return;
+		update(() => result.data);
+		go({ name: 'done', dish: result.dish, entry: result.entry, kept: keep });
+	};
+	return (
+		<>
+			<div className="body">
+				<h2>What's it called?</h2>
+				{s.reaction && <p className="twist">{reactionOf(s.reaction)}</p>}
+				<Dishware s={s} />
+				<section className="note">
+					<label htmlFor="dish-name">Dish name</label>
+					<input id="dish-name" value={name} maxLength={48} placeholder="The Unnamed Dish" onChange={(e) => setName(e.target.value)} />
+					<Flipper label="Flip for a name" className="btn" onCard={(c) => setName(dishName(c))} />
+				</section>
+				<p>Did the group love it? Then it goes on the Menu.</p>
+			</div>
+			<footer className="foot">
+				<button type="button" className="btn primary big" onClick={() => finish(true)}>
+					Add it to the Menu
+				</button>
+				<button type="button" className="btn" onClick={() => finish(false)}>
+					Leave it off the Menu
+				</button>
+			</footer>
+		</>
+	);
+}
+
+export function Done({ dish, entry, kept }: { dish: Dish; entry: ChalkEntry; kept: boolean }) {
+	const { data, go } = useApp();
+	const leave = (to: 'title' | 'chalk') => {
+		// A dish that stays off the Menu leaves no drawing behind.
+		if (!kept) void deleteDrawing(dish.id);
+		go({ name: to });
+	};
+	return (
+		<main className="page">
+			<div className="body">
+				<h1>{dish.name}</h1>
+				<p>{kept ? 'It is on the Menu now.' : 'It stays off the Menu. Make a poster now if you want to keep it.'}</p>
+				<PosterButton dish={dish} />
+				<h2>The diner moves on</h2>
+				<p>Something new is on the chalkboard.</p>
+				<Board entries={[entry]} sessions={data.history.length} />
+			</div>
+			<footer className="foot">
+				<button type="button" className="btn primary big" onClick={() => leave('title')}>
+					Back to the diner
+				</button>
+				<button type="button" className="btn" onClick={() => leave('chalk')}>
+					See the whole chalkboard
+				</button>
+			</footer>
+		</main>
+	);
+}

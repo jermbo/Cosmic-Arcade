@@ -5,7 +5,7 @@ altitude: initiative
 tags:
   - todays-specials
 parent: README.md
-status: draft
+status: agreed
 ---
 
 [Wiki](../../../README.md) / [Today's Specials v1](README.md) / Spec
@@ -33,18 +33,18 @@ Example: a crew of three opens the helper. They flip the four job cards and get 
    - d. The source project does not change
 2. Rule fixes
    - a. Cooking: one card for each ingredient, one player at a time (D4). The game loop diagram changes to match
-   - b. Zero ingredients gives one cooking card (not confirmed)
-   - c. The urgency numbers in the play examples change to match the urgency table
+   - b. Zero ingredients gives one cooking card
+   - c. The play examples say that their urgency number is the card, and the flips follow from it
    - d. The empty pages, Example Playthrough and Credits, stay out until they have text
 3. One copy of each card table
-   - a. The 16 tables are data files in the game project
+   - a. The 16 tables are one data file in the game project (D6)
    - b. A script writes them into the rulebook pages. The game build fails when a page and its data differ
 4. Site changes
    - a. A `tabletop` entry can have a build, with its platforms and inputs
    - b. Its game page shows a button that opens the table helper
    - c. The architecture pages that say a tabletop game has no build change to match
 5. Table helper: setup
-   - a. One to six players (not confirmed). One player is solo play, with solo wording
+   - a. One to six players. One player is solo play, with solo wording
    - b. Session 0: flip or type the restaurant name and tagline
    - c. Crew: three flips for class, personality and calling. One line of backstory. The crew is saved
 6. Table helper: a session
@@ -72,7 +72,8 @@ Example: a crew of three opens the helper. They flip the four job cards and get 
     - a. Each finished session adds one entry: a special, a name or a warning
     - b. Later entries use names, places and dishes from earlier sessions
     - c. The sender is never named or shown
-    - d. The entries are data. The owner approves the text
+    - d. The entries are data. The owner approves the text (not confirmed: the lines are a draft)
+    - e. Some entries are in code. They become readable three sessions later
 11. Printable pages: the rulebook, and blank cards for the restaurant, the crew and the job
 12. The game project
     - a. React, TypeScript and Vite, like the other card and puzzle games
@@ -86,14 +87,12 @@ Example: a crew of three opens the helper. They flip the four job cards and get 
 - More than one device, accounts and a server (D2)
 - Photos of paper drawings (D3)
 - Coins and a shop
-- Sound, until the owner picks from samples (not confirmed)
+- Sound, until the owner picks from samples
 - The design history of the source project
 
 ## Open questions
 
-| Question | Default in this spec |
-| -------- | -------------------- |
-| What happens with zero ingredients? | One cooking card |
-| Who writes the chalkboard entries? | A draft from AI that the owner edits and approves |
-| Does the helper have sound? | Not at first. Samples come before a choice |
-| What is the largest crew? | Six players |
+| Question | Now |
+| -------- | --- |
+| Are the chalkboard lines right? | A draft in `games/todays-specials/src/data/chalk.ts` that waits for the owner |
+| Does the helper have sound? | No. Samples come before a choice |

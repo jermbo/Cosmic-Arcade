@@ -24,6 +24,16 @@ The arcade publishes three paths for games. Each path comes from the slug of a g
 
 The slug comes from the folder of the [game entry](game-entry.md), not from the game project. Thus the URL and the code have names that do not depend on each other.
 
+A game with a rulebook, such as a [tabletop game](tabletop-games.md), has three more paths:
+
+| Path                               | What it shows               |
+| ---------------------------------- | --------------------------- |
+| `/games/<slug>/rules/`             | The list of chapters        |
+| `/games/<slug>/rules/<chapter>/`   | One chapter                 |
+| `/games/<slug>/rules/print/`       | The rulebook for the printer |
+
+The chapter in the URL is the name of its file. No chapter can have the name `print`.
+
 ## Why every path ends with a slash
 
 A build uses relative paths for its files. In `/games/ember-keep/play/`, the path `./main.js` opens `/games/ember-keep/play/main.js`. Without the last slash, the same path opens `/games/ember-keep/main.js`, and the game does not load.

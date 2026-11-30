@@ -1,0 +1,238 @@
+/** The session in progress: its top bar, the job card, complications and each step. */
+import { useEffect, useState } from 'react';
+import type { Card } from '../core/deck.ts';
+import type { JobKey, Session as SessionData } from '../core/session.ts';
+import { JOB_KEYS, addIngredient, cookPlayer, cookTotal, exploreLeft, exploreTotal, finishExplore, flipExplore, flipJob, isSolo, nextJobKey, noteJob, startCooking, startExplore } from '../core/session.ts';
+import { complicationOf, encounterOf } from '../core/tables.ts';
+import { useApp } from './app-context.ts';
+import { Flipper, Next, PlayingCard, Sheet, Tally } from './bits.tsx';
+import { Cook } from './Cook.tsx';
+import { JobCard, jobText } from './JobCard.tsx';
+import { Naming, Present } from './Present.tsx';
+
+const TABS = [
+	{ label: 'Job', steps: ['job'] },
+	{ label: 'Explore', steps: ['explore'] },
+	{ label: 'Cook', steps: ['prep', 'cook'] },
+	{ label: 'Present', steps: ['present', 'name'] },
+];
+
+/** Keeps the screen awake while the device sits on the table. */
+function useAwake() {
+	useEffect(() => {
+		let lock: WakeLockSentinel | null = null;
+		let gone = false;
+		const ask = async () => {
+			if (document.visibilityState !== 'visible') return;
+			try {
+				lock = (await navigator.wakeLock?.request('screen')) ?? null;
+				if (gone) void lock?.release();
+			} catch {
+				// Not allowed here. The screen sleeps as usual.
+			}
+		};
+		void ask();
+		document.addEventListener('visibilitychange', ask);
+		return () => {
+			gone = true;
+			document.removeEventListener('visibilitychange', ask);
+			void lock?.release().catch(() => {});
+		};
+	}, []);
+}
+
+export function Session() {
+	const { data, back } = useApp();
+	const [open, setOpen] = useState<'job' | 'oops' | null>(null);
+	useAwake();
+	const s = data.session;
+	if (!s) return null;
+
+	return (
+		<main className={`page session step-${s.step}`}>
+			<header className="top">
+				<button type="button" className="btn small" onClick={back} aria-label="Back to the diner. The session is saved.">
+					←
+				</button>
+				<ol className="tabs">
+					{TABS.map((t) => (
+						<li key={t.label} aria-current={t.steps.includes(s.step) ? 'step' : undefined}>
+							{t.label}
+						</li>
+					))}
+				</ol>
+			</header>
+			<div className="helpers">
+				{s.step !== 'job' && (
+					<button type="button" className="btn small" onClick={() => setOpen('job')}>
+						Job card
+					</button>
+				)}
+				<button type="button" className="btn small" onClick={() => setOpen('oops')}>
+					Something went sideways
+				</button>
+			</div>
+			{s.step === 'job' && <JobStep s={s} />}
+			{s.step === 'explore' && <Explore s={s} />}
+			{s.step === 'prep' && <Prep s={s} />}
+			{s.step === 'cook' && <Cook s={s} paused={open !== null} />}
+			{s.step === 'present' && <Present s={s} />}
+			{s.step === 'name' && <Naming s={s} />}
+
+			{open === 'job' && (
+				<Sheet title="Job card" onClose={() => setOpen(null)}>
+					<JobCard job={s.job} />
+				</Sheet>
+			)}
+			{open === 'oops' && <Complication onClose={() => setOpen(null)} />}
+		</main>
+	);
+}
+
+const JOB_TITLE: Record<JobKey, string> = { client: "Who's hiring?", event: "What's the occasion?", location: 'Where are you?', urgency: 'How much time?' };
+const NOTE_HINT = { client: 'Give the client a name', event: 'The occasion, in your words', location: 'Give the place a name' };
+
+function JobStep({ s }: { s: SessionData }) {
+	const { updateSession } = useApp();
+	const next = nextJobKey(s);
+	const shown = JOB_KEYS.filter((k) => s.job.cards[k]);
+	return (
+		<>
+			<div className="body">
+				<p>The diner has landed. Order tickets are on the rail.</p>
+				{shown.map((key) => (
+					<article key={key} className="ticket">
+						<PlayingCard card={s.job.cards[key]!} small />
+						<div>
+							<h2>{JOB_TITLE[key]}</h2>
+							<p>{jobText(key, s.job.cards[key]!)}</p>
+						</div>
+						{key !== 'urgency' && (
+							<input aria-label={NOTE_HINT[key]} placeholder={`${NOTE_HINT[key]} (optional)`} value={s.job.notes[key]} maxLength={60} onChange={(e) => updateSession((x) => noteJob(x, key, e.target.value))} />
+						)}
+					</article>
+				))}
+				{/* Keeps the newest ticket in view. */}
+				<div key={shown.length} ref={(el) => void (shown.length && el?.scrollIntoView({ block: 'end' }))} />
+			</div>
+			<footer className="foot">
+				{next ? (
+					<Flipper label={`Flip: ${JOB_TITLE[next]}`} className="btn primary big" onCard={(c) => updateSession((x) => flipJob(x, c))} />
+				) : (
+					<Next onClick={() => updateSession(startExplore)}>Step outside and explore →</Next>
+				)}
+			</footer>
+		</>
+	);
+}
+
+function Counter({ s }: { s: SessionData }) {
+	const { updateSession } = useApp();
+	return (
+		<div className="counter">
+			<span>Ingredients</span>
+			<button type="button" className="btn small" aria-label="Take one ingredient away" disabled={!s.explore.ingredients} onClick={() => updateSession((x) => addIngredient(x, -1))}>
+				−
+			</button>
+			<output aria-live="polite">{s.explore.ingredients}</output>
+			<button type="button" className="btn small" aria-label="Add an ingredient" onClick={() => updateSession((x) => addIngredient(x, 1))}>
+				+
+			</button>
+		</div>
+	);
+}
+
+function Explore({ s }: { s: SessionData }) {
+	const { updateSession } = useApp();
+	const left = exploreLeft(s);
+	const { current } = s.explore;
+	const found = current && encounterOf(current);
+	return (
+		<>
+			<div className="body">
+				<div className="status">
+					<Tally total={exploreTotal(s)} used={s.explore.used} />
+					<p>
+						<strong>{left}</strong> {left === 1 ? 'flip' : 'flips'} left
+					</p>
+				</div>
+				{current && found ? (
+					<article className="encounter" key={s.explore.used}>
+						<PlayingCard card={current} />
+						<p className="kicker">
+							{found.kind} · {found.mood}
+						</p>
+						<p className="big-text">{found.scene}</p>
+						<p className="twist">{found.twist}</p>
+						<p className="hint">{isSolo(s) ? 'Decide what happens. Draw it, act it, narrate it.' : 'The group decides what happens. Draw it, act it, narrate it.'} Something you can cook? Add an ingredient.</p>
+					</article>
+				) : (
+					<p>Step out of the diner. Everything you meet lives at the place on your job card. Each flip is one situation.</p>
+				)}
+			</div>
+			<footer className="foot">
+				<Counter s={s} />
+				{left > 0 ? (
+					<Flipper label={current ? 'Flip the next card' : 'Flip a card'} className="btn primary big" onCard={(c) => updateSession((x) => flipExplore(x, c))} />
+				) : (
+					<Next onClick={() => updateSession(finishExplore)}>Back to the kitchen →</Next>
+				)}
+			</footer>
+		</>
+	);
+}
+
+function Prep({ s }: { s: SessionData }) {
+	const { updateSession } = useApp();
+	const total = cookTotal(s);
+	return (
+		<>
+			<div className="body">
+				<h2>Time to cook</h2>
+				<p>
+					{s.explore.ingredients === 0 ? 'You found nothing. You still get one cooking card, so there is a dish.' : `${s.explore.ingredients} ${s.explore.ingredients === 1 ? 'ingredient' : 'ingredients'}, so ${total} cooking ${total === 1 ? 'card' : 'cards'}.`}{' '}
+					Each card is 30 seconds of drawing.
+				</p>
+				<Counter s={s} />
+				{!isSolo(s) && (
+					<>
+						<h3>Turn order</h3>
+						<ol className="order">
+							{Array.from({ length: total }, (_, i) => (
+								<li key={i}>{cookPlayer(s, i)}</li>
+							))}
+						</ol>
+					</>
+				)}
+				<h3>Where do you draw?</h3>
+			</div>
+			<footer className="foot">
+				<button type="button" className="btn primary big" onClick={() => updateSession((x) => startCooking(x, 'screen'))}>
+					Draw on this screen
+				</button>
+				<button type="button" className="btn big" onClick={() => updateSession((x) => startCooking(x, 'paper'))}>
+					Draw on paper
+				</button>
+			</footer>
+		</>
+	);
+}
+
+function Complication({ onClose }: { onClose: () => void }) {
+	const [card, setCard] = useState<Card | null>(null);
+	const result = card && complicationOf(card);
+	return (
+		<Sheet title="Something went sideways" onClose={onClose}>
+			{card && result ? (
+				<div className="encounter">
+					<PlayingCard card={card} />
+					<p className="kicker">{result.kind}</p>
+					<p className="big-text">{result.text}</p>
+				</div>
+			) : (
+				<p>Let the universe decide what goes wrong.</p>
+			)}
+			<Flipper label={card ? 'Flip again' : 'Flip a card'} onCard={setCard} />
+		</Sheet>
+	);
+}

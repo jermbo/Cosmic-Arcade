@@ -1,0 +1,1189 @@
+/*
+ * Today's Specials: a messy sketchbook. Dotted paper, pencil lines, tape and index cards.
+ * One light look, like a real page.
+ */
+
+:root {
+	color-scheme: light;
+
+	--paper: #f4ecd8;
+	--card: #fffdf7;
+	--ink: #2b2733;
+	--soft: #5a5366;
+	--red: #bd3d0b;
+	--tomato: #e4572e;
+	--lamp: #f2b134;
+	--blue: #1f5fae;
+	--rule: rgb(60 110 180 / 0.22);
+	--tape: rgb(242 188 74 / 0.62);
+	--board: #22362d;
+	--chalk: #f3f1e4;
+	--wood: #8a5a36;
+
+	--head: 'Caveat', 'Comic Sans MS', cursive;
+	--body: 'Patrick Hand', 'Comic Sans MS', sans-serif;
+
+	/* Corners that look drawn by hand. */
+	--wobble: 255px 15px 225px 15px / 15px 225px 15px 255px;
+	--line: 2.5px solid var(--ink);
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	-webkit-text-size-adjust: 100%;
+	background-color: var(--paper);
+	background-image: radial-gradient(rgb(43 39 51 / 0.16) 1px, transparent 1.4px);
+	background-size: 20px 20px;
+}
+
+body {
+	margin: 0;
+	color: var(--ink);
+	font-family: var(--body);
+	font-size: 1.125rem;
+	line-height: 1.35;
+	overscroll-behavior: none;
+}
+
+h1,
+h2,
+h3 {
+	margin: 0;
+	font-family: var(--head);
+	font-weight: 700;
+	line-height: 1.05;
+	overflow-wrap: anywhere;
+}
+
+h1 {
+	font-size: 2.1rem;
+}
+
+h2 {
+	font-size: 1.75rem;
+}
+
+h3 {
+	font-size: 1.4rem;
+}
+
+p,
+ol,
+ul,
+dl,
+dd {
+	margin: 0;
+}
+
+:focus-visible {
+	outline: 3px solid var(--blue);
+	outline-offset: 3px;
+}
+
+/* ============================================================ the page */
+
+.page {
+	display: flex;
+	flex-direction: column;
+	height: 100dvh;
+	max-width: 34rem;
+	margin: 0 auto;
+	padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+
+.top {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 10px 16px 6px;
+}
+
+.top h1 {
+	flex: 1;
+	min-width: 0;
+}
+
+.body {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 14px;
+	min-height: 0;
+	overflow-y: auto;
+	padding: 10px 16px 20px;
+}
+
+/* Cards in a scrolling column keep their own height. */
+.body > * {
+	flex-shrink: 0;
+}
+
+.foot {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 10px 16px calc(14px + env(safe-area-inset-bottom));
+	border-top: 2px dashed rgb(43 39 51 / 0.25);
+	background: color-mix(in srgb, var(--paper) 88%, transparent);
+}
+
+.stack {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+}
+
+.grid2 {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 10px;
+}
+
+.hint {
+	color: var(--soft);
+	font-size: 1rem;
+}
+
+.kicker {
+	color: var(--red);
+	font-family: var(--head);
+	font-size: 1.4rem;
+	line-height: 1.1;
+}
+
+.big-text {
+	font-size: 1.35rem;
+	line-height: 1.3;
+}
+
+/* A highlighter swipe. */
+.twist {
+	background: linear-gradient(transparent 12%, rgb(242 177 52 / 0.38) 12% 90%, transparent 90%);
+	box-decoration-break: clone;
+	padding: 2px 6px;
+}
+
+/* ============================================================ controls */
+
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-height: 48px;
+	min-width: 48px;
+	padding: 6px 16px;
+	border: var(--line);
+	border-radius: var(--wobble);
+	background: var(--card);
+	box-shadow: 2px 3px 0 var(--ink);
+	color: var(--ink);
+	font-family: var(--body);
+	font-size: 1.15rem;
+	line-height: 1.15;
+	text-align: center;
+	cursor: pointer;
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.btn:active:not(:disabled) {
+	translate: 1px 2px;
+	box-shadow: 1px 1px 0 var(--ink);
+}
+
+.btn:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
+.btn.primary {
+	background: var(--red);
+	color: #fff;
+}
+
+.btn.big {
+	min-height: 56px;
+	font-size: 1.4rem;
+}
+
+.btn.small {
+	min-height: 44px;
+	min-width: 44px;
+	padding: 4px 12px;
+	font-size: 1rem;
+}
+
+.btn.danger {
+	color: #9c1c1c;
+}
+
+.btn[aria-pressed='true'] {
+	background: var(--lamp);
+	box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.btn.board-btn {
+	background: var(--board);
+	color: var(--chalk);
+}
+
+.link {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--blue);
+	font: inherit;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	cursor: pointer;
+}
+
+label {
+	font-family: var(--head);
+	font-size: 1.35rem;
+}
+
+input:not([type='checkbox']),
+textarea {
+	width: 100%;
+	min-height: 46px;
+	padding: 8px 10px;
+	border: 0;
+	border-bottom: var(--line);
+	border-radius: 6px 6px 2px 2px;
+	background: rgb(255 255 255 / 0.65);
+	color: var(--ink);
+	font-family: var(--body);
+	font-size: 1.15rem;
+}
+
+textarea {
+	resize: vertical;
+}
+
+::placeholder {
+	color: #77707f;
+}
+
+.note.toggle {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+	font-family: var(--body);
+	font-size: 1.15rem;
+	cursor: pointer;
+}
+
+.toggle span {
+	display: flex;
+	flex-direction: column;
+}
+
+.toggle small {
+	color: var(--soft);
+}
+
+/* 56 x 32 with a 2.5px border leaves 51 x 27 inside: a 21px knob, 3px from each edge. */
+.toggle input {
+	position: relative;
+	flex: none;
+	width: 56px;
+	height: 32px;
+	margin: 0;
+	border: var(--line);
+	border-radius: 999px;
+	appearance: none;
+	background: var(--card);
+	cursor: pointer;
+}
+
+.toggle input::before {
+	content: '';
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 21px;
+	height: 21px;
+	border-radius: 50%;
+	background: var(--ink);
+	transition: translate 0.15s ease;
+}
+
+.toggle input:checked {
+	background: var(--lamp);
+}
+
+.toggle input:checked::before {
+	translate: 24px 0;
+}
+
+/* ============================================================ index cards */
+
+.note,
+.ticket,
+.jobcard {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 18px 14px 14px;
+	border: 1.5px solid rgb(43 39 51 / 0.35);
+	border-radius: 4px;
+	background: linear-gradient(transparent 12px, rgb(205 70 50 / 0.45) 12px 13.5px, transparent 13.5px), var(--card);
+	box-shadow: 2px 4px 10px rgb(43 39 51 / 0.14);
+	color: var(--ink);
+}
+
+/* A strip of tape holds each card to the page. */
+.note::before,
+.ticket::before,
+.jobcard::before {
+	content: '';
+	position: absolute;
+	top: -9px;
+	left: calc(50% - 34px);
+	width: 68px;
+	height: 18px;
+	background: var(--tape);
+	rotate: -2deg;
+}
+
+button.note {
+	font-family: var(--body);
+	font-size: 1.125rem;
+	text-align: start;
+	cursor: pointer;
+}
+
+.note strong {
+	font-family: var(--head);
+	font-size: 1.5rem;
+	line-height: 1.1;
+}
+
+.member em {
+	color: var(--soft);
+	font-style: normal;
+}
+
+.ticket {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 10px 12px;
+	rotate: -0.4deg;
+	animation: drop 0.35s ease both;
+}
+
+.ticket:nth-of-type(even) {
+	rotate: 0.5deg;
+}
+
+.ticket input {
+	grid-column: 1 / -1;
+}
+
+.jobcard dt {
+	color: var(--red);
+	font-family: var(--head);
+	font-size: 1.25rem;
+	text-transform: capitalize;
+}
+
+.jobcard dd {
+	padding-bottom: 6px;
+	border-bottom: 1.5px solid var(--rule);
+}
+
+/* ============================================================ playing cards */
+
+.pcard {
+	position: relative;
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 112px;
+	height: 156px;
+	border: var(--line);
+	border-radius: 12px 10px 13px 9px;
+	background: var(--card);
+	box-shadow: 3px 4px 0 rgb(43 39 51 / 0.2);
+	rotate: -3deg;
+}
+
+.pcard > .suit {
+	width: 50%;
+}
+
+.pcard .corner {
+	position: absolute;
+	top: 5px;
+	left: 8px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	font-family: var(--head);
+	font-size: 1.7rem;
+	line-height: 0.95;
+}
+
+.pcard .corner .suit {
+	width: 16px;
+}
+
+.pcard.red {
+	color: #b92a17;
+}
+
+.pcard.small {
+	width: 58px;
+	height: 80px;
+}
+
+.pcard.small .corner {
+	top: 3px;
+	left: 5px;
+	font-size: 1.15rem;
+}
+
+.pcard.small .corner .suit {
+	width: 10px;
+}
+
+.pcard.small > .suit {
+	align-self: end;
+	justify-self: end;
+	width: 46%;
+	margin: 0 5px 7px 0;
+}
+
+.pcard.blank {
+	border-style: dashed;
+	box-shadow: none;
+}
+
+.suit {
+	display: block;
+	height: auto;
+	aspect-ratio: 1;
+}
+
+.suit.red {
+	fill: #b92a17;
+}
+
+.suit.black {
+	fill: var(--ink);
+}
+
+.suits,
+.ranks {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 10px;
+}
+
+.suits .suit {
+	width: 26px;
+}
+
+.ranks {
+	grid-template-columns: repeat(5, 1fr);
+}
+
+.ranks .btn {
+	padding: 4px;
+}
+
+/* ============================================================ title */
+
+.title .body {
+	align-items: center;
+	text-align: center;
+}
+
+.title .stack {
+	width: 100%;
+}
+
+.title .link {
+	justify-content: center;
+}
+
+.logo {
+	font-size: clamp(2.8rem, 14vw, 4.2rem);
+	rotate: -2deg;
+}
+
+.logo span {
+	display: block;
+	color: var(--red);
+	text-decoration: underline wavy var(--lamp) 3px;
+	text-underline-offset: 8px;
+}
+
+.tagline {
+	color: var(--soft);
+}
+
+.diner {
+	width: min(100%, 360px);
+	max-height: 32dvh;
+	min-height: 150px;
+	overflow: visible;
+}
+
+.diner path,
+.diner circle {
+	fill: none;
+	stroke: var(--ink);
+	stroke-width: 3;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.diner .fill-lamp {
+	fill: var(--lamp);
+}
+
+.diner .fill-cream {
+	fill: var(--card);
+}
+
+.diner .fill-red {
+	fill: var(--tomato);
+}
+
+.diner text {
+	fill: var(--ink);
+	font-family: var(--head);
+	font-size: 21px;
+}
+
+.diner .float {
+	animation: float 5s ease-in-out infinite;
+}
+
+.diner .smoke {
+	stroke-dasharray: 5 9;
+	animation: smoke 3s linear infinite;
+}
+
+/* ============================================================ lists */
+
+.trait {
+	display: flex;
+	gap: 14px;
+	align-items: flex-start;
+}
+
+.trait > div:last-child {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+}
+
+.roll,
+.order {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 0;
+	list-style: none;
+}
+
+.roll li {
+	display: flex;
+	gap: 10px;
+}
+
+.order {
+	flex-direction: row;
+	flex-wrap: wrap;
+	gap: 8px;
+	counter-reset: turn;
+}
+
+.order li {
+	counter-increment: turn;
+	padding: 4px 12px;
+	border: 2px solid var(--ink);
+	border-radius: var(--wobble);
+	background: var(--card);
+}
+
+.order li::before {
+	content: counter(turn) '. ';
+	color: var(--red);
+}
+
+.steps {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding-inline-start: 1.4rem;
+}
+
+/* ============================================================ the session */
+
+.tabs {
+	display: flex;
+	flex: 1;
+	justify-content: space-between;
+	padding: 0;
+	list-style: none;
+}
+
+.tabs li {
+	padding: 4px 8px;
+	border-radius: var(--wobble);
+	color: var(--soft);
+	font-family: var(--head);
+	font-size: 1.35rem;
+}
+
+.tabs li[aria-current] {
+	border: 2px solid var(--ink);
+	background: var(--lamp);
+	color: var(--ink);
+}
+
+.helpers {
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+	padding: 2px 16px 4px;
+}
+
+.status {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.status p {
+	flex: none;
+	font-size: 1.25rem;
+}
+
+.tally {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.tally svg {
+	width: 48px;
+	height: 36px;
+}
+
+.tally path {
+	fill: none;
+	stroke: var(--ink);
+	stroke-width: 4;
+	stroke-linecap: round;
+}
+
+.tally path.used {
+	opacity: 0.2;
+}
+
+.encounter {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	text-align: center;
+}
+
+.encounter > .pcard {
+	animation: flip 0.4s ease both;
+}
+
+.encounter label,
+.encounter textarea {
+	text-align: start;
+}
+
+.encounter label {
+	align-self: flex-start;
+}
+
+.counter {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	font-family: var(--head);
+	font-size: 1.5rem;
+}
+
+.counter output {
+	min-width: 2ch;
+	text-align: center;
+	font-size: 2.2rem;
+}
+
+/* ============================================================ cooking */
+
+.pass {
+	align-items: center;
+	justify-content: safe center;
+	text-align: center;
+}
+
+.pass .paper {
+	width: min(64%, calc(38dvh * 0.8));
+}
+
+.prompt {
+	display: flex;
+	gap: 14px;
+	align-items: flex-start;
+}
+
+.prompt > div:last-child {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+/* While the clock runs, the page gets all the room. */
+.session:has(.cooking) .top,
+.session:has(.cooking) .helpers {
+	display: none;
+}
+
+.cooking {
+	gap: 8px;
+	padding-bottom: calc(8px + env(safe-area-inset-bottom));
+}
+
+.cook-head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	line-height: 1.2;
+}
+
+.cook-head > div:nth-child(2) {
+	flex: 1;
+	min-width: 0;
+	font-size: 1.05rem;
+}
+
+.cooking.on-screen {
+	overflow: hidden;
+}
+
+.paper-note {
+	margin-block: auto;
+	text-align: center;
+	font-family: var(--head);
+	font-size: 2rem;
+}
+
+.clock {
+	position: relative;
+	flex: none;
+	width: 62px;
+	height: 62px;
+}
+
+.clock svg {
+	width: 100%;
+	height: 100%;
+	rotate: -90deg;
+}
+
+.clock circle {
+	fill: var(--card);
+	stroke: rgb(43 39 51 / 0.18);
+	stroke-width: 9;
+}
+
+.clock .rest {
+	fill: none;
+	stroke: var(--ink);
+	stroke-linecap: round;
+	stroke-dasharray: 100;
+}
+
+.clock strong {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	font-family: var(--head);
+	font-size: 1.8rem;
+}
+
+.clock.hurry strong {
+	color: var(--red);
+}
+
+.clock.hurry .rest {
+	stroke: var(--red);
+}
+
+/* ============================================================ the sketchbook */
+
+canvas.paper {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 4 / 5;
+	border: 2px solid var(--ink);
+	border-radius: 4px;
+	background: var(--card);
+	box-shadow: 2px 4px 10px rgb(43 39 51 / 0.18);
+}
+
+.sketch {
+	display: flex;
+	flex: 1 0 0;
+	flex-direction: column;
+	gap: 8px;
+	min-height: 0;
+}
+
+.sheet-area {
+	display: grid;
+	flex: 1;
+	min-height: 0;
+	place-items: center;
+	container-type: size;
+}
+
+.sketch canvas.paper {
+	width: min(100cqw, 80cqh);
+	cursor: crosshair;
+	touch-action: none;
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
+}
+
+.sketch canvas.paper.locked {
+	cursor: default;
+}
+
+.tools {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.tools .row {
+	justify-content: center;
+	gap: 8px;
+}
+
+.tools .btn {
+	padding-inline: 10px;
+}
+
+.sizes {
+	display: flex;
+	gap: 4px;
+}
+
+.dot {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 40px;
+	padding: 0;
+	border: 2px solid transparent;
+	border-radius: 12px;
+	background: none;
+	cursor: pointer;
+}
+
+.dot span {
+	border-radius: 50%;
+	background: var(--ink);
+}
+
+.dot[aria-pressed='true'] {
+	border-color: var(--ink);
+	background: var(--card);
+}
+
+.colors {
+	display: grid;
+	grid-template-columns: repeat(9, minmax(0, 36px));
+	justify-content: center;
+	gap: 2px;
+	width: 100%;
+}
+
+/* Round dabs of paint, each with a rim of paper. */
+.swatch {
+	width: 100%;
+	aspect-ratio: 1;
+	align-self: center;
+	padding: 0;
+	border: 3px solid var(--paper);
+	border-radius: 50%;
+	cursor: pointer;
+}
+
+.swatch[aria-pressed='true'] {
+	border-color: var(--card);
+	box-shadow: 0 0 0 2.5px var(--ink);
+}
+
+.dish-art {
+	width: min(100%, calc(46dvh * 0.8));
+	margin-inline: auto;
+}
+
+/* ============================================================ the menu */
+
+button.menu-item {
+	flex-direction: row;
+	align-items: center;
+	gap: 14px;
+}
+
+.menu-item > span:last-child {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.menu-item em {
+	font-style: normal;
+}
+
+.menu-item small {
+	color: var(--soft);
+}
+
+.thumb,
+.plate {
+	flex: none;
+	width: 68px;
+}
+
+.thumb canvas.paper {
+	box-shadow: none;
+}
+
+.plate {
+	height: 68px;
+	border: var(--line);
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 9px var(--card), inset 0 0 0 11px var(--ink);
+}
+
+.cooked {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding: 0;
+	list-style: none;
+}
+
+.cooked li {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+}
+
+.poster {
+	display: block;
+	width: min(100%, calc(56dvh * 0.8));
+	height: auto;
+	margin-inline: auto;
+	border: var(--line);
+}
+
+/* ============================================================ the chalkboard */
+
+.board {
+	display: flex;
+	flex-direction: column;
+	gap: 22px;
+	padding: 20px 18px;
+	border: 8px solid var(--wood);
+	border-radius: 10px;
+	background: radial-gradient(ellipse at 30% 20%, rgb(255 255 255 / 0.07), transparent 60%), var(--board);
+	box-shadow: 0 6px 16px rgb(43 39 51 / 0.28);
+	color: var(--chalk);
+	list-style: none;
+}
+
+.chalk {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.chalk h3 {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 8px;
+	color: #ffd773;
+}
+
+.chalk small {
+	color: #b9cabf;
+	font-family: var(--body);
+	font-size: 0.95rem;
+	font-weight: 400;
+}
+
+.chalk p {
+	font-family: var(--head);
+	font-size: 1.7rem;
+	line-height: 1.15;
+	overflow-wrap: anywhere;
+}
+
+.chalk.warning h3 {
+	color: #ffab97;
+}
+
+.chalk.warning p {
+	rotate: -1.2deg;
+}
+
+.chalk.name p {
+	rotate: 0.8deg;
+}
+
+.chalk.code h3 {
+	color: #9fd8ff;
+}
+
+/* ============================================================ sheets and notes */
+
+.sheet {
+	width: min(calc(100% - 24px), 30rem);
+	max-height: 90dvh;
+	padding: 0;
+	border: var(--line);
+	border-radius: 16px 12px 18px 10px;
+	background: var(--paper);
+	box-shadow: 4px 6px 0 rgb(43 39 51 / 0.4);
+	color: var(--ink);
+	overflow: auto;
+}
+
+.sheet:focus {
+	outline: none;
+}
+
+.sheet::backdrop {
+	background: rgb(43 39 51 / 0.5);
+}
+
+.sheet-in {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding: 16px;
+}
+
+.sheet-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.update-note {
+	position: fixed;
+	left: 50%;
+	bottom: calc(12px + env(safe-area-inset-bottom));
+	z-index: 20;
+	min-height: 44px;
+	padding: 6px 16px;
+	border: var(--line);
+	border-radius: var(--wobble);
+	background: var(--lamp);
+	color: var(--ink);
+	font: inherit;
+	translate: -50% 0;
+}
+
+/* ============================================================ motion */
+
+@keyframes float {
+	50% {
+		translate: 0 -6px;
+	}
+}
+
+@keyframes smoke {
+	to {
+		stroke-dashoffset: -28;
+	}
+}
+
+@keyframes drop {
+	from {
+		opacity: 0;
+		translate: 0 -14px;
+	}
+}
+
+@keyframes flip {
+	from {
+		transform: rotateY(90deg);
+	}
+}
+
+.calm *,
+.calm *::before {
+	animation: none !important;
+	transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before {
+		animation: none !important;
+		transition: none !important;
+	}
+}
+
+/* ============================================================ short screens */
+
+@media (max-height: 640px) {
+	.encounter > .pcard {
+		width: 78px;
+		height: 108px;
+	}
+
+	.diner {
+		min-height: 120px;
+	}
+
+	.big-text {
+		font-size: 1.2rem;
+	}
+}

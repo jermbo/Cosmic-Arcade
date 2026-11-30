@@ -35,6 +35,11 @@
       "name": "bobble",
       "url": "http://localhost:4019",
       "port": 4019
+    },
+    {
+      "name": "todays-specials",
+      "url": "http://localhost:4020",
+      "port": 4020
     }
   ]
 }

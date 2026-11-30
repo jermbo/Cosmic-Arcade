@@ -1,0 +1,275 @@
+{
+	"restaurantName": {
+		"head": ["Rank","Red","Black"],
+		"rows": [
+			["A","The Golden Ladle","The Iron Whisk"],
+			["2","Fork & Fury","Something's Burning"],
+			["3","The Wandering Pot","The Midnight Course"],
+			["4","Ember & Salt","Crumble & Co."],
+			["5","The Hungry Oracle","The Reluctant Chef"],
+			["6","The Misfire Kitchen","No Reservations"],
+			["7","Twice-Cooked","The Charred Raven"],
+			["8","The Brass Spoon","Salt & Consequence"],
+			["9","The Simmering Kettle","The Unlikely Kitchen"],
+			["10","Last Bite Inn","The Second Course"],
+			["J","The Florentine Disaster","Blackened & Beloved"],
+			["Q","The Velvet Crumb","The Tasting Incident"],
+			["K","House of Flames","The Final Garnish"]
+		]
+	},
+	"tagline": {
+		"head": ["Rank","Red","Black"],
+		"rows": [
+			["A","Where every mistake is a signature dish.","What happens in the kitchen stays in the kitchen."],
+			["2","We've never poisoned anyone. Probably.","We put something in it. You won't know what."],
+			["3","Cooked with love. Served with confidence.","Feeding people since an incident we don't talk about."],
+			["4","Fine dining for the adventurously hungry.","Come for the food. Stay because you can't leave."],
+			["5","It looked better in our heads.","Our chef has opinions."],
+			["6","Famous in at least three neighborhoods.","Nothing on the menu is accidental. Mostly."],
+			["7","Food that starts conversations.","The critics called it \"bold.\" We're choosing to agree."],
+			["8","We're not responsible for what the soup does.","Results may vary. Flavor guaranteed."],
+			["9","Aggressively homemade.","We tried it first so you don't have to."],
+			["10","Technically edible. Genuinely delicious.","Open until something goes wrong."],
+			["J","A kitchen with ambitions beyond its means.","Under new management. Still us, though."],
+			["Q","Award-eligible since last Tuesday.","More experiments than recipes."],
+			["K","Our disasters are legendary.","The legendary kitchen of [your town here]."]
+		]
+	},
+	"class": {
+		"head": ["Suit","Class",""],
+		"italic": [2],
+		"rows": [
+			["♥ Hearts","Baker","You see order in the process. Timing, texture, proof. What has to happen first?"],
+			["♦ Diamonds","Butcher","You see the useful cut. Joint, trim, salvage. What's worth keeping on the board?"],
+			["♣ Clubs","Barbaquere","You see heat rewriting the surface. Smoke, char, patience. What wants the flame?"],
+			["♠ Spades","Brewer","You see liquids turning. Steep, ferment, blend. What needs time to finish?"]
+		]
+	},
+	"personality": {
+		"head": ["Rank","Personality",""],
+		"italic": [2],
+		"rows": [
+			["A","Apologizes constantly","Sorry. Also sorry for that. Sorry in advance."],
+			["2","Has opinions about everything","The salt is wrong. The plate is wrong. You're holding the spoon wrong."],
+			["3","Names their utensils","The big knife is Gerald. Do not touch Gerald."],
+			["4","Has a spirit companion","Only they can see it. It has strong feelings about the soup."],
+			["5","Talks to the food","Encouragement, mostly. Sometimes a warning."],
+			["6","Has an idea, but then loses it","It was brilliant. It was right there. What was it again?"],
+			["7","Has a nemesis","Nobody else knows about the feud. That's fine. They know."],
+			["8","Narrates out loud","\"And now I add the salt. This is the part where I add the salt.\""],
+			["9","Cries when complimented","A single compliment can take them out for ten minutes."],
+			["10","Afraid of something small","Very specific. They don't want to talk about it."],
+			["J","Collects something weird","It started as one. Now there are forty-seven."],
+			["Q","Overdressed, always","For the dungeon. For the market. For Tuesday."],
+			["K","Claims to have invented everything","Soup? Their idea. Fire? Also them. You're welcome."]
+		]
+	},
+	"calling": {
+		"head": ["Rank","Calling",""],
+		"italic": [2],
+		"rows": [
+			["A","A Trophy","You cook to prove something. You haven't decided what yet."],
+			["2","A Legend","Somewhere out there is a dish so good it changed history. You plan to top it."],
+			["3","A Memory","There was a dish, once. You can almost taste it. Almost."],
+			["4","An Accident","One experiment went sideways and suddenly this was your whole life."],
+			["5","An Obsession","One flavor. One dish. You've made it two hundred times. Getting closer."],
+			["6","A Gift","Someone believed in you before you did. Rude of them. You're still grateful."],
+			["7","A Stereotype","Everyone expects the obvious thing. You haven't decided if you'll give it to them."],
+			["8","A Rivalry","There's someone out there who thinks they're better than you. They might be right. For now."],
+			["9","A Promise","You made a promise. Out loud. In front of people. No going back."],
+			["10","A Dream","You have a very specific vision. It makes complete sense in your head."],
+			["J","A Secret","You have a real reason. A good one. You're taking it to your grave."],
+			["Q","A Hunger","You don't know what you're looking for. But every meal is a clue."],
+			["K","A Name","You want people to say your name when they eat this. Is that so much to ask?"]
+		]
+	},
+	"client": {
+		"head": ["Rank","Client"],
+		"rows": [
+			["A","High standards, zero patience. They know exactly what they want and they're not interested in excuses. Their tapping fingers say everything."],
+			["2","Just crossed something off their bucket list. Fresh off a win and riding high. They came to celebrate something they thought was impossible."],
+			["3","Asks questions nobody else thinks to ask. The kind of person who sees around corners. They'll ask why you did it that way and actually want to know."],
+			["4","Juggling three things at once, barely. Running on coffee and spite. This meal is the only thing on their schedule that actually matters."],
+			["5","Speaks in metaphors you have to puzzle out. Their words circle around what they really mean. You'll spend the session figuring out what they actually need."],
+			["6","Needs comfort, badly. Something's gone wrong or they're bracing for it. They came looking for something warm and familiar."],
+			["7","A group that's been through a lot together. They finish each other's sentences and share the same tired smile. Whatever happens, they face it as one."],
+			["8","Convinced this won't work, but trying. They don't believe you can do it, but they showed up anyway. Half your job is proving them wrong."],
+			["9","First time having something like this. Wide eyes and barely contained excitement. They want to get it right, and they're terrified of messing it up."],
+			["10","Remembers when things were better, will mention it. They've got stories and they're not shy about sharing them. The old way was better, and they'll tell you how."],
+			["J","Holding something close they can't quite say. There's something they need but can't ask for directly. You'll have to read between the lines."],
+			["Q","Has a system for everything, written down. Three binders, color-coded tabs, notes in the margins. They came prepared and they came to be impressed."],
+			["K","Will fall apart if this doesn't go right. Everything is riding on this. The stakes aren't just high. They're personal."]
+		]
+	},
+	"event": {
+		"head": ["Rank","Event"],
+		"rows": [
+			["A","Someone just arrived who nobody expected. They're shaking rain off their coat and looking around like they've never seen a restaurant before."],
+			["2","A tradition that happens the same way every year. The same people, the same table, the same arguments about salt. Comfort in repetition."],
+			["3","A reckoning between two people who've been waiting. Years of things unsaid are about to tumble out. You're cooking the meal that comes after."],
+			["4","The first time someone's doing this. They're nervous and excited and trying not to show either one. This moment matters to them."],
+			["5","The last time anyone will see each other like this. Everyone knows it. That's why they're all here. That's why it has to be perfect."],
+			["6","A declaration that changes everything. Someone's about to say it at your table. You're cooking the meal that marks the before and after."],
+			["7","A spontaneous gathering that got way too big. What started as three people became thirty. Your kitchen is delightfully chaotic."],
+			["8","Something thought lost has come home. The relief is almost overwhelming. This meal is the celebration of reunion."],
+			["9","The moment everything just clicked. A project came together, a person figured it out, the pieces finally fit. The joy is contagious."],
+			["10","A milestone nobody planned for. It snuck up on everyone. Someone wants to mark the moment before it slips away."],
+			["J","A gathering for someone who can't be there. An absence that's very present. This meal is a way to hold them close anyway."],
+			["Q","A legend turned out to be real. The myth walked through your door. Everything they've heard whispered about is standing right there."],
+			["K","The decision that can't be undone. Someone's made their choice and they need to mark it. This meal is the threshold."]
+		]
+	},
+	"location": {
+		"head": ["Rank","Location"],
+		"rows": [
+			["A","Inside something grand and incomplete. You can feel the ambition in the walls. This place was always meant to be bigger."],
+			["2","A place that keeps moving. Nothing's quite stable. You're cooking while everything shifts around you. Adaptation is survival."],
+			["3","Deep in something. Way down. The journey to get here was half the adventure."],
+			["4","At the highest point anyone's reached. The view changes everything. You're cooking where few have ever stood."],
+			["5","Somewhere unexpected that makes sense anyway. It felt right the moment you arrived. Like this was always meant to happen here."],
+			["6","Between two things that don't usually meet. You're cooking in the threshold. Neither one nor the other, but somehow both."],
+			["7","In transit. Never quite staying still. Your kitchen is moving with the moment. Everything is temporary and perfect."],
+			["8","A place that's fallen into disrepair. There's beauty in the broken parts. You're cooking where things are being remembered."],
+			["9","A place that's grown beyond its original size. It burst at the seams and became something new. You're cooking in what it became."],
+			["10","The bridge or threshold between two worlds. You're cooking where things change. This meal is the crossing point."],
+			["J","Somewhere the light reaches strangely. It arrives at angles. Everything here is shadowed and bright at once."],
+			["Q","Somewhere full of things nobody meant to leave. The weight of forgotten things surrounds you. You're cooking in a space full of memory."],
+			["K","The exact center. Everything converges here. You're cooking at the heart of something. Every choice echoes outward."]
+		]
+	},
+	"urgency": {
+		"head": ["Rank","Exploration Flips"],
+		"rows": [
+			["A – 3","5"],
+			["4 – 6","7"],
+			["7 – 9","9"],
+			["10 – K","11"]
+		]
+	},
+	"exploreRed": {
+		"head": ["Rank","Encounter","♥ Appears...","♦ Appears..."],
+		"rows": [
+			["A","Someone walking alone, slower than they should be. They keep stopping to look behind them.","Smiles when they see you. Finally, a friendly face.","Doesn't stop walking. Doesn't quite meet your eyes."],
+			["2","A whole crowd moving in the same direction with real purpose. Nobody's leading. Everyone just... knows.","Parts around you like water. A few wave.","They don't see you. Or they're pretending not to."],
+			["3","Set up right in the middle of your path. Everything displayed. Everything with a price. They've been here a while.","\"Oh, I was hoping someone like you would come by.\"","They see exactly what you need. The look on their face says they know it too."],
+			["4","Something living, and by the look of it, something edible. It's been watching you for a while. You just noticed.","Doesn't run. Seems almost resigned to this.","Has strong opinions about being approached."],
+			["5","Someone whose job is to stand exactly where you need to go. They're good at it.","\"You look like you belong here.\" They step aside.","\"That depends. Answer me this.\""],
+			["6","You hear them before you see them. Either way, something has clearly gone wrong.","\"Oh thank goodness. I've been here for...\" They take a deep breath. \"...a while.\"","\"I had it handled.\""],
+			["7","Another kitchen crew. Same job? Different job? Hard to say. They're not volunteering anything.","Shares something useful. Call it professional courtesy.","Ahead of you, and they want you to know it."],
+			["8","Someone who knows where everything grows, hides, or gets left behind. Every path. Every patch.","Takes you right to it.","The directions make sense at the time. You end up somewhere adjacent."],
+			["9","You can always tell. The way they're standing. What they won't look at. What they look at too much.","They're going to tell you. They've been waiting to tell someone.","They know you noticed. Now what?"],
+			["10","Mid-act. Full commitment. Whatever they're doing, they've been doing it for a while and they're not stopping for you.","They weave you into the performance like you were always part of it.","Somewhere in the act, something that was yours ends up in their hands."],
+			["J","Small. Out here alone. Either very brave or very lost. Possibly both.","Takes your hand. Starts walking. Seems to know the way.","\"Can I come? Can I come? What about now?\""],
+			["Q","Older than anyone you've seen in a while. Sitting somewhere they've clearly been for a very long time.","They look at you like they expected you. \"Here.\" They hand you something.","\"I'll tell you what's going to happen.\" They're not wrong."],
+			["K","Much larger than expected. The kind of large where you recalculate everything. The space around it. How loud you've been. Whether running would help. You also notice what it's been feeding on.","Moves off unhurried. Leaves the site behind.","Turns to face you. Fully. Slowly. Hasn't finished here yet."]
+		]
+	},
+	"exploreBlack": {
+		"head": ["Rank","Encounter","♠ Condition...","♣ Condition..."],
+		"rows": [
+			["A","More than a few buildings. Enough to call it something. People have been here long enough to build habits and stores.","Noise, movement, and something good coming from somewhere nearby.","The buildings are still standing. Whatever was in the stores was left when everyone went."],
+			["2","A space designed for exchange. Stalls, tables, the architecture of wanting things and having things.","Open. Loud. Full of things you didn't know you could want.","The goods are still on the tables. Nobody's come to collect them."],
+			["3","Something had to be built here because getting across wasn't otherwise possible. Someone did the math, did the work, left the result.","Solid. Has held up for a long time. Will hold up for longer.","Holds. Probably. One of you should go first, just in case."],
+			["4","Four walls, something overhead, and the particular smell of a building built around food. Smokehouse. Larder. Drying room. Hard to say from outside.","Warm, occupied, and exactly as stocked as you were hoping.","The door hasn't been closed in a while. Something's still on the shelves."],
+			["5","Enough feet went this way enough times that the ground remembers. Not made. Worn.","Clear, recently used, easy to follow.","Barely there. You're mostly guessing."],
+			["6","A decision built into the landscape. Here is in. Here is out. Someone made that permanent.","Open. Welcoming, even. Someone left it this way on purpose.","Shut tight. The mechanism looks like it hasn't moved in years."],
+			["7","Built to do something specific with food. Press it, grind it, dry it. Gears or levers or something that hums.","Whatever it does, it's doing it. The output is right there.","Still running. Unattended. Whatever it's been producing has been collecting."],
+			["8","Built to be seen. To say: here. Remember this. You'll need to find it again.","Still standing. Still pointing at whatever it was pointing at.","Most of it is down. The part still standing is enough to know where you are."],
+			["9","Space built for holding things in wait. Shelves, containers, a system someone designed for keeping track.","Full. Well-organized. Someone knew what they were doing.","Empty. Not abandoned. Cleared out. Deliberately and recently."],
+			["10","Built to carry something from one place to another. Still loaded. Whatever it's carrying hasn't gone anywhere yet.","Parked deliberately. The cargo is intact.","Not going anywhere. The cargo is still there. Most of it."],
+			["J","Not obvious at first. Designed not to be. Someone put thought into where you'd step, what you'd reach for.","Sprung already. Harmless now. Someone came through before you.","Still live. You almost didn't see it in time."],
+			["Q","Built to say something that words can't, or to say it to people who might not read. Big enough that you had to notice it.","Maintained. Flowers at the base. Someone still cares.","The inscription is mostly gone. Whatever it meant, it meant a lot to someone."],
+			["K","Built for control. For staying, or for keeping things out. Everything about it says: we thought about this.","Occupied. Guards visible. Smoke from the chimneys.","The gate is open because no one's left to close it."]
+		]
+	},
+	"cookRed": {
+		"head": ["Rank","Component","♥ Draw...","♦ Draw..."],
+		"rows": [
+			["A","Something that came up from the ground. Still has dirt on it.","It fills whatever you put it in.","A single piece. The dirt is still there."],
+			["2","Something that's technically a fruit. Nobody thinks of it that way.","Sliced and layered, covering everything.","One slice. Placed with intention."],
+			["3","Something with a shell, a rind, or a skin you probably shouldn't eat.","The whole thing, casing and all.","Just the inside. The outside didn't make it."],
+			["4","Something the wrong color for what it is.","Unmissable. The whole dish is that color now.","One piece. Easy to miss. Impossible to explain."],
+			["5","Something you'd find near water. Or that clearly wishes it were.","Heaped up. Still a little damp.","A small piece. Still damp."],
+			["6","Something soft. The kind of soft that surprises you every time.","Spread across the base of everything.","A small spoonful. Handle with care."],
+			["7","Something very round. Suspiciously round.","A pile of them, touching.","One. Just one."],
+			["8","Something that required a tool to open. The tool was not provided.","The full contents, extracted.","Most of the contents. Some did not survive."],
+			["9","Something tiny, repeated many times. Together, they're the point.","Scattered across the dish.","A small cluster in one corner."],
+			["10","Something that used to be larger. The process is still visible.","Enough that you can tell what it was.","Just enough to wonder."],
+			["J","Something that grows in a spiral or a curl.","Spiraling over the top of everything.","One curl. Placed carefully."],
+			["Q","Something that's actually two or three things stuck together.","A whole section of the plate.","One small piece. You can count exactly how many parts."],
+			["K","Something you cannot name. You've seen it before. In a dream, maybe.","It's the main event. Everything else is arranged around it.","A sliver. You're not sure you should eat it. You will."]
+		]
+	},
+	"cookBlack": {
+		"head": ["Rank","Element","♠ Draw...","♣ Draw..."],
+		"rows": [
+			["A","A liquid pooled somewhere on the dish.","It's everywhere. It's the dish now.","A thin ring around the edge."],
+			["2","Something that catches the light.","Front and center. Hard to look directly at.","Hidden at the back. Worth finding."],
+			["3","A streak or smear across the surface.","Corner to corner. No hesitation.","One clean line. Deliberate."],
+			["4","Something folded. Deliberately. With care.","The centerpiece. Everything else supports it.","Tucked under the edge. Half-visible."],
+			["5","Something green. Just a little. Just enough.","A full layer under everything else.","One sprig. One leaf, maybe."],
+			["6","Something that leans against something else.","Taking up room. Comfortable about it.","Just barely touching."],
+			["7","A shape drawn around the outside of the dish.","Thick. Confident.","Faint. More of a suggestion."],
+			["8","Something that's almost symmetrical. Almost.","The whole top of the dish. The asymmetry is loud.","One side only. You notice it after."],
+			["9","A garnish that's working very hard to seem casual.","Sprawled across the dish. Definitely on purpose.","Perched on one edge. Absolutely on purpose."],
+			["10","Something with height. It is taller than the dish expects.","The tallest thing on the table.","Just barely taller than everything else."],
+			["J","Something with a label, a mark, or a name on it.","Centered. Large. You cannot miss the message.","Small. On the side. You have to look."],
+			["Q","A shadow. Somehow.","It falls across the whole plate.","It falls across just one thing."],
+			["K","The plate itself. It has strong opinions about all of this.","Unusual shape. The dish had to adapt.","Plain. The plainness is the choice."]
+		]
+	},
+	"reaction": {
+		"head": ["Rank","Client Reaction"],
+		"rows": [
+			["A","Speechless. Long pause. Then: slow clap."],
+			["2","Takes a bite. Chews for a very long time. Says nothing."],
+			["3","Confused. Picks it up, turns it sideways. \"Is this... intentional?\""],
+			["4","Politely horrified. Smiles through clenched teeth."],
+			["5","Hates one thing specifically. Will not let it go."],
+			["6","Genuinely impressed by one detail. Completely ignores the rest."],
+			["7","Has questions. Many questions. All unanswerable."],
+			["8","Loves it. Already planning to book you again."],
+			["9","This dish reminded them of something. They're crying a little."],
+			["10","The wrong person tried it first. Their reaction is the one that counts now."],
+			["J","Hates it personally. Everyone else at the event disagrees loudly."],
+			["Q","Loves it so much they want to name it after themselves."],
+			["K","On the spot, offers to hire one of your team away from you."]
+		]
+	},
+	"dishName": {
+		"head": ["Rank","Red","Black"],
+		"rows": [
+			["A","The Bowl That Tried","A Study in Texture"],
+			["2","Something Found Outside","The Reduction"],
+			["3","The Good Bite","An Arrangement"],
+			["4","What We Meant to Make","The Considered Element"],
+			["5","The Happy Accident","A Brief Encounter (Plated)"],
+			["6","Something Round","The Formal Apology"],
+			["7","The Almost Perfect Thing","A Reasonable Concern"],
+			["8","What's Left","The Final Word"],
+			["9","The Lucky Find","An Understanding"],
+			["10","The Generous Portion","The Negotiated Outcome"],
+			["J","What Everyone Agreed On","The Strong Opinion"],
+			["Q","The Best Guess","A Previous Arrangement"],
+			["K","The Thing That Worked","The Consequence"]
+		]
+	},
+	"complication": {
+		"head": ["Rank","Red","Black"],
+		"rows": [
+			["A","Someone arrives early.","The timer was wrong."],
+			["2","Someone is lost. Probably fine.","Something spilled."],
+			["3","Someone disagrees. Loudly.","A tool is missing."],
+			["4","Someone forgot something important.","The sketchbook has opinions about where you're going."],
+			["5","Someone is watching. Has been for a while.","Something is the wrong size."],
+			["6","Someone wants to help. You didn't ask.","Something changed when you weren't looking."],
+			["7","Someone else is already here.","It was working a moment ago."],
+			["8","Someone is very excited about one specific thing.","There are more of them now."],
+			["9","Someone is disappointed. They're being polite about it.","Something is missing. You're not sure what."],
+			["10","Someone has a better idea. They're going to share it.","The space is smaller than expected."],
+			["J","Someone remembers this place. Not fondly.","Something is right where you need to be."],
+			["Q","Someone is offering to trade.","It wasn't supposed to do that."],
+			["K","Someone knows you. You don't know them.","Something is very definitely broken."]
+		]
+	}
+}

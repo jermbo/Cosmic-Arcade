@@ -70,3 +70,15 @@ parent: README.md
 **Choice:** A messy sketchbook: paper, pencil lines, tape and index cards.
 
 **Reason:** It is a good start. It will change after play tests.
+
+## D6. One copy of each card table
+
+**Date:** 2026-11-29
+
+**Question:** The rulebook and the table helper both show the card tables. Where do the tables live?
+
+**Options:** In the rulebook pages, in the game project, a copy in each.
+
+**Choice:** One data file in the game project, `src/data/tables.json`. A script writes the tables into the rulebook pages, and the game build checks that they match.
+
+**Reason:** The site and a game share no code. A copy in each place would drift.

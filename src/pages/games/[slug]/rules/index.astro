@@ -1,0 +1,27 @@
+---
+import Base from '../../../../layouts/base.astro';
+import RulesList from '../../../../components/RulesList.astro';
+import { gamesWithRules } from '../../../../games/rules';
+import { gamePath, playPath } from '../../../../games/game-urls';
+import '../../../../styles/rules.css';
+
+export async function getStaticPaths() {
+	return (await gamesWithRules()).map(({ game, chapters }) => ({
+		params: { slug: game.id },
+		props: { game, chapters },
+	}));
+}
+
+const { game, chapters } = Astro.props;
+---
+
+<Base title={`${game.data.title} rules`} description={`The rules of ${game.data.title}.`} fullBleed compactHeader>
+	<div class="rules">
+		<p class="rules__crumbs">
+			<a href={gamePath(game.id)}>{game.data.title}</a>
+			{game.data.build && <a href={playPath(game.id)}>Table helper</a>}
+		</p>
+		<h1 class="rules__title">Rules</h1>
+		<RulesList slug={game.id} chapters={chapters} />
+	</div>
+</Base>

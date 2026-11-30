@@ -1,0 +1,140 @@
+---
+// Blank index cards for Today's Specials, 5 by 3 inches, to cut out.
+const urgency = Array.from({ length: 11 }, (_, i) => i + 1);
+const cooks = [1, 2, 3, 4];
+---
+
+<section class="cards" id="cards" aria-labelledby="cards-heading">
+	<h2 id="cards-heading" class="cards__heading">Blank cards</h2>
+
+	<div class="cards__sheet">
+		<div class="card">
+			<h3>Our restaurant</h3>
+			<p class="line">Name</p>
+			<p class="line">Tagline</p>
+			<p class="sketch">Draw the front. Hang the sign.</p>
+		</div>
+
+		<div class="card">
+			<h3>Job card</h3>
+			<p class="line">Client</p>
+			<p class="line">Event</p>
+			<p class="line">Location</p>
+			<p class="line">Urgency</p>
+			<p class="boxes">
+				<span>Flips</span>
+				{urgency.map((n) => <i>{n}</i>)}
+			</p>
+			<p class="line">Ingredients</p>
+		</div>
+
+		{
+			cooks.map(() => (
+				<>
+					<div class="card">
+						<h3>Cook</h3>
+						<p class="line">Name</p>
+						<p class="line">Class</p>
+						<p class="line">Personality</p>
+						<p class="line">Calling</p>
+						<p class="line">Why I cook</p>
+					</div>
+					<div class="card">
+						<h3>Cook, the back</h3>
+						<p class="sketch">Draw yourself.</p>
+					</div>
+				</>
+			))
+		}
+	</div>
+</section>
+
+<style>
+	.cards__heading {
+		margin-block: var(--space-4) var(--space-2);
+		font-size: var(--text-heading);
+	}
+
+	.cards__sheet {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	.card {
+		display: flex;
+		flex-direction: column;
+		width: min(100%, 5in);
+		height: 3in;
+		padding: 0.15in 0.2in;
+		border: 1px dashed #777;
+		background: #fff;
+		color: #000;
+		break-inside: avoid;
+	}
+
+	.card h3 {
+		margin: 0 0 0.04in;
+		padding-bottom: 0.04in;
+		border-bottom: 2px solid #c0392b;
+		font-size: 12pt;
+	}
+
+	.card p {
+		margin: 0;
+		font-size: 9pt;
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+		color: #444;
+	}
+
+	.line {
+		display: flex;
+		flex: 1;
+		align-items: flex-end;
+		min-height: 0;
+		border-bottom: 1px solid #aac4e0;
+	}
+
+	.sketch {
+		flex: 1;
+		min-height: 0;
+		padding-top: 0.05in;
+	}
+
+	.boxes {
+		display: flex;
+		align-items: center;
+		gap: 0.04in;
+		padding-block: 0.06in 0;
+	}
+
+	.boxes i {
+		display: grid;
+		place-items: center;
+		width: 0.22in;
+		height: 0.22in;
+		border: 1px solid #777;
+		font-style: normal;
+		font-size: 7pt;
+		color: #777;
+	}
+
+	@media print {
+		.cards {
+			break-before: page;
+		}
+
+		.cards__heading {
+			margin-top: 0;
+		}
+
+		.cards__sheet {
+			gap: 0.12in;
+		}
+
+		:global(html[data-print-only="cards"]) .cards {
+			break-before: auto;
+		}
+	}
+</style>

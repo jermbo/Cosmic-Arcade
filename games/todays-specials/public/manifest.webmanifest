@@ -1,0 +1,21 @@
+{
+	"lang": "en",
+	"dir": "ltr",
+	"name": "Today's Specials",
+	"short_name": "Specials",
+	"description": "The table helper for Today's Specials: flip cards, draw dinner and keep a Menu. Works offline.",
+	"id": "./",
+	"start_url": "./",
+	"scope": "./",
+	"display": "standalone",
+	"orientation": "portrait",
+	"background_color": "#f4ecd8",
+	"theme_color": "#f4ecd8",
+	"categories": ["games", "entertainment"],
+	"icons": [
+		{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+		{ "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+		{ "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+		{ "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+	]
+}

@@ -3,8 +3,10 @@ import { render } from 'astro:content';
 import Base from '../../layouts/base.astro';
 import PaletteArt from '../../components/PaletteArt.astro';
 import GameListItem from '../../components/GameListItem.astro';
+import RulesList from '../../components/RulesList.astro';
 import { loadGameCatalog, neighborsInCatalog } from '../../games/catalog';
-import { AI_PATH, GAMES_PATH, playPath } from '../../games/game-urls';
+import { AI_PATH, GAMES_PATH, playPath, rulesPath } from '../../games/game-urls';
+import { loadRules } from '../../games/rules';
 
 export async function getStaticPaths() {
 	const catalog = await loadGameCatalog();
@@ -19,9 +21,14 @@ const { entry } = current;
 const game = entry.data;
 const { Content, headings } = await render(entry);
 
+const chapters = await loadRules(entry.id);
+// A tabletop game's build is a helper for the table, not the game itself.
+const playLabel = game.kind === 'tabletop' ? 'Open the table helper' : `Play ${game.title}`;
+
 const toc = [
 	{ id: 'intro', label: 'About' },
 	...headings.filter((heading) => heading.depth === 2).map((heading) => ({ id: heading.slug, label: heading.text })),
+	...(chapters.length ? [{ id: 'rules', label: 'Rules' }] : []),
 	...(game.built ? [{ id: 'built', label: 'How it was built' }] : []),
 ];
 
@@ -53,12 +60,19 @@ if (current.inputs?.length) factRows.push({ label: 'Inputs', value: current.inpu
 					<h1 class="game-mast__title">{game.title}</h1>
 					<p class="game-mast__tagline">{game.tagline}</p>
 					{
-						current.hasPlay && (
+						(current.hasPlay || chapters.length > 0) && (
 							<div class="game-mast__play">
-								<a class="btn" href={playPath(entry.id)}>
-									Play {game.title}
-								</a>
-								<span class="game-mast__note">Opens full screen.</span>
+								{current.hasPlay && (
+									<a class="btn" href={playPath(entry.id)}>
+										{playLabel}
+									</a>
+								)}
+								{chapters.length > 0 && (
+									<a class="game-mast__rules" href={rulesPath(entry.id)}>
+										Read the rules
+									</a>
+								)}
+								{current.hasPlay && <span class="game-mast__note">Opens full screen.</span>}
 							</div>
 						)
 					}
@@ -73,6 +87,15 @@ if (current.inputs?.length) factRows.push({ label: 'Inputs', value: current.inpu
 						<Content />
 					</div>
 				</section>
+
+				{
+					chapters.length > 0 && (
+						<section id="rules" class="game-rules">
+							<h2 class="game-rules__title">Rules</h2>
+							<RulesList slug={entry.id} chapters={chapters} />
+						</section>
+					)
+				}
 
 				{
 					game.built && (
@@ -258,6 +281,23 @@ if (current.inputs?.length) factRows.push({ label: 'Inputs', value: current.inpu
 		border-radius: 2px;
 		background: var(--section-bar);
 		flex-shrink: 0;
+	}
+
+	.game-mast__rules {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		font-weight: 600;
+		color: var(--text);
+	}
+
+	.game-rules {
+		margin-top: var(--space-4);
+	}
+
+	.game-rules__title {
+		margin: 0 0 var(--space-2);
+		font-size: var(--text-heading);
 	}
 
 	.game-built {

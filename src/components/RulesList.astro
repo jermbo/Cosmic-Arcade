@@ -1,0 +1,76 @@
+---
+import type { Chapter } from '../games/rules';
+import { rulesPath } from '../games/game-urls';
+
+interface Props {
+	slug: string;
+	chapters: Chapter[];
+}
+
+const { slug, chapters } = Astro.props;
+---
+
+<ol class="rules-list">
+	{
+		chapters.map(({ id, entry }, index) => (
+			<li>
+				<a class="rules-list__link" href={rulesPath(slug, id)}>
+					<span class="rules-list__number label">{index + 1}</span>
+					<span>
+						<strong class="rules-list__title">{entry.data.title}</strong>
+						<span class="rules-list__summary">{entry.data.summary}</span>
+					</span>
+				</a>
+			</li>
+		))
+	}
+</ol>
+<p class="rules-list__print">
+	<a href={`${rulesPath(slug)}print/`}>Print the rules and blank cards</a>
+</p>
+
+<style>
+	.rules-list {
+		display: grid;
+		gap: var(--space-1);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.rules-list__link {
+		display: grid;
+		grid-template-columns: 2rem minmax(0, 1fr);
+		gap: var(--space-1);
+		align-items: baseline;
+		min-height: 44px;
+		padding: var(--space-2);
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--surface);
+		color: var(--text);
+		text-decoration: none;
+	}
+
+	.rules-list__link:hover {
+		border-color: var(--accent);
+	}
+
+	.rules-list__number {
+		color: var(--muted);
+	}
+
+	.rules-list__title,
+	.rules-list__summary {
+		display: block;
+	}
+
+	.rules-list__summary {
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	.rules-list__print {
+		margin: var(--space-2) 0 0;
+	}
+</style>

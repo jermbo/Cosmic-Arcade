@@ -34,20 +34,16 @@ type GameEntry = {
   art?: { tall?: string; wide?: string }; // images in the entry folder (3:4 and wide)
   cover?: string;           // an image in the entry folder
   tags?: string[];
-} & (
-  | {
-      kind: "video";
-      build?: string;       // package name of the game project
-      platforms?: ("desktop" | "mobile")[];
-      inputs?: ("keyboard" | "mouse" | "touch" | "gamepad")[];
-    }
-  | { kind: "tabletop" }
-);
+  kind: "video" | "tabletop";
+  build?: string;           // package name of the game project
+  platforms?: ("desktop" | "mobile")[];
+  inputs?: ("keyboard" | "mouse" | "touch" | "gamepad")[];
+};
 ```
 
-- A video game with a `build` must give `platforms` and `inputs`. The player must know if the game works on their device before they click Play.
+- A game with a `build` must give `platforms` and `inputs`. The player must know if the game works on their device before they click Play.
 - The `build` field uses the [build link](build-link.md), not a folder name.
-- A [tabletop game](tabletop-games.md) has no build.
+- For a [tabletop game](tabletop-games.md), the build is a helper for the table. The entry can also have a rulebook.
 
 ## An example
 

@@ -1,0 +1,162 @@
+// Checks the cards, the session rules, the chalkboard and saves. Runs before every build: npm test -w todays-specials
+import assert from 'node:assert/strict';
+import { finishSession, freshSave, makeBackup, readBackup, readSave } from '../src/core/book.ts';
+import { isScrambled, scramble, writeChalk } from '../src/core/chalk.ts';
+import type { Card } from '../src/core/deck.ts';
+import { RANKS, SUITS, draw, shuffled } from '../src/core/deck.ts';
+import * as S from '../src/core/session.ts';
+import * as T from '../src/core/tables.ts';
+import { CHALK, CODE_WAIT } from '../src/data/chalk.ts';
+
+const card = (suit: Card['suit'], rank: string): Card => ({ suit, rank: RANKS.indexOf(rank as (typeof RANKS)[number]) });
+const every = shuffled();
+
+// The deck holds 52 different cards and shuffles again when it is empty.
+{
+	let deck = shuffled();
+	assert.equal(deck.length, 52);
+	const seen = new Set<string>();
+	for (let i = 0; i < 52; i++) {
+		const next = draw(deck);
+		seen.add(next.card.suit + next.card.rank);
+		deck = next.deck;
+	}
+	assert.equal(seen.size, 52);
+	assert.equal(deck.length, 0);
+	assert.equal(draw(deck).deck.length, 51, 'a new deck');
+}
+
+// Every table has 13 rows (4 for class and urgency), and every card gives text from each.
+{
+	for (const [id, table] of Object.entries(T.TABLES)) {
+		assert.equal(table.rows.length, id === 'class' || id === 'urgency' ? 4 : 13, id);
+		for (const row of table.rows) assert.ok(row.length === table.head.length && row.every((c, i) => c || table.head[i] === ''), id);
+		if (id !== 'class' && id !== 'urgency') assert.deepEqual(table.rows.map((r) => r[0]), [...RANKS], `${id} is in rank order`);
+	}
+	for (const c of every) {
+		const texts = [
+			T.restaurantName(c),
+			T.tagline(c),
+			T.dishName(c),
+			T.clientOf(c),
+			T.eventOf(c),
+			T.locationOf(c),
+			T.reactionOf(c),
+			T.classOf(c).name,
+			T.personalityOf(c).name,
+			T.callingOf(c).name,
+			T.encounterOf(c).scene,
+			T.encounterOf(c).twist,
+			T.cookingOf(c).prompt,
+			T.cookingOf(c).how,
+			T.complicationOf(c).text,
+		];
+		assert.ok(texts.every((t) => typeof t === 'string' && t.length > 0));
+	}
+}
+
+// Suits and ranks pick the right cells.
+{
+	assert.deepEqual(SUITS.map((s) => T.classOf(card(s, 'A')).name), ['Baker', 'Butcher', 'Barbaquere', 'Brewer']);
+	assert.deepEqual(
+		RANKS.map((r) => T.urgencyFlips(card('H', r))),
+		[5, 5, 5, 7, 7, 7, 9, 9, 9, 11, 11, 11, 11],
+	);
+	assert.match(T.encounterOf(card('H', 'A')).twist, /^Smiles/);
+	assert.match(T.encounterOf(card('D', 'A')).twist, /^Doesn't stop/);
+	assert.match(T.encounterOf(card('S', '2')).twist, /^Open\. Loud/);
+	assert.match(T.encounterOf(card('C', '2')).twist, /^The goods/);
+	assert.match(T.cookingOf(card('H', 'A')).how, /^It fills/);
+	assert.match(T.cookingOf(card('D', 'A')).how, /^A single piece/);
+	assert.match(T.cookingOf(card('S', 'A')).how, /everywhere/);
+	assert.match(T.cookingOf(card('C', 'A')).how, /thin ring/);
+	assert.equal(T.dishName(card('H', 'A')), 'The Bowl That Tried');
+	assert.equal(T.dishName(card('S', 'A')), 'A Study in Texture');
+}
+
+/** Plays a session up to the naming step. */
+function play(players: string[], ingredients: number, id = 'a') {
+	let s = S.newSession(id, players);
+	assert.equal(S.startExplore(s), s, 'the job card comes first');
+	for (const c of [card('H', '3'), card('D', '4'), card('C', '5'), card('S', '4')]) s = S.flipJob(s, c);
+	s = S.noteJob(s, 'client', 'Mrs. Pell');
+	s = S.noteJob(s, 'location', 'the Glass Marsh');
+	s = S.startExplore(s);
+	assert.equal(S.exploreTotal(s), 7);
+	assert.equal(S.finishExplore(s), s, 'flips are left');
+	for (let i = 0; i < 7; i++) s = S.flipExplore(s, card('H', 'A'));
+	assert.equal(S.flipExplore(s, card('H', 'A')), s, 'no flip is left');
+	for (let i = 0; i < ingredients; i++) s = S.addIngredient(s, 1);
+	s = S.finishExplore(s);
+	s = S.startCooking(s, 'screen');
+	return s;
+}
+
+// One cooking card for each ingredient, one player at a time. No ingredients gives one card.
+{
+	assert.equal(S.cookTotal(play(['Ann'], 0)), 1);
+	let s = play(['Ann', 'Ben', 'Cy'], 5);
+	assert.equal(S.cookTotal(s), 5);
+	const order: string[] = [];
+	while (s.step === 'cook') {
+		order.push(S.cookPlayer(s));
+		assert.equal(S.endTurn(s), s, 'a turn needs its card');
+		s = S.flipCook(s, card('H', '2'));
+		assert.equal(S.flipCook(s, card('H', '3')), s, 'one card for each turn');
+		s = S.endTurn(s);
+	}
+	assert.deepEqual(order, ['Ann', 'Ben', 'Cy', 'Ann', 'Ben']);
+	assert.equal(s.step, 'present');
+	assert.equal(s.cook.cards.length, 5);
+	assert.equal(S.toNaming(s), s, 'the reaction comes first');
+	s = S.toNaming(S.flipReaction(s, card('H', '8')));
+	assert.equal(s.step, 'name');
+
+	assert.equal(S.addIngredient(S.newSession('b', []), -1).explore.ingredients, 0);
+	assert.deepEqual(S.newSession('b', ['', 'Z']).players, ['Cook 1', 'Z']);
+	assert.equal(S.newSession('b', Array(9).fill('x')).players.length, S.MAX_PLAYERS);
+
+	// Finishing: the Menu is a choice, the chalkboard always gets a line.
+	const data = { ...freshSave(), session: s, restaurant: { name: 'Ember & Salt', tagline: '' } };
+	const kept = finishSession(data, 'Marsh Pie', true)!;
+	assert.equal(kept.data.menu.length, 1);
+	assert.equal(kept.data.chalk.length, 1);
+	assert.equal(kept.data.session, null);
+	assert.match(kept.entry.text, /Marsh Pie/);
+	assert.equal(finishSession(data, '', false)!.data.menu.length, 0);
+	assert.equal(finishSession(data, '', false)!.dish.name, 'The Unnamed Dish');
+	assert.equal(finishSession(kept.data, 'x', true), null, 'nothing to finish');
+
+	// Saves and backups come back whole. Broken parts are dropped.
+	const saved = readSave(JSON.parse(JSON.stringify(kept.data)))!;
+	assert.deepEqual(saved, kept.data);
+	assert.deepEqual(readSave(JSON.parse(JSON.stringify(data)))!.session, s, 'a session in progress survives');
+	assert.equal(readSave({ v: 2 }), null);
+	assert.equal(readSave({ v: 1, menu: [{ id: 'bad' }], session: { id: 'bad' } })!.menu.length, 0);
+	const strokes = [{ tool: 'pencil' as const, color: '#000', size: 3, pts: [1, 2, 3, 4] }];
+	const back = readBackup(JSON.stringify(makeBackup(kept.data, { a: strokes })));
+	assert.deepEqual(back.save, kept.data);
+	assert.deepEqual(back.drawings.a, strokes);
+	assert.throws(() => readBackup('nope'), /could not be read/);
+	assert.throws(() => readBackup('{"app":"other"}'), /not a Today's Specials/);
+}
+
+// The chalkboard fills every token, with or without names, through two full rounds.
+{
+	for (const named of [true, false]) {
+		const history = [];
+		for (let i = 1; i <= CHALK.length * 2; i++) {
+			history.push({ client: named ? `Client${i}` : '', place: named ? `Place${i}` : '', dish: `Dish${i}` });
+			const entry = writeChalk(history, named ? 'Salt' : '', 'today');
+			assert.equal(entry.n, i);
+			assert.ok(!/[{}]/.test(entry.text), entry.text);
+			assert.equal(entry.text[0], entry.text[0].toUpperCase());
+		}
+	}
+	for (const line of CHALK) assert.ok(!line.text.includes('—'), 'no dashes in the voice');
+	const code = { n: 6, kind: 'code' as const, text: 'Abc xyz.', date: '' };
+	assert.ok(isScrambled(code, 6) && !isScrambled(code, 6 + CODE_WAIT));
+	assert.equal(scramble(code.text), 'Fgh cde.');
+}
+
+console.log('All checks pass.');

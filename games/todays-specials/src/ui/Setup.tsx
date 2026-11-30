@@ -1,0 +1,168 @@
+/** Session 0: the restaurant and the crew. Then the roll call before a session. */
+import { useState } from 'react';
+import type { Member } from '../core/book.ts';
+import { MAX_PLAYERS, newSession } from '../core/session.ts';
+import { callingOf, classOf, personalityOf, restaurantName, tagline } from '../core/tables.ts';
+import { newId, useApp } from './app-context.ts';
+import { Confirm, Flipper, Page, PlayingCard, Sheet } from './bits.tsx';
+
+export function Restaurant() {
+	const { data, update, go } = useApp();
+	const set = (patch: Partial<typeof data.restaurant>) => update((d) => ({ ...d, restaurant: { ...d.restaurant, ...patch } }));
+	return (
+		<Page
+			title="Session 0"
+			footer={
+				<button type="button" className="btn primary big" onClick={() => go({ name: 'crew' })}>
+					Meet the crew →
+				</button>
+			}
+		>
+			<p>Your diner doesn't exist yet. Name it, draw it and hang the sign.</p>
+			<section className="note">
+				<label htmlFor="r-name">Restaurant name</label>
+				<input id="r-name" value={data.restaurant.name} maxLength={40} placeholder="Flip, or write your own" onChange={(e) => set({ name: e.target.value })} />
+				<Flipper label="Flip for a name" className="btn" onCard={(c) => set({ name: restaurantName(c) })} />
+			</section>
+			<section className="note">
+				<label htmlFor="r-tag">Tagline</label>
+				<textarea id="r-tag" rows={2} value={data.restaurant.tagline} maxLength={90} placeholder="Flip, or write your own" onChange={(e) => set({ tagline: e.target.value })} />
+				<Flipper label="Flip for a tagline" className="btn" onCard={(c) => set({ tagline: tagline(c) })} />
+			</section>
+			<p className="hint">On paper: sketch the front of your restaurant. A sign, a door, a window.</p>
+		</Page>
+	);
+}
+
+const blankMember = (): Member => ({ id: newId(), name: '', cls: null, personality: null, calling: null, backstory: '' });
+
+export function Crew() {
+	const { data, update } = useApp();
+	const [editing, setEditing] = useState<string | null>(null);
+	const [removing, setRemoving] = useState<Member | null>(null);
+	const member = data.crew.find((m) => m.id === editing);
+	const patch = (id: string, change: Partial<Member>) => update((d) => ({ ...d, crew: d.crew.map((m) => (m.id === id ? { ...m, ...change } : m)) }));
+
+	const add = () => {
+		const m = blankMember();
+		update((d) => ({ ...d, crew: [...d.crew, m] }));
+		setEditing(m.id);
+	};
+
+	return (
+		<Page
+			title="The crew"
+			footer={
+				data.crew.length < MAX_PLAYERS && (
+					<button type="button" className="btn primary big" onClick={add}>
+						Add a cook
+					</button>
+				)
+			}
+		>
+			{!data.crew.length && <p>Nobody works here yet. Each cook flips three cards: class, personality and calling.</p>}
+			{data.crew.map((m) => (
+				<button type="button" key={m.id} className="note member" onClick={() => setEditing(m.id)}>
+					<strong>{m.name || 'A cook with no name'}</strong>
+					<span>{[m.cls && classOf(m.cls).name, m.personality && personalityOf(m.personality).name, m.calling && callingOf(m.calling).name].filter(Boolean).join(' · ') || 'No cards yet'}</span>
+					{m.backstory && <em>{m.backstory}</em>}
+				</button>
+			))}
+
+			{member && (
+				<Sheet title="Character card" onClose={() => setEditing(null)}>
+					<label htmlFor="m-name">Name</label>
+					<input id="m-name" value={member.name} maxLength={24} onChange={(e) => patch(member.id, { name: e.target.value })} />
+					<Trait label="Class" card={member.cls} info={member.cls && classOf(member.cls)} onCard={(c) => patch(member.id, { cls: c })} />
+					<Trait label="Personality" card={member.personality} info={member.personality && personalityOf(member.personality)} onCard={(c) => patch(member.id, { personality: c })} />
+					<Trait label="Calling" card={member.calling} info={member.calling && callingOf(member.calling)} onCard={(c) => patch(member.id, { calling: c })} />
+					<label htmlFor="m-why">Why do you cook? One sentence is enough.</label>
+					<textarea id="m-why" rows={3} value={member.backstory} maxLength={220} onChange={(e) => patch(member.id, { backstory: e.target.value })} />
+					<p className="hint">On paper: draw yourself.</p>
+					<div className="row">
+						<button type="button" className="btn primary" onClick={() => setEditing(null)}>
+							Done
+						</button>
+						<button type="button" className="btn danger" onClick={() => setRemoving(member)}>
+							Remove
+						</button>
+					</div>
+				</Sheet>
+			)}
+			{removing && (
+				<Confirm
+					title="Remove this cook?"
+					text={`${removing.name || 'This cook'} leaves the crew. Dishes on the Menu keep their name.`}
+					yes="Remove"
+					onClose={() => setRemoving(null)}
+					onYes={() => {
+						setEditing(null);
+						update((d) => ({ ...d, crew: d.crew.filter((m) => m.id !== removing.id) }));
+					}}
+				/>
+			)}
+		</Page>
+	);
+}
+
+function Trait({ label, card, info, onCard }: { label: string; card: Member['cls']; info: { name: string; line: string } | null; onCard: (c: NonNullable<Member['cls']>) => void }) {
+	return (
+		<section className="trait">
+			{card ? <PlayingCard card={card} small /> : <div className="pcard small blank" aria-hidden="true" />}
+			<div>
+				<h3>
+					{label}
+					{info && `: ${info.name}`}
+				</h3>
+				{info && <p>{info.line}</p>}
+				<Flipper label={card ? 'Flip again' : 'Flip'} className="btn small" onCard={onCard} />
+			</div>
+		</section>
+	);
+}
+
+export function Start() {
+	const { data, update, go } = useApp();
+	const [names, setNames] = useState<string[]>(() => (data.crew.length ? data.crew.map((m) => m.name) : ['']));
+	const begin = () => {
+		update((d) => ({ ...d, session: newSession(newId(), names) }));
+		go({ name: 'session' });
+	};
+	return (
+		<Page
+			title="Who's cooking?"
+			footer={
+				<button type="button" className="btn primary big" onClick={begin}>
+					{names.length === 1 ? 'Cook solo' : `Open the kitchen (${names.length} cooks)`}
+				</button>
+			}
+		>
+			<p>One to six cooks. You take turns in this order.</p>
+			<ol className="roll">
+				{names.map((name, i) => (
+					<li key={i}>
+						<input aria-label={`Cook ${i + 1}`} value={name} maxLength={24} placeholder={`Cook ${i + 1}`} onChange={(e) => setNames(names.map((n, j) => (j === i ? e.target.value : n)))} />
+						{names.length > 1 && (
+							<button type="button" className="btn small" aria-label={`Remove cook ${i + 1}`} onClick={() => setNames(names.filter((_, j) => j !== i))}>
+								✕
+							</button>
+						)}
+					</li>
+				))}
+			</ol>
+			{names.length < MAX_PLAYERS && (
+				<button type="button" className="btn" onClick={() => setNames([...names, ''])}>
+					+ Another cook
+				</button>
+			)}
+			{!data.restaurant.name && (
+				<p className="hint">
+					Your restaurant has no name yet.{' '}
+					<button type="button" className="link" onClick={() => go({ name: 'restaurant' })}>
+						Do Session 0 first
+					</button>
+				</p>
+			)}
+		</Page>
+	);
+}
