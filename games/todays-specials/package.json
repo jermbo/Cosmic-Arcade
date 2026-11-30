@@ -1,0 +1,31 @@
+{
+	"name": "todays-specials",
+	"private": true,
+	"version": "1.0.0",
+	"type": "module",
+	"scripts": {
+		"dev": "vite --open --host --port 4020",
+		"build": "npm run tables:check && npm test && tsc && vite build",
+		"preview": "vite preview",
+		"test": "node scripts/test-rules.ts",
+		"tables": "node scripts/tables.ts",
+		"tables:check": "node scripts/tables.ts --check",
+		"icons": "node scripts/make-icons.ts"
+	},
+	"arcade": {
+		"engine": "react",
+		"outDir": "dist"
+	},
+	"dependencies": {
+		"@fontsource/caveat": "5.3.0",
+		"@fontsource/patrick-hand": "5.3.0",
+		"react": "19.3.1",
+		"react-dom": "19.3.1"
+	},
+	"devDependencies": {
+		"@types/react": "19.3.0",
+		"@types/react-dom": "19.3.0",
+		"typescript": "7.0.2",
+		"vite": "8.3.6"
+	}
+}

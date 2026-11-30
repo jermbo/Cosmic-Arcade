@@ -27,10 +27,7 @@ export async function loadGameCatalog(): Promise<CatalogGame[]> {
 	return Promise.all(
 		sorted.map(async (entry, index) => {
 			const game = entry.data;
-			const build =
-				game.kind === "video" && game.build
-					? await getEntry(game.build)
-					: undefined;
+			const build = game.build ? await getEntry(game.build) : undefined;
 
 			return {
 				entry,
@@ -45,8 +42,8 @@ export async function loadGameCatalog(): Promise<CatalogGame[]> {
 				hasPlay: Boolean(build),
 				palette: game.palette,
 				art: game.art,
-				platforms: game.kind === "video" ? game.platforms : undefined,
-				inputs: game.kind === "video" ? game.inputs : undefined,
+				platforms: game.platforms,
+				inputs: game.inputs,
 			};
 		}),
 	);

@@ -1,0 +1,218 @@
+/* The rulebook pages of a tabletop game. Parts ask their container for room, not the screen. */
+
+/* A chapter page with room to spare gets the list of chapters in a side column. */
+.rules-frame {
+	container: rules-frame / inline-size;
+}
+
+.rules-frame__grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.rules-frame__side {
+	display: none;
+}
+
+@container rules-frame (min-width: 64rem) {
+	.rules-frame__grid {
+		grid-template-columns: 15rem minmax(0, 56rem);
+		justify-content: center;
+		gap: var(--space-3);
+		padding-inline: var(--space-3);
+	}
+
+	.rules-frame__side {
+		display: block;
+		position: sticky;
+		/* Clear of the site header, which stays at the top. */
+		top: calc(var(--space-3) + 3rem);
+		align-self: start;
+		padding-block: var(--space-3);
+	}
+
+	.rules-frame__side ol {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.rules-frame__side a {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+		padding-inline: var(--space-1);
+		border-inline-start: 3px solid var(--border);
+		color: var(--text);
+		text-decoration: none;
+	}
+
+	.rules-frame__side a:hover,
+	.rules-frame__side a[aria-current="page"] {
+		border-color: var(--accent);
+		color: var(--accent);
+	}
+}
+
+.rules {
+	width: min(100%, 56rem);
+	margin-inline: auto;
+	padding: var(--space-3) var(--space-2) var(--space-4);
+}
+
+.rules__crumbs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 var(--space-1);
+	margin: 0;
+	color: var(--muted);
+}
+
+.rules__crumbs a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+}
+
+.rules__title {
+	margin: var(--space-2) 0 var(--space-3);
+	font-size: var(--text-heading);
+	line-height: 1.15;
+}
+
+.rules-body {
+	overflow-wrap: break-word;
+	container: rules-body / inline-size;
+}
+
+/* Long lines are hard to read. Tables may use the full width. */
+.rules-body > :not(table) {
+	max-width: 68ch;
+}
+
+.rules-body h2 {
+	margin-block: var(--space-4) var(--space-2);
+	font-size: 1.5rem;
+	line-height: 1.2;
+}
+
+.rules-body h3 {
+	margin-block: var(--space-3) var(--space-1);
+	font-size: 1.2rem;
+}
+
+.rules-body h4 {
+	margin-block: var(--space-3) var(--space-1);
+	font-size: 1rem;
+}
+
+.rules-body hr {
+	margin-block: var(--space-3);
+	border: 0;
+	border-top: 1px solid var(--border);
+}
+
+.rules-body blockquote {
+	margin: var(--space-2) 0;
+	padding-inline-start: var(--space-2);
+	border-inline-start: 3px solid var(--accent);
+}
+
+.rules-body pre {
+	overflow-x: auto;
+	padding: var(--space-2);
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	background: var(--surface);
+	color: var(--text);
+}
+
+.rules-body table {
+	display: block;
+	overflow-x: auto;
+	width: 100%;
+	margin-block: var(--space-2);
+	border-collapse: collapse;
+	font-size: 0.9375rem;
+}
+
+.rules-body th,
+.rules-body td {
+	padding: var(--space-1);
+	border: 1px solid var(--border);
+	text-align: start;
+	vertical-align: top;
+}
+
+.rules-body th {
+	background: var(--surface);
+}
+
+/* In a narrow column each row becomes a card, with the column name above each cell.
+   The script on the chapter page adds the names; without it the table scrolls. */
+@container rules-body (max-width: 38rem) {
+	.rules-body table.is-stacked,
+	.rules-body table.is-stacked tbody,
+	.rules-body table.is-stacked tr,
+	.rules-body table.is-stacked td {
+		display: block;
+		overflow: visible;
+	}
+
+	.rules-body table.is-stacked thead {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+
+	.rules-body table.is-stacked tr {
+		margin-block-end: var(--space-1);
+		padding: var(--space-1) var(--space-2);
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--surface);
+	}
+
+	.rules-body table.is-stacked td {
+		padding: 0.25rem 0;
+		border: 0;
+	}
+
+	.rules-body table.is-stacked td:first-child {
+		font-weight: 700;
+		font-size: 1.125rem;
+	}
+
+	.rules-body table.is-stacked td[data-label]:not([data-label=""])::before {
+		content: attr(data-label);
+		display: block;
+		color: var(--muted);
+		font-size: var(--text-label);
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+	}
+}
+
+.rules__turn {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: var(--space-2);
+	margin-top: var(--space-4);
+	padding-top: var(--space-2);
+	border-top: 1px solid var(--border);
+}
+
+.rules__turn a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	font-weight: 600;
+}
+
+.rules__turn a:last-child {
+	margin-inline-start: auto;
+}
