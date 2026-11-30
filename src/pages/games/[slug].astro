@@ -21,7 +21,8 @@ const { entry } = current;
 const game = entry.data;
 const { Content, headings } = await render(entry);
 
-const chapters = await loadRules(entry.id);
+const chapters = await loadRules(entry);
+const printable = game.kind === 'tabletop' ? game.printable : undefined;
 // A tabletop game's build is a helper for the table, not the game itself.
 const playLabel = game.kind === 'tabletop' ? 'Open the table helper' : `Play ${game.title}`;
 
@@ -92,7 +93,7 @@ if (current.inputs?.length) factRows.push({ label: 'Inputs', value: current.inpu
 					chapters.length > 0 && (
 						<section id="rules" class="game-rules">
 							<h2 class="game-rules__title">Rules</h2>
-							<RulesList slug={entry.id} chapters={chapters} />
+							<RulesList slug={entry.id} chapters={chapters} printable={printable} />
 						</section>
 					)
 				}

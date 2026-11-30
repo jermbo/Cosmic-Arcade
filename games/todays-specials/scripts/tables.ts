@@ -1,4 +1,4 @@
-// Writes the card tables from src/data/tables.json into the rulebook pages of the site.
+// Writes the card tables from src/data/tables.json into the rulebook pages in rules/.
 //   npm run tables -w todays-specials         writes them
 //   npm run tables:check -w todays-specials   fails when a page and the data differ
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import type { Table, TableId } from '../src/core/tables.ts';
 import { TABLES } from '../src/core/tables.ts';
 
-const RULES = fileURLToPath(new URL('../../../src/content/games/todays-specials/rules/', import.meta.url));
+const RULES = fileURLToPath(new URL('../rules/', import.meta.url));
 const BLOCK = /<!-- table:(\w+) -->\n[\s\S]*?<!-- \/table -->/g;
 
 function markdown({ head, italic = [], rows }: Table) {

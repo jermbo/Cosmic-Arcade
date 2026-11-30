@@ -2,8 +2,8 @@
 import { useEffect, useState } from 'react';
 import type { Card } from '../core/deck.ts';
 import type { JobKey, Session as SessionData } from '../core/session.ts';
-import { JOB_KEYS, addIngredient, cookPlayer, cookTotal, exploreLeft, exploreTotal, finishExplore, flipExplore, flipJob, isSolo, nextJobKey, noteJob, startCooking, startExplore } from '../core/session.ts';
-import { clientName, complicationOf, encounterOf, locationOf, placeName } from '../core/tables.ts';
+import { JOB_KEYS, addMissed, cookIngredient, cookPlayer, cookTotal, dropIngredient, exploreLeft, exploreTotal, finishExplore, flipExplore, flipJob, isSolo, leaveIt, nextJobKey, noteJob, renameIngredient, startCooking, startExplore, takeIngredient } from '../core/session.ts';
+import { clientName, complicationOf, encounterOf, ingredientName, locationOf, placeName } from '../core/tables.ts';
 import { useApp } from './app-context.ts';
 import { Flipper, Next, PlayingCard, Sheet, Tally } from './bits.tsx';
 import { Cook } from './Cook.tsx';
@@ -142,22 +142,6 @@ function JobStep({ s }: { s: SessionData }) {
 	);
 }
 
-function Counter({ s }: { s: SessionData }) {
-	const { updateSession } = useApp();
-	return (
-		<div className="counter">
-			<span>Ingredients</span>
-			<button type="button" className="btn small" aria-label="Take one ingredient away" disabled={!s.explore.ingredients} onClick={() => updateSession((x) => addIngredient(x, -1))}>
-				−
-			</button>
-			<output aria-live="polite">{s.explore.ingredients}</output>
-			<button type="button" className="btn small" aria-label="Add an ingredient" onClick={() => updateSession((x) => addIngredient(x, 1))}>
-				+
-			</button>
-		</div>
-	);
-}
-
 /** The place on the job card: the name the crew gave it, or the card's first words. */
 function placeCaption(s: SessionData) {
 	const name = s.job.notes.location.trim();
@@ -165,46 +149,109 @@ function placeCaption(s: SessionData) {
 	return `${locationOf(s.job.cards.location!).split('.')[0]}.`;
 }
 
+/** What the crew has gathered so far. */
+function Bag({ found }: { found: string[] }) {
+	if (!found.length) return <p className="hint">Your bag is empty so far.</p>;
+	return (
+		<ul className="bag" aria-label="In your bag">
+			{found.map((name, i) => (
+				<li key={i}>{name || `Ingredient ${i + 1}`}</li>
+			))}
+		</ul>
+	);
+}
+
+/** One card at a time: see what is there, then say whether you got something to cook. */
 function Explore({ s }: { s: SessionData }) {
 	const { data, updateSession } = useApp();
 	const left = exploreLeft(s);
-	const { current } = s.explore;
-	const found = current && encounterOf(current);
+	const { current, found, used } = s.explore;
+	const met = current && encounterOf(current);
+	// Naming what you got: open only for the card on show.
+	const [taking, setTaking] = useState(false);
+	const [name, setName] = useState('');
+	const answer = (change: (x: SessionData) => SessionData) => {
+		setTaking(false);
+		setName('');
+		updateSession(change);
+	};
+	const keep = () => answer((x) => takeIngredient(x, name));
+
 	return (
 		<>
 			<div className="body">
 				<div className="status">
-					<Tally total={exploreTotal(s)} used={s.explore.used} />
+					<Tally total={exploreTotal(s)} used={used} />
 					<p>
 						<strong>{left}</strong> {left === 1 ? 'flip' : 'flips'} left
+						{used > 0 && <small>{found.length} in the bag</small>}
 					</p>
 				</div>
-				{current && found ? (
-					<article className="encounter" key={s.explore.used}>
+				{current && met && !taking && (
+					<article className="encounter" key={used}>
 						<PlayingCard card={current} />
 						<div className="encounter-text">
 							<p className="kicker">
-								{found.kind} · {found.mood}
+								{met.kind} · {met.mood}
 							</p>
-							<p className="big-text">{found.scene}</p>
-							<p className="twist">{found.twist}</p>
-							<p className="hint">{isSolo(s) ? 'Decide what happens. Draw it, act it, narrate it.' : 'The group decides what happens. Draw it, act it, narrate it.'} Something you can cook? Add an ingredient.</p>
+							<p className="big-text">{met.scene}</p>
+							<p className="twist">{met.twist}</p>
 						</div>
 					</article>
-				) : (
+				)}
+				{current && met && taking && (
+					<form
+						className="take"
+						onSubmit={(event) => {
+							event.preventDefault();
+							keep();
+						}}
+					>
+						<p className="ask">{met.ask}</p>
+						<label htmlFor="got">What did you get?</label>
+						<div className="namer">
+							<input id="got" value={name} maxLength={40} placeholder="Name it, or leave it blank" onChange={(event) => setName(event.target.value)} />
+							<Flipper reveal label="Flip a name" className="btn small" onCard={(card) => setName(ingredientName(card))} />
+						</div>
+					</form>
+				)}
+				{!current && used === 0 && (
 					<>
 						<Landing rank={s.job.cards.location!.rank} sign={data.restaurant.name} caption={placeCaption(s)} />
 						<p className="hint">Step out of the diner. Everything you meet lives here. Each flip is one situation.</p>
 					</>
 				)}
-			</div>
-			<footer className="foot">
-				<Counter s={s} />
-				{left > 0 ? (
-					<Flipper label={current ? 'Flip the next card' : 'Flip a card'} className="btn primary big" onCard={(c) => updateSession((x) => flipExplore(x, c))} />
-				) : (
-					<Next onClick={() => updateSession(finishExplore)}>Back to the kitchen →</Next>
+				{!current && used > 0 && (
+					<section className="bag-view">
+						<h2>In your bag</h2>
+						<Bag found={found} />
+						<p className="hint">{left ? 'Flip when you are ready for what comes next.' : 'That was the last flip.'}</p>
+					</section>
 				)}
+			</div>
+			<footer className={current ? 'foot choice' : 'foot'}>
+				{current && met && !taking && (
+					<>
+						{/* The question sits with its two answers, always in view. */}
+						<p className="ask" key={used}>
+							{met.ask}
+						</p>
+						<Next onClick={() => setTaking(true)}>Got an ingredient</Next>
+						<Next className="btn big" onClick={() => answer(leaveIt)}>
+							Nothing here
+						</Next>
+					</>
+				)}
+				{current && taking && (
+					<>
+						<Next onClick={keep}>Put it in the bag</Next>
+						<button type="button" className="btn big" onClick={() => setTaking(false)}>
+							Back to the card
+						</button>
+					</>
+				)}
+				{!current && left > 0 && <Flipper label={used ? 'Flip the next card' : 'Flip a card'} className="btn primary big" onCard={(card) => updateSession((x) => flipExplore(x, card))} />}
+				{!current && left === 0 && <Next onClick={() => updateSession(finishExplore)}>Back to the kitchen →</Next>}
 			</footer>
 		</>
 	);
@@ -213,21 +260,37 @@ function Explore({ s }: { s: SessionData }) {
 function Prep({ s }: { s: SessionData }) {
 	const { updateSession } = useApp();
 	const total = cookTotal(s);
+	const { found } = s.explore;
 	return (
 		<>
 			<div className="body">
 				<h2>Time to cook</h2>
 				<p>
-					{s.explore.ingredients === 0 ? 'You found nothing. You still get one cooking card, so there is a dish.' : `${s.explore.ingredients} ${s.explore.ingredients === 1 ? 'ingredient' : 'ingredients'}, so ${total} cooking ${total === 1 ? 'card' : 'cards'}.`}{' '}
+					{found.length === 0 ? 'You found nothing. You still get one cooking card, so there is a dish.' : `${found.length} ${found.length === 1 ? 'ingredient' : 'ingredients'}, so ${total} cooking ${total === 1 ? 'card' : 'cards'}.`}{' '}
 					Each card is 30 seconds of drawing.
 				</p>
-				<Counter s={s} />
+				<ol className="roll">
+					{found.map((name, i) => (
+						<li key={i}>
+							<input aria-label={`Ingredient ${i + 1}`} value={name} maxLength={40} placeholder={`Ingredient ${i + 1}`} onChange={(event) => updateSession((x) => renameIngredient(x, i, event.target.value))} />
+							<button type="button" className="btn small" aria-label={`Take ingredient ${i + 1} out of the bag`} onClick={() => updateSession((x) => dropIngredient(x, i))}>
+								✕
+							</button>
+						</li>
+					))}
+				</ol>
+				<button type="button" className="btn" onClick={() => updateSession(addMissed)}>
+					+ One we missed
+				</button>
 				{!isSolo(s) && (
 					<>
 						<h3>Turn order</h3>
 						<ol className="order">
 							{Array.from({ length: total }, (_, i) => (
-								<li key={i}>{cookPlayer(s, i)}</li>
+								<li key={i}>
+									{cookPlayer(s, i)}
+									{cookIngredient(s, i) && `: ${cookIngredient(s, i)}`}
+								</li>
 							))}
 						</ol>
 					</>

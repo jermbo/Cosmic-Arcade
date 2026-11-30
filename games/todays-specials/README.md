@@ -2,7 +2,8 @@
 
 The helper for the tabletop RPG Today's Specials. One device on the table deals the cards,
 runs the 30 second turns, holds the sketchbook and keeps the Menu and the chalkboard.
-The rulebook is on the site: `src/content/games/todays-specials/rules/`.
+The rulebook is in `rules/`. The app shows it, the website reads it, and `print.html` prints it
+as a zine.
 
 ```bash
 npm run dev -w todays-specials
@@ -20,6 +21,8 @@ npm run dev -w todays-specials
 | What                         | File                    |
 | ---------------------------- | ----------------------- |
 | The words on any card        | `src/data/tables.json`, then `npm run tables` |
+| The rules                    | `rules/*.md` (the tables come from `tables.json`) |
+| The printed book             | `src/print/` (`pages.tsx` sets what is on each sheet) |
 | The chalkboard lines         | `src/data/chalk.ts` (draft text) |
 | Seconds per turn, crew size  | `src/core/session.ts`   |
 | Marker colors and line sizes | `src/core/strokes.ts`   |

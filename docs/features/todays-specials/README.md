@@ -15,7 +15,11 @@ Today's Specials is a tabletop RPG with no game master. A crew of one to six fli
 
 ## The rulebook
 
-Eight chapters at `/games/todays-specials/rules/`. On a phone, each table row shows as a card. The print page holds the whole rulebook and blank cards for the restaurant, the crew and the job.
+Eight chapters, inside the app and at `/games/todays-specials/rules/`. They work with no network in the app. On a phone, each table row shows as a card.
+
+## The printed book
+
+The app has a printable book at `print.html`: a cover, contents, a one-page map of a session, designed pages for each chapter, cards to cut out, a sheet to draw the dish on and a pocket guide that folds from one sheet. The player prints everything or one part, and can save ink. Each sheet fits Letter and A4, and the type shrinks a little if the words of a page grow.
 
 ## The table helper
 
@@ -25,8 +29,8 @@ Eight chapters at `/games/todays-specials/rules/`. On a phone, each table row sh
 | Cards | Take a card from a shuffled deck, or turn on "My own deck" and tap a real card |
 | Names | Flip a card to name a cook, a client or a place, or type one |
 | Job | Flip four cards and name the client, event and place |
-| Explore | Flip one card for each situation and count ingredients |
-| Cook | Take turns of 30 seconds, one card for each ingredient, on the screen or on paper |
+| Explore | Flip one card for each situation, answer its question, and name each ingredient you get |
+| Cook | Take turns of 30 seconds, one card and one named ingredient each, on the screen or on paper |
 | Present | Flip the client reaction, then name the dish |
 | Menu | Keep dishes with their drawing, job and reaction |
 | Poster | Share or save an image of a dish |

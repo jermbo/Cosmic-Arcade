@@ -125,3 +125,27 @@ parent: README.md
 **Choice:** Card flip B, the landing A, time is up C and the cloche A.
 
 **Reason:** The owner's picks. The owner liked the dragged cloche, but players could miss that they must drag it.
+
+## D10. Ask for each ingredient, and name it
+
+**Date:** 2026-11-29
+
+**Question:** How does the helper know which cards give an ingredient? Each card showed the same hint, next to a counter.
+
+**Options:** Ask on each card and let the crew name it, ask with no names, let certain cards always give one.
+
+**Choice:** Ask on each card, with a question written for that card, and let the crew name the ingredient. The name is optional.
+
+**Reason:** The owner's pick. Not every card gives an ingredient, and a name connects exploring to cooking. The questions and the ingredient names are a draft that the owner edits.
+
+## D11. The rules and the book live in the game
+
+**Date:** 2026-11-29
+
+**Question:** Where do the rules and the printable version live?
+
+**Options:** On the website only, in the website and copied to the game, in the game with the website reading them.
+
+**Choice:** In the game. The app shows the chapters and holds the printable book, a designed zine with cut-out cards and a folding pocket guide. The website reads the same chapters and links to the book.
+
+**Reason:** The owner's rule: a player who installs the app must have the rules. The owner also wants a printed version so good that people print it twice.

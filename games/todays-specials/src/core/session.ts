@@ -34,9 +34,10 @@ export interface Session {
 	explore: {
 		/** Flips made so far. */
 		used: number;
-		/** The card on show, until the crew moves on. */
+		/** The card on show, until the crew says whether it gave them an ingredient. */
 		current: Card | null;
-		ingredients: number;
+		/** The ingredients in the bag, in the order found. A name can be empty. */
+		found: string[];
 	};
 	canvas: Canvas | null;
 	cook: {
@@ -58,7 +59,7 @@ export function newSession(id: string, players: string[], now = new Date()): Ses
 		players: named.length ? named : ['Cook 1'],
 		step: 'job',
 		job: { cards: {}, notes: { client: '', event: '', location: '' } },
-		explore: { used: 0, current: null, ingredients: 0 },
+		explore: { used: 0, current: null, found: [] },
 		canvas: null,
 		cook: { done: 0, current: null, cards: [] },
 		reaction: null,
@@ -90,24 +91,44 @@ export function startExplore(s: Session): Session {
 export const exploreTotal = (s: Session) => (s.job.cards.urgency ? urgencyFlips(s.job.cards.urgency) : 0);
 export const exploreLeft = (s: Session) => Math.max(0, exploreTotal(s) - s.explore.used);
 
+export const MAX_INGREDIENTS = 99;
+
+/** One situation. The crew answers it before the next flip. */
 export function flipExplore(s: Session, card: Card): Session {
-	if (s.step !== 'explore' || !exploreLeft(s)) return s;
+	if (s.step !== 'explore' || s.explore.current || !exploreLeft(s)) return s;
 	return { ...s, explore: { ...s.explore, used: s.explore.used + 1, current: card } };
 }
 
-export function addIngredient(s: Session, delta: 1 | -1): Session {
-	if (s.step !== 'explore' && s.step !== 'prep') return s;
-	const ingredients = Math.max(0, Math.min(99, s.explore.ingredients + delta));
-	return { ...s, explore: { ...s.explore, ingredients } };
+const withFound = (s: Session, found: string[]): Session => ({ ...s, explore: { ...s.explore, found: found.slice(0, MAX_INGREDIENTS) } });
+
+/** The card on show gave an ingredient. Its name is optional. */
+export function takeIngredient(s: Session, name: string): Session {
+	if (s.step !== 'explore' || !s.explore.current) return s;
+	return withFound({ ...s, explore: { ...s.explore, current: null } }, [...s.explore.found, name.trim()]);
+}
+
+/** The card on show gave nothing to cook. */
+export function leaveIt(s: Session): Session {
+	if (s.step !== 'explore' || !s.explore.current) return s;
+	return { ...s, explore: { ...s.explore, current: null } };
 }
 
 export function finishExplore(s: Session): Session {
-	if (s.step !== 'explore' || exploreLeft(s)) return s;
-	return { ...s, step: 'prep', explore: { ...s.explore, current: null } };
+	if (s.step !== 'explore' || s.explore.current || exploreLeft(s)) return s;
+	return { ...s, step: 'prep' };
 }
 
+/* In the kitchen, before cooking, the crew can still fix the bag. */
+export const addMissed = (s: Session): Session => (s.step === 'prep' ? withFound(s, [...s.explore.found, '']) : s);
+export const renameIngredient = (s: Session, at: number, name: string): Session =>
+	s.step === 'prep' ? withFound(s, s.explore.found.map((n, i) => (i === at ? name : n))) : s;
+export const dropIngredient = (s: Session, at: number): Session => (s.step === 'prep' ? withFound(s, s.explore.found.filter((_, i) => i !== at)) : s);
+
 /** One cooking card for each ingredient. With none, there is still one, so there is a dish. */
-export const cookTotal = (s: Session) => Math.max(1, s.explore.ingredients);
+export const cookTotal = (s: Session) => Math.max(1, s.explore.found.length);
+
+/** The name of the ingredient that this turn cooks. Empty when it has none. */
+export const cookIngredient = (s: Session, turn = s.cook.done) => s.explore.found[turn]?.trim() ?? '';
 
 /** Players take turns, one ingredient at a time. */
 export const cookPlayer = (s: Session, turn = s.cook.done) => s.players[turn % s.players.length];

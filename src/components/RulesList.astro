@@ -1,13 +1,15 @@
 ---
 import type { Chapter } from '../games/rules';
-import { rulesPath } from '../games/game-urls';
+import { playPath, rulesPath } from '../games/game-urls';
 
 interface Props {
 	slug: string;
 	chapters: Chapter[];
+	/** The page of the game's build that prints the rulebook. */
+	printable?: string;
 }
 
-const { slug, chapters } = Astro.props;
+const { slug, chapters, printable } = Astro.props;
 ---
 
 <ol class="rules-list">
@@ -25,9 +27,13 @@ const { slug, chapters } = Astro.props;
 		))
 	}
 </ol>
-<p class="rules-list__print">
-	<a href={`${rulesPath(slug)}print/`}>Print the rules and blank cards</a>
-</p>
+{
+	printable && (
+		<p class="rules-list__print">
+			<a href={`${playPath(slug)}${printable}`}>Print the book, with cut-out cards and a pocket guide</a>
+		</p>
+	)
+}
 
 <style>
 	.rules-list {

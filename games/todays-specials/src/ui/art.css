@@ -1,0 +1,59 @@
+/* The drawings of art.tsx, for the app and the printed book. */
+
+.suit {
+	display: block;
+	height: auto;
+	aspect-ratio: 1;
+}
+
+.suit.red {
+	fill: #b92a17;
+}
+
+.suit.black {
+	fill: var(--ink);
+}
+
+.diner path,
+.diner circle {
+	fill: none;
+	stroke: var(--ink);
+	stroke-width: 3;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.diner .fill-lamp {
+	fill: var(--lamp);
+}
+
+.diner .fill-cream {
+	fill: var(--card);
+}
+
+.diner .fill-red {
+	fill: var(--tomato);
+}
+
+.diner text {
+	fill: var(--ink);
+	font-family: var(--head);
+	font-size: 21px;
+}
+
+/* A card suit inside a sentence. */
+.in-suit .suit {
+	display: inline-block;
+	width: 0.85em;
+	margin-inline-end: 0.15em;
+	vertical-align: -0.08em;
+}
+
+.said {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}

@@ -71,5 +71,7 @@ self.addEventListener('fetch', (event) => {
 export default defineConfig({
 	base: './',
 	plugins: [serviceWorker()],
+	// Two pages: the helper, and the printable book.
+	build: { rolldownOptions: { input: { index: 'index.html', print: 'print.html' } } },
 	oxc: { jsx: { runtime: 'automatic', importSource: 'react' } },
 });

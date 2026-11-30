@@ -71,6 +71,8 @@ const tabletopGame = z.strictObject({
 	...sharedFields,
 	...buildFields,
 	kind: z.literal("tabletop"),
+	/** The page of the build that prints the rulebook, such as "print.html". */
+	printable: z.string().optional(),
 });
 
 const gameEntry = z
@@ -98,9 +100,12 @@ const games = defineCollection({
 	schema: gameEntry,
 });
 
-/** The rulebook chapters of a tabletop game: <slug>/rules/<chapter>.md. */
+/**
+ * The rulebook chapters of a tabletop game: <game project>/rules/<chapter>.md. They live with
+ * the game, so the game has its rules wherever it runs.
+ */
 const rules = defineCollection({
-	loader: glob({ pattern: "*/rules/*.md", base: "./src/content/games" }),
+	loader: glob({ pattern: "*/rules/*.md", base: "./games" }),
 	schema: z.strictObject({
 		title: z.string(),
 		summary: z.string(),

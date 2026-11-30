@@ -1,7 +1,7 @@
 /** The big moments: the diner lands, time is up and the cloche lifts. Their motion is in motion.css. */
 import type { CSSProperties, ReactNode } from 'react';
 import { WORLDS } from '../data/worlds.ts';
-import { Diner } from './bits.tsx';
+import { Diner } from './art.tsx';
 
 /** The diner drops into the world of its location card, and a pencil sketches the place. */
 export function Landing({ rank, sign, caption }: { rank: number; sign: string; caption: string }) {

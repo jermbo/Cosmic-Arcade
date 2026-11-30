@@ -33,6 +33,7 @@ const bySuit = (id: TableId, card: Card) => byRank(id, card)[SUITS.indexOf(card.
 export const cookName = (card: Card) => bySuit('cookName', card);
 export const clientName = (card: Card) => bySuit('clientName', card);
 export const placeName = (card: Card) => bySuit('placeName', card);
+export const ingredientName = (card: Card) => bySuit('ingredientName', card);
 
 export function classOf(card: Card) {
 	// The class table lists the suits in the order of SUITS.
@@ -71,10 +72,10 @@ const DISPOSITION = {
 /** Red is something alive, black is something built. The suit says how you find it. */
 export function encounterOf(card: Card) {
 	const red = isRed(card);
-	const [scene, first, second] = byRank(red ? 'exploreRed' : 'exploreBlack', card);
+	const [scene, first, second, ask] = byRank(red ? 'exploreRed' : 'exploreBlack', card);
 	// Red columns are Hearts then Diamonds. Black columns are Spades then Clubs.
 	const twist = card.suit === 'H' || card.suit === 'S' ? first : second;
-	return { kind: red ? 'Something alive' : 'Something built', mood: DISPOSITION[card.suit], scene, twist };
+	return { kind: red ? 'Something alive' : 'Something built', mood: DISPOSITION[card.suit], scene, twist, ask };
 }
 
 const AMOUNT = {

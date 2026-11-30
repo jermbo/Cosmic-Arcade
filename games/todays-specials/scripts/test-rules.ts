@@ -1,7 +1,9 @@
 // Checks the cards, the session rules, the chalkboard and saves. Runs before every build: npm test -w todays-specials
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
 import { finishSession, freshSave, makeBackup, readBackup, readSave } from '../src/core/book.ts';
 import { isScrambled, scramble, writeChalk } from '../src/core/chalk.ts';
+import { BOOK_HEADINGS, parseChapter, section, spans } from '../src/core/rulebook.ts';
 import type { Card } from '../src/core/deck.ts';
 import { RANKS, SUITS, draw, shuffled } from '../src/core/deck.ts';
 import * as S from '../src/core/session.ts';
@@ -58,7 +60,8 @@ const every = shuffled();
 
 // Every card gives its own name, and a cook's name fits its box.
 {
-	for (const name of [T.cookName, T.clientName, T.placeName]) assert.equal(new Set(every.map(name)).size, 52);
+	for (const name of [T.cookName, T.clientName, T.placeName, T.ingredientName]) assert.equal(new Set(every.map(name)).size, 52);
+	assert.ok(every.every((c) => T.encounterOf(c).ask.endsWith('?')), 'every encounter asks something');
 	assert.ok(every.every((c) => T.cookName(c).length <= 24));
 	assert.equal(T.cookName(card('H', 'A')), 'Pip Marlow');
 	assert.equal(T.placeName(card('S', 'K')), 'Nowhere in Particular');
@@ -68,6 +71,22 @@ const every = shuffled();
 {
 	assert.equal(WORLDS.length, RANKS.length);
 	assert.ok(WORLDS.every((paths) => paths.length > 0));
+}
+
+// The rulebook reads whole, and has every heading that the printed book asks for.
+{
+	const folder = new URL('../rules/', import.meta.url);
+	const chapters = readdirSync(folder).map((f) => parseChapter(f.replace('.md', ''), readFileSync(new URL(f, folder), 'utf8')));
+	assert.deepEqual(chapters.map((c) => c.id).sort(), Object.keys(BOOK_HEADINGS).sort());
+	for (const c of chapters) {
+		assert.ok(c.title && c.summary && c.order > 0, c.id);
+		for (const heading of BOOK_HEADINGS[c.id]) assert.ok(section(c.blocks, heading).length, `${c.id}: ${heading}`);
+		for (const b of c.blocks) {
+			const lines = b.kind === 'para' ? b.lines : b.kind === 'list' ? b.items : b.kind === 'table' ? b.rows.flat() : [];
+			for (const span of lines.flatMap(spans)) assert.ok(!/\*\*|\]\(/.test(span.text), `${c.id}: ${span.text}`);
+		}
+	}
+	assert.deepEqual(spans('a **b** and _c_'), [{ text: 'a ' }, { text: 'b', bold: true }, { text: ' and ' }, { text: 'c', italic: true }]);
 }
 
 // Suits and ranks pick the right cells.
@@ -99,9 +118,15 @@ function play(players: string[], ingredients: number, id = 'a') {
 	s = S.startExplore(s);
 	assert.equal(S.exploreTotal(s), 7);
 	assert.equal(S.finishExplore(s), s, 'flips are left');
-	for (let i = 0; i < 7; i++) s = S.flipExplore(s, card('H', 'A'));
+	assert.equal(S.takeIngredient(s, 'early'), s, 'an ingredient needs a card');
+	for (let i = 0; i < 7; i++) {
+		s = S.flipExplore(s, card('H', 'A'));
+		assert.equal(S.flipExplore(s, card('H', '2')), s, 'answer this card first');
+		assert.equal(S.finishExplore(s), s);
+		s = i < ingredients ? S.takeIngredient(s, ` thing ${i + 1} `) : S.leaveIt(s);
+	}
 	assert.equal(S.flipExplore(s, card('H', 'A')), s, 'no flip is left');
-	for (let i = 0; i < ingredients; i++) s = S.addIngredient(s, 1);
+	assert.equal(s.explore.found.length, ingredients);
 	s = S.finishExplore(s);
 	s = S.startCooking(s, 'screen');
 	return s;
@@ -123,11 +148,21 @@ function play(players: string[], ingredients: number, id = 'a') {
 	assert.deepEqual(order, ['Ann', 'Ben', 'Cy', 'Ann', 'Ben']);
 	assert.equal(s.step, 'present');
 	assert.equal(s.cook.cards.length, 5);
+	assert.equal(S.cookIngredient(s, 0), 'thing 1');
+	assert.equal(S.cookIngredient(play(['Ann'], 0), 0), '');
+
+	// The bag can be fixed in the kitchen.
+	{
+		let bag = play(['Ann'], 2);
+		bag = { ...bag, step: 'prep' };
+		bag = S.renameIngredient(S.addMissed(bag), 2, 'moon mushrooms');
+		assert.deepEqual(bag.explore.found, ['thing 1', 'thing 2', 'moon mushrooms']);
+		assert.deepEqual(S.dropIngredient(bag, 0).explore.found, ['thing 2', 'moon mushrooms']);
+	}
 	assert.equal(S.toNaming(s), s, 'the reaction comes first');
 	s = S.toNaming(S.flipReaction(s, card('H', '8')));
 	assert.equal(s.step, 'name');
 
-	assert.equal(S.addIngredient(S.newSession('b', []), -1).explore.ingredients, 0);
 	assert.deepEqual(S.newSession('b', ['', 'Z']).players, ['Cook 1', 'Z']);
 	assert.equal(S.newSession('b', Array(9).fill('x')).players.length, S.MAX_PLAYERS);
 
@@ -135,6 +170,7 @@ function play(players: string[], ingredients: number, id = 'a') {
 	const data = { ...freshSave(), session: s, restaurant: { name: 'Ember & Salt', tagline: '' } };
 	const kept = finishSession(data, 'Marsh Pie', true)!;
 	assert.equal(kept.data.menu.length, 1);
+	assert.deepEqual(kept.dish.ingredients, ['thing 1', 'thing 2', 'thing 3', 'thing 4', 'thing 5']);
 	assert.equal(kept.data.chalk.length, 1);
 	assert.equal(kept.data.session, null);
 	assert.match(kept.entry.text, /Marsh Pie/);

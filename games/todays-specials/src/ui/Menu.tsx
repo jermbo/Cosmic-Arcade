@@ -67,7 +67,7 @@ export function DishPage({ id }: { id: string }) {
 						<li key={i}>
 							<PlayingCard card={card} small />
 							<span>
-								<strong>{c.prompt}</strong> {c.how}
+								{dish.ingredients[i] && <strong className="ingredient">{dish.ingredients[i]}</strong>} <strong>{c.prompt}</strong> {c.how}
 							</span>
 						</li>
 					);

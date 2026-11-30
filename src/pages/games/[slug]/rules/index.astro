@@ -22,6 +22,6 @@ const { game, chapters } = Astro.props;
 			{game.data.build && <a href={playPath(game.id)}>Table helper</a>}
 		</p>
 		<h1 class="rules__title">Rules</h1>
-		<RulesList slug={game.id} chapters={chapters} />
+		<RulesList slug={game.id} chapters={chapters} printable={game.data.kind === 'tabletop' ? game.data.printable : undefined} />
 	</div>
 </Base>

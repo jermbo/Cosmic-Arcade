@@ -15,6 +15,7 @@ export type Screen =
 	| { name: 'dish'; id: string }
 	| { name: 'chalk' }
 	| { name: 'rules' }
+	| { name: 'chapter'; id: string }
 	| { name: 'settings' };
 
 export interface AppValue {

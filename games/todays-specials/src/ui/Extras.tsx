@@ -1,4 +1,4 @@
-/** How to play, settings and the backup file. */
+/** Settings and the backup file. */
 import { useRef, useState } from 'react';
 import { getDrawing, replaceDrawings } from '../app/drawings.ts';
 import { download } from '../app/poster.ts';
@@ -7,36 +7,6 @@ import { freshSave, makeBackup, readBackup } from '../core/book.ts';
 import type { Stroke } from '../core/strokes.ts';
 import { useApp } from './app-context.ts';
 import { Confirm, Page } from './bits.tsx';
-
-export function Rules() {
-	return (
-		<Page title="How to play">
-			<p>One device, passed around. Nobody is the game master.</p>
-			<ol className="steps">
-				<li>
-					<strong>Job.</strong> Four flips: client, event, location and urgency. The urgency card sets your exploration flips.
-				</li>
-				<li>
-					<strong>Explore.</strong> Each flip is a situation. The group decides what happens. When you find something you can cook, add an ingredient.
-				</li>
-				<li>
-					<strong>Cook.</strong> One card for each ingredient, one cook at a time. 30 seconds to draw your piece, then pass it on.
-				</li>
-				<li>
-					<strong>Present.</strong> Pitch the dish in character. Flip for the client's reaction and tell what happens. It is a punchline, not a score.
-				</li>
-			</ol>
-			<p>Playing alone? Decide everything yourself and draw one ingredient at a time.</p>
-			<p>Rather flip real cards? Turn on "My own deck" in Settings.</p>
-			<p>
-				<a className="link" href="../rules/">
-					Read the full rules
-				</a>{' '}
-				(on the arcade site, needs a network)
-			</p>
-		</Page>
-	);
-}
 
 function Toggle({ label, hint, on, onChange }: { label: string; hint: string; on: boolean; onChange: (on: boolean) => void }) {
 	return (

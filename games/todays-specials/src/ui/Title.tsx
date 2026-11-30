@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { deleteDrawing } from '../app/drawings.ts';
 import { useApp } from './app-context.ts';
-import { Confirm, Diner } from './bits.tsx';
+import { Diner } from './art.tsx';
+import { Confirm } from './bits.tsx';
 
 const STEP_NAME = { job: 'building the job', explore: 'exploring', prep: 'back in the kitchen', cook: 'cooking', present: 'presenting', name: 'naming the dish' };
 
@@ -50,7 +51,7 @@ export function Title({ installable, onInstall }: { installable: boolean; onInst
 							Chalkboard{chalk.length ? ` (${chalk.length})` : ''}
 						</button>
 						<button type="button" className="btn" onClick={() => go({ name: 'rules' })}>
-							How to play
+							Rules
 						</button>
 						<button type="button" className="btn" onClick={() => go({ name: 'settings' })}>
 							Settings

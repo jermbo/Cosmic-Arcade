@@ -8,9 +8,10 @@ import type { Session as SessionData } from '../core/session.ts';
 import type { AppValue, Screen } from './app-context.ts';
 import { AppContext } from './app-context.ts';
 import { Chalkboard } from './Chalkboard.tsx';
-import { Rules, Settings } from './Extras.tsx';
+import { Settings } from './Extras.tsx';
 import { DishPage, Menu } from './Menu.tsx';
 import { Done } from './Present.tsx';
+import { ChapterPage, Rules } from './Rulebook.tsx';
 import { Session } from './Session.tsx';
 import { Crew, Restaurant, Start } from './Setup.tsx';
 import { Title } from './Title.tsx';
@@ -52,7 +53,7 @@ export function App() {
 		const s = screenRef.current;
 		if (s.name === 'title') return;
 		if (s.name === 'done' && !s.kept) void deleteDrawing(s.dish.id);
-		go({ name: s.name === 'dish' ? 'menu' : 'title' });
+		go({ name: s.name === 'dish' ? 'menu' : s.name === 'chapter' ? 'rules' : 'title' });
 	}, [go]);
 
 	const addSheet = useCallback((close: () => void) => {
@@ -116,6 +117,9 @@ export function App() {
 		case 'rules':
 			body = <Rules />;
 			break;
+		case 'chapter':
+			body = <ChapterPage id={screen.id} />;
+			break;
 		case 'settings':
 			body = <Settings />;
 			break;
@@ -123,7 +127,7 @@ export function App() {
 
 	return (
 		<AppContext.Provider value={value}>
-			<div className="app" key={screen.name}>
+			<div className="app" key={screen.name === 'chapter' ? screen.id : screen.name}>
 				{body}
 			</div>
 		</AppContext.Provider>

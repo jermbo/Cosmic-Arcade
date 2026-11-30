@@ -28,7 +28,7 @@ Example: a crew of three opens the helper. They flip the four job cards and get 
 
 1. The rulebook
    - a. The game entry `todays-specials`, of kind `tabletop`
-   - b. Eight chapters at `/games/todays-specials/rules/<chapter>/`: Welcome, Session 0, Your crew, The job, Explore, Cook, Present, Extras
+   - b. Eight chapters in the game project, shown in the app and at `/games/todays-specials/rules/<chapter>/`: Welcome, Session 0, Your crew, The job, Explore, Cook, Present, Extras (D11)
    - c. The words of the source stay. Changes: new links, no em-dashes, and the fixes in item 2
    - d. The source project does not change
 2. Rule fixes
@@ -37,7 +37,7 @@ Example: a crew of three opens the helper. They flip the four job cards and get 
    - c. The play examples say that their urgency number is the card, and the flips follow from it
    - d. The empty pages, Example Playthrough and Credits, stay out until they have text
 3. One copy of each card table
-   - a. The 19 tables are one data file in the game project (D6)
+   - a. The 20 tables are one data file in the game project (D6)
    - b. A script writes them into the rulebook pages. The game build fails when a page and its data differ
 4. Site changes
    - a. A `tabletop` entry can have a build, with its platforms and inputs
@@ -51,7 +51,7 @@ Example: a crew of three opens the helper. They flip the four job cards and get 
    - a. The helper deals from a shuffled deck of 52 cards and shuffles again when it is empty
    - b. A "my own deck" setting: the player taps the real card they flipped
    - c. Job: four flips make the job card, which stays one tap away
-   - d. Explore: a count of flips that are left, and a button that adds an ingredient
+   - d. Explore: a count of flips that are left. Each card asks its own question. The crew answers "Got an ingredient" or "Nothing here" before the next flip. An ingredient can have a name, typed or flipped. The names show while cooking and on the Menu, and can be fixed in the kitchen (D10)
    - e. Cook: the screen names the player, shows the prompt and runs 30 seconds, then says to pass the device
    - f. Present: the pitch, then one flip for the client reaction
    - g. A complication card is available at each step
@@ -80,7 +80,11 @@ Example: a crew of three opens the helper. They flip the four job cards and get 
     - c. The sender is never named or shown
     - d. The entries are data. The owner approves the text (not confirmed: the lines are a draft)
     - e. Some entries are in code. They become readable three sessions later
-11. Printable pages: the rulebook, and blank cards for the restaurant, the crew and the job
+11. The printable book (D11)
+    - a. One page of the build, `print.html`, made from the rulebook chapters and the card tables
+    - b. Sheets that fit Letter and A4: a cover, contents, a map of a session, the chapters, cards to cut out and a sheet for the dish
+    - c. A pocket guide that folds into eight small pages from one sheet
+    - d. Print everything or one part, and a setting that saves ink
 12. The game project
     - a. React, TypeScript and Vite, like the other card and puzzle games
     - b. A PWA: it installs and plays offline

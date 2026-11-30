@@ -28,7 +28,8 @@ export interface Dish {
 	restaurant: string;
 	players: string[];
 	job: Job;
-	ingredients: number;
+	/** The names of the ingredients, one for each. A name can be empty. */
+	ingredients: string[];
 	cards: Card[];
 	reaction: Card;
 	reactionNote: string;
@@ -79,7 +80,7 @@ export function finishSession(data: SaveData, dishName: string, keep: boolean, n
 		restaurant: data.restaurant.name,
 		players: s.players,
 		job: s.job,
-		ingredients: s.explore.ingredients,
+		ingredients: s.explore.found.map((n) => n.trim()),
 		cards: s.cook.cards,
 		reaction: s.reaction,
 		reactionNote: s.reactionNote,
@@ -127,7 +128,7 @@ const isDish = (x: unknown) =>
 	isTexts(x.players) &&
 	isJob(x.job) &&
 	JOB_KEYS.every((k) => isCard((x.job as Job).cards[k])) &&
-	Number.isInteger(x.ingredients) &&
+	isTexts(x.ingredients) &&
 	Array.isArray(x.cards) &&
 	x.cards.every(isCard) &&
 	isCard(x.reaction) &&
@@ -146,7 +147,7 @@ const isSession = (x: unknown) =>
 	isJob(x.job) &&
 	isObject(x.explore) &&
 	Number.isInteger(x.explore.used) &&
-	Number.isInteger(x.explore.ingredients) &&
+	isTexts(x.explore.found) &&
 	cardOrNull(x.explore.current) &&
 	(x.canvas === null || x.canvas === 'screen' || x.canvas === 'paper') &&
 	isObject(x.cook) &&

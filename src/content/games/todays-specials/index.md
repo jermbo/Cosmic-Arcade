@@ -9,6 +9,7 @@ palette:
   ink: "#FFF3D6"
 kind: tabletop
 build: "todays-specials"
+printable: "print.html"
 platforms: [desktop, mobile]
 inputs: [mouse, keyboard, touch]
 tags: [ttrpg, cooking, drawing, pwa]

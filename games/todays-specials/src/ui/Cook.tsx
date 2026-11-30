@@ -1,7 +1,7 @@
 /** Cooking: pass the device, flip, draw for 30 seconds, pass it on. */
 import { useEffect, useRef, useState } from 'react';
 import type { Session } from '../core/session.ts';
-import { COOK_SECONDS, cookPlayer, cookTotal, endTurn, flipCook, isSolo } from '../core/session.ts';
+import { COOK_SECONDS, cookIngredient, cookPlayer, cookTotal, endTurn, flipCook, isSolo } from '../core/session.ts';
 import { cookingOf } from '../core/tables.ts';
 import { useApp } from './app-context.ts';
 import { Flipper, Next, PlayingCard } from './bits.tsx';
@@ -44,6 +44,7 @@ export function Cook({ s, paused }: { s: Session; paused: boolean }) {
 
 	const who = isSolo(s) ? `Ingredient ${turn + 1} of ${total}` : cookPlayer(s);
 	const info = card && cookingOf(card);
+	const item = cookIngredient(s);
 	const seconds = Math.ceil(left / 1000);
 
 	if (!card || !info) {
@@ -54,6 +55,7 @@ export function Cook({ s, paused }: { s: Session; paused: boolean }) {
 						Turn {turn + 1} of {total}
 					</p>
 					<h2>{isSolo(s) ? who : `Pass it to ${who}`}</h2>
+					{item && <p className="ingredient">{item}</p>}
 					{screen && strokes && <DrawingView strokes={strokes} label="The dish so far" />}
 					{!screen && <p>Hand over the sketchbook.</p>}
 				</div>
@@ -82,6 +84,7 @@ export function Cook({ s, paused }: { s: Session; paused: boolean }) {
 			<>
 				<div className="body">
 					<p className="kicker">{who}</p>
+					{item && <p className="ingredient">{item}</p>}
 					{prompt}
 					<p className="hint">The clock starts when you are ready.</p>
 				</div>
@@ -114,7 +117,7 @@ export function Cook({ s, paused }: { s: Session; paused: boolean }) {
 					<div>
 						<p className="kicker">{phase !== 'time' ? `${who} · ${info.amount}` : left > 0 ? 'Done!' : "Time's up"}</p>
 						<p>
-							<strong>{info.prompt}</strong> {info.how}
+							{item && <strong className="ingredient">{item}</strong>} <strong>{info.prompt}</strong> {info.how}
 						</p>
 					</div>
 					{phase === 'drawing' && (
