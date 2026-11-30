@@ -18,19 +18,21 @@ function Thumb({ dish }: { dish: Dish }) {
 export function Menu() {
 	const { data, go } = useApp();
 	return (
-		<Page title="The Menu">
+		<Page title="The Menu" wide>
 			<p className="kicker">{data.restaurant.name || 'Your restaurant'}</p>
 			{!data.menu.length && <p>The menu starts empty. Finish a session and add the dish you love.</p>}
-			{data.menu.map((dish) => (
-				<button type="button" key={dish.id} className="note menu-item" onClick={() => go({ name: 'dish', id: dish.id })}>
-					<Thumb dish={dish} />
-					<span>
-						<strong>{dish.name}</strong>
-						<em>{reactionOf(dish.reaction)}</em>
-						<small>{shortDate(dish.date)}</small>
-					</span>
-				</button>
-			))}
+			<div className="cards-grid">
+				{data.menu.map((dish) => (
+					<button type="button" key={dish.id} className="note menu-item" onClick={() => go({ name: 'dish', id: dish.id })}>
+						<Thumb dish={dish} />
+						<span>
+							<strong>{dish.name}</strong>
+							<em>{reactionOf(dish.reaction)}</em>
+							<small>{shortDate(dish.date)}</small>
+						</span>
+					</button>
+				))}
+			</div>
 		</Page>
 	);
 }
@@ -42,12 +44,16 @@ export function DishPage({ id }: { id: string }) {
 	const [strokes] = useDrawing(id);
 	if (!dish) return <Page title="The Menu">That dish is not on the Menu.</Page>;
 	return (
-		<Page title={dish.name}>
+		<Page title={dish.name} wide>
 			<p className="kicker">
 				{shortDate(dish.date)} · {dish.players.join(', ')}
 			</p>
+			<div className="split">
+			<div className="stack">
 			{dish.canvas === 'screen' ? <div className="dish-art">{strokes && <DrawingView strokes={strokes} />}</div> : <p className="paper-note">Drawn on paper.</p>}
 			<PosterButton dish={dish} />
+			</div>
+			<div className="stack">
 			<h2>The client's reaction</h2>
 			<p className="big-text">{reactionOf(dish.reaction)}</p>
 			{dish.reactionNote && <p className="twist">{dish.reactionNote}</p>}
@@ -70,6 +76,8 @@ export function DishPage({ id }: { id: string }) {
 			<button type="button" className="btn danger" onClick={() => setRemoving(true)}>
 				Take it off the Menu
 			</button>
+			</div>
+			</div>
 			{removing && (
 				<Confirm
 					title="Take it off?"

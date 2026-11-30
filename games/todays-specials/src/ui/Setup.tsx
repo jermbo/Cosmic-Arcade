@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import type { Member } from '../core/book.ts';
 import { MAX_PLAYERS, newSession } from '../core/session.ts';
-import { callingOf, classOf, personalityOf, restaurantName, tagline } from '../core/tables.ts';
+import { callingOf, classOf, cookName, personalityOf, restaurantName, tagline } from '../core/tables.ts';
 import { newId, useApp } from './app-context.ts';
 import { Confirm, Flipper, Page, PlayingCard, Sheet } from './bits.tsx';
 
@@ -12,6 +12,7 @@ export function Restaurant() {
 	return (
 		<Page
 			title="Session 0"
+			wide
 			footer={
 				<button type="button" className="btn primary big" onClick={() => go({ name: 'crew' })}>
 					Meet the crew →
@@ -19,16 +20,18 @@ export function Restaurant() {
 			}
 		>
 			<p>Your diner doesn't exist yet. Name it, draw it and hang the sign.</p>
+			<div className="cards-grid">
 			<section className="note">
 				<label htmlFor="r-name">Restaurant name</label>
 				<input id="r-name" value={data.restaurant.name} maxLength={40} placeholder="Flip, or write your own" onChange={(e) => set({ name: e.target.value })} />
-				<Flipper label="Flip for a name" className="btn" onCard={(c) => set({ name: restaurantName(c) })} />
+				<Flipper reveal label="Flip for a name" className="btn" onCard={(c) => set({ name: restaurantName(c) })} />
 			</section>
 			<section className="note">
 				<label htmlFor="r-tag">Tagline</label>
 				<textarea id="r-tag" rows={2} value={data.restaurant.tagline} maxLength={90} placeholder="Flip, or write your own" onChange={(e) => set({ tagline: e.target.value })} />
-				<Flipper label="Flip for a tagline" className="btn" onCard={(c) => set({ tagline: tagline(c) })} />
+				<Flipper reveal label="Flip for a tagline" className="btn" onCard={(c) => set({ tagline: tagline(c) })} />
 			</section>
+			</div>
 			<p className="hint">On paper: sketch the front of your restaurant. A sign, a door, a window.</p>
 		</Page>
 	);
@@ -52,6 +55,7 @@ export function Crew() {
 	return (
 		<Page
 			title="The crew"
+			wide
 			footer={
 				data.crew.length < MAX_PLAYERS && (
 					<button type="button" className="btn primary big" onClick={add}>
@@ -61,18 +65,23 @@ export function Crew() {
 			}
 		>
 			{!data.crew.length && <p>Nobody works here yet. Each cook flips three cards: class, personality and calling.</p>}
-			{data.crew.map((m) => (
-				<button type="button" key={m.id} className="note member" onClick={() => setEditing(m.id)}>
-					<strong>{m.name || 'A cook with no name'}</strong>
-					<span>{[m.cls && classOf(m.cls).name, m.personality && personalityOf(m.personality).name, m.calling && callingOf(m.calling).name].filter(Boolean).join(' · ') || 'No cards yet'}</span>
-					{m.backstory && <em>{m.backstory}</em>}
-				</button>
-			))}
+			<div className="cards-grid">
+				{data.crew.map((m) => (
+					<button type="button" key={m.id} className="note member" onClick={() => setEditing(m.id)}>
+						<strong>{m.name || 'A cook with no name'}</strong>
+						<span>{[m.cls && classOf(m.cls).name, m.personality && personalityOf(m.personality).name, m.calling && callingOf(m.calling).name].filter(Boolean).join(' · ') || 'No cards yet'}</span>
+						{m.backstory && <em>{m.backstory}</em>}
+					</button>
+				))}
+			</div>
 
 			{member && (
 				<Sheet title="Character card" onClose={() => setEditing(null)}>
 					<label htmlFor="m-name">Name</label>
-					<input id="m-name" value={member.name} maxLength={24} onChange={(e) => patch(member.id, { name: e.target.value })} />
+					<div className="namer">
+						<input id="m-name" value={member.name} maxLength={24} placeholder="Flip, or write your own" onChange={(e) => patch(member.id, { name: e.target.value })} />
+						<Flipper reveal label="Flip a name" className="btn small" onCard={(c) => patch(member.id, { name: cookName(c) })} />
+					</div>
 					<Trait label="Class" card={member.cls} info={member.cls && classOf(member.cls)} onCard={(c) => patch(member.id, { cls: c })} />
 					<Trait label="Personality" card={member.personality} info={member.personality && personalityOf(member.personality)} onCard={(c) => patch(member.id, { personality: c })} />
 					<Trait label="Calling" card={member.calling} info={member.calling && callingOf(member.calling)} onCard={(c) => patch(member.id, { calling: c })} />
@@ -124,6 +133,7 @@ function Trait({ label, card, info, onCard }: { label: string; card: Member['cls
 export function Start() {
 	const { data, update, go } = useApp();
 	const [names, setNames] = useState<string[]>(() => (data.crew.length ? data.crew.map((m) => m.name) : ['']));
+	const rename = (at: number, name: string) => setNames((all) => all.map((n, i) => (i === at ? name : n)));
 	const begin = () => {
 		update((d) => ({ ...d, session: newSession(newId(), names) }));
 		go({ name: 'session' });
@@ -141,7 +151,8 @@ export function Start() {
 			<ol className="roll">
 				{names.map((name, i) => (
 					<li key={i}>
-						<input aria-label={`Cook ${i + 1}`} value={name} maxLength={24} placeholder={`Cook ${i + 1}`} onChange={(e) => setNames(names.map((n, j) => (j === i ? e.target.value : n)))} />
+						<input aria-label={`Cook ${i + 1}`} value={name} maxLength={24} placeholder={`Cook ${i + 1}`} onChange={(e) => rename(i, e.target.value)} />
+						<Flipper reveal label="Flip" describe={`Flip a name for cook ${i + 1}`} className="btn small" onCard={(c) => rename(i, cookName(c))} />
 						{names.length > 1 && (
 							<button type="button" className="btn small" aria-label={`Remove cook ${i + 1}`} onClick={() => setNames(names.filter((_, j) => j !== i))}>
 								✕

@@ -3,11 +3,12 @@ import { useEffect, useState } from 'react';
 import type { Card } from '../core/deck.ts';
 import type { JobKey, Session as SessionData } from '../core/session.ts';
 import { JOB_KEYS, addIngredient, cookPlayer, cookTotal, exploreLeft, exploreTotal, finishExplore, flipExplore, flipJob, isSolo, nextJobKey, noteJob, startCooking, startExplore } from '../core/session.ts';
-import { complicationOf, encounterOf } from '../core/tables.ts';
+import { clientName, complicationOf, encounterOf, locationOf, placeName } from '../core/tables.ts';
 import { useApp } from './app-context.ts';
 import { Flipper, Next, PlayingCard, Sheet, Tally } from './bits.tsx';
 import { Cook } from './Cook.tsx';
 import { JobCard, jobText } from './JobCard.tsx';
+import { Landing } from './motion.tsx';
 import { Naming, Present } from './Present.tsx';
 
 const TABS = [
@@ -64,7 +65,7 @@ export function Session() {
 			</header>
 			<div className="helpers">
 				{s.step !== 'job' && (
-					<button type="button" className="btn small" onClick={() => setOpen('job')}>
+					<button type="button" className="btn small job-btn" onClick={() => setOpen('job')}>
 						Job card
 					</button>
 				)}
@@ -78,6 +79,13 @@ export function Session() {
 			{s.step === 'cook' && <Cook s={s} paused={open !== null} />}
 			{s.step === 'present' && <Present s={s} />}
 			{s.step === 'name' && <Naming s={s} />}
+			{/* With room to spare, the job card stays on the table. */}
+			{s.step !== 'job' && (
+				<aside className="side" aria-label="Job card">
+					<h2>Job card</h2>
+					<JobCard job={s.job} />
+				</aside>
+			)}
 
 			{open === 'job' && (
 				<Sheet title="Job card" onClose={() => setOpen(null)}>
@@ -92,6 +100,9 @@ export function Session() {
 const JOB_TITLE: Record<JobKey, string> = { client: "Who's hiring?", event: "What's the occasion?", location: 'Where are you?', urgency: 'How much time?' };
 const NOTE_HINT = { client: 'Give the client a name', event: 'The occasion, in your words', location: 'Give the place a name' };
 
+/** The job lines that take a name, and the table that gives one. */
+const NAMERS = { client: clientName, event: null, location: placeName };
+
 function JobStep({ s }: { s: SessionData }) {
 	const { updateSession } = useApp();
 	const next = nextJobKey(s);
@@ -100,6 +111,7 @@ function JobStep({ s }: { s: SessionData }) {
 		<>
 			<div className="body">
 				<p>The diner has landed. Order tickets are on the rail.</p>
+				<div className="rail">
 				{shown.map((key) => (
 					<article key={key} className="ticket">
 						<PlayingCard card={s.job.cards[key]!} small />
@@ -108,10 +120,14 @@ function JobStep({ s }: { s: SessionData }) {
 							<p>{jobText(key, s.job.cards[key]!)}</p>
 						</div>
 						{key !== 'urgency' && (
-							<input aria-label={NOTE_HINT[key]} placeholder={`${NOTE_HINT[key]} (optional)`} value={s.job.notes[key]} maxLength={60} onChange={(e) => updateSession((x) => noteJob(x, key, e.target.value))} />
+							<div className="namer">
+								<input aria-label={NOTE_HINT[key]} placeholder={`${NOTE_HINT[key]} (optional)`} value={s.job.notes[key]} maxLength={60} onChange={(e) => updateSession((x) => noteJob(x, key, e.target.value))} />
+								{NAMERS[key] && <Flipper reveal label="Flip a name" className="btn small" onCard={(c) => updateSession((x) => noteJob(x, key, NAMERS[key]!(c)))} />}
+							</div>
 						)}
 					</article>
 				))}
+				</div>
 				{/* Keeps the newest ticket in view. */}
 				<div key={shown.length} ref={(el) => void (shown.length && el?.scrollIntoView({ block: 'end' }))} />
 			</div>
@@ -142,8 +158,15 @@ function Counter({ s }: { s: SessionData }) {
 	);
 }
 
+/** The place on the job card: the name the crew gave it, or the card's first words. */
+function placeCaption(s: SessionData) {
+	const name = s.job.notes.location.trim();
+	if (name) return `${name.charAt(0).toUpperCase()}${name.slice(1)}.`;
+	return `${locationOf(s.job.cards.location!).split('.')[0]}.`;
+}
+
 function Explore({ s }: { s: SessionData }) {
-	const { updateSession } = useApp();
+	const { data, updateSession } = useApp();
 	const left = exploreLeft(s);
 	const { current } = s.explore;
 	const found = current && encounterOf(current);
@@ -159,15 +182,20 @@ function Explore({ s }: { s: SessionData }) {
 				{current && found ? (
 					<article className="encounter" key={s.explore.used}>
 						<PlayingCard card={current} />
-						<p className="kicker">
-							{found.kind} · {found.mood}
-						</p>
-						<p className="big-text">{found.scene}</p>
-						<p className="twist">{found.twist}</p>
-						<p className="hint">{isSolo(s) ? 'Decide what happens. Draw it, act it, narrate it.' : 'The group decides what happens. Draw it, act it, narrate it.'} Something you can cook? Add an ingredient.</p>
+						<div className="encounter-text">
+							<p className="kicker">
+								{found.kind} · {found.mood}
+							</p>
+							<p className="big-text">{found.scene}</p>
+							<p className="twist">{found.twist}</p>
+							<p className="hint">{isSolo(s) ? 'Decide what happens. Draw it, act it, narrate it.' : 'The group decides what happens. Draw it, act it, narrate it.'} Something you can cook? Add an ingredient.</p>
+						</div>
 					</article>
 				) : (
-					<p>Step out of the diner. Everything you meet lives at the place on your job card. Each flip is one situation.</p>
+					<>
+						<Landing rank={s.job.cards.location!.rank} sign={data.restaurant.name} caption={placeCaption(s)} />
+						<p className="hint">Step out of the diner. Everything you meet lives here. Each flip is one situation.</p>
+					</>
 				)}
 			</div>
 			<footer className="foot">
@@ -226,8 +254,10 @@ function Complication({ onClose }: { onClose: () => void }) {
 			{card && result ? (
 				<div className="encounter">
 					<PlayingCard card={card} />
-					<p className="kicker">{result.kind}</p>
-					<p className="big-text">{result.text}</p>
+					<div className="encounter-text">
+						<p className="kicker">{result.kind}</p>
+						<p className="big-text">{result.text}</p>
+					</div>
 				</div>
 			) : (
 				<p>Let the universe decide what goes wrong.</p>

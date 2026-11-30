@@ -73,6 +73,15 @@ export function App() {
 		return () => window.removeEventListener('popstate', onPop);
 	}, [back]);
 
+	// Escape works like Back. An open sheet handles its own Escape.
+	useEffect(() => {
+		const onKey = (e: KeyboardEvent) => {
+			if (e.key === 'Escape' && !e.defaultPrevented && !sheets.current.length) back();
+		};
+		window.addEventListener('keydown', onKey);
+		return () => window.removeEventListener('keydown', onKey);
+	}, [back]);
+
 	const value: AppValue = { data, update, updateSession, go, back, addSheet };
 
 	let body;

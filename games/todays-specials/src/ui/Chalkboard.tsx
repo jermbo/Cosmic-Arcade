@@ -34,7 +34,7 @@ export function Board({ entries, sessions }: { entries: ChalkEntry[]; sessions: 
 export function Chalkboard() {
 	const { data } = useApp();
 	return (
-		<Page title="Chalkboard">
+		<Page title="Chalkboard" wide>
 			{data.chalk.length ? (
 				<Board entries={[...data.chalk].reverse()} sessions={data.history.length} />
 			) : (

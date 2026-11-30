@@ -7,6 +7,7 @@ import { RANKS, SUITS, draw, shuffled } from '../src/core/deck.ts';
 import * as S from '../src/core/session.ts';
 import * as T from '../src/core/tables.ts';
 import { CHALK, CODE_WAIT } from '../src/data/chalk.ts';
+import { WORLDS } from '../src/data/worlds.ts';
 
 const card = (suit: Card['suit'], rank: string): Card => ({ suit, rank: RANKS.indexOf(rank as (typeof RANKS)[number]) });
 const every = shuffled();
@@ -53,6 +54,20 @@ const every = shuffled();
 		];
 		assert.ok(texts.every((t) => typeof t === 'string' && t.length > 0));
 	}
+}
+
+// Every card gives its own name, and a cook's name fits its box.
+{
+	for (const name of [T.cookName, T.clientName, T.placeName]) assert.equal(new Set(every.map(name)).size, 52);
+	assert.ok(every.every((c) => T.cookName(c).length <= 24));
+	assert.equal(T.cookName(card('H', 'A')), 'Pip Marlow');
+	assert.equal(T.placeName(card('S', 'K')), 'Nowhere in Particular');
+}
+
+// Every location card has its own scene for the landing.
+{
+	assert.equal(WORLDS.length, RANKS.length);
+	assert.ok(WORLDS.every((paths) => paths.length > 0));
 }
 
 // Suits and ranks pick the right cells.

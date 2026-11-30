@@ -85,22 +85,45 @@ dd {
 	outline-offset: 3px;
 }
 
-/* ============================================================ the page */
+/* ============================================================ the page
+
+   Layout is intrinsic: parts wrap and size themselves, and where a part must change shape
+   it asks its container (the "app" or the "cooking" container), never the screen.
+   The only media queries left are for less motion and for hover. */
+
+.app {
+	height: 100dvh;
+	container: app / size;
+}
 
 .page {
+	/* The widest the content grows. The rest is margin. */
+	--measure: 36rem;
+
 	display: flex;
 	flex-direction: column;
-	height: 100dvh;
-	max-width: 34rem;
-	margin: 0 auto;
+	height: 100%;
+	font-size: clamp(1.125rem, 1rem + 0.3cqi, 1.3rem);
 	padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+
+.page.wide {
+	--measure: 72rem;
+}
+
+/* The margin is worked out where it is used, so a part can set its own measure. */
+.top,
+.helpers,
+.body,
+.foot {
+	--side: max(1rem, calc((100% - var(--measure)) / 2));
 }
 
 .top {
 	display: flex;
 	align-items: center;
 	gap: 12px;
-	padding: 10px 16px 6px;
+	padding: 10px var(--side) 6px;
 }
 
 .top h1 {
@@ -114,8 +137,9 @@ dd {
 	flex-direction: column;
 	gap: 14px;
 	min-height: 0;
-	overflow-y: auto;
-	padding: 10px 16px 20px;
+	/* A tossed card or a flying lid must not make the page scroll sideways. */
+	overflow: hidden auto;
+	padding: 10px var(--side) 20px;
 }
 
 /* Cards in a scrolling column keep their own height. */
@@ -123,19 +147,55 @@ dd {
 	flex-shrink: 0;
 }
 
+/* Footer buttons share a row when they fit, and stack when they do not. */
 .foot {
 	display: flex;
-	flex-direction: column;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
 	gap: 10px;
-	padding: 10px 16px calc(14px + env(safe-area-inset-bottom));
+	padding: 10px var(--side) calc(14px + env(safe-area-inset-bottom));
 	border-top: 2px dashed rgb(43 39 51 / 0.25);
 	background: color-mix(in srgb, var(--paper) 88%, transparent);
+}
+
+.foot > * {
+	flex: 1 1 16rem;
+	max-width: 30rem;
 }
 
 .stack {
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
+}
+
+/* As many columns of cards as fit. */
+.cards-grid,
+.rail {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+	gap: 20px 16px;
+	align-items: start;
+	padding-top: 6px;
+}
+
+.cards-grid:empty,
+.rail:empty {
+	display: none;
+}
+
+/* Two halves side by side when both have room. */
+.split {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 20px;
+	align-items: flex-start;
+}
+
+.split > * {
+	flex: 1 1 min(100%, 20rem);
+	min-width: 0;
 }
 
 .row {
@@ -396,8 +456,26 @@ button.note {
 	rotate: 0.5deg;
 }
 
-.ticket input {
+.ticket .namer {
 	grid-column: 1 / -1;
+}
+
+/* Wide enough for two tickets side by side on the rail. */
+.session.step-job {
+	--measure: 60rem;
+}
+
+/* A name box with its flip button beside it, or under it when the row is narrow. */
+.namer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+}
+
+.namer input {
+	flex: 1 1 12rem;
+	width: auto;
 }
 
 .jobcard dt {
@@ -514,13 +592,32 @@ button.note {
 
 /* ============================================================ title */
 
+/* The art and the buttons sit side by side when both fit, and stack when not. */
+.title {
+	--measure: 64rem;
+}
+
 .title .body {
+	flex-flow: row wrap;
+	align-content: safe center;
 	align-items: center;
+	justify-content: center;
+	gap: 18px 48px;
 	text-align: center;
 }
 
+.title-art {
+	display: flex;
+	flex: 1 1 min(100%, 20rem);
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	max-width: 32rem;
+}
+
 .title .stack {
-	width: 100%;
+	flex: 1 1 min(100%, 20rem);
+	max-width: 28rem;
 }
 
 .title .link {
@@ -544,8 +641,8 @@ button.note {
 }
 
 .diner {
-	width: min(100%, 360px);
-	max-height: 32dvh;
+	width: 100%;
+	max-height: 38cqh;
 	min-height: 150px;
 	overflow: visible;
 }
@@ -612,7 +709,13 @@ button.note {
 
 .roll li {
 	display: flex;
+	align-items: center;
 	gap: 10px;
+}
+
+.roll input {
+	flex: 1;
+	min-width: 0;
 }
 
 .order {
@@ -648,6 +751,8 @@ button.note {
 	display: flex;
 	flex: 1;
 	justify-content: space-between;
+	max-width: 32rem;
+	margin-inline: auto;
 	padding: 0;
 	list-style: none;
 }
@@ -668,9 +773,10 @@ button.note {
 
 .helpers {
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: flex-end;
 	gap: 10px;
-	padding: 2px 16px 4px;
+	padding: 2px var(--side) 4px;
 }
 
 .status {
@@ -707,25 +813,32 @@ button.note {
 	opacity: 0.2;
 }
 
+/* The card sits above its words, or beside them when there is room. */
+.step-explore .body > .encounter {
+	margin-block: auto;
+}
+
 .encounter {
 	display: flex;
-	flex-direction: column;
+	flex-wrap: wrap;
 	align-items: center;
-	gap: 10px;
+	justify-content: center;
+	gap: 14px 24px;
 	text-align: center;
 }
 
-.encounter > .pcard {
-	animation: flip 0.4s ease both;
+.encounter-text {
+	display: flex;
+	flex: 1 1 18rem;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
 }
 
 .encounter label,
 .encounter textarea {
+	align-self: stretch;
 	text-align: start;
-}
-
-.encounter label {
-	align-self: flex-start;
 }
 
 .counter {
@@ -752,7 +865,7 @@ button.note {
 }
 
 .pass .paper {
-	width: min(64%, calc(38dvh * 0.8));
+	width: min(100%, calc(46cqh * 0.8));
 }
 
 .prompt {
@@ -768,14 +881,29 @@ button.note {
 }
 
 /* While the clock runs, the page gets all the room. */
+.session:has(.cooking) {
+	--measure: 80rem;
+	display: flex;
+}
+
 .session:has(.cooking) .top,
-.session:has(.cooking) .helpers {
+.session:has(.cooking) .helpers,
+.session:has(.cooking) .side {
 	display: none;
 }
 
-.cooking {
-	gap: 8px;
+.body.cooking {
+	overflow: hidden;
 	padding-bottom: calc(8px + env(safe-area-inset-bottom));
+	container: cooking / size;
+}
+
+.body.cooking > .cook-grid {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	gap: 8px;
+	height: 100%;
 }
 
 .cook-head {
@@ -788,11 +916,26 @@ button.note {
 .cook-head > div:nth-child(2) {
 	flex: 1;
 	min-width: 0;
-	font-size: 1.05rem;
+	font-size: 1.05em;
 }
 
-.cooking.on-screen {
-	overflow: hidden;
+/* The stand-in for the page when the crew draws on paper. */
+.paper-box {
+	position: relative;
+	display: grid;
+	place-items: center;
+	align-self: center;
+	width: min(100%, 24rem);
+	min-height: 16rem;
+	margin-block: auto;
+	padding: 12px 20px;
+	border: 2px solid var(--ink);
+	border-radius: 4px;
+	background: var(--card);
+	box-shadow: 2px 4px 10px rgb(43 39 51 / 0.18);
+	aspect-ratio: 4 / 5;
+	max-height: calc(100cqh - 11rem);
+	container-type: inline-size;
 }
 
 .paper-note {
@@ -800,6 +943,51 @@ button.note {
 	text-align: center;
 	font-family: var(--head);
 	font-size: 2rem;
+}
+
+/* A wide, low space: the words and tools on the left, the page on the right. */
+@container cooking (min-width: 36rem) and (orientation: landscape) {
+	.body.cooking > .cook-grid {
+		display: grid;
+		grid-template-columns: minmax(15rem, 22rem) minmax(0, 82cqh);
+		grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
+		grid-template-areas:
+			'. page'
+			'head page'
+			'tools page'
+			'. page';
+		justify-content: center;
+		gap: 12px 32px;
+	}
+
+	.cook-grid .cook-head {
+		grid-area: head;
+		flex-wrap: wrap;
+	}
+
+	.cook-grid .sketch {
+		display: contents;
+	}
+
+	.cook-grid .sheet-area,
+	.cook-grid .paper-box {
+		grid-area: page;
+		align-self: stretch;
+	}
+
+	.cook-grid .paper-box {
+		align-self: center;
+		justify-self: center;
+	}
+
+	.cook-grid .tools {
+		grid-area: tools;
+	}
+
+	.cook-grid .colors {
+		grid-template-columns: repeat(5, minmax(0, 2.75rem));
+		gap: 4px;
+	}
 }
 
 .clock {
@@ -874,8 +1062,13 @@ canvas.paper {
 	container-type: size;
 }
 
-.sketch canvas.paper {
+.sheet-page {
+	position: relative;
 	width: min(100cqw, 80cqh);
+	container-type: inline-size;
+}
+
+.sketch canvas.paper {
 	cursor: crosshair;
 	touch-action: none;
 	user-select: none;
@@ -954,7 +1147,19 @@ canvas.paper {
 }
 
 .dish-art {
-	width: min(100%, calc(46dvh * 0.8));
+	width: min(100%, calc(56cqh * 0.8));
+	margin-inline: auto;
+}
+
+/* In a split row the drawing takes its half, but never grows taller than the screen. */
+.split > .dish-art {
+	flex-basis: min(100%, 18rem);
+	max-width: calc(60cqh * 0.8);
+}
+
+/* At the presentation the whole dish fits under the words, so the cloche is seen lifting. */
+.step-present .split > .dish-art {
+	max-width: max(10rem, calc((100cqh - 20rem) * 0.8));
 	margin-inline: auto;
 }
 
@@ -1013,7 +1218,7 @@ button.menu-item {
 
 .poster {
 	display: block;
-	width: min(100%, calc(56dvh * 0.8));
+	width: min(100%, calc(58cqh * 0.8));
 	height: auto;
 	margin-inline: auto;
 	border: var(--line);
@@ -1022,9 +1227,10 @@ button.menu-item {
 /* ============================================================ the chalkboard */
 
 .board {
-	display: flex;
-	flex-direction: column;
-	gap: 22px;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+	gap: 28px;
+	align-content: start;
 	padding: 20px 18px;
 	border: 8px solid var(--wood);
 	border-radius: 10px;
@@ -1090,7 +1296,7 @@ button.menu-item {
 	background: var(--paper);
 	box-shadow: 4px 6px 0 rgb(43 39 51 / 0.4);
 	color: var(--ink);
-	overflow: auto;
+	overflow: hidden auto;
 }
 
 .sheet:focus {
@@ -1151,12 +1357,6 @@ button.menu-item {
 	}
 }
 
-@keyframes flip {
-	from {
-		transform: rotateY(90deg);
-	}
-}
-
 .calm *,
 .calm *::before {
 	animation: none !important;
@@ -1171,9 +1371,83 @@ button.menu-item {
 	}
 }
 
-/* ============================================================ short screens */
+/* ============================================================ room to spare */
 
-@media (max-height: 640px) {
+.side {
+	display: none;
+}
+
+/* A big screen: the job card gets its own column beside the session. */
+@container app (min-width: 62rem) {
+	.session:has(.side) {
+		--measure: 52rem;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) clamp(19rem, 28cqi, 26rem);
+		grid-template-rows: auto auto minmax(0, 1fr) auto;
+		grid-template-areas:
+			'top top'
+			'helpers side'
+			'body side'
+			'foot side';
+	}
+
+	.session:has(.side) > .top {
+		grid-area: top;
+	}
+
+	.session:has(.side) > .helpers {
+		grid-area: helpers;
+	}
+
+	.session:has(.side) > .body {
+		grid-area: body;
+	}
+
+	.session:has(.side) > .foot {
+		grid-area: foot;
+	}
+
+	.side {
+		display: flex;
+		grid-area: side;
+		flex-direction: column;
+		gap: 16px;
+		min-height: 0;
+		overflow-y: auto;
+		padding: 8px 20px 20px;
+		border-left: 2px dashed rgb(43 39 51 / 0.25);
+	}
+
+	.side .jobcard {
+		flex-shrink: 0;
+	}
+
+	.job-btn {
+		display: none;
+	}
+
+	.session:has(.cooking) {
+		--measure: 80rem;
+		display: flex;
+	}
+
+	.session:has(.cooking) .side {
+		display: none;
+	}
+}
+
+/* ============================================================ hover */
+
+@media (hover: hover) {
+	.btn:hover:not(:disabled, :active),
+	button.note:hover {
+		translate: 0 -2px;
+	}
+}
+
+/* ============================================================ low rooms */
+
+@container app (max-height: 640px) {
 	.encounter > .pcard {
 		width: 78px;
 		height: 108px;

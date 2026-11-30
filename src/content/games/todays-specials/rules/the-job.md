@@ -71,6 +71,30 @@ Your diner has landed in a new world. The kitchen's warm. The lights are on. The
 
 <!-- /table -->
 
+### Client Names
+
+_Want a name? Flip a card. The suit sets the column. Rank gives you the name._
+
+<!-- table:clientName -->
+
+| Rank | ♥ Hearts | ♦ Diamonds | ♣ Clubs | ♠ Spades |
+| --- | --- | --- | --- | --- |
+| A | Mrs. Pell | Duke Ambrose | Unit Seven | The Widow Karn |
+| 2 | Mayor Tibbs | Lady Oriel | Foreman Grusk | Mr. Fennel |
+| 3 | Doctor Quillfeather | The Twins Ada and Ode | Sergeant Mop | Baron Vex |
+| 4 | Grandmother Ilse | Captain Redwake | Ms. Okoro | Brother Thimble |
+| 5 | Zib the Collector | Professor Hume | The Lantern Keeper | Madame Soot |
+| 6 | Little Corvin | Old Brannoch | Director Vale | Pim and Company |
+| 7 | Sir Reginald Moth | Auditor Kest | The Rabbit with Hats | Nana Bix |
+| 8 | Queen Clementine | Inspector Dray | Hollow Pete | Ambassador Qo |
+| 9 | Miss Tansy | The Night Porter | Chief Ruddle | Orin Two-Boots |
+| 10 | Mx. Larkspur | Elder Fenn | Chairperson Pax | Big Ursula |
+| J | Someone Called June | The Quiet Guest | Agent Plover | Wilhelmina Sprat |
+| Q | Her Dampness, Olga | Magistrate Ume | Cousin Horace | The Oracle of Aisle Four |
+| K | King Pomfrey | The Last Customer | Mother Gale | A. Stranger |
+
+<!-- /table -->
+
 ---
 
 ## Flip 2: Event
@@ -120,6 +144,30 @@ You know who and why. But where in this world is your diner parked? Your kitchen
 | J | Somewhere the light reaches strangely. It arrives at angles. Everything here is shadowed and bright at once. |
 | Q | Somewhere full of things nobody meant to leave. The weight of forgotten things surrounds you. You're cooking in a space full of memory. |
 | K | The exact center. Everything converges here. You're cooking at the heart of something. Every choice echoes outward. |
+
+<!-- /table -->
+
+### Place Names
+
+_Want a name? Flip a card. The suit sets the column. Rank gives you the name._
+
+<!-- table:placeName -->
+
+| Rank | ♥ Hearts | ♦ Diamonds | ♣ Clubs | ♠ Spades |
+| --- | --- | --- | --- | --- |
+| A | the Glass Marsh | the Half Tower | Brindle Station | the Salt Stairs |
+| 2 | the Walking Market | Nine Lantern Pier | the Underbridge | Port Murmur |
+| 3 | Cinder Hollow | the Drifting Orchard | Deepwell | the Rust Gardens |
+| 4 | Teapot Cloud | Highwater Landing | the Paper Desert | Sleet Summit |
+| 5 | Mossgate | the Copper Dunes | Lastlight Alley | the Sunken Arcade |
+| 6 | Neon Gulch | the Whistling Pines | Crumb Harbor | Orbital Dock Six |
+| 7 | the Tilted Village | Fogbottom | the Clockwork Quay | Violet Flats |
+| 8 | Old Kettle Town | the Mushroom Terraces | Radio Ridge | the Quiet Mall |
+| 9 | Honeycomb Heights | the Dry Lake | Saltbreak | the Echoing Depot |
+| 10 | the Long Bridge | Starfall Meadow | Gutterglow City | the Edge of the Map |
+| J | the Slanted Light | Mirage Crossing | the Folded Forest | Gloaming Yard |
+| Q | the Lost Property Hills | Remember Bay | the Attic Sea | Button Valley |
+| K | the Center of Things | Everywhere Junction | the Heart Well | Nowhere in Particular |
 
 <!-- /table -->
 

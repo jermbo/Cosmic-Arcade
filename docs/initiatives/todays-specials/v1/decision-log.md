@@ -82,3 +82,46 @@ parent: README.md
 **Choice:** One data file in the game project, `src/data/tables.json`. A script writes the tables into the rulebook pages, and the game build checks that they match.
 
 **Reason:** The site and a game share no code. A copy in each place would drift.
+
+## D7. One layout that fits any screen
+
+**Date:** 2026-11-29
+
+**Question:** How do the screens fit a phone and a desktop?
+
+**Options:** A phone column on each screen, media queries for each screen size, an intrinsic layout with container queries.
+
+**Choice:** An intrinsic layout. Parts wrap and size themselves, and a part that must change shape asks its container. No media query sets a layout.
+
+**Reason:** The owner's rule: the game must look and work well on both.
+
+## D8. Names come from a card too
+
+**Date:** 2026-11-29
+
+**Question:** How does a player get a name with no idea of their own?
+
+**Options:** A random name button, a card flip like each other table.
+
+**Choice:** A card flip. The suit picks the column and the rank picks the row, so each of the 52 cards gives its own name. There are tables for cooks, clients and places. The names are a draft that the owner edits.
+
+**Reason:** The owner wants names to work like everything else in the game.
+
+## D9. Which animations
+
+**Date:** 2026-11-29
+
+**Question:** Which motion makes a player say "ooh, that's nice"? A prototype showed three variants of four moments next to the game as it was.
+
+**Options:**
+
+| Moment | A | B | C |
+| ------ | - | - | - |
+| Card flip | Slide off a deck and bounce | Toss and spin | Slow reveal with a pencil ring |
+| The diner lands | Drop and thump | Swoop and skid | Unfold like a pop-up book |
+| Time is up | Rubber stamp | Marker scrawl | Tape and a swinging note |
+| Cloche | Lifts by itself with steam | Swings open | The player drags it up |
+
+**Choice:** Card flip B, the landing A, time is up C and the cloche A.
+
+**Reason:** The owner's picks. The owner liked the dragged cloche, but players could miss that they must drag it.

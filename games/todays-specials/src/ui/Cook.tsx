@@ -5,6 +5,7 @@ import { COOK_SECONDS, cookPlayer, cookTotal, endTurn, flipCook, isSolo } from '
 import { cookingOf } from '../core/tables.ts';
 import { useApp } from './app-context.ts';
 import { Flipper, Next, PlayingCard } from './bits.tsx';
+import { TapedDown } from './motion.tsx';
 import { DrawingView, Sketch, useDrawing } from './Sketch.tsx';
 
 type Phase = 'ready' | 'drawing' | 'time';
@@ -102,14 +103,16 @@ export function Cook({ s, paused }: { s: Session; paused: boolean }) {
 	);
 	const lastTurn = turn + 1 >= total;
 	const next = () => updateSession(endTurn);
+	const tape = phase === 'time' && <TapedDown note={lastTurn ? 'All done!' : isSolo(s) ? 'Next one!' : 'Pass it on →'} />;
 
 	return (
 		<>
-			<div className={`body cooking${screen ? ' on-screen' : ''}`}>
+			<div className="body cooking">
+				<div className="cook-grid">
 				<div className="cook-head">
 					{clock}
 					<div>
-						<p className="kicker">{phase === 'time' ? "Time's up" : `${who} · ${info.amount}`}</p>
+						<p className="kicker">{phase !== 'time' ? `${who} · ${info.amount}` : left > 0 ? 'Done!' : "Time's up"}</p>
 						<p>
 							<strong>{info.prompt}</strong> {info.how}
 						</p>
@@ -120,8 +123,14 @@ export function Cook({ s, paused }: { s: Session; paused: boolean }) {
 						</button>
 					)}
 				</div>
-				{screen && strokes && <Sketch key={turn} strokes={strokes} onChange={setStrokes} locked={phase === 'time'} />}
-				{!screen && <p className="paper-note">{phase === 'time' ? 'Pencils down.' : 'Draw your piece in the sketchbook.'}</p>}
+				{screen && strokes && <Sketch key={turn} strokes={strokes} onChange={setStrokes} locked={phase === 'time'} over={tape} />}
+				{!screen && (
+					<div className="paper-box">
+						<p className="paper-note">{phase === 'time' ? 'Pencils down.' : 'Draw your piece in the sketchbook.'}</p>
+						{tape}
+					</div>
+				)}
+				</div>
 			</div>
 			{phase === 'time' && (
 				<footer className="foot">

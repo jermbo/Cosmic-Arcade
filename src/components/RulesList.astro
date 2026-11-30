@@ -32,6 +32,7 @@ const { slug, chapters } = Astro.props;
 <style>
 	.rules-list {
 		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
 		gap: var(--space-1);
 		margin: 0;
 		padding: 0;

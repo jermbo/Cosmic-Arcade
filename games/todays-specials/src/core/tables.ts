@@ -27,6 +27,13 @@ export const restaurantName = (card: Card) => byColor('restaurantName', card);
 export const tagline = (card: Card) => byColor('tagline', card);
 export const dishName = (card: Card) => byColor('dishName', card);
 
+/** A name table has one column for each suit, in the order of SUITS. */
+const bySuit = (id: TableId, card: Card) => byRank(id, card)[SUITS.indexOf(card.suit)];
+
+export const cookName = (card: Card) => bySuit('cookName', card);
+export const clientName = (card: Card) => bySuit('clientName', card);
+export const placeName = (card: Card) => bySuit('placeName', card);
+
 export function classOf(card: Card) {
 	// The class table lists the suits in the order of SUITS.
 	const [, name, line] = TABLES.class.rows[SUITS.indexOf(card.suit)];

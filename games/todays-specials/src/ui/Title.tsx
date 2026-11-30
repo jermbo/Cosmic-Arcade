@@ -13,11 +13,13 @@ export function Title({ installable, onInstall }: { installable: boolean; onInst
 	return (
 		<main className="page title">
 			<div className="body">
-				<h1 className="logo">
-					Today's <span>Specials</span>
-				</h1>
-				<Diner sign={restaurant.name} />
-				{restaurant.tagline && <p className="tagline">“{restaurant.tagline}”</p>}
+				<div className="title-art">
+					<h1 className="logo">
+						Today's <span>Specials</span>
+					</h1>
+					<Diner sign={restaurant.name} />
+					{restaurant.tagline && <p className="tagline">“{restaurant.tagline}”</p>}
+				</div>
 
 				<div className="stack">
 					{session ? (

@@ -1,7 +1,61 @@
-/* The rulebook pages of a tabletop game. */
+/* The rulebook pages of a tabletop game. Parts ask their container for room, not the screen. */
+
+/* A chapter page with room to spare gets the list of chapters in a side column. */
+.rules-frame {
+	container: rules-frame / inline-size;
+}
+
+.rules-frame__grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.rules-frame__side {
+	display: none;
+}
+
+@container rules-frame (min-width: 64rem) {
+	.rules-frame__grid {
+		grid-template-columns: 15rem minmax(0, 56rem);
+		justify-content: center;
+		gap: var(--space-3);
+		padding-inline: var(--space-3);
+	}
+
+	.rules-frame__side {
+		display: block;
+		position: sticky;
+		/* Clear of the site header, which stays at the top. */
+		top: calc(var(--space-3) + 3rem);
+		align-self: start;
+		padding-block: var(--space-3);
+	}
+
+	.rules-frame__side ol {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.rules-frame__side a {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+		padding-inline: var(--space-1);
+		border-inline-start: 3px solid var(--border);
+		color: var(--text);
+		text-decoration: none;
+	}
+
+	.rules-frame__side a:hover,
+	.rules-frame__side a[aria-current="page"] {
+		border-color: var(--accent);
+		color: var(--accent);
+	}
+}
 
 .rules {
-	max-width: 48rem;
+	width: min(100%, 56rem);
 	margin-inline: auto;
 	padding: var(--space-3) var(--space-2) var(--space-4);
 }
@@ -28,6 +82,12 @@
 
 .rules-body {
 	overflow-wrap: break-word;
+	container: rules-body / inline-size;
+}
+
+/* Long lines are hard to read. Tables may use the full width. */
+.rules-body > :not(table) {
+	max-width: 68ch;
 }
 
 .rules-body h2 {
@@ -88,9 +148,9 @@
 	background: var(--surface);
 }
 
-/* On a phone each row becomes a card, with the column name above each cell.
+/* In a narrow column each row becomes a card, with the column name above each cell.
    The script on the chapter page adds the names; without it the table scrolls. */
-@media screen and (max-width: 640px) {
+@container rules-body (max-width: 38rem) {
 	.rules-body table.is-stacked,
 	.rules-body table.is-stacked tbody,
 	.rules-body table.is-stacked tr,

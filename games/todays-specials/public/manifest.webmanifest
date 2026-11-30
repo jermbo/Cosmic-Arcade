@@ -8,7 +8,7 @@
 	"start_url": "./",
 	"scope": "./",
 	"display": "standalone",
-	"orientation": "portrait",
+	"orientation": "any",
 	"background_color": "#f4ecd8",
 	"theme_color": "#f4ecd8",
 	"categories": ["games", "entertainment"],

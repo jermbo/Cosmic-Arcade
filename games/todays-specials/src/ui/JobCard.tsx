@@ -22,7 +22,7 @@ export function JobCard({ job }: { job: Job }) {
 					<div key={key}>
 						<dt>{key}</dt>
 						<dd>
-							{note && <strong>{note}. </strong>}
+							{note && <strong>{note.charAt(0).toUpperCase() + note.slice(1)}. </strong>}
 							{jobText(key, card)}
 						</dd>
 					</div>

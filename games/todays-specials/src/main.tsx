@@ -5,6 +5,7 @@ import '@fontsource/patrick-hand/latin-ext-400.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
+import './motion.css';
 import { App } from './ui/App.tsx';
 
 createRoot(document.getElementById('root')!).render(

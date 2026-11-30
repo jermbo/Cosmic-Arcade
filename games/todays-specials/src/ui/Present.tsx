@@ -10,13 +10,17 @@ import { dishName, reactionOf } from '../core/tables.ts';
 import { useApp } from './app-context.ts';
 import { Flipper, Next, PlayingCard } from './bits.tsx';
 import { Board } from './Chalkboard.tsx';
+import { Unveil } from './motion.tsx';
 import { PosterButton } from './Menu.tsx';
 import { DrawingView, useDrawing } from './Sketch.tsx';
 
-function Dishware({ s }: { s: Session }) {
+/** The finished dish. With `unveil`, a cloche lifts off it first. */
+function Dishware({ s, unveil }: { s: Session; unveil?: boolean }) {
 	const [strokes] = useDrawing(s.id);
-	if (s.canvas === 'paper') return <p className="paper-note">Hold up the sketchbook.</p>;
-	return <div className="dish-art">{strokes && <DrawingView strokes={strokes} />}</div>;
+	// Only on arrival, and not when the crew comes back to a reaction they have already seen.
+	const [covered] = useState(() => !!unveil && !s.reaction);
+	const dish = s.canvas === 'paper' ? <p className="paper-note">Hold up the sketchbook.</p> : strokes && <DrawingView strokes={strokes} />;
+	return <div className="dish-art">{covered ? <Unveil>{dish}</Unveil> : dish}</div>;
 }
 
 export function Present({ s }: { s: Session }) {
@@ -31,16 +35,20 @@ export function Present({ s }: { s: Session }) {
 						{isSolo(s) ? 'Hold up the dish and pitch it' : 'Hold up the dish and pitch it together'} to {client}, in character. Justify every strange thing on the plate.
 					</p>
 				)}
-				{/* The reaction lands above the dish, where everyone can see it at once. */}
+				{/* The reaction lands before the dish, where everyone can see it at once. */}
+				<div className="split">
 				{s.reaction && (
 					<article className="encounter">
 						<PlayingCard card={s.reaction} />
-						<p className="big-text">{reactionOf(s.reaction)}</p>
-						<label htmlFor="after">What happened next?</label>
-						<textarea id="after" rows={3} maxLength={280} placeholder="Optional. Tell it first, then write it down." value={s.reactionNote} onChange={(e) => updateSession((x) => noteReaction(x, e.target.value))} />
+						<div className="encounter-text">
+							<p className="big-text">{reactionOf(s.reaction)}</p>
+							<label htmlFor="after">What happened next?</label>
+							<textarea id="after" rows={3} maxLength={280} placeholder="Optional. Tell it first, then write it down." value={s.reactionNote} onChange={(e) => updateSession((x) => noteReaction(x, e.target.value))} />
+						</div>
 					</article>
 				)}
-				<Dishware s={s} />
+				<Dishware s={s} unveil />
+				</div>
 			</div>
 			<footer className="foot">
 				{s.reaction ? (
@@ -67,13 +75,17 @@ export function Naming({ s }: { s: Session }) {
 			<div className="body">
 				<h2>What's it called?</h2>
 				{s.reaction && <p className="twist">{reactionOf(s.reaction)}</p>}
-				<Dishware s={s} />
-				<section className="note">
-					<label htmlFor="dish-name">Dish name</label>
-					<input id="dish-name" value={name} maxLength={48} placeholder="The Unnamed Dish" onChange={(e) => setName(e.target.value)} />
-					<Flipper label="Flip for a name" className="btn" onCard={(c) => setName(dishName(c))} />
-				</section>
-				<p>Did the group love it? Then it goes on the Menu.</p>
+				<div className="split">
+					<Dishware s={s} />
+					<div className="stack">
+						<section className="note">
+							<label htmlFor="dish-name">Dish name</label>
+							<input id="dish-name" value={name} maxLength={48} placeholder="The Unnamed Dish" onChange={(e) => setName(e.target.value)} />
+							<Flipper reveal label="Flip for a name" className="btn" onCard={(c) => setName(dishName(c))} />
+						</section>
+						<p>Did the group love it? Then it goes on the Menu.</p>
+					</div>
+				</div>
 			</div>
 			<footer className="foot">
 				<button type="button" className="btn primary big" onClick={() => finish(true)}>

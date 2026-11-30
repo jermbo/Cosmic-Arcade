@@ -1,4 +1,5 @@
 /** The sketchbook: one page that the whole crew draws on. */
+import type { ReactNode } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDrawing, putDrawing } from '../app/drawings.ts';
 import type { Stroke, Tool } from '../core/strokes.ts';
@@ -44,7 +45,8 @@ export function DrawingView({ strokes, label = 'The dish' }: { strokes: Stroke[]
 	return <canvas ref={ref} className="paper" role="img" aria-label={label} />;
 }
 
-export function Sketch({ strokes, onChange, locked }: { strokes: Stroke[]; onChange: (change: (s: Stroke[]) => Stroke[]) => void; locked: boolean }) {
+/** `over` lies on top of the page, such as the tape when time is up. */
+export function Sketch({ strokes, onChange, locked, over }: { strokes: Stroke[]; onChange: (change: (s: Stroke[]) => Stroke[]) => void; locked: boolean; over?: ReactNode }) {
 	const [tool, setTool] = useState<Tool>('pencil');
 	const [color, setColor] = useState(MARKER_COLORS[0]);
 	const [sizes, setSizes] = useState<Record<Tool, number>>({ pencil: 1, marker: 1, eraser: 1 });
@@ -88,6 +90,18 @@ export function Sketch({ strokes, onChange, locked }: { strokes: Stroke[]; onCha
 		if (locked) commit();
 	}, [locked, commit]);
 
+	const canUndo = strokes.length > start.current;
+	const undo = useCallback(() => onChange((s) => (s.length > start.current ? s.slice(0, -1) : s)), [onChange]);
+	useEffect(() => {
+		const onKey = (e: KeyboardEvent) => {
+			if (locked || e.key.toLowerCase() !== 'z' || !(e.ctrlKey || e.metaKey) || e.shiftKey) return;
+			e.preventDefault();
+			undo();
+		};
+		window.addEventListener('keydown', onKey);
+		return () => window.removeEventListener('keydown', onKey);
+	}, [locked, undo]);
+
 	const point = (e: { clientX: number; clientY: number }) => {
 		const r = canvas.current!.getBoundingClientRect();
 		const to = (n: number) => Math.round(n * 10) / 10;
@@ -97,6 +111,7 @@ export function Sketch({ strokes, onChange, locked }: { strokes: Stroke[]; onCha
 	return (
 		<div className="sketch">
 			<div className="sheet-area">
+				<div className="sheet-page">
 				<canvas
 					ref={canvas}
 					className={`paper${locked ? ' locked' : ''}`}
@@ -120,6 +135,8 @@ export function Sketch({ strokes, onChange, locked }: { strokes: Stroke[]; onCha
 					onPointerUp={(e) => live.current?.pointer === e.pointerId && commit()}
 					onPointerCancel={(e) => live.current?.pointer === e.pointerId && commit()}
 				/>
+				{over}
+				</div>
 			</div>
 			{!locked && (
 				<div className="tools">
@@ -129,7 +146,7 @@ export function Sketch({ strokes, onChange, locked }: { strokes: Stroke[]; onCha
 								{t[0].toUpperCase() + t.slice(1)}
 							</button>
 						))}
-						<button type="button" className="btn small" disabled={strokes.length <= start.current} onClick={() => onChange((s) => (s.length > start.current ? s.slice(0, -1) : s))}>
+						<button type="button" className="btn small" disabled={!canUndo} onClick={undo}>
 							Undo
 						</button>
 					</div>

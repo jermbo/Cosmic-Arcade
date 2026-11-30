@@ -1,22 +1,21 @@
 /** Shared parts: the page frame, sheets, playing cards, flipping and doodles. */
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { Card, Suit } from '../core/deck.ts';
 import { RANKS, SUITS, SUIT_NAME, cardName, draw, isRed, rankLabel } from '../core/deck.ts';
 import { useApp } from './app-context.ts';
 
-export function Page({ title, back = true, actions, footer, children }: { title: string; back?: boolean; actions?: ReactNode; footer?: ReactNode; children: ReactNode }) {
+/** `wide` pages spread their cards into columns when there is room. */
+export function Page({ title, wide, footer, children }: { title: string; wide?: boolean; footer?: ReactNode; children: ReactNode }) {
 	const app = useApp();
 	return (
-		<main className="page">
+		<main className={wide ? 'page wide' : 'page'}>
 			<header className="top">
-				{back && (
-					<button type="button" className="btn small" onClick={app.back}>
-						← Back
-					</button>
-				)}
+				<button type="button" className="btn small" onClick={app.back}>
+					← Back
+				</button>
 				<h1>{title}</h1>
-				{actions}
 			</header>
 			<div className="body">{children}</div>
 			{footer && <footer className="foot">{footer}</footer>}
@@ -103,17 +102,45 @@ export function SuitMark({ suit }: { suit: Suit }) {
 	);
 }
 
+/** The card that was flipped a moment ago. When it shows up, it is tossed onto the table. */
+let dealt: { card: Card; at: number } | null = null;
+const FRESH_MS = 600;
+const markDealt = (card: Card) => {
+	dealt = { card, at: performance.now() };
+};
+const isFresh = (card: Card) => !!dealt && dealt.card.suit === card.suit && dealt.card.rank === card.rank && performance.now() - dealt.at < FRESH_MS;
+
 export function PlayingCard({ card, small }: { card: Card; small?: boolean }) {
+	// A new card is a new element, so its toss plays from the start.
+	return <CardFace key={card.suit + card.rank} card={card} small={small} />;
+}
+
+function CardFace({ card, small }: { card: Card; small?: boolean }) {
+	// Decided once: a card that is only shown again (a saved session, the Menu) lies still.
+	const [toss] = useState(() => isFresh(card));
 	return (
-		<div className={`pcard ${isRed(card) ? 'red' : 'black'}${small ? ' small' : ''}`} role="img" aria-label={cardName(card)}>
+		<div className={`pcard ${isRed(card) ? 'red' : 'black'}${small ? ' small' : ''}${toss ? ' toss' : ''}`} role="img" aria-label={cardName(card)}>
 			<span className="corner">
 				{rankLabel(card)}
 				<SuitMark suit={card.suit} />
 			</span>
 			<SuitMark suit={card.suit} />
+			{toss && (
+				<>
+					<span className="burst" aria-hidden="true">
+						{Array.from({ length: 8 }, (_, i) => (
+							<i key={i} style={{ '--turn': `${i * 45}deg` } as CSSProperties} />
+						))}
+					</span>
+					<span className="pcard-back" aria-hidden="true" />
+				</>
+			)}
 		</div>
 	);
 }
+
+/** How long a card that only gives words stays in view. */
+const REVEAL_MS = 1600;
 
 const COOLDOWN_MS = 450;
 
@@ -135,9 +162,9 @@ export function Next({ onClick, className = 'btn primary big', children }: { onC
 
 /**
  * Gets one card: from the shuffled deck, or from the crew's own deck by asking which card
- * they flipped.
+ * they flipped. With `reveal`, the card shows for a moment, for flips that only give words.
  */
-export function Flipper({ label = 'Flip a card', onCard, className = 'btn primary' }: { label?: string; onCard: (card: Card) => void; className?: string }) {
+export function Flipper({ label = 'Flip a card', describe, reveal, onCard, className = 'btn primary' }: { label?: string; describe?: string; reveal?: boolean; onCard: (card: Card) => void; className?: string }) {
 	const { data, update } = useApp();
 	const [picking, setPicking] = useState(false);
 	// A short rest after a flip, so a double tap never burns a second card.
@@ -149,19 +176,34 @@ export function Flipper({ label = 'Flip a card', onCard, className = 'btn primar
 	}, [resting]);
 
 	const settled = useSettled();
+	const button = useRef<HTMLButtonElement>(null);
+	const [shown, setShown] = useState<{ card: Card; n: number; into: Element } | null>(null);
+	useEffect(() => {
+		if (!shown) return;
+		const t = setTimeout(() => setShown(null), REVEAL_MS);
+		return () => clearTimeout(t);
+	}, [shown]);
+
+	const take = (card: Card) => {
+		setResting(true);
+		markDealt(card);
+		onCard(card);
+		// Inside a sheet the card must be part of the sheet, or the sheet would cover it.
+		const into = button.current?.closest('dialog, .app');
+		if (reveal && into) setShown((s) => ({ card, n: (s?.n ?? 0) + 1, into }));
+	};
 
 	const flip = () => {
 		if (resting || !settled()) return;
 		if (data.settings.ownDeck) return setPicking(true);
 		const next = draw(data.deck);
-		setResting(true);
 		update((d) => ({ ...d, deck: next.deck }));
-		onCard(next.card);
+		take(next.card);
 	};
 
 	return (
 		<>
-			<button type="button" className={className} onClick={flip}>
+			<button ref={button} type="button" className={className} aria-label={describe} onClick={flip}>
 				{data.settings.ownDeck ? `${label} (yours)` : label}
 			</button>
 			{picking && (
@@ -169,11 +211,17 @@ export function Flipper({ label = 'Flip a card', onCard, className = 'btn primar
 					onClose={() => setPicking(false)}
 					onPick={(card) => {
 						setPicking(false);
-						setResting(true);
-						onCard(card);
+						take(card);
 					}}
 				/>
 			)}
+			{shown &&
+				createPortal(
+					<div className="reveal" key={shown.n}>
+						<PlayingCard card={shown.card} />
+					</div>,
+					shown.into,
+				)}
 		</>
 	);
 }

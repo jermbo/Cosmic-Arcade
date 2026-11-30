@@ -6,6 +6,30 @@ order: 3
 
 Flip three cards. Your class, your personality, and your calling. One from each draw. Grab an index card. That's your character card. Write them down on the front. Flip it over and draw yourself on the back.
 
+## Your Name
+
+_Want a name? Flip a card. The suit sets the column. Rank gives you the name._
+
+<!-- table:cookName -->
+
+| Rank | ♥ Hearts | ♦ Diamonds | ♣ Clubs | ♠ Spades |
+| --- | --- | --- | --- | --- |
+| A | Pip Marlow | Juniper Vale | Biscuit Okafor | Sable Quince |
+| 2 | Remy Thistle | Nori Castellan | Ash Pemberton | Vesper Lin |
+| 3 | Clove Barnaby | Indigo Marsh | Rook Delgado | Miso Hartley |
+| 4 | Wren Tolliver | Pepper Adebayo | Flint Moreau | Zuzu Brightwater |
+| 5 | Basil Nakamura | Fig Oduya | Moss Kettering | Orla Voss |
+| 6 | Sunny Petrov | Cass Fennimore | Tamsin Rye | Kit Abernathy |
+| 7 | Olive Strand | Bram Hollandaise | Dara Quill | Lux Ferreira |
+| 8 | Mackerel Jo | Suki Plum | Ozzie Crouton | Neve Halloran |
+| 9 | Bo Saffron | Priya Ladle | Hollis Grint | Marigold Chen |
+| 10 | Tully Brisket | Ren Okonkwo | Poppy Sprocket | Jett Mirabel |
+| J | Quinn Dumpling | Idris Peel | Mags Underhill | Zed Calloway |
+| Q | Auntie Dot | Captain Noodle | Sage Villanueva | Professor Brine |
+| K | Big Marzipan | Old Salt Nadia | Sprout | Nobody Jones |
+
+<!-- /table -->
+
 ## Your Class
 
 _Flip a card. Your suit is your class._

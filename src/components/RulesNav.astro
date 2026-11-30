@@ -1,0 +1,27 @@
+---
+// The side column of a chapter page. It shows only where there is room (styles/rules.css).
+import type { Chapter } from '../games/rules';
+import { rulesPath } from '../games/game-urls';
+
+interface Props {
+	slug: string;
+	chapters: Chapter[];
+	current: string;
+}
+
+const { slug, chapters, current } = Astro.props;
+---
+
+<nav class="rules-frame__side" aria-label="All chapters">
+	<ol>
+		{
+			chapters.map(({ id, entry }) => (
+				<li>
+					<a href={rulesPath(slug, id)} aria-current={id === current ? 'page' : undefined}>
+						{entry.data.title}
+					</a>
+				</li>
+			))
+		}
+	</ol>
+</nav>

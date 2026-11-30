@@ -23,6 +23,7 @@ Eight chapters at `/games/todays-specials/rules/`. On a phone, each table row sh
 | ---- | ---------------------- |
 | Session 0 | Name the restaurant and its tagline. Make up to six cooks |
 | Cards | Take a card from a shuffled deck, or turn on "My own deck" and tap a real card |
+| Names | Flip a card to name a cook, a client or a place, or type one |
 | Job | Flip four cards and name the client, event and place |
 | Explore | Flip one card for each situation and count ingredients |
 | Cook | Take turns of 30 seconds, one card for each ingredient, on the screen or on paper |
@@ -33,6 +34,10 @@ Eight chapters at `/games/todays-specials/rules/`. On a phone, each table row sh
 | Backup | Save everything to a file and load it again |
 
 A "Something went sideways" card is available during a session, except while the clock runs.
+
+The screens fit a phone and a desktop. With room to spare, the job card stays beside the session, and the sketchbook gets its tools in a side column. On a desktop, Escape goes back and Ctrl or Cmd with Z undoes a line.
+
+The helper has motion for its big moments. A flipped card spins onto the table. The diner thumps down into a sketch of the location. Tape slaps onto the page when time is up, and a cloche lifts off the finished dish. "Calm motion" in Settings stops all of it.
 
 The helper works offline after the first visit. A session in progress is saved. A turn that is cut off starts again.
 

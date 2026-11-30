@@ -37,7 +37,7 @@ Example: a crew of three opens the helper. They flip the four job cards and get 
    - c. The play examples say that their urgency number is the card, and the flips follow from it
    - d. The empty pages, Example Playthrough and Credits, stay out until they have text
 3. One copy of each card table
-   - a. The 16 tables are one data file in the game project (D6)
+   - a. The 19 tables are one data file in the game project (D6)
    - b. A script writes them into the rulebook pages. The game build fails when a page and its data differ
 4. Site changes
    - a. A `tabletop` entry can have a build, with its platforms and inputs
@@ -56,6 +56,12 @@ Example: a crew of three opens the helper. They flip the four job cards and get 
    - f. Present: the pitch, then one flip for the client reaction
    - g. A complication card is available at each step
    - h. A session in progress is saved
+   - i. A flip can give a name to a cook, a client and a place (D8)
+   - j. A flipped card is tossed onto the table. A flip that only gives words shows its card for a moment (D9)
+   - k. Before the first exploration flip, the diner drops into a sketch of the location. There is one sketch for each location card
+   - l. When time is up, tape and a note drop onto the page
+   - m. At the presentation, a cloche lifts off the dish
+   - n. "Calm motion" and the setting of the device for less motion stop all of it
 7. Sketchbook
    - a. Before cooking, the crew picks the screen or paper (D3)
    - b. On the screen: one shared page, pencil, colour markers, eraser and undo
@@ -78,7 +84,7 @@ Example: a crew of three opens the helper. They flip the four job cards and get 
 12. The game project
     - a. React, TypeScript and Vite, like the other card and puzzle games
     - b. A PWA: it installs and plays offline
-    - c. Phone first, in portrait. The back button of the phone stays in the game
+    - c. Phone and desktop, in any shape of window (D7). Escape and the back button of the phone stay in the game
     - d. A link goes back to the game page
     - e. All art is drawn in code. Fonts come from Fontsource
 
