@@ -84,6 +84,26 @@ const every = shuffled();
 	assert.equal(readStore({ ...freshStore('a'), places: [{ ...B.freshPlace('a'), crew: crowd }] })!.places[0].crew.length, S.MAX_PLAYERS);
 }
 
+// A flip can be made again, and it costs no turn.
+{
+	let s = S.newSession('r', ['Ann']);
+	assert.equal(S.redoJob(s, 'client', card('H', '2')), s, 'nothing to flip again yet');
+	s = S.flipJob(s, card('H', '3'));
+	assert.deepEqual(S.redoJob(s, 'client', card('S', 'K')).job.cards.client, card('S', 'K'));
+	let x = play(['Ann'], 1, 'r2');
+	assert.equal(S.redoExplore(x, card('H', '2')), x, 'not exploring any more');
+	assert.equal(S.redoCook(x, card('H', '2')), x, 'no card on show');
+	x = S.flipCook(x, card('H', '2'));
+	x = S.redoCook(x, card('C', '9'));
+	assert.deepEqual([x.cook.current, x.cook.done], [card('C', '9'), 0]);
+	x = S.flipReaction(S.endTurn(x), card('H', '4'));
+	assert.deepEqual(S.redoReaction(x, card('D', '5')).reaction, card('D', '5'));
+	let walk = S.startExplore(['H', 'D', 'C', 'S'].reduce((a, suit) => S.flipJob(a, card(suit as Card['suit'], '4')), S.newSession('r3', ['Ann'])));
+	walk = S.flipExplore(walk, card('H', 'A'));
+	const again = S.redoExplore(walk, card('H', '7'));
+	assert.deepEqual([again.explore.used, again.explore.current], [1, card('H', '7')]);
+}
+
 // Each restaurant is its own game. The settings are shared.
 {
 	let all = freshStore('a');

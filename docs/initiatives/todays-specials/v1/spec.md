@@ -52,6 +52,9 @@ Example: a crew of three opens the helper. They flip the four job cards and get 
    - f. With two restaurants or more, the first screen lists them with where each one stands. A restaurant that is opened and left empty goes away
    - g. The player can close a restaurant for good
 6. Table helper: a session
+   - j. Cards flip by themselves in each section, and each can be flipped again at no cost (D14): the four job cards, each exploration card, each cooking card, the client reaction, the dish name and a complication. The reaction waits for the crew to say that the pitch is done
+   - k. Names arrive filled in and can be changed: restaurant, tagline, cooks, client, place, ingredients and dish. A new cook arrives with a name, class, personality and calling
+   - l. With "my own deck" on, the player still flips the game cards. Names still arrive filled in
    - a. The helper deals from a shuffled deck of 52 cards and shuffles again when it is empty
    - b. A "my own deck" setting: the player taps the real card they flipped
    - c. Job: four flips make the job card, which stays one tap away

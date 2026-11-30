@@ -855,6 +855,34 @@ button.note {
 	font-size: 0.9em;
 }
 
+/* A card with the button that flips it again. */
+.card-slot {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+}
+
+.step-explore .encounter .card-slot {
+	flex-direction: row;
+	gap: 18px;
+}
+
+.dealing {
+	display: grid;
+	min-height: 56px;
+	place-items: center;
+	color: var(--soft);
+	font-family: var(--head);
+	font-size: 1.5rem;
+}
+
+.so-far {
+	width: min(60%, calc(26cqh * 0.8));
+	margin-inline: auto;
+}
+
 /* The question each card asks. */
 .ask {
 	align-self: stretch;
@@ -1690,7 +1718,7 @@ button.menu-item {
 
 /* Exploring needs the card, its words, the question and two answers in one view. */
 @container app (max-height: 740px) {
-	.step-explore .encounter > .pcard {
+	.step-explore .encounter .pcard {
 		width: 76px;
 		height: 106px;
 	}
@@ -1705,7 +1733,7 @@ button.menu-item {
 }
 
 @container app (max-height: 640px) {
-	.encounter > .pcard {
+	.encounter .pcard {
 		width: 78px;
 		height: 108px;
 	}

@@ -155,6 +155,13 @@ export function flipReaction(s: Session, card: Card): Session {
 	return { ...s, reaction: card };
 }
 
+/* A flip the crew does not like can be made again. It never costs a turn. */
+export const redoJob = (s: Session, key: JobKey, card: Card): Session =>
+	s.step === 'job' && s.job.cards[key] ? { ...s, job: { ...s.job, cards: { ...s.job.cards, [key]: card } } } : s;
+export const redoExplore = (s: Session, card: Card): Session => (s.step === 'explore' && s.explore.current ? { ...s, explore: { ...s.explore, current: card } } : s);
+export const redoCook = (s: Session, card: Card): Session => (s.step === 'cook' && s.cook.current ? { ...s, cook: { ...s.cook, current: card } } : s);
+export const redoReaction = (s: Session, card: Card): Session => (s.step === 'present' && s.reaction ? { ...s, reaction: card } : s);
+
 export const noteReaction = (s: Session, text: string): Session => ({ ...s, reactionNote: text });
 
 export function toNaming(s: Session): Session {

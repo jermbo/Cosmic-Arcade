@@ -1,14 +1,14 @@
 /** The pitch, the client's reaction, the name of the dish and what comes after. */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { deleteDrawing } from '../app/drawings.ts';
 import type { Dish } from '../core/book.ts';
 import { finishSession } from '../core/book.ts';
 import type { ChalkEntry } from '../core/chalk.ts';
 import type { Session } from '../core/session.ts';
-import { flipReaction, isSolo, noteReaction, toNaming } from '../core/session.ts';
+import { flipReaction, isSolo, noteReaction, redoReaction, toNaming } from '../core/session.ts';
 import { dishName, reactionOf } from '../core/tables.ts';
 import { useApp } from './app-context.ts';
-import { Flipper, Next, PlayingCard } from './bits.tsx';
+import { Flipper, Next, PlayingCard, useSpark } from './bits.tsx';
 import { Board } from './Chalkboard.tsx';
 import { Unveil } from './motion.tsx';
 import { PosterButton } from './Menu.tsx';
@@ -24,7 +24,8 @@ function Dishware({ s, unveil }: { s: Session; unveil?: boolean }) {
 }
 
 export function Present({ s }: { s: Session }) {
-	const { updateSession } = useApp();
+	const { data, updateSession } = useApp();
+	const spark = useSpark();
 	const client = s.job.notes.client || 'your client';
 	return (
 		<>
@@ -39,7 +40,10 @@ export function Present({ s }: { s: Session }) {
 				<div className="split">
 				{s.reaction && (
 					<article className="encounter">
-						<PlayingCard card={s.reaction} />
+						<div className="card-slot">
+							<PlayingCard card={s.reaction} />
+							<Flipper label="Flip again" className="btn small" onCard={(c) => updateSession((x) => redoReaction(x, c))} />
+						</div>
 						<div className="encounter-text">
 							<p className="big-text">{reactionOf(s.reaction)}</p>
 							<label htmlFor="after">What happened next?</label>
@@ -53,8 +57,18 @@ export function Present({ s }: { s: Session }) {
 			<footer className="foot">
 				{s.reaction ? (
 					<Next onClick={() => updateSession(toNaming)}>Name the dish →</Next>
-				) : (
+				) : data.settings.ownDeck ? (
 					<Flipper label="Flip the client's reaction" className="btn primary big" onCard={(c) => updateSession((x) => flipReaction(x, c))} />
+				) : (
+					// The pitch comes first: the reaction waits until the crew says it is done.
+					<Next
+						onClick={() => {
+							const card = spark();
+							updateSession((x) => flipReaction(x, card));
+						}}
+					>
+						{isSolo(s) ? "That's my pitch →" : "That's our pitch →"}
+					</Next>
 				)}
 			</footer>
 		</>
@@ -64,6 +78,9 @@ export function Present({ s }: { s: Session }) {
 export function Naming({ s }: { s: Session }) {
 	const { data, update, go } = useApp();
 	const [name, setName] = useState('');
+	const spark = useSpark();
+	// A name is ready on arrival, to keep, flip again or replace.
+	useEffect(() => setName(dishName(spark())), []);
 	const finish = (keep: boolean) => {
 		const result = finishSession(data, name, keep);
 		if (!result) return;
@@ -81,7 +98,7 @@ export function Naming({ s }: { s: Session }) {
 						<section className="note">
 							<label htmlFor="dish-name">Dish name</label>
 							<input id="dish-name" value={name} maxLength={48} placeholder="The Unnamed Dish" onChange={(e) => setName(e.target.value)} />
-							<Flipper reveal label="Flip for a name" className="btn" onCard={(c) => setName(dishName(c))} />
+							<Flipper reveal label="Flip again" className="btn" onCard={(c) => setName(dishName(c))} />
 						</section>
 						<p>Did the group love it? Then it goes on the Menu.</p>
 					</div>

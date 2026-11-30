@@ -27,13 +27,13 @@ The app has a printable book at `print.html`: a cover, contents, a one-page map 
 | ---- | ---------------------- |
 | Restaurants | Keep up to eight games at once. Each restaurant has its own crew, paused session, Menu and chalkboard |
 | First visit | Start with Session 0, or skip and play now |
-| Session 0 | Name the restaurant and its tagline. Make up to six cooks, then go on to "Who's cooking?" |
-| Cards | Take a card from a shuffled deck, or turn on "My own deck" and tap a real card |
-| Names | Flip a card to name a cook, a client or a place, or type one |
-| Job | Flip four cards and name the client, event and place |
-| Explore | Flip one card for each situation and answer its question. Each ingredient comes with a name to keep or change |
-| Cook | Take turns of 30 seconds, one card and one named ingredient each, on the screen or on paper |
-| Present | Flip the client reaction, then name the dish |
+| Session 0 | Keep, flip again or write the restaurant name and tagline. Add up to six cooks, each dealt a name and three cards |
+| Cards | Cards flip by themselves and can be flipped again. With "My own deck", flip real cards and tap them |
+| Names | Arrive filled in: restaurant, cooks, client, place, ingredients and dish |
+| Job | See four cards dealt, flip any again and change the names |
+| Explore | Look around, answer each card's question and keep or change each ingredient's name |
+| Cook | Each turn arrives with its card and ingredient. Draw for 30 seconds, on the screen or on paper |
+| Present | Pitch, say that you are done, read the reaction and keep or change the dish name |
 | Menu | Keep dishes with their drawing, job and reaction |
 | Poster | Share or save an image of a dish |
 | Chalkboard | Read the new line after each session. Some are in code for three sessions |

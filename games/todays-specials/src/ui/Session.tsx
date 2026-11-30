@@ -2,10 +2,10 @@
 import { useEffect, useState } from 'react';
 import type { Card } from '../core/deck.ts';
 import type { JobKey, Session as SessionData } from '../core/session.ts';
-import { JOB_KEYS, addMissed, cookIngredient, cookPlayer, cookTotal, dropIngredient, exploreLeft, exploreTotal, finishExplore, flipExplore, flipJob, isSolo, leaveIt, nextJobKey, noteJob, renameIngredient, startCooking, startExplore, takeIngredient } from '../core/session.ts';
+import { JOB_KEYS, addMissed, cookIngredient, cookPlayer, cookTotal, dropIngredient, exploreLeft, exploreTotal, finishExplore, flipExplore, flipJob, isSolo, leaveIt, nextJobKey, noteJob, redoExplore, redoJob, renameIngredient, startCooking, startExplore, takeIngredient } from '../core/session.ts';
 import { clientName, complicationOf, encounterOf, ingredientName, locationOf, placeName } from '../core/tables.ts';
 import { useApp } from './app-context.ts';
-import { Flipper, Next, PlayingCard, Sheet, Tally, useSpark } from './bits.tsx';
+import { Flipper, Next, PlayingCard, Sheet, Tally, useAutoFlip, useSpark } from './bits.tsx';
 import { Cook } from './Cook.tsx';
 import { JobCard, jobText } from './JobCard.tsx';
 import { Landing } from './motion.tsx';
@@ -101,41 +101,61 @@ const JOB_TITLE: Record<JobKey, string> = { client: "Who's hiring?", event: "Wha
 const NOTE_HINT = { client: 'Give the client a name', event: 'The occasion, in your words', location: 'Give the place a name' };
 
 /** The job lines that take a name, and the table that gives one. */
-const NAMERS = { client: clientName, event: null, location: placeName };
+const NAMERS: Partial<Record<JobKey, (card: Card) => string>> = { client: clientName, location: placeName };
 
+/** The four job cards are dealt by themselves, one after another. */
 function JobStep({ s }: { s: SessionData }) {
-	const { updateSession } = useApp();
+	const { data, updateSession } = useApp();
+	const spark = useSpark();
 	const next = nextJobKey(s);
 	const shown = JOB_KEYS.filter((k) => s.job.cards[k]);
+	// A new client or place arrives with a name, ready to keep or change.
+	const deal = (card: Card) => {
+		const key = next!;
+		updateSession((x) => flipJob(x, card));
+		const namer = NAMERS[key];
+		if (!namer || key === 'urgency' || s.job.notes[key]) return;
+		const name = namer(spark());
+		updateSession((x) => noteJob(x, key, name));
+	};
+	useAutoFlip(next && `job:${next}`, deal, shown.length ? 750 : 250);
+
 	return (
 		<>
 			<div className="body">
-				<p>The diner has landed. Order tickets are on the rail.</p>
+				<p>The diner has landed. Order tickets are on the rail. Flip any card again, or change a name.</p>
 				<div className="rail">
-				{shown.map((key) => (
-					<article key={key} className="ticket">
-						<PlayingCard card={s.job.cards[key]!} small />
-						<div>
-							<h2>{JOB_TITLE[key]}</h2>
-							<p>{jobText(key, s.job.cards[key]!)}</p>
-						</div>
-						{key !== 'urgency' && (
-							<div className="namer">
-								<input aria-label={NOTE_HINT[key]} placeholder={`${NOTE_HINT[key]} (optional)`} value={s.job.notes[key]} maxLength={60} onChange={(e) => updateSession((x) => noteJob(x, key, e.target.value))} />
-								{NAMERS[key] && <Flipper reveal label="Flip a name" className="btn small" onCard={(c) => updateSession((x) => noteJob(x, key, NAMERS[key]!(c)))} />}
+					{shown.map((key) => (
+						<article key={key} className="ticket">
+							<div className="card-slot">
+								<PlayingCard card={s.job.cards[key]!} small />
+								<Flipper label="Flip again" describe={`Flip another card for: ${JOB_TITLE[key]}`} className="btn small" onCard={(c) => updateSession((x) => redoJob(x, key, c))} />
 							</div>
-						)}
-					</article>
-				))}
+							<div>
+								<h2>{JOB_TITLE[key]}</h2>
+								<p>{jobText(key, s.job.cards[key]!)}</p>
+							</div>
+							{key !== 'urgency' && (
+								<div className="namer">
+									<input aria-label={NOTE_HINT[key]} placeholder={`${NOTE_HINT[key]} (optional)`} value={s.job.notes[key]} maxLength={60} onChange={(e) => updateSession((x) => noteJob(x, key, e.target.value))} />
+									{NAMERS[key] && <Flipper reveal label="Flip name" className="btn small" onCard={(c) => updateSession((x) => noteJob(x, key, NAMERS[key]!(c)))} />}
+								</div>
+							)}
+						</article>
+					))}
 				</div>
 				{/* Keeps the newest ticket in view. */}
 				<div key={shown.length} ref={(el) => void (shown.length && el?.scrollIntoView({ block: 'end' }))} />
 			</div>
 			<footer className="foot">
-				{next ? (
-					<Flipper label={`Flip: ${JOB_TITLE[next]}`} className="btn primary big" onCard={(c) => updateSession((x) => flipJob(x, c))} />
-				) : (
+				{!next ? (
 					<Next onClick={() => updateSession(startExplore)}>Step outside and explore →</Next>
+				) : data.settings.ownDeck ? (
+					<Flipper label={`Flip: ${JOB_TITLE[next]}`} className="btn primary big" onCard={deal} />
+				) : (
+					<p className="dealing" role="status">
+						Dealing the job…
+					</p>
 				)}
 			</footer>
 		</>
@@ -184,6 +204,13 @@ function Explore({ s }: { s: SessionData }) {
 	};
 	const keep = () => answer((x) => takeIngredient(x, idea?.name ?? ''));
 
+	// The first flip waits for the crew to take in the place. After that, cards follow answers.
+	const [looking, setLooking] = useState(false);
+	const waiting = !current && left > 0;
+	const begun = used > 0 || looking;
+	const own = data.settings.ownDeck;
+	useAutoFlip(waiting && begun ? `explore:${used}` : null, (card) => updateSession((x) => flipExplore(x, card)));
+
 	return (
 		<>
 			<div className="body">
@@ -196,7 +223,18 @@ function Explore({ s }: { s: SessionData }) {
 				</div>
 				{current && met && !taking && (
 					<article className="encounter" key={used}>
-						<PlayingCard card={current} />
+						<div className="card-slot">
+							<PlayingCard card={current} />
+							<Flipper
+								label="Flip again"
+								className="btn small"
+								onCard={(card) => {
+									// A new card, so a new idea for what it gave.
+									setIdea(null);
+									updateSession((x) => redoExplore(x, card));
+								}}
+							/>
+						</div>
 						<div className="encounter-text">
 							<p className="kicker">
 								{met.kind} · {met.mood}
@@ -231,7 +269,7 @@ function Explore({ s }: { s: SessionData }) {
 						<p className="hint">Step out of the diner. Everything you meet lives here. Each flip is one situation.</p>
 					</>
 				)}
-				{!current && used > 0 && (
+				{!current && used > 0 && (left === 0 || own) && (
 					<section className="bag-view">
 						<h2>In your bag</h2>
 						<Bag found={found} />
@@ -260,7 +298,13 @@ function Explore({ s }: { s: SessionData }) {
 						</button>
 					</>
 				)}
-				{!current && left > 0 && <Flipper label={used ? 'Flip the next card' : 'Flip a card'} className="btn primary big" onCard={(card) => updateSession((x) => flipExplore(x, card))} />}
+				{waiting && own && <Flipper label={used ? 'Flip the next card' : 'Flip a card'} className="btn primary big" onCard={(card) => updateSession((x) => flipExplore(x, card))} />}
+				{waiting && !own && !begun && <Next onClick={() => setLooking(true)}>Look around →</Next>}
+				{waiting && !own && begun && (
+					<p className="dealing" role="status">
+						Dealing the next card…
+					</p>
+				)}
 				{!current && left === 0 && <Next onClick={() => updateSession(finishExplore)}>Back to the kitchen →</Next>}
 			</footer>
 		</>
@@ -329,8 +373,14 @@ function Prep({ s }: { s: SessionData }) {
 }
 
 function Complication({ onClose }: { onClose: () => void }) {
+	const { data } = useApp();
+	const spark = useSpark();
 	const [card, setCard] = useState<Card | null>(null);
 	const result = card && complicationOf(card);
+	useEffect(() => {
+		if (!data.settings.ownDeck) setCard(spark());
+		// Once, when the sheet opens.
+	}, []);
 	return (
 		<Sheet title="Something went sideways" onClose={onClose}>
 			{card && result ? (
@@ -344,7 +394,10 @@ function Complication({ onClose }: { onClose: () => void }) {
 			) : (
 				<p>Let the universe decide what goes wrong.</p>
 			)}
-			<Flipper label={card ? 'Flip again' : 'Flip a card'} onCard={setCard} />
+			<div className="row">
+				{card && <Next onClick={onClose}>This happens</Next>}
+				<Flipper label={card ? 'Flip again' : 'Flip a card'} className={card ? 'btn big' : 'btn primary big'} onCard={setCard} />
+			</div>
 		</Sheet>
 	);
 }

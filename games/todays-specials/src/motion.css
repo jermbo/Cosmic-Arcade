@@ -105,10 +105,10 @@
 }
 
 /* The words wait for the card to land. */
-.encounter:has(> .pcard.toss) > .encounter-text,
-.ticket:has(> .pcard.toss) > div:not(.pcard),
-.prompt:has(> .pcard.toss) > div:not(.pcard),
-.trait:has(> .pcard.toss) > div:not(.pcard) {
+.encounter:has(.pcard.toss) > .encounter-text,
+.ticket:has(.pcard.toss) > div:not(.card-slot),
+.prompt:has(.pcard.toss) > div:not(.card-slot),
+.trait:has(.pcard.toss) > div:not(.pcard) {
 	animation: rise 0.35s 0.62s ease both;
 }
 

@@ -173,3 +173,15 @@ parent: README.md
 **Choice:** The helper fills one in. The player keeps it, flips again or writes their own. It starts with ingredient names.
 
 **Reason:** The owner's rule: the tool sparks ideas by itself, with the choice to adjust. A flip that is a moment of the game stays with the player.
+
+## D14. Every section flips by itself
+
+**Date:** 2026-11-29
+
+**Question:** Where does the helper flip without a tap?
+
+**Options:** Names only, names and the dish, every section.
+
+**Choice:** Every section, and each result can be flipped again or changed. This widens D13.
+
+**Reason:** The owner's rule: the tool sparks ideas by itself, with the choice to adjust. Two waits stay, so that nothing is spoiled: the first exploration card waits until the crew has seen the diner land, and the client reaction waits for the pitch. A crew with its own deck flips its own cards.

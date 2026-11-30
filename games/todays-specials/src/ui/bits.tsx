@@ -88,13 +88,12 @@ export function Confirm({ title, text, yes, onYes, onClose }: { title: string; t
 
 /* ---------------------------------------------------------------- cards */
 
-/** The card that was flipped a moment ago. When it shows up, it is tossed onto the table. */
-let dealt: { card: Card; at: number } | null = null;
+/** The cards that were flipped a moment ago. When one shows up, it is tossed onto the table. */
+const dealt = new Map<string, number>();
 const FRESH_MS = 600;
-const markDealt = (card: Card) => {
-	dealt = { card, at: performance.now() };
-};
-const isFresh = (card: Card) => !!dealt && dealt.card.suit === card.suit && dealt.card.rank === card.rank && performance.now() - dealt.at < FRESH_MS;
+const keyOf = (card: Card) => card.suit + card.rank;
+const markDealt = (card: Card) => void dealt.set(keyOf(card), performance.now());
+const isFresh = (card: Card) => performance.now() - (dealt.get(keyOf(card)) ?? -Infinity) < FRESH_MS;
 
 export function PlayingCard({ card, small }: { card: Card; small?: boolean }) {
 	// A new card is a new element, so its toss plays from the start.
@@ -146,18 +145,52 @@ export function Next({ onClick, className = 'btn primary big', children }: { onC
 	);
 }
 
+/** Takes the top card of the restaurant's deck, even when several are taken in one go. */
+function useDraw() {
+	const { update } = useApp();
+	return () => {
+		let card!: Card;
+		update((d) => {
+			const next = draw(d.deck);
+			card = next.card;
+			return { ...d, deck: next.deck };
+		});
+		return card;
+	};
+}
+
 /**
  * A card the helper flips by itself, to spark an idea before anyone has to ask. With the
  * crew's own deck it uses a card of its own, so their deck is left alone.
  */
 export function useSpark() {
-	const { data, update } = useApp();
+	const { data } = useApp();
+	const take = useDraw();
 	return () => {
-		const next = draw(data.settings.ownDeck ? [] : data.deck);
-		if (!data.settings.ownDeck) update((d) => ({ ...d, deck: next.deck }));
-		markDealt(next.card);
-		return next.card;
+		const card = data.settings.ownDeck ? draw([]).card : take();
+		markDealt(card);
+		return card;
 	};
+}
+
+/** A short wait before a card that flips by itself, so each one is seen to land. */
+const AUTO_MS = 350;
+
+/**
+ * Flips a card for a place that waits for one. `slot` names that place, and is null when
+ * nothing waits. A crew with its own deck flips for itself, so nothing happens here.
+ */
+export function useAutoFlip(slot: string | null, onCard: (card: Card) => void, delay = AUTO_MS) {
+	const { data } = useApp();
+	const spark = useSpark();
+	const latest = useRef({ spark, onCard });
+	latest.current = { spark, onCard };
+	const own = data.settings.ownDeck;
+	useEffect(() => {
+		if (slot === null || own) return;
+		const t = setTimeout(() => latest.current.onCard(latest.current.spark()), delay);
+		return () => clearTimeout(t);
+	}, [slot, own, delay]);
 }
 
 /**
@@ -165,7 +198,8 @@ export function useSpark() {
  * they flipped. With `reveal`, the card shows for a moment, for flips that only give words.
  */
 export function Flipper({ label = 'Flip a card', describe, reveal, onCard, className = 'btn primary' }: { label?: string; describe?: string; reveal?: boolean; onCard: (card: Card) => void; className?: string }) {
-	const { data, update } = useApp();
+	const { data } = useApp();
+	const next = useDraw();
 	const [picking, setPicking] = useState(false);
 	// A short rest after a flip, so a double tap never burns a second card.
 	const [resting, setResting] = useState(false);
@@ -196,9 +230,7 @@ export function Flipper({ label = 'Flip a card', describe, reveal, onCard, class
 	const flip = () => {
 		if (resting || !settled()) return;
 		if (data.settings.ownDeck) return setPicking(true);
-		const next = draw(data.deck);
-		update((d) => ({ ...d, deck: next.deck }));
-		take(next.card);
+		take(next());
 	};
 
 	return (

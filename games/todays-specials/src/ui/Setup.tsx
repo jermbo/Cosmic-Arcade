@@ -1,24 +1,44 @@
 /** Session 0: the restaurant and the crew. Then the roll call before a session. */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Member } from '../core/book.ts';
 import { activePlace, closePlace, drawingIds, isBlankMember, isBlankPlace } from '../core/book.ts';
 import { deleteDrawing } from '../app/drawings.ts';
 import { MAX_PLAYERS, newSession } from '../core/session.ts';
 import { callingOf, classOf, cookName, personalityOf, restaurantName, tagline } from '../core/tables.ts';
 import { newId, useApp } from './app-context.ts';
-import { Confirm, Flipper, Page, PlayingCard, Sheet } from './bits.tsx';
+import { Confirm, Flipper, Page, PlayingCard, Sheet, useSpark } from './bits.tsx';
 
 export function Restaurant() {
 	const { data, saved, setStore, update, go } = useApp();
 	const [closing, setClosing] = useState(false);
 	const place = activePlace(saved);
-	const set = (patch: Partial<typeof data.restaurant>) => update((d) => ({ ...d, restaurant: { ...d.restaurant, ...patch } }));
+	// An empty field arrives with an idea. It is saved only when the crew changes it or moves
+	// on, so a restaurant that is opened and left alone still goes away.
+	const spark = useSpark();
+	const [idea, setIdea] = useState({ name: '', tagline: '' });
+	const [touched, setTouched] = useState({ name: false, tagline: false });
+	useEffect(() => {
+		setIdea({
+			name: data.restaurant.name ? '' : restaurantName(spark()),
+			tagline: data.restaurant.tagline ? '' : tagline(spark()),
+		});
+	}, []);
+	const shown = (key: 'name' | 'tagline') => (touched[key] || data.restaurant[key] ? data.restaurant[key] : idea[key]);
+	const set = (key: 'name' | 'tagline', value: string) => {
+		setTouched((t) => ({ ...t, [key]: true }));
+		update((d) => ({ ...d, restaurant: { ...d.restaurant, [key]: value } }));
+	};
+	const onward = () => {
+		const restaurant = { name: shown('name'), tagline: shown('tagline') };
+		update((d) => ({ ...d, restaurant }));
+		go({ name: 'crew' });
+	};
 	return (
 		<Page
 			title="Session 0"
 			wide
 			footer={
-				<button type="button" className="btn primary big" onClick={() => go({ name: 'crew' })}>
+				<button type="button" className="btn primary big" onClick={onward}>
 					Meet the crew →
 				</button>
 			}
@@ -27,13 +47,13 @@ export function Restaurant() {
 			<div className="cards-grid">
 			<section className="note">
 				<label htmlFor="r-name">Restaurant name</label>
-				<input id="r-name" value={data.restaurant.name} maxLength={40} placeholder="Flip, or write your own" onChange={(e) => set({ name: e.target.value })} />
-				<Flipper reveal label="Flip for a name" className="btn" onCard={(c) => set({ name: restaurantName(c) })} />
+				<input id="r-name" value={shown('name')} maxLength={40} placeholder="Write your own" onChange={(e) => set('name', e.target.value)} />
+				<Flipper reveal label="Flip again" describe="Flip another restaurant name" className="btn" onCard={(c) => set('name', restaurantName(c))} />
 			</section>
 			<section className="note">
 				<label htmlFor="r-tag">Tagline</label>
-				<textarea id="r-tag" rows={2} value={data.restaurant.tagline} maxLength={90} placeholder="Flip, or write your own" onChange={(e) => set({ tagline: e.target.value })} />
-				<Flipper reveal label="Flip for a tagline" className="btn" onCard={(c) => set({ tagline: tagline(c) })} />
+				<textarea id="r-tag" rows={2} value={shown('tagline')} maxLength={90} placeholder="Write your own" onChange={(e) => set('tagline', e.target.value)} />
+				<Flipper reveal label="Flip again" describe="Flip another tagline" className="btn" onCard={(c) => set('tagline', tagline(c))} />
 			</section>
 			</div>
 			<p className="hint">On paper: sketch the front of your restaurant. A sign, a door, a window.</p>
@@ -59,8 +79,6 @@ export function Restaurant() {
 	);
 }
 
-const blankMember = (): Member => ({ id: newId(), name: '', cls: null, personality: null, calling: null, backstory: '' });
-
 export function Crew() {
 	const { data, update, go } = useApp();
 	const [editing, setEditing] = useState<string | null>(null);
@@ -71,9 +89,13 @@ export function Crew() {
 	const count = data.crew.length;
 	const full = count >= MAX_PLAYERS;
 
+	const spark = useSpark();
+	// A new cook walks in already dealt: a name and three cards. A crew with its own deck
+	// flips the three cards itself.
 	const add = () => {
 		if (full) return;
-		const m = blankMember();
+		const card = () => (data.settings.ownDeck ? null : spark());
+		const m: Member = { id: newId(), name: cookName(spark()), cls: card(), personality: card(), calling: card(), backstory: '' };
 		update((d) => ({ ...d, crew: [...d.crew, m] }));
 		setEditing(m.id);
 	};
@@ -107,7 +129,7 @@ export function Crew() {
 			}
 		>
 			{count === 0 ? (
-				<p>Nobody works here yet. Each cook flips three cards: class, personality and calling.</p>
+				<p>Nobody works here yet. Each cook arrives with a name, a class, a personality and a calling. Change whatever you like.</p>
 			) : (
 				<p role="status">
 					<strong>
@@ -131,7 +153,7 @@ export function Crew() {
 					<label htmlFor="m-name">Name</label>
 					<div className="namer">
 						<input id="m-name" value={member.name} maxLength={24} placeholder="Flip, or write your own" onChange={(e) => patch(member.id, { name: e.target.value })} />
-						<Flipper reveal label="Flip a name" className="btn small" onCard={(c) => patch(member.id, { name: cookName(c) })} />
+						<Flipper reveal label="Flip name" className="btn small" onCard={(c) => patch(member.id, { name: cookName(c) })} />
 					</div>
 					<Trait label="Class" card={member.cls} info={member.cls && classOf(member.cls)} onCard={(c) => patch(member.id, { cls: c })} />
 					<Trait label="Personality" card={member.personality} info={member.personality && personalityOf(member.personality)} onCard={(c) => patch(member.id, { personality: c })} />
@@ -185,6 +207,13 @@ export function Start() {
 	const { data, update, go } = useApp();
 	const [names, setNames] = useState<string[]>(() => (data.crew.length ? data.crew.map((m) => m.name) : ['']));
 	const rename = (at: number, name: string) => setNames((all) => all.map((n, i) => (i === at ? name : n)));
+	const spark = useSpark();
+	// Nobody stays nameless: an empty line gets a name to keep or change.
+	useEffect(() => setNames(names.map((n) => n || cookName(spark()))), []);
+	const another = () => {
+		const name = cookName(spark());
+		setNames((all) => [...all, name]);
+	};
 	const begin = () => {
 		update((d) => ({ ...d, session: newSession(newId(), names) }));
 		go({ name: 'session' });
@@ -213,7 +242,7 @@ export function Start() {
 				))}
 			</ol>
 			{names.length < MAX_PLAYERS && (
-				<button type="button" className="btn" onClick={() => setNames([...names, ''])}>
+				<button type="button" className="btn" onClick={another}>
 					+ Another cook
 				</button>
 			)}

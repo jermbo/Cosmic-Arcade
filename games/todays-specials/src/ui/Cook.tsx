@@ -1,17 +1,17 @@
 /** Cooking: pass the device, flip, draw for 30 seconds, pass it on. */
 import { useEffect, useRef, useState } from 'react';
 import type { Session } from '../core/session.ts';
-import { COOK_SECONDS, cookIngredient, cookPlayer, cookTotal, endTurn, flipCook, isSolo } from '../core/session.ts';
+import { COOK_SECONDS, cookIngredient, cookPlayer, cookTotal, endTurn, flipCook, isSolo, redoCook } from '../core/session.ts';
 import { cookingOf } from '../core/tables.ts';
 import { useApp } from './app-context.ts';
-import { Flipper, Next, PlayingCard } from './bits.tsx';
+import { Flipper, Next, PlayingCard, useAutoFlip } from './bits.tsx';
 import { TapedDown } from './motion.tsx';
 import { DrawingView, Sketch, useDrawing } from './Sketch.tsx';
 
 type Phase = 'ready' | 'drawing' | 'time';
 
 export function Cook({ s, paused }: { s: Session; paused: boolean }) {
-	const { updateSession } = useApp();
+	const { data, updateSession } = useApp();
 	const [strokes, setStrokes] = useDrawing(s.id);
 	// A turn that was cut off (the page closed) starts again from "ready".
 	const [phase, setPhase] = useState<Phase>('ready');
@@ -27,6 +27,9 @@ export function Cook({ s, paused }: { s: Session; paused: boolean }) {
 		setPhase('ready');
 		setLeft(COOK_SECONDS * 1000);
 	}, [turn]);
+
+	// Each turn arrives with its card.
+	useAutoFlip(s.cook.current ? null : `cook:${turn}`, (c) => updateSession((x) => flipCook(x, c)));
 
 	// The clock stops while a sheet covers the page.
 	useEffect(() => {
@@ -47,6 +50,8 @@ export function Cook({ s, paused }: { s: Session; paused: boolean }) {
 	const item = cookIngredient(s);
 	const seconds = Math.ceil(left / 1000);
 
+	const heading = isSolo(s) ? who : `Pass it to ${who}`;
+
 	if (!card || !info) {
 		return (
 			<>
@@ -54,13 +59,19 @@ export function Cook({ s, paused }: { s: Session; paused: boolean }) {
 					<p className="kicker">
 						Turn {turn + 1} of {total}
 					</p>
-					<h2>{isSolo(s) ? who : `Pass it to ${who}`}</h2>
+					<h2>{heading}</h2>
 					{item && <p className="ingredient">{item}</p>}
 					{screen && strokes && <DrawingView strokes={strokes} label="The dish so far" />}
 					{!screen && <p>Hand over the sketchbook.</p>}
 				</div>
 				<footer className="foot">
-					<Flipper key={turn} label="Flip your card" className="btn primary big" onCard={(c) => updateSession((x) => flipCook(x, c))} />
+					{data.settings.ownDeck ? (
+						<Flipper key={turn} label="Flip your card" className="btn primary big" onCard={(c) => updateSession((x) => flipCook(x, c))} />
+					) : (
+						<p className="dealing" role="status">
+							Dealing your card…
+						</p>
+					)}
 				</footer>
 			</>
 		);
@@ -68,7 +79,10 @@ export function Cook({ s, paused }: { s: Session; paused: boolean }) {
 
 	const prompt = (
 		<div className="prompt">
-			<PlayingCard card={card} small />
+			<div className="card-slot">
+				<PlayingCard card={card} small />
+				<Flipper label="Flip again" className="btn small" onCard={(c) => updateSession((x) => redoCook(x, c))} />
+			</div>
 			<div>
 				<p className="kicker">
 					{info.kind} · {info.amount}
@@ -83,10 +97,18 @@ export function Cook({ s, paused }: { s: Session; paused: boolean }) {
 		return (
 			<>
 				<div className="body">
-					<p className="kicker">{who}</p>
+					<p className="kicker">
+						Turn {turn + 1} of {total}
+					</p>
+					<h2>{heading}</h2>
 					{item && <p className="ingredient">{item}</p>}
 					{prompt}
-					<p className="hint">The clock starts when you are ready.</p>
+					<p className="hint">{screen ? 'The clock starts when you are ready.' : 'Hand over the sketchbook. The clock starts when you are ready.'}</p>
+					{screen && strokes && strokes.length > 0 && (
+						<div className="so-far">
+							<DrawingView strokes={strokes} label="The dish so far" />
+						</div>
+					)}
 				</div>
 				<footer className="foot">
 					<Next onClick={() => setPhase('drawing')}>Start {COOK_SECONDS} seconds</Next>
