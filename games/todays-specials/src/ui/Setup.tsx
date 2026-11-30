@@ -1,14 +1,17 @@
 /** Session 0: the restaurant and the crew. Then the roll call before a session. */
 import { useState } from 'react';
 import type { Member } from '../core/book.ts';
-import { isBlankMember } from '../core/book.ts';
+import { activePlace, closePlace, drawingIds, isBlankMember, isBlankPlace } from '../core/book.ts';
+import { deleteDrawing } from '../app/drawings.ts';
 import { MAX_PLAYERS, newSession } from '../core/session.ts';
 import { callingOf, classOf, cookName, personalityOf, restaurantName, tagline } from '../core/tables.ts';
 import { newId, useApp } from './app-context.ts';
 import { Confirm, Flipper, Page, PlayingCard, Sheet } from './bits.tsx';
 
 export function Restaurant() {
-	const { data, update, go } = useApp();
+	const { data, saved, setStore, update, go } = useApp();
+	const [closing, setClosing] = useState(false);
+	const place = activePlace(saved);
 	const set = (patch: Partial<typeof data.restaurant>) => update((d) => ({ ...d, restaurant: { ...d.restaurant, ...patch } }));
 	return (
 		<Page
@@ -34,6 +37,24 @@ export function Restaurant() {
 			</section>
 			</div>
 			<p className="hint">On paper: sketch the front of your restaurant. A sign, a door, a window.</p>
+			{!isBlankPlace(place) && (
+				<button type="button" className="link close-place" onClick={() => setClosing(true)}>
+					Close this restaurant for good
+				</button>
+			)}
+			{closing && (
+				<Confirm
+					title="Close it for good?"
+					text={`${data.restaurant.name || 'This restaurant'} goes, with its crew, Menu, drawings, chalkboard and any session in progress.`}
+					yes="Close it"
+					onClose={() => setClosing(false)}
+					onYes={() => {
+						for (const id of drawingIds([place])) void deleteDrawing(id);
+						setStore((s) => closePlace(s, place.id));
+						go({ name: 'title' });
+					}}
+				/>
+			)}
 		</Page>
 	);
 }

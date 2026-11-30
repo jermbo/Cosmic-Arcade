@@ -1,11 +1,15 @@
 /** What every screen can reach: the save, the way around and the open sheets. */
 import { createContext, useContext } from 'react';
-import type { Dish, SaveData } from '../core/book.ts';
+import { newId } from '../core/book.ts';
+import type { Dish, SaveData, Store } from '../core/book.ts';
 import type { ChalkEntry } from '../core/chalk.ts';
 import type { Session } from '../core/session.ts';
 
 export type Screen =
+	/** The front door: the list of restaurants, or the only restaurant. */
 	| { name: 'title' }
+	/** The open restaurant. */
+	| { name: 'home' }
 	| { name: 'restaurant' }
 	| { name: 'crew' }
 	| { name: 'start' }
@@ -19,7 +23,11 @@ export type Screen =
 	| { name: 'settings' };
 
 export interface AppValue {
+	/** The open restaurant, with the settings. */
 	data: SaveData;
+	/** Every restaurant on the device. */
+	saved: Store;
+	setStore: (fn: (s: Store) => Store) => void;
 	update: (fn: (d: SaveData) => SaveData) => void;
 	/** Changes the session in progress. Does nothing when there is none. */
 	updateSession: (fn: (s: Session) => Session) => void;
@@ -37,6 +45,6 @@ export function useApp() {
 	return value;
 }
 
-export const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+export { newId };
 
 export const shortDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });

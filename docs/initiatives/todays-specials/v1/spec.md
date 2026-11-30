@@ -47,11 +47,15 @@ Example: a crew of three opens the helper. They flip the four job cards and get 
    - a. One to six players. One player is solo play, with solo wording
    - b. Session 0: flip or type the restaurant name and tagline
    - c. Crew: three flips for class, personality and calling. One line of backstory. The crew is saved. It holds six cooks at most and keeps no empty card. With one cook or more, the main button goes on to the roll call
+   - d. On a first visit the main button starts Session 0, with a "Skip and play now" link. The Menu, crew and chalkboard buttons show once there is something to keep
+   - e. A device keeps up to eight restaurants (D12). Each has its own name, crew, deck, paused session, Menu and chalkboard. The settings are shared
+   - f. With two restaurants or more, the first screen lists them with where each one stands. A restaurant that is opened and left empty goes away
+   - g. The player can close a restaurant for good
 6. Table helper: a session
    - a. The helper deals from a shuffled deck of 52 cards and shuffles again when it is empty
    - b. A "my own deck" setting: the player taps the real card they flipped
    - c. Job: four flips make the job card, which stays one tap away
-   - d. Explore: a count of flips that are left. Each card asks its own question. The crew answers "Got an ingredient" or "Nothing here" before the next flip. An ingredient can have a name, typed or flipped. The names show while cooking and on the Menu, and can be fixed in the kitchen (D10)
+   - d. Explore: a count of flips that are left. Each card asks its own question. The crew answers "Got an ingredient" or "Nothing here" before the next flip. The helper flips a name for each ingredient, and the crew keeps it, flips again or writes one (D13). The names show while cooking and on the Menu, and can be fixed in the kitchen (D10)
    - e. Cook: the screen names the player, shows the prompt and runs 30 seconds, then says to pass the device
    - f. Present: the pitch, then one flip for the client reaction
    - g. A complication card is available at each step
@@ -69,7 +73,7 @@ Example: a crew of three opens the helper. They flip the four job cards and get 
 8. The Menu
    - a. After a session the crew can add the dish, with a name that they type or flip
    - b. Each dish keeps its job, cards, client reaction, date and screen drawing
-   - c. The player can save a backup file and load it again
+   - c. The player can save a backup file of every restaurant and load it again
 9. Dish poster
    - a. An image with the restaurant name, dish name, job, reaction and drawing
    - b. A paper dish gets a poster with no drawing

@@ -149,3 +149,27 @@ parent: README.md
 **Choice:** In the game. The app shows the chapters and holds the printable book, a designed zine with cut-out cards and a folding pocket guide. The website reads the same chapters and links to the book.
 
 **Reason:** The owner's rule: a player who installs the app must have the rules. The owner also wants a printed version so good that people print it twice.
+
+## D12. Each game is its own restaurant
+
+**Date:** 2026-11-29
+
+**Question:** More than one game can be in progress at the same time. What does each game have of its own?
+
+**Options:** Its own restaurant, one shared restaurant with several paused sessions, both.
+
+**Choice:** Its own restaurant, with its name, crew, deck, paused session, Menu and chalkboard. The settings are shared.
+
+**Reason:** The owner's pick. The chalkboard mystery and the Menu tell the story of one group, and two groups must not mix.
+
+## D13. The helper sparks the idea, the player adjusts it
+
+**Date:** 2026-11-29
+
+**Question:** Who flips for a name that only fills in words?
+
+**Options:** The player asks for each name, the helper fills one in and the player can change it.
+
+**Choice:** The helper fills one in. The player keeps it, flips again or writes their own. It starts with ingredient names.
+
+**Reason:** The owner's rule: the tool sparks ideas by itself, with the choice to adjust. A flip that is a moment of the game stays with the player.

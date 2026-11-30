@@ -147,6 +147,20 @@ export function Next({ onClick, className = 'btn primary big', children }: { onC
 }
 
 /**
+ * A card the helper flips by itself, to spark an idea before anyone has to ask. With the
+ * crew's own deck it uses a card of its own, so their deck is left alone.
+ */
+export function useSpark() {
+	const { data, update } = useApp();
+	return () => {
+		const next = draw(data.settings.ownDeck ? [] : data.deck);
+		if (!data.settings.ownDeck) update((d) => ({ ...d, deck: next.deck }));
+		markDealt(next.card);
+		return next.card;
+	};
+}
+
+/**
  * Gets one card: from the shuffled deck, or from the crew's own deck by asking which card
  * they flipped. With `reveal`, the card shows for a moment, for flips that only give words.
  */

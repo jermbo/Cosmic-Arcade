@@ -5,7 +5,7 @@ import type { JobKey, Session as SessionData } from '../core/session.ts';
 import { JOB_KEYS, addMissed, cookIngredient, cookPlayer, cookTotal, dropIngredient, exploreLeft, exploreTotal, finishExplore, flipExplore, flipJob, isSolo, leaveIt, nextJobKey, noteJob, renameIngredient, startCooking, startExplore, takeIngredient } from '../core/session.ts';
 import { clientName, complicationOf, encounterOf, ingredientName, locationOf, placeName } from '../core/tables.ts';
 import { useApp } from './app-context.ts';
-import { Flipper, Next, PlayingCard, Sheet, Tally } from './bits.tsx';
+import { Flipper, Next, PlayingCard, Sheet, Tally, useSpark } from './bits.tsx';
 import { Cook } from './Cook.tsx';
 import { JobCard, jobText } from './JobCard.tsx';
 import { Landing } from './motion.tsx';
@@ -167,15 +167,22 @@ function Explore({ s }: { s: SessionData }) {
 	const left = exploreLeft(s);
 	const { current, found, used } = s.explore;
 	const met = current && encounterOf(current);
-	// Naming what you got: open only for the card on show.
+	// Naming what you got: open only for the card on show. A name is ready before anyone asks.
 	const [taking, setTaking] = useState(false);
-	const [name, setName] = useState('');
+	const [idea, setIdea] = useState<{ name: string; card: Card } | null>(null);
+	const spark = useSpark();
+	const suggest = (card: Card) => setIdea({ card, name: ingredientName(card) });
+	const take = () => {
+		// Coming back from the card keeps the name that was there.
+		if (!idea) suggest(spark());
+		setTaking(true);
+	};
 	const answer = (change: (x: SessionData) => SessionData) => {
 		setTaking(false);
-		setName('');
+		setIdea(null);
 		updateSession(change);
 	};
-	const keep = () => answer((x) => takeIngredient(x, name));
+	const keep = () => answer((x) => takeIngredient(x, idea?.name ?? ''));
 
 	return (
 		<>
@@ -199,7 +206,7 @@ function Explore({ s }: { s: SessionData }) {
 						</div>
 					</article>
 				)}
-				{current && met && taking && (
+				{current && met && taking && idea && (
 					<form
 						className="take"
 						onSubmit={(event) => {
@@ -208,11 +215,14 @@ function Explore({ s }: { s: SessionData }) {
 						}}
 					>
 						<p className="ask">{met.ask}</p>
-						<label htmlFor="got">What did you get?</label>
+						<label htmlFor="got">You got</label>
+						{/* The card that gave the name, until the crew writes their own. */}
+						{idea.name === ingredientName(idea.card) && <PlayingCard card={idea.card} small />}
 						<div className="namer">
-							<input id="got" value={name} maxLength={40} placeholder="Name it, or leave it blank" onChange={(event) => setName(event.target.value)} />
-							<Flipper reveal label="Flip a name" className="btn small" onCard={(card) => setName(ingredientName(card))} />
+							<input id="got" value={idea.name} maxLength={40} placeholder="Name it, or leave it blank" onChange={(event) => setIdea({ ...idea, name: event.target.value })} />
+							<Flipper label="Flip again" className="btn small" onCard={suggest} />
 						</div>
+						<p className="hint">Keep it, flip again or write your own.</p>
 					</form>
 				)}
 				{!current && used === 0 && (
@@ -236,7 +246,7 @@ function Explore({ s }: { s: SessionData }) {
 						<p className="ask" key={used}>
 							{met.ask}
 						</p>
-						<Next onClick={() => setTaking(true)}>Got an ingredient</Next>
+						<Next onClick={take}>Got an ingredient</Next>
 						<Next className="btn big" onClick={() => answer(leaveIt)}>
 							Nothing here
 						</Next>
@@ -259,6 +269,7 @@ function Explore({ s }: { s: SessionData }) {
 
 function Prep({ s }: { s: SessionData }) {
 	const { updateSession } = useApp();
+	const spark = useSpark();
 	const total = cookTotal(s);
 	const { found } = s.explore;
 	return (
@@ -273,13 +284,21 @@ function Prep({ s }: { s: SessionData }) {
 					{found.map((name, i) => (
 						<li key={i}>
 							<input aria-label={`Ingredient ${i + 1}`} value={name} maxLength={40} placeholder={`Ingredient ${i + 1}`} onChange={(event) => updateSession((x) => renameIngredient(x, i, event.target.value))} />
+							<Flipper label="Flip" describe={`Flip another name for ingredient ${i + 1}`} className="btn small" onCard={(card) => updateSession((x) => renameIngredient(x, i, ingredientName(card)))} />
 							<button type="button" className="btn small" aria-label={`Take ingredient ${i + 1} out of the bag`} onClick={() => updateSession((x) => dropIngredient(x, i))}>
 								✕
 							</button>
 						</li>
 					))}
 				</ol>
-				<button type="button" className="btn" onClick={() => updateSession(addMissed)}>
+				<button
+					type="button"
+					className="btn"
+					onClick={() => {
+						const name = ingredientName(spark());
+						updateSession((x) => addMissed(x, name));
+					}}
+				>
 					+ One we missed
 				</button>
 				{!isSolo(s) && (

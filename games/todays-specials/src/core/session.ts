@@ -119,7 +119,7 @@ export function finishExplore(s: Session): Session {
 }
 
 /* In the kitchen, before cooking, the crew can still fix the bag. */
-export const addMissed = (s: Session): Session => (s.step === 'prep' ? withFound(s, [...s.explore.found, '']) : s);
+export const addMissed = (s: Session, name: string): Session => (s.step === 'prep' ? withFound(s, [...s.explore.found, name]) : s);
 export const renameIngredient = (s: Session, at: number, name: string): Session =>
 	s.step === 'prep' ? withFound(s, s.explore.found.map((n, i) => (i === at ? name : n))) : s;
 export const dropIngredient = (s: Session, at: number): Session => (s.step === 'prep' ? withFound(s, s.explore.found.filter((_, i) => i !== at)) : s);

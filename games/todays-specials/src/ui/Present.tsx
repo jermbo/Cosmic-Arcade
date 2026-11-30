@@ -101,7 +101,7 @@ export function Naming({ s }: { s: Session }) {
 
 export function Done({ dish, entry, kept }: { dish: Dish; entry: ChalkEntry; kept: boolean }) {
 	const { data, go } = useApp();
-	const leave = (to: 'title' | 'chalk') => {
+	const leave = (to: 'home' | 'chalk') => {
 		// A dish that stays off the Menu leaves no drawing behind.
 		if (!kept) void deleteDrawing(dish.id);
 		go({ name: to });
@@ -117,7 +117,7 @@ export function Done({ dish, entry, kept }: { dish: Dish; entry: ChalkEntry; kep
 				<Board entries={[entry]} sessions={data.history.length} />
 			</div>
 			<footer className="foot">
-				<button type="button" className="btn primary big" onClick={() => leave('title')}>
+				<button type="button" className="btn primary big" onClick={() => leave('home')}>
 					Back to the diner
 				</button>
 				<button type="button" className="btn" onClick={() => leave('chalk')}>

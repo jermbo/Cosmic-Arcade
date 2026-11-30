@@ -656,6 +656,41 @@ button.note {
 	animation: smoke 3s linear infinite;
 }
 
+.title .switcher {
+	display: flex;
+	flex-basis: 100%;
+}
+
+/* The list is what the front door is for, so the drawing makes room for it. */
+.title.lobby .diner {
+	min-height: 0;
+	max-height: 22cqh;
+}
+
+.places {
+	display: flex;
+	flex-direction: column;
+	gap: 18px;
+	padding: 8px 0 0;
+	list-style: none;
+}
+
+.place {
+	width: 100%;
+}
+
+/* A game waiting to be picked up again. */
+.note.place.paused span {
+	align-self: flex-start;
+	background: linear-gradient(transparent 12%, rgb(242 177 52 / 0.45) 12% 90%, transparent 90%);
+}
+
+.close-place {
+	align-self: center;
+	justify-content: center;
+	color: #9c1c1c;
+}
+
 /* ============================================================ lists */
 
 .trait {
@@ -838,6 +873,10 @@ button.note {
 	display: flex;
 	flex-direction: column;
 	gap: 14px;
+}
+
+.take > .pcard {
+	align-self: center;
 }
 
 .bag-view {

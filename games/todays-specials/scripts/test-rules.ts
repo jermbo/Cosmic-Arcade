@@ -1,7 +1,8 @@
 // Checks the cards, the session rules, the chalkboard and saves. Runs before every build: npm test -w todays-specials
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { finishSession, freshSave, isBlankMember, makeBackup, readBackup, readSave } from '../src/core/book.ts';
+import * as B from '../src/core/book.ts';
+import { finishSession, freshStore, isBlankMember, makeBackup, readBackup, readStore, viewOf, withView } from '../src/core/book.ts';
 import { isScrambled, scramble, writeChalk } from '../src/core/chalk.ts';
 import { BOOK_HEADINGS, parseChapter, section, spans } from '../src/core/rulebook.ts';
 import type { Card } from '../src/core/deck.ts';
@@ -80,7 +81,35 @@ const every = shuffled();
 	assert.ok(!isBlankMember({ ...blank, name: 'Ann' }));
 	assert.ok(!isBlankMember({ ...blank, calling: card('H', 'A') }));
 	const crowd = Array.from({ length: 9 }, (_, i) => ({ ...blank, id: String(i) }));
-	assert.equal(readSave({ ...freshSave(), crew: crowd })!.crew.length, S.MAX_PLAYERS);
+	assert.equal(readStore({ ...freshStore('a'), places: [{ ...B.freshPlace('a'), crew: crowd }] })!.places[0].crew.length, S.MAX_PLAYERS);
+}
+
+// Each restaurant is its own game. The settings are shared.
+{
+	let all = freshStore('a');
+	all = withView(all, { ...viewOf(all), restaurant: { name: 'Family', tagline: '' }, session: S.newSession('s1', ['Mum']) });
+	all = B.openPlace(all, 'b');
+	assert.equal(all.active, 'b');
+	assert.equal(viewOf(all).session, null, 'a new restaurant starts empty');
+	all = withView(all, { ...viewOf(all), restaurant: { name: 'Friday', tagline: '' }, session: S.newSession('s2', ['Ann']), settings: { ownDeck: true, calm: false } });
+	all = B.switchPlace(all, 'a');
+	assert.equal(viewOf(all).restaurant.name, 'Family');
+	assert.equal(viewOf(all).session!.id, 's1', 'the first game waited');
+	assert.equal(viewOf(all).settings.ownDeck, true);
+	assert.deepEqual(B.drawingIds(all.places), ['s1', 's2']);
+	assert.equal(B.switchPlace(all, 'nope'), all);
+	// Empty restaurants are thrown away, but one always remains.
+	const spare = B.openPlace(all, 'c');
+	assert.deepEqual(B.tidyPlaces(spare).places.map((p) => p.id), ['a', 'b']);
+	assert.equal(B.tidyPlaces(spare).active, 'a');
+	assert.equal(B.tidyPlaces(B.openPlace(freshStore('x'), 'y')).places.length, 1);
+	assert.deepEqual(B.closePlace(all, 'a').places.map((p) => p.id), ['b']);
+	assert.equal(B.closePlace(all, 'a').active, 'b');
+	const emptied = B.closePlace(freshStore('x'), 'x', 'z');
+	assert.deepEqual([emptied.active, B.isBlankPlace(emptied.places[0])], ['z', true]);
+	let crowded = freshStore('p0');
+	for (let i = 1; i < 12; i++) crowded = B.openPlace(crowded, `p${i}`);
+	assert.equal(crowded.places.length, B.MAX_PLACES);
 }
 
 // The rulebook reads whole, and has every heading that the printed book asks for.
@@ -165,7 +194,7 @@ function play(players: string[], ingredients: number, id = 'a') {
 	{
 		let bag = play(['Ann'], 2);
 		bag = { ...bag, step: 'prep' };
-		bag = S.renameIngredient(S.addMissed(bag), 2, 'moon mushrooms');
+		bag = S.renameIngredient(S.addMissed(bag, 'idea'), 2, 'moon mushrooms');
 		assert.deepEqual(bag.explore.found, ['thing 1', 'thing 2', 'moon mushrooms']);
 		assert.deepEqual(S.dropIngredient(bag, 0).explore.found, ['thing 2', 'moon mushrooms']);
 	}
@@ -177,7 +206,7 @@ function play(players: string[], ingredients: number, id = 'a') {
 	assert.equal(S.newSession('b', Array(9).fill('x')).players.length, S.MAX_PLAYERS);
 
 	// Finishing: the Menu is a choice, the chalkboard always gets a line.
-	const data = { ...freshSave(), session: s, restaurant: { name: 'Ember & Salt', tagline: '' } };
+	const data = { ...viewOf(freshStore('a')), session: s, restaurant: { name: 'Ember & Salt', tagline: '' } };
 	const kept = finishSession(data, 'Marsh Pie', true)!;
 	assert.equal(kept.data.menu.length, 1);
 	assert.deepEqual(kept.dish.ingredients, ['thing 1', 'thing 2', 'thing 3', 'thing 4', 'thing 5']);
@@ -189,14 +218,19 @@ function play(players: string[], ingredients: number, id = 'a') {
 	assert.equal(finishSession(kept.data, 'x', true), null, 'nothing to finish');
 
 	// Saves and backups come back whole. Broken parts are dropped.
-	const saved = readSave(JSON.parse(JSON.stringify(kept.data)))!;
-	assert.deepEqual(saved, kept.data);
-	assert.deepEqual(readSave(JSON.parse(JSON.stringify(data)))!.session, s, 'a session in progress survives');
-	assert.equal(readSave({ v: 2 }), null);
-	assert.equal(readSave({ v: 1, menu: [{ id: 'bad' }], session: { id: 'bad' } })!.menu.length, 0);
+	const whole = withView(freshStore('a'), kept.data);
+	assert.deepEqual(viewOf(whole), kept.data);
+	assert.deepEqual(readStore(JSON.parse(JSON.stringify(whole))), whole);
+	assert.deepEqual(readStore(JSON.parse(JSON.stringify(withView(freshStore('a'), data))))!.places[0].session, s, 'a session in progress survives');
+	assert.equal(readStore({ v: 1 }), null);
+	assert.equal(readStore({ v: 2, places: [] })!.places.length, 1);
+	const broken = readStore({ v: 2, active: 'zz', places: [{ id: 'a', menu: [{ id: 'bad' }], session: { id: 'bad' } }, { id: 'a' }, { nope: 1 }] })!;
+	assert.equal(broken.places.length, 1);
+	assert.equal(broken.active, 'a');
+	assert.equal(broken.places[0].menu.length, 0);
 	const strokes = [{ tool: 'pencil' as const, color: '#000', size: 3, pts: [1, 2, 3, 4] }];
-	const back = readBackup(JSON.stringify(makeBackup(kept.data, { a: strokes })));
-	assert.deepEqual(back.save, kept.data);
+	const back = readBackup(JSON.stringify(makeBackup(whole, { a: strokes })));
+	assert.deepEqual(back.save, whole);
 	assert.deepEqual(back.drawings.a, strokes);
 	assert.throws(() => readBackup('nope'), /could not be read/);
 	assert.throws(() => readBackup('{"app":"other"}'), /not a Today's Specials/);

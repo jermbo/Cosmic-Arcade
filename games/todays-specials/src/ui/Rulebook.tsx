@@ -15,7 +15,7 @@ export function Rules() {
 						<b>Job.</b> Four flips: client, event, location and urgency.
 					</li>
 					<li>
-						<b>Explore.</b> Each flip is a situation. Answer its question, and name any ingredient you get.
+						<b>Explore.</b> Each flip is a situation. Answer its question. An ingredient you get comes with a name you can change.
 					</li>
 					<li>
 						<b>Cook.</b> One card for each ingredient, one cook at a time, 30 seconds each.

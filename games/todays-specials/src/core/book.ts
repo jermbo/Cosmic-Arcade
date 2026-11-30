@@ -1,5 +1,6 @@
 /**
- * Everything the restaurant keeps: its name, the crew, the Menu and the chalkboard.
+ * Everything the device keeps. Each restaurant is a game of its own, with its name, crew,
+ * paused session, Menu and chalkboard. The settings are shared by all of them.
  * Also the checks on saved data and backup files.
  */
 import type { ChalkEntry, Past } from './chalk.ts';
@@ -46,8 +47,8 @@ export interface Settings {
 	calm: boolean;
 }
 
+/** What the screens work on: the open restaurant, with the settings. */
 export interface SaveData {
-	v: 1;
 	settings: Settings;
 	deck: Card[];
 	restaurant: { name: string; tagline: string };
@@ -58,9 +59,24 @@ export interface SaveData {
 	history: Past[];
 }
 
-export const freshSave = (): SaveData => ({
-	v: 1,
-	settings: { ownDeck: false, calm: false },
+/** One restaurant. */
+export type Place = Omit<SaveData, 'settings'> & { id: string };
+
+export interface Store {
+	v: 2;
+	settings: Settings;
+	/** The id of the restaurant that is open. */
+	active: string;
+	/** There is always at least one. */
+	places: Place[];
+}
+
+export const MAX_PLACES = 8;
+
+export const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+
+export const freshPlace = (id: string): Place => ({
+	id,
 	deck: [],
 	restaurant: { name: '', tagline: '' },
 	crew: [],
@@ -69,6 +85,50 @@ export const freshSave = (): SaveData => ({
 	chalk: [],
 	history: [],
 });
+
+export const freshStore = (id = newId()): Store => ({ v: 2, settings: { ownDeck: false, calm: false }, active: id, places: [freshPlace(id)] });
+
+export const activePlace = (store: Store) => store.places.find((p) => p.id === store.active) ?? store.places[0];
+
+export function viewOf(store: Store): SaveData {
+	const { id: _id, ...place } = activePlace(store);
+	return { ...place, settings: store.settings };
+}
+
+/** Puts a changed view back: the restaurant in its place, the settings for everyone. */
+export function withView(store: Store, view: SaveData): Store {
+	const { settings, ...place } = view;
+	const { id } = activePlace(store);
+	return { ...store, settings, places: store.places.map((p) => (p.id === id ? { ...place, id } : p)) };
+}
+
+/** Nothing was ever done here. */
+export const isBlankPlace = (p: Place) =>
+	!p.restaurant.name.trim() && !p.restaurant.tagline.trim() && !p.crew.length && !p.session && !p.history.length && !p.menu.length;
+
+/** Opens a new restaurant and makes it the open one. At the limit, nothing changes. */
+export const openPlace = (store: Store, id: string): Store =>
+	store.places.length >= MAX_PLACES ? store : { ...store, active: id, places: [...store.places, freshPlace(id)] };
+
+export const switchPlace = (store: Store, id: string): Store => (store.places.some((p) => p.id === id) ? { ...store, active: id } : store);
+
+/** Restaurants that were opened and left empty are thrown away. One always remains. */
+export function tidyPlaces(store: Store): Store {
+	const used = store.places.filter((p) => !isBlankPlace(p));
+	const places = used.length ? used : [activePlace(store)];
+	if (places.length === store.places.length) return store;
+	return { ...store, places, active: places.some((p) => p.id === store.active) ? store.active : places[0].id };
+}
+
+/** Closes a restaurant for good. Closing the last one leaves an empty one. */
+export function closePlace(store: Store, id: string, freshId = newId()): Store {
+	const left = store.places.filter((p) => p.id !== id);
+	const places = left.length ? left : [freshPlace(freshId)];
+	return { ...store, places, active: places.some((p) => p.id === store.active) ? store.active : places[0].id };
+}
+
+/** The drawings that these restaurants own, by session id. */
+export const drawingIds = (places: Place[]) => places.flatMap((p) => [...p.menu.map((d) => d.id), ...(p.session ? [p.session.id] : [])]);
 
 /** Ends a named session. It always adds a chalkboard entry; the Menu is the crew's choice. */
 export function finishSession(data: SaveData, dishName: string, keep: boolean, now = new Date(), rng: Rng = Math.random) {
@@ -166,19 +226,16 @@ const isChalk = (x: unknown) =>
 
 const isPast = (x: unknown) => isObject(x) && isText(x.client) && isText(x.place) && isText(x.dish);
 
-/** Reads saved data. Broken parts are dropped. Another version returns null (no migration). */
-export function readSave(raw: unknown): SaveData | null {
-	if (!isObject(raw) || raw.v !== 1) return null;
-	const base = freshSave();
-	const settings = isObject(raw.settings) ? raw.settings : {};
+/** One restaurant from saved data. Broken parts are dropped. */
+function readPlace(raw: unknown): Place | null {
+	if (!isObject(raw) || !isText(raw.id)) return null;
 	const restaurant = isObject(raw.restaurant) ? raw.restaurant : {};
 	return {
-		v: 1,
-		settings: { ownDeck: settings.ownDeck === true, calm: settings.calm === true },
+		id: raw.id,
 		deck: listOf<Card>(raw.deck, isCard),
 		restaurant: {
-			name: isText(restaurant.name) ? restaurant.name : base.restaurant.name,
-			tagline: isText(restaurant.tagline) ? restaurant.tagline : base.restaurant.tagline,
+			name: isText(restaurant.name) ? restaurant.name : '',
+			tagline: isText(restaurant.tagline) ? restaurant.tagline : '',
 		},
 		crew: listOf<Member>(raw.crew, isMember).slice(0, MAX_PLAYERS),
 		session: isSession(raw.session) ? (raw.session as Session) : null,
@@ -188,15 +245,31 @@ export function readSave(raw: unknown): SaveData | null {
 	};
 }
 
+/** Reads saved data. Another version returns null (no migration). */
+export function readStore(raw: unknown): Store | null {
+	if (!isObject(raw) || raw.v !== 2) return null;
+	const settings = isObject(raw.settings) ? raw.settings : {};
+	const read = (Array.isArray(raw.places) ? raw.places : []).map(readPlace).filter((p) => p !== null);
+	// Two restaurants can't share an id.
+	const places = read.filter((p, i) => read.findIndex((q) => q.id === p.id) === i).slice(0, MAX_PLACES);
+	const base = freshStore();
+	return {
+		v: 2,
+		settings: { ownDeck: settings.ownDeck === true, calm: settings.calm === true },
+		active: places.some((p) => p.id === raw.active) ? (raw.active as string) : (places[0]?.id ?? base.active),
+		places: places.length ? places : base.places,
+	};
+}
+
 export interface Backup {
 	app: 'todays-specials';
-	v: 1;
-	save: SaveData;
+	v: 2;
+	save: Store;
 	/** Screen drawings, by session id. */
 	drawings: Record<string, Stroke[]>;
 }
 
-export const makeBackup = (save: SaveData, drawings: Record<string, Stroke[]>): Backup => ({ app: 'todays-specials', v: 1, save, drawings });
+export const makeBackup = (save: Store, drawings: Record<string, Stroke[]>): Backup => ({ app: 'todays-specials', v: 2, save, drawings });
 
 /** Reads a backup file. Throws a message the player can act on. */
 export function readBackup(text: string): Backup {
@@ -207,7 +280,7 @@ export function readBackup(text: string): Backup {
 		throw new Error('That file is not a backup. It could not be read.');
 	}
 	if (!isObject(raw) || raw.app !== 'todays-specials') throw new Error("That file is not a Today's Specials backup.");
-	const save = readSave(raw.save);
+	const save = readStore(raw.save);
 	if (!save) throw new Error('That backup comes from a different version.');
 	const drawings: Record<string, Stroke[]> = {};
 	if (isObject(raw.drawings)) for (const [id, strokes] of Object.entries(raw.drawings)) drawings[id] = listOf<Stroke>(strokes, isStroke);

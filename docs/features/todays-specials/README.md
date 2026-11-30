@@ -25,11 +25,13 @@ The app has a printable book at `print.html`: a cover, contents, a one-page map 
 
 | Part | What the player can do |
 | ---- | ---------------------- |
+| Restaurants | Keep up to eight games at once. Each restaurant has its own crew, paused session, Menu and chalkboard |
+| First visit | Start with Session 0, or skip and play now |
 | Session 0 | Name the restaurant and its tagline. Make up to six cooks, then go on to "Who's cooking?" |
 | Cards | Take a card from a shuffled deck, or turn on "My own deck" and tap a real card |
 | Names | Flip a card to name a cook, a client or a place, or type one |
 | Job | Flip four cards and name the client, event and place |
-| Explore | Flip one card for each situation, answer its question, and name each ingredient you get |
+| Explore | Flip one card for each situation and answer its question. Each ingredient comes with a name to keep or change |
 | Cook | Take turns of 30 seconds, one card and one named ingredient each, on the screen or on paper |
 | Present | Flip the client reaction, then name the dish |
 | Menu | Keep dishes with their drawing, job and reaction |

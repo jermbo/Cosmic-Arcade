@@ -32,5 +32,6 @@ npm run dev -w todays-specials
 - `src/app/` saves the data, draws posters and works offline.
 - `src/ui/` holds the screens.
 
-The save is in `localStorage` under `todays-specials:v1`, and the drawings are in IndexedDB.
+The save is in `localStorage` under `todays-specials:v2`, and the drawings are in IndexedDB.
+Each restaurant is a game of its own. The screens work on the open one (`viewOf` in `src/core/book.ts`).
 A save of another version starts fresh.
