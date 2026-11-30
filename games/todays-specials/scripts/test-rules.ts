@@ -1,7 +1,7 @@
 // Checks the cards, the session rules, the chalkboard and saves. Runs before every build: npm test -w todays-specials
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { finishSession, freshSave, makeBackup, readBackup, readSave } from '../src/core/book.ts';
+import { finishSession, freshSave, isBlankMember, makeBackup, readBackup, readSave } from '../src/core/book.ts';
 import { isScrambled, scramble, writeChalk } from '../src/core/chalk.ts';
 import { BOOK_HEADINGS, parseChapter, section, spans } from '../src/core/rulebook.ts';
 import type { Card } from '../src/core/deck.ts';
@@ -71,6 +71,16 @@ const every = shuffled();
 {
 	assert.equal(WORLDS.length, RANKS.length);
 	assert.ok(WORLDS.every((paths) => paths.length > 0));
+}
+
+// The crew holds six at most, and an empty character card is not a cook.
+{
+	const blank = { id: 'x', name: ' ', cls: null, personality: null, calling: null, backstory: '' };
+	assert.ok(isBlankMember(blank));
+	assert.ok(!isBlankMember({ ...blank, name: 'Ann' }));
+	assert.ok(!isBlankMember({ ...blank, calling: card('H', 'A') }));
+	const crowd = Array.from({ length: 9 }, (_, i) => ({ ...blank, id: String(i) }));
+	assert.equal(readSave({ ...freshSave(), crew: crowd })!.crew.length, S.MAX_PLAYERS);
 }
 
 // The rulebook reads whole, and has every heading that the printed book asks for.

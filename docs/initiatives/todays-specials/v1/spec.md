@@ -46,7 +46,7 @@ Example: a crew of three opens the helper. They flip the four job cards and get 
 5. Table helper: setup
    - a. One to six players. One player is solo play, with solo wording
    - b. Session 0: flip or type the restaurant name and tagline
-   - c. Crew: three flips for class, personality and calling. One line of backstory. The crew is saved
+   - c. Crew: three flips for class, personality and calling. One line of backstory. The crew is saved. It holds six cooks at most and keeps no empty card. With one cook or more, the main button goes on to the roll call
 6. Table helper: a session
    - a. The helper deals from a shuffled deck of 52 cards and shuffles again when it is empty
    - b. A "my own deck" setting: the player taps the real card they flipped

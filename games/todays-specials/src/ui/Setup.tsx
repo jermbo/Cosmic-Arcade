@@ -1,6 +1,7 @@
 /** Session 0: the restaurant and the crew. Then the roll call before a session. */
 import { useState } from 'react';
 import type { Member } from '../core/book.ts';
+import { isBlankMember } from '../core/book.ts';
 import { MAX_PLAYERS, newSession } from '../core/session.ts';
 import { callingOf, classOf, cookName, personalityOf, restaurantName, tagline } from '../core/tables.ts';
 import { newId, useApp } from './app-context.ts';
@@ -40,16 +41,25 @@ export function Restaurant() {
 const blankMember = (): Member => ({ id: newId(), name: '', cls: null, personality: null, calling: null, backstory: '' });
 
 export function Crew() {
-	const { data, update } = useApp();
+	const { data, update, go } = useApp();
 	const [editing, setEditing] = useState<string | null>(null);
 	const [removing, setRemoving] = useState<Member | null>(null);
 	const member = data.crew.find((m) => m.id === editing);
 	const patch = (id: string, change: Partial<Member>) => update((d) => ({ ...d, crew: d.crew.map((m) => (m.id === id ? { ...m, ...change } : m)) }));
 
+	const count = data.crew.length;
+	const full = count >= MAX_PLAYERS;
+
 	const add = () => {
+		if (full) return;
 		const m = blankMember();
 		update((d) => ({ ...d, crew: [...d.crew, m] }));
 		setEditing(m.id);
+	};
+	// A card left empty is thrown away, so the crew never fills up with nobodies.
+	const close = () => {
+		update((d) => ({ ...d, crew: d.crew.filter((m) => m.id !== editing || !isBlankMember(m)) }));
+		setEditing(null);
 	};
 
 	return (
@@ -57,14 +67,34 @@ export function Crew() {
 			title="The crew"
 			wide
 			footer={
-				data.crew.length < MAX_PLAYERS && (
+				count === 0 ? (
 					<button type="button" className="btn primary big" onClick={add}>
-						Add a cook
+						Add the first cook
 					</button>
+				) : (
+					<>
+						<button type="button" className="btn primary big" onClick={() => go({ name: data.session ? 'session' : 'start' })}>
+							{data.session ? 'Back to your session →' : "Next: who's cooking? →"}
+						</button>
+						{!full && (
+							<button type="button" className="btn big" onClick={add}>
+								Add another cook
+							</button>
+						)}
+					</>
 				)
 			}
 		>
-			{!data.crew.length && <p>Nobody works here yet. Each cook flips three cards: class, personality and calling.</p>}
+			{count === 0 ? (
+				<p>Nobody works here yet. Each cook flips three cards: class, personality and calling.</p>
+			) : (
+				<p role="status">
+					<strong>
+						{count} of {MAX_PLAYERS} cooks.
+					</strong>{' '}
+					{full ? 'The kitchen is full.' : 'One is enough to start.'}
+				</p>
+			)}
 			<div className="cards-grid">
 				{data.crew.map((m) => (
 					<button type="button" key={m.id} className="note member" onClick={() => setEditing(m.id)}>
@@ -76,7 +106,7 @@ export function Crew() {
 			</div>
 
 			{member && (
-				<Sheet title="Character card" onClose={() => setEditing(null)}>
+				<Sheet title="Character card" onClose={close}>
 					<label htmlFor="m-name">Name</label>
 					<div className="namer">
 						<input id="m-name" value={member.name} maxLength={24} placeholder="Flip, or write your own" onChange={(e) => patch(member.id, { name: e.target.value })} />
@@ -89,7 +119,7 @@ export function Crew() {
 					<textarea id="m-why" rows={3} value={member.backstory} maxLength={220} onChange={(e) => patch(member.id, { backstory: e.target.value })} />
 					<p className="hint">On paper: draw yourself.</p>
 					<div className="row">
-						<button type="button" className="btn primary" onClick={() => setEditing(null)}>
+						<button type="button" className="btn primary" onClick={close}>
 							Done
 						</button>
 						<button type="button" className="btn danger" onClick={() => setRemoving(member)}>

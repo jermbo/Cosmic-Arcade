@@ -7,7 +7,7 @@ import { writeChalk } from './chalk.ts';
 import type { Card, Rng } from './deck.ts';
 import { isCard } from './deck.ts';
 import type { Canvas, Job, Session } from './session.ts';
-import { JOB_KEYS } from './session.ts';
+import { JOB_KEYS, MAX_PLAYERS } from './session.ts';
 import type { Stroke } from './strokes.ts';
 import { isStroke } from './strokes.ts';
 
@@ -19,6 +19,9 @@ export interface Member {
 	calling: Card | null;
 	backstory: string;
 }
+
+/** A character card that nobody wrote on. The crew does not keep it. */
+export const isBlankMember = (m: Member) => !m.name.trim() && !m.cls && !m.personality && !m.calling && !m.backstory.trim();
 
 export interface Dish {
 	/** The same id as its session. The drawing is stored under it. */
@@ -177,7 +180,7 @@ export function readSave(raw: unknown): SaveData | null {
 			name: isText(restaurant.name) ? restaurant.name : base.restaurant.name,
 			tagline: isText(restaurant.tagline) ? restaurant.tagline : base.restaurant.tagline,
 		},
-		crew: listOf(raw.crew, isMember),
+		crew: listOf<Member>(raw.crew, isMember).slice(0, MAX_PLAYERS),
 		session: isSession(raw.session) ? (raw.session as Session) : null,
 		menu: listOf(raw.menu, isDish),
 		chalk: listOf(raw.chalk, isChalk),
