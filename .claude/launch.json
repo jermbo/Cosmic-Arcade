@@ -40,6 +40,11 @@
       "name": "todays-specials",
       "url": "http://localhost:4020",
       "port": 4020
+    },
+    {
+      "name": "merge-conflict",
+      "url": "http://localhost:4021",
+      "port": 4021
     }
   ]
 }

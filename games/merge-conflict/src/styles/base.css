@@ -1,0 +1,98 @@
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+	height: 100%;
+	margin: 0;
+}
+
+body {
+	/* The pixel font joins "fi" into a shape that reads as a different letter. */
+	font-variant-ligatures: none;
+	background: #070503;
+	overflow: hidden;
+	overscroll-behavior: none;
+	-webkit-tap-highlight-color: transparent;
+	-webkit-text-size-adjust: 100%;
+}
+
+#app {
+	height: 100dvh;
+}
+
+button,
+input,
+a {
+	font: inherit;
+	color: inherit;
+}
+
+button {
+	word-spacing: var(--display-gap);
+}
+
+/* The pixel font closes its letters when it is small and bold, and its spaces are narrow. */
+h1,
+h2,
+h3,
+h4,
+strong {
+	font-weight: var(--display-weight);
+	word-spacing: var(--display-gap);
+}
+
+button {
+	background: none;
+	border: 0;
+	padding: 0;
+	cursor: pointer;
+	touch-action: manipulation;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+button:disabled {
+	cursor: default;
+}
+
+:focus-visible {
+	outline: 3px solid var(--focus);
+	outline-offset: 2px;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+	margin: 0;
+}
+
+ul,
+ol {
+	padding: 0;
+	list-style: none;
+}
+
+svg {
+	display: block;
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}

@@ -1,47 +1,52 @@
-# Svelte + TS + Vite
+# Merge Conflict
 
-This template should help get you started developing with Svelte and TypeScript in Vite.
+An idle game about a software startup that grows into a tech giant, on an invented computer called KettleOS. Svelte, TypeScript and Vite. The plan is in [version 1](../../docs/initiatives/merge-conflict/v1/README.md).
 
-## Recommended IDE Setup
+## Commands
 
-[VS Code](https://code.visualstudio.com/) + [Svelte](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode).
+Run them from the root of the repo.
 
-## Need an official Svelte framework?
+| Command | What it does |
+| ------- | ------------ |
+| `npm run dev -w merge-conflict` | Starts the game on port 4021 |
+| `npm run sim -w merge-conflict` | Robot players play two companies and print the pace |
+| `npm test -w merge-conflict` | Checks the rules |
+| `npm run check -w merge-conflict` | Checks the types |
+| `npm run build -w merge-conflict` | Tests, checks and builds |
+| `npm run icons -w merge-conflict` | Draws the app icons again |
 
-Check out [SvelteKit](https://github.com/sveltejs/kit#readme), which is also powered by Vite. Deploy anywhere with its serverless-first approach and adapt to various platforms, with out of the box support for TypeScript, SCSS, and Less, and easily-added support for mdsvex, GraphQL, PostCSS, Tailwind CSS, and more.
+## Where to look
 
-## Technical considerations
+| To | Open |
+| -- | ---- |
+| Change a number, a line of text or a colour | [config/README.md](config/README.md) |
+| Learn how the game works | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| Change the look of the screens | [design-rules.md](design-rules.md) |
 
-**Why use this over SvelteKit?**
+### The pace now
 
-- It brings its own routing solution which might not be preferable for some users.
-- It is first and foremost a framework that just happens to use Vite under the hood, not a Vite app.
+The simulation claims each round as soon as its goals are met. With the numbers of version 1.0.0:
 
-This template contains as little as possible to get started with Vite + TypeScript + Svelte, while taking into account the developer experience with regards to HMR and intellisense. It demonstrates capabilities on par with the other `create-vite` templates and is a good starting point for beginners dipping their toes into a Vite + Svelte project.
+| Moment | First company |
+| ------ | ------------- |
+| Seed | 2 to 3 minutes |
+| Series A | 7 to 10 minutes |
+| Series B | 15 to 20 minutes |
+| Series C | 28 to 36 minutes |
+| IPO | 53 to 63 minutes |
 
-Should you later need the extended capabilities and extensibility provided by SvelteKit, the template has been structured similarly to SvelteKit so that it is easy to migrate.
+The second company reaches its IPO in 39 to 42 minutes. A person is less quick than a robot, so expect a play test to take a little longer.
 
-**Why `global.d.ts` instead of `compilerOptions.types` inside `jsconfig.json` or `tsconfig.json`?**
+## Saved data
 
-Setting `compilerOptions.types` shuts out all other types not explicitly listed in the configuration. Using triple-slash references keeps the default TypeScript setting of accepting type information from the entire workspace, while also adding `svelte` and `vite/client` type information.
+| Key in the browser | Holds |
+| ------------------ | ----- |
+| `merge-conflict-save` | The company and the time of the save |
+| `merge-conflict-records` | The best results |
+| `merge-conflict-settings` | Sound and screen settings |
 
-**Why include `.vscode/extensions.json`?**
+When the shape of a company changes, raise `SAVE_VERSION` in `src/game/company.ts`. The game does not read an older save. The player starts fresh.
 
-Other templates indirectly recommend extensions via the README, but this file allows VS Code to prompt the user to install the recommended extension upon opening the project.
+## Offline
 
-**Why enable `allowJs` in the TS template?**
-
-While `allowJs: false` would indeed prevent the use of `.js` files in the project, it does not prevent the use of JavaScript syntax in `.svelte` files. In addition, it would force `checkJs: false`, bringing the worst of both worlds: not being able to guarantee the entire codebase is TypeScript, and also having worse typechecking for the existing JavaScript. In addition, there are valid use cases in which a mixed codebase may be relevant.
-
-**Why is HMR not preserving my local component state?**
-
-HMR state preservation comes with a number of gotchas! It has been disabled by default in both `svelte-hmr` and `@sveltejs/vite-plugin-svelte` due to its often surprising behavior. You can read the details [here](https://github.com/rixo/svelte-hmr#svelte-hmr).
-
-If you have state that's important to retain within a component, consider creating an external store which would not be replaced by HMR.
-
-```ts
-// store.ts
-// An extremely simple external store
-import { writable } from 'svelte/store'
-export default writable(0)
-```
+The build writes `sw.js` with the list of files to keep (`vite.config.ts`). The dev server has no service worker. Install and offline use need the built game on `https` or on `localhost`.
