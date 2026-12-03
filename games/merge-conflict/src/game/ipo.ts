@@ -3,7 +3,7 @@ import { IPO } from '#config/progression/pace.ts';
 import { TIERS } from '#config/words/company.ts';
 import { newCompany, teamSize, totalFeatures } from './company.ts';
 import { canRaise, isIpoNext } from './funding.ts';
-import { prestigeMult } from './rates.ts';
+import { awayLimit, prestigeMult } from './rates.ts';
 import type { GameState } from './types.ts';
 
 export interface IpoResult {
@@ -20,6 +20,9 @@ export interface IpoResult {
 	newShares: number;
 	bonusBefore: number;
 	bonusAfter: number;
+	/** Away limits in seconds, before and after this IPO. */
+	awayBefore: number;
+	awayAfter: number;
 	tier: string;
 	rank: number;
 }
@@ -94,6 +97,8 @@ export function goPublic(game: GameState): { result: IpoResult; next: GameState 
 			newShares,
 			bonusBefore: prestigeMult(game.shares) - 1,
 			bonusAfter: prestigeMult(next.shares) - 1,
+			awayBefore: awayLimit(game.ipos),
+			awayAfter: awayLimit(next.ipos),
 			tier: tierName(next.ipos),
 			rank: giantRank(value),
 		},

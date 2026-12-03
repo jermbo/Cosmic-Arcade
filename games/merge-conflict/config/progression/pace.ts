@@ -40,6 +40,8 @@ export const BUGS = {
 	autoBounty: 0.5,
 	/** The team does not squash a bug younger than this, so you get the first go. */
 	autoDelaySeconds: 3,
+	/** A bug that a developer fixes pays this part of the bounty. Developers take bugs that nobody else took. */
+	fixBounty: 0.25,
 };
 
 export const CONFLICTS: {
@@ -81,7 +83,12 @@ export const MANAGERS = {
 export const AWAY = {
 	/** A gap shorter than this shows no report. */
 	reportAfterSeconds: 60,
-	maxSeconds: 8 * 60 * 60,
+	/** The first company counts this much away time. */
+	baseSeconds: 60 * 60,
+	/** Each IPO adds this much, for good. */
+	perIpoSeconds: 30 * 60,
+	/** The away limit never goes past this. */
+	maxSeconds: 5 * 60 * 60,
 	/** Away time pays this part of the normal rate. */
 	efficiency: 0.5,
 	/** The most bugs that wait for you. */

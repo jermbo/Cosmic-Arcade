@@ -1,5 +1,5 @@
 import { BUG_KINDS, PRODUCTS, WORKERS, type ProductId, type WorkerId } from '#catalog';
-import { BUGS, IPO, TAP } from '#config/progression/pace.ts';
+import { AWAY, BUGS, IPO, TAP } from '#config/progression/pace.ts';
 import { teamSize } from './company.ts';
 import { jobRules, productBoosts } from './jobs.ts';
 import { milestoneMult } from './prices.ts';
@@ -15,6 +15,8 @@ export interface Rates {
 	workerPower: Record<WorkerId, number>;
 	/** Bugs each second that testers squash. */
 	testing: number;
+	/** Bugs each second that developers fix on the side. */
+	fixing: number;
 	/** The part that designers add to income. */
 	designBonus: number;
 	/** Money each second with no bugs. Invoices count as their average. */
@@ -37,6 +39,11 @@ export function prestigeMult(shares: number): number {
 	return 1 + shares * IPO.bonusPerShare;
 }
 
+/** Seconds of away time that count, for a company with this many IPOs behind it. */
+export function awayLimit(ipos: number): number {
+	return Math.min(AWAY.maxSeconds, AWAY.baseSeconds + ipos * AWAY.perIpoSeconds);
+}
+
 export function rates(game: GameState): Rates {
 	const mult = upgradeTotals(game);
 
@@ -56,6 +63,7 @@ export function rates(game: GameState): Rates {
 	const workerPower = {} as Record<WorkerId, number>;
 	let teamCode = 0;
 	let testing = 0;
+	let fixing = 0;
 	let designBonus = 0;
 	let pressure = 1;
 	const codeMult = mult.code * buff.code * prestige * (1 + boosts.codeBoost);
@@ -67,6 +75,7 @@ export function rates(game: GameState): Rates {
 		workerCode[worker.id] = (worker.code ?? 0) * power * codeMult;
 		teamCode += workerCode[worker.id];
 		testing += (worker.squash ?? 0) * power;
+		fixing += (worker.fixes ?? 0) * count;
 		designBonus += (worker.incomeBonus ?? 0) * power;
 		pressure += (worker.bugPressure ?? 0) * count;
 	}
@@ -102,6 +111,7 @@ export function rates(game: GameState): Rates {
 		workerCode,
 		workerPower,
 		testing,
+		fixing,
 		designBonus,
 		grossIncome,
 		income: grossIncome * (1 - bugPenalty),

@@ -71,6 +71,7 @@
 			<p class="ipo__shares number">+{result.newShares}</p>
 			<p>{TEXT.ipo.shares}</p>
 			<p><strong>{TEXT.ipo.bonus(formatPercent(result.bonusAfter))}</strong></p>
+			<p>{TEXT.ipo.away(formatTime(result.awayBefore), formatTime(result.awayAfter))}</p>
 			<p>{TEXT.ipo.becomes(result.tier)}</p>
 		</section>
 

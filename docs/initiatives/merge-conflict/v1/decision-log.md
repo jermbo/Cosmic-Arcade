@@ -105,7 +105,7 @@ The owner gave the brief on 2026-11-30. D1 comes from the brief. The builder mad
 
 **Options:** The full rate, or a part of it with a limit of hours.
 
-**Choice:** Half the rate for at most 8 hours. An upgrade raises the part. The numbers are in the balance file.
+**Choice:** Half the rate for at most 8 hours. An upgrade raises the part. The numbers are in the balance file. (Changed by D12.)
 
 **Reason:** A return feels good, and play still beats waiting.
 
@@ -144,4 +144,16 @@ The owner gave the brief on 2026-11-30. D1 comes from the brief. The builder mad
 **Choice:** `config/` at the top of the game project, with `progression/`, `words/` and `look/`. One list of ids connects them. Rounds have names in the files, not numbers. A line that says a number takes it from the numbers.
 
 **Reason:** The owner asked for an obvious place to edit text and pace. A tuner sees all the numbers side by side, and a writer reads the words with no numbers in the way. The type checker names each file that a new thing still needs.
+
+## D12. The away limit grows with each IPO, and developers fix bugs
+
+**Date:** 2026-12-01
+
+**Question:** How long does away time count, and who keeps the bugs down before testers come?
+
+**Options:** A fixed 8 hours, or a short limit that grows with each IPO. Testers earlier, or developers that fix bugs on the side.
+
+**Choice:** Away time counts for 1 hour at first. Each IPO adds 30 minutes for good, up to 5 hours. Each developer fixes a bug now and then for a quarter of the bounty. Developers take only the bugs that testers and the Bug Inspector left. The numbers are in `AWAY`, `BUGS.fixBounty` and the developer's `fixes`.
+
+**Reason:** A run to IPO takes about an hour, so 8 hours from the start skips too much. A longer limit gives the IPO one more reward. Before Series A only the player squashed bugs, which was too much work.
 

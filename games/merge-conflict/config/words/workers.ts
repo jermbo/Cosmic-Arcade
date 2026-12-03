@@ -11,7 +11,7 @@ export const WORKER_WORDS: Record<WorkerId, WorkerWords> = {
 	developer: {
 		name: 'Developer',
 		plural: 'Developers',
-		blurb: 'It works on their machine. They ship the machine.',
+		blurb: 'It works on their machine. They ship the machine. Fixes a stray bug for a quarter of the bounty.',
 	},
 	qa: {
 		name: 'QA Tester',

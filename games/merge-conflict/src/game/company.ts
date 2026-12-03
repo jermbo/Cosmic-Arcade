@@ -3,7 +3,7 @@ import { CONFLICTS } from '#config/progression/pace.ts';
 import type { GameState, ProductState } from './types.ts';
 
 /** Raise this when the shape of a company changes. An older save then starts fresh. */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export function newCompany(name: string, seed: number): GameState {
 	return {
@@ -20,7 +20,7 @@ export function newCompany(name: string, seed: number): GameState {
 		products: Object.fromEntries(PRODUCTS.map((p) => [p.id, { level: 0, timer: 0 }])) as Record<ProductId, ProductState>,
 		upgrades: [],
 		managers: {},
-		chores: { ship: 0, hire: 0, squash: 0, test: 0, type: 0 },
+		chores: { ship: 0, hire: 0, squash: 0, test: 0, fix: 0, type: 0 },
 		bugs: [],
 		nextBugIn: 6,
 		nextBugId: 1,

@@ -55,7 +55,7 @@ export interface GameState {
 	/** A hired manager is in this list. `true` means that the switch is on. */
 	managers: Partial<Record<ManagerId, boolean>>;
 	/** Work that managers and testers have saved up, in whole jobs. */
-	chores: { ship: number; hire: number; squash: number; test: number; type: number };
+	chores: { ship: number; hire: number; squash: number; test: number; fix: number; type: number };
 	bugs: Bug[];
 	nextBugIn: number;
 	nextBugId: number;

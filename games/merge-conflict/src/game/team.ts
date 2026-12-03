@@ -13,6 +13,7 @@ export function runTeam(game: GameState, seconds: number, now: Rates): GameEvent
 	return [
 		...runTesters(game, seconds, now),
 		...runExterminator(game, seconds),
+		...runFixers(game, seconds, now),
 		...runTypist(game, seconds),
 		...runShipper(game, seconds),
 		...runRecruiter(game, seconds),
@@ -39,13 +40,19 @@ function runTesters(game: GameState, seconds: number, now: Rates): GameEvent[] {
 	return squashChore(game, 'test', BUGS.autoBounty);
 }
 
+// Last, so developers only take what testers and the manager left.
+function runFixers(game: GameState, seconds: number, now: Rates): GameEvent[] {
+	game.chores.fix += now.fixing * seconds;
+	return squashChore(game, 'fix', BUGS.fixBounty);
+}
+
 function runExterminator(game: GameState, seconds: number): GameEvent[] {
 	if (!game.managers.exterminator) return [];
 	game.chores.squash += seconds / MANAGERS.squashSeconds;
 	return squashChore(game, 'squash', 1);
 }
 
-function squashChore(game: GameState, chore: 'test' | 'squash', part: number): GameEvent[] {
+function squashChore(game: GameState, chore: 'test' | 'squash' | 'fix', part: number): GameEvent[] {
 	const events: GameEvent[] = [];
 	while (game.chores[chore] >= 1) {
 		const target = teamTarget(game);

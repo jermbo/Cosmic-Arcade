@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { AWAY_NOTES } from '#catalog';
-	import { AWAY } from '#config/progression/pace.ts';
 	import { TEXT } from '#config/words/screens.ts';
 	import { formatNumber, formatPercent, formatTime } from '../../game/format.ts';
 	import { session } from '../../state/session.svelte.ts';
@@ -43,7 +42,7 @@
 	</div>
 	<p class="card__note">
 		{TEXT.away.rate(formatPercent(report.efficiency))}
-		{#if report.seconds > AWAY.maxSeconds}{TEXT.away.capped(formatTime(AWAY.maxSeconds))}{/if}
+		{#if report.seconds > report.limit}{TEXT.away.capped(formatTime(report.limit))}{/if}
 	</p>
 	<!-- svelte-ignore a11y_autofocus -->
 	<button type="button" class="button button--primary" autofocus onclick={() => session.back()}>{TEXT.away.back}</button>

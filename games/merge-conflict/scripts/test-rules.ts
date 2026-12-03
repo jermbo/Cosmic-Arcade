@@ -12,7 +12,7 @@ import { formatNumber, formatTime } from '../src/game/format.ts';
 import { raiseRound } from '../src/game/funding.ts';
 import { goPublic } from '../src/game/ipo.ts';
 import { affordableHires, hirePrice } from '../src/game/prices.ts';
-import { rates } from '../src/game/rates.ts';
+import { awayLimit, rates } from '../src/game/rates.ts';
 import { readSave, writeSave } from '../src/game/save.ts';
 import { tick } from '../src/game/tick.ts';
 
@@ -146,8 +146,22 @@ test('away time pays half the rate, up to its limit', () => {
 	game.products.snoozely.level = 10;
 	const perSecond = rates(game).income;
 	const { report } = catchUp(game, 24 * 60 * 60);
-	assert.equal(report.countedSeconds, AWAY.maxSeconds);
-	assert.ok(Math.abs(report.money - perSecond * AWAY.maxSeconds * AWAY.efficiency) < 1);
+	assert.equal(report.countedSeconds, AWAY.baseSeconds);
+	assert.ok(Math.abs(report.money - perSecond * AWAY.baseSeconds * AWAY.efficiency) < 1);
+});
+
+test('each IPO raises the away limit, up to the most', () => {
+	assert.equal(awayLimit(0), AWAY.baseSeconds);
+	assert.equal(awayLimit(1), AWAY.baseSeconds + AWAY.perIpoSeconds);
+	assert.equal(awayLimit(99), AWAY.maxSeconds);
+});
+
+test('developers fix bugs that nobody else took', () => {
+	const game = company();
+	game.workers.developer = 50;
+	spawnBug(game, 'bug');
+	run(game, 30);
+	assert.ok(game.stats.squashed > 0);
 });
 
 test('managers ship, hire and squash by themselves', () => {

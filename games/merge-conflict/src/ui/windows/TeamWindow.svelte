@@ -34,7 +34,8 @@
 		const owned = game.workers[worker.id];
 		if (worker.code) {
 			if (owned === 0) return TEXT.team.eachCode(formatRate(worker.code * now.prestige));
-			return `${TEXT.team.eachCode(formatRate(now.workerCode[worker.id] / owned))} · ${TEXT.team.allCode(formatRate(now.workerCode[worker.id]))}`;
+			const line = `${TEXT.team.eachCode(formatRate(now.workerCode[worker.id] / owned))} · ${TEXT.team.allCode(formatRate(now.workerCode[worker.id]))}`;
+			return worker.fixes ? `${line} · ${TEXT.team.allFix(formatRate(1 / (worker.fixes * owned)))}` : line;
 		}
 		const power = now.workerPower[worker.id];
 		if (worker.squash) return TEXT.team.eachSquash(formatRate(1 / (worker.squash * power)));

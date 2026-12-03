@@ -1,6 +1,6 @@
 import { AWAY } from '#config/progression/pace.ts';
 import { teamSize } from './company.ts';
-import { rates } from './rates.ts';
+import { awayLimit, rates } from './rates.ts';
 import { runTeam } from './team.ts';
 import { earn, runBugs, runTimers } from './tick.ts';
 import type { GameEvent, GameState } from './types.ts';
@@ -9,6 +9,8 @@ import type { GameEvent, GameState } from './types.ts';
 export interface AwayReport {
 	seconds: number;
 	countedSeconds: number;
+	/** The most away time that counted for this company. */
+	limit: number;
 	efficiency: number;
 	money: number;
 	code: number;
@@ -22,7 +24,8 @@ export interface AwayReport {
 const MAX_STEPS = 1500;
 
 export function catchUp(game: GameState, seconds: number): { report: AwayReport; events: GameEvent[] } {
-	const counted = Math.min(Math.max(0, seconds), AWAY.maxSeconds);
+	const limit = awayLimit(game.ipos);
+	const counted = Math.min(Math.max(0, seconds), limit);
 	const start = { earned: game.earned, code: game.stats.codeWritten, squashed: game.stats.squashed, features: game.stats.features, people: teamSize(game) };
 	const efficiency = rates(game).awayEfficiency;
 	const step = Math.max(1, counted / MAX_STEPS);
@@ -47,6 +50,7 @@ export function catchUp(game: GameState, seconds: number): { report: AwayReport;
 		report: {
 			seconds,
 			countedSeconds: counted,
+			limit,
 			efficiency,
 			money: game.earned - start.earned,
 			code: game.stats.codeWritten - start.code,

@@ -39,6 +39,6 @@ Two teammates clash now and then. You keep one of the two lines, and each side h
 
 ## Away time
 
-The company earns at half the rate for at most 8 hours. A report shows what changed. The game saves on the device and installs as an app that works offline.
+The company earns at half the rate for at most 1 hour, plus 30 minutes for each IPO, up to 5 hours. Developers fix stray bugs, so bugs do not pile up. A report shows what changed. The game saves on the device and installs as an app that works offline.
 
 For example, you close the game with two testers and a shipping manager. An hour later the report shows the money, the bugs that the testers squashed and the features that shipped.

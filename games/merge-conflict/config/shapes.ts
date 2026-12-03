@@ -14,6 +14,8 @@ export interface WorkerNumbers {
 	code?: number;
 	/** Bugs squashed each second, for one person. */
 	squash?: number;
+	/** Bugs fixed each second, for one person, on the side. Milestones and upgrades do not raise it. */
+	fixes?: number;
 	/** Extra income for each person, as a part: 0.04 is +4%. */
 	incomeBonus?: number;
 	/** Extra bugs for each person, as a part of the normal bug rate. */
