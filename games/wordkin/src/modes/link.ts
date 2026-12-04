@@ -124,6 +124,10 @@ export function startLink(ctx: GameCtx): ModeGame {
 		rows = new WordRows({ length: s.word.length, rows: 0, ghost: ghostFor(s) });
 		s.guesses.forEach(() => rows!.addRow());
 		s.guesses.forEach((g, k) => rows!.fill(g, s.marks[k]));
+		// The keyboard shows only this word's guesses, not the last word's.
+		keyMarks = new Map();
+		s.guesses.forEach((g, k) => mergeKeyMarks(keyMarks, g, s.marks[k]));
+		kb.setMarks(keyMarks);
 		if (left > 0) rows.addRow();
 		rowsBox.replaceChildren(rows.el);
 		rows.el.classList.add('rows--link');

@@ -193,7 +193,8 @@ export function Play(p: PlayProps) {
 
 	const undo = () => {
 		const g = gameRef.current;
-		if (end || !canUndo(g)) return;
+		// Once the last move is down, the game is over: the end sheet is on its way.
+		if (end || g.toMove === null || !canUndo(g)) return;
 		if (!pay(g.undos, HELP.freeUndos, HELP.undoPrice, 'undo')) return;
 		const back = undoMove(g);
 		if (!back) return;
@@ -330,7 +331,7 @@ export function Play(p: PlayProps) {
 			</div>
 
 			<div className="tools">
-				<button type="button" className={`btn tool${toolShake === 'undo' ? ' shake' : ''}`} onClick={undo} disabled={!!end || !canUndo(game)}>
+				<button type="button" className={`btn tool${toolShake === 'undo' ? ' shake' : ''}`} onClick={undo} disabled={!!end || game.toMove === null || !canUndo(game)}>
 					<Icon name="undo" size={20} /> Undo
 					<span className="cost">{undoFree ? 'Free' : <><PipIcon size={14} /> {HELP.undoPrice}</>}</span>
 				</button>
