@@ -1,5 +1,7 @@
 // The sound system: one context, a bus for effects, a bus for music and a shared room echo.
 
+import { resumeContext, suspendContext } from '@arcade/app-life';
+
 export interface Mix {
 	volume: number;
 	effects: number;
@@ -25,7 +27,7 @@ let mix: Mix = { volume: 0.7, effects: 0.8, music: 0.5, muted: false };
 /** Builds the system, or wakes it. A browser allows sound only after a tap or a key. */
 export function wakeAudio(): Engine | null {
 	if (!engine) engine = build();
-	if (engine && engine.context.state === 'suspended') void engine.context.resume();
+	if (engine) resumeContext(engine.context);
 	return engine;
 }
 
@@ -40,7 +42,7 @@ export function setMix(next: Mix): void {
 }
 
 export function pauseAudio(): void {
-	void engine?.context.suspend();
+	suspendContext(engine?.context);
 }
 
 function build(): Engine | null {

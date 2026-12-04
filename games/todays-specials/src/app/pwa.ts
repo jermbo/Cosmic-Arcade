@@ -1,6 +1,8 @@
 // Offline use (service worker), the install button and the "update ready" note.
 // The same setup as Bobble and Mozzi.
 
+import { every } from '@arcade/app-life';
+
 const UPDATE_CHECK_MS = 30 * 60 * 1000;
 
 interface InstallEvent extends Event {
@@ -89,7 +91,8 @@ export function setupPwa(changed: () => void) {
 		check();
 		track(registration.installing);
 		registration.addEventListener('updatefound', () => track(registration!.installing));
-		setInterval(() => registration?.update().catch(() => {}), UPDATE_CHECK_MS);
+		// Stops in the background; checks once on return if a turn was missed.
+		every(UPDATE_CHECK_MS, () => registration?.update().catch(() => {}), { catchUp: true });
 	};
 	if (document.readyState === 'complete') void start();
 	else window.addEventListener('load', () => void start());

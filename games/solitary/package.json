@@ -16,6 +16,7 @@
 		"vite": "8.3.6"
 	},
 	"dependencies": {
+		"@arcade/app-life": "1.0.0",
 		"@fontsource/space-grotesk": "5.3.0",
 		"@fontsource/pixelify-sans": "5.3.0"
 	},

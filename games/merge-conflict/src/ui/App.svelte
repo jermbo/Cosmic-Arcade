@@ -3,6 +3,7 @@
 	import { TEXT } from '#config/words/screens.ts';
 	import { pauseAudio, setMix, wakeAudio } from '../audio/engine.ts';
 	import { startMusic, stopMusic } from '../audio/music.ts';
+	import { onLife } from '@arcade/app-life';
 	import { pwa } from '../pwa/pwa.svelte.ts';
 	import { session } from '../state/session.svelte.ts';
 	import { settings } from '../state/settings.svelte.ts';
@@ -56,15 +57,16 @@
 		});
 	}
 
-	function visibility(): void {
-		if (document.hidden) {
+	// In the background (screen locked, app switched): stop the sound and the clock.
+	onLife((asleep) => {
+		if (asleep) {
 			session.sleep();
 			pauseAudio();
 		} else {
 			session.wake();
 			wakeAudio();
 		}
-	}
+	});
 
 	function key(event: KeyboardEvent): void {
 		wakeAudio();
@@ -94,7 +96,6 @@
 </script>
 
 <svelte:window onkeydown={key} onpointerdown={() => wakeAudio()} onpopstate={popped} onpagehide={() => session.save()} />
-<svelte:document onvisibilitychange={visibility} />
 
 <div class={['app', settings.current.calm && 'calm']} data-era={computer.id}>
 	<div class="computer">

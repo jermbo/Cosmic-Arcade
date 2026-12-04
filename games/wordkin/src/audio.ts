@@ -1,6 +1,7 @@
 // All sound, made with Web Audio nodes. Each voice is rendered once in an
 // OfflineAudioContext, then played through a soft room reverb. Notes come from
 // a C major pentatonic scale, so any run of them sounds musical.
+import { onLife, resumeContext, suspendContext } from '@arcade/app-life';
 import { save } from './save.ts';
 
 let ctx: AudioContext | null = null;
@@ -254,10 +255,13 @@ function makeReverb(c: AudioContext): ConvolverNode {
 	return conv;
 }
 
+// Stop all sound while the app is in the background.
+onLife((asleep) => (asleep ? suspendContext(ctx) : resumeContext(ctx)));
+
 /** Call on the first tap or key press: browsers only start audio after one. */
 export function unlockAudio(): void {
 	if (ctx) {
-		if (ctx.state === 'suspended') void ctx.resume();
+		resumeContext(ctx);
 		return;
 	}
 	try {

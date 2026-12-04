@@ -15,6 +15,7 @@
 		"vite": "8.3.6"
 	},
 	"dependencies": {
+		"@arcade/app-life": "1.0.0",
 		"@dimforge/rapier3d-compat": "0.12.0",
 		"three": "0.186.0"
 	},

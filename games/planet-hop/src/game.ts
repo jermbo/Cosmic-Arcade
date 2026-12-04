@@ -4,6 +4,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { GameAudio } from './audio';
+import { onLife } from '@arcade/app-life';
 import { CameraRig } from './camera';
 import { Input } from './input';
 import { Particles } from './particles';
@@ -184,9 +185,10 @@ export class Game {
 			this.audio.unlock();
 			if (this.isActive() && this.input.device !== 'touch' && this.save.settings.lookMode === 'capture') this.lock();
 		});
-		document.addEventListener('visibilitychange', () => {
-			if (document.hidden && this.isActive()) this.pause();
-			this.audio.suspend(document.hidden);
+		// In the background: pause a run, stop the sound and music.
+		onLife((asleep) => {
+			if (asleep && this.isActive()) this.pause();
+			this.audio.suspend(asleep);
 		});
 		addEventListener('popstate', () => {
 			// The phone back button steps back inside the game.

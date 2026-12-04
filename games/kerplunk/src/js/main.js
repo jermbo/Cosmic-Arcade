@@ -31,6 +31,7 @@ import './input/pointer.js';
 import './input/keyboard.js';
 import './app/install.js';
 import './input/cheats.js';
+import { onLife } from '../kit/app-life.js';
 
 const MAX_FRAME_SECONDS = 0.05; // a slow frame never moves things more than this
 
@@ -59,8 +60,8 @@ function stopBrowserZoom() {
 
 /** The game pauses, and the sound stops, when the player leaves the page. */
 function pauseWhenHidden() {
-	document.addEventListener('visibilitychange', () => {
-		if (document.hidden) {
+	onLife((asleep) => {
+		if (asleep) {
 			pause();
 			audio.suspend();
 			return;

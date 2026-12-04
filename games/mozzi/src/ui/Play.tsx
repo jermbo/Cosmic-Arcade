@@ -23,6 +23,7 @@ import { Fx, tileCenter } from './Fx.tsx';
 import type { MozziMood } from './Mozzi.tsx';
 import { lookAt, Mozzi } from './Mozzi.tsx';
 import { HintPanel, marksFor } from './HintPanel.tsx';
+import { every } from '@arcade/app-life';
 
 export interface FinishInfo {
 	isBest: boolean;
@@ -122,10 +123,9 @@ export function Play(props: Props) {
 
 	// Mozzi dozes off after 25 seconds without a move, and wakes on the next one.
 	useEffect(() => {
-		const id = window.setInterval(() => {
+		return every(3000, () => {
 			if (performance.now() - lastAct.current > 25000 && !gameRef.current.solved && !gameRef.current.hint) setMood((m) => (m === 'idle' ? 'sleep' : m));
-		}, 3000);
-		return () => clearInterval(id);
+		});
 	}, []);
 
 	function react(e: Event) {

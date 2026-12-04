@@ -2,6 +2,7 @@
 // Add ?dev to the URL to turn the offline cache off while you edit files.
 
 import { $ } from './dom.js';
+import { every } from '../../kit/app-life.js';
 
 const UPDATE_CHECK_MS = 30 * 60 * 1000;
 const devMode = new URLSearchParams(location.search).has('dev');
@@ -42,7 +43,8 @@ async function registerWorker() {
 	// The update can start before this code runs, so also watch a worker that is already installing.
 	watchInstall(registration.installing);
 	registration.addEventListener('updatefound', () => watchInstall(registration.installing));
-	setInterval(checkForUpdate, UPDATE_CHECK_MS);
+	// Stops in the background. main.js checks again on return.
+	every(UPDATE_CHECK_MS, checkForUpdate);
 }
 
 function showToastIfWaiting() {

@@ -21,6 +21,7 @@ import { adjustFocus, closePanel, comboBanner, goalOfIsland, goalToast, goBack, 
 import type { Tool } from './ui.ts';
 import { DX, DZ, key, unkey } from './util.ts';
 import { doorCell } from './walk.ts';
+import { every, onLife } from '@arcade/app-life';
 import { blessLand, driftPollen, flashCursor, groundY, growIn, hideCursor, initView, islandSparkle, rebuildAll, rebuildPiece, refresh, renderIcons, showCursor, syncIslands, updateView } from './view.ts';
 
 const canvas = document.getElementById('stage') as HTMLCanvasElement;
@@ -665,13 +666,14 @@ function start(): void {
 
 	window.addEventListener('resize', resize);
 	window.addEventListener('orientationchange', () => window.setTimeout(resize, 200));
-	document.addEventListener('visibilitychange', () => {
-		pauseAudio(document.hidden);
-		if (document.hidden) saveNow();
+	// In the background: stop the sound and save. The autosave timer stops too.
+	onLife((asleep) => {
+		pauseAudio(asleep);
+		if (asleep) saveNow();
 		last = performance.now();
 	});
 	window.addEventListener('pagehide', saveNow);
-	window.setInterval(() => ui.screen === 'play' && saveNow(), 20000);
+	every(20000, () => ui.screen === 'play' && saveNow());
 
 	requestAnimationFrame(frame);
 

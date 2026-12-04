@@ -16,6 +16,7 @@
 		"outDir": "dist"
 	},
 	"dependencies": {
+		"@arcade/app-life": "1.0.0",
 		"@arcade/cozy-kit": "1.0.0"
 	},
 	"devDependencies": {

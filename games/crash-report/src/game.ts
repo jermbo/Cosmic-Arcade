@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Sound } from './audio.ts';
+import { onLife } from '@arcade/app-life';
 import { CONFIG } from './config.ts';
 import { Input } from './input.ts';
 import { formatMoney, goalDone, LEVELS } from './levels/index.ts';
@@ -112,8 +113,15 @@ export class Game {
 
 		this.applySettings(false);
 		window.addEventListener('resize', () => this.resize());
-		document.addEventListener('visibilitychange', () => {
-			if (document.hidden && this.mode !== 'menu' && this.ui.screen === 'none') this.setPaused(true);
+		// In the background: pause a run, stop the sound and music (menus too).
+		onLife((asleep) => {
+			if (asleep) {
+				if (this.mode !== 'menu' && this.ui.screen === 'none') this.setPaused(true);
+				this.sound.sleep();
+			} else {
+				this.sound.wake();
+				this.last = performance.now();
+			}
 		});
 		this.resize();
 		this.loadLevel(this.nextToPlay());

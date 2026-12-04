@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { allModelNames, loadModels } from './assets';
 import { sound } from './audio';
+import { onLife } from '@arcade/app-life';
 import { ENEMIES } from './data/enemies';
 import { loadCustomMaps, addCustomMap } from './data/customMaps';
 import { MAPS, loadOfficialMaps, BALANCE, type MapDef } from './data/maps';
@@ -123,8 +124,15 @@ export class App {
 		this.input.onSource = (source) => this.onSource(source);
 		document.body.dataset.input = 'mouse';
 		window.addEventListener('resize', () => this.layout());
-		document.addEventListener('visibilitychange', () => {
-			if (document.hidden && this.playing && this.screen === null && !this.debug) this.openPause();
+		// In the background: pause a run, stop the sound and music.
+		onLife((asleep) => {
+			if (asleep) {
+				if (this.playing && this.screen === null && !this.debug) this.openPause();
+				sound.sleep();
+			} else {
+				sound.wake();
+				this.last = performance.now();
+			}
 		});
 		// The first click or key press unlocks sound.
 		const unlock = (): void => sound.unlock();

@@ -11,6 +11,8 @@
  * more), a low-pass on every voice, and quiet levels.
  */
 
+import { isAsleep, onLife, resumeContext, suspendContext } from '@arcade/app-life';
+
 export type Sfx = 'pick' | 'link' | 'cut' | 'clear' | 'undo' | 'blocked' | 'solve' | 'hint' | 'ui' | 'page' | 'coin' | 'buy';
 
 const RATE = 44100;
@@ -259,6 +261,20 @@ class Engine {
 	private timer = 0;
 	private lastStep = 10;
 
+	constructor() {
+		// Stop the sound and the music timer when the app goes to the background.
+		onLife((asleep) => {
+			if (asleep) {
+				clearInterval(this.timer);
+				this.timer = 0;
+				suspendContext(this.ctx);
+			} else if (this.ctx) {
+				resumeContext(this.ctx);
+				if (this.musicOn) this.startMusic();
+			}
+		});
+	}
+
 	/** Must run inside a tap or key press (browsers only allow sound after one). */
 	unlock() {
 		if (!this.ctx) {
@@ -276,7 +292,7 @@ class Engine {
 			this.applyLevels();
 			void this.prepare(this.pack);
 		}
-		if (this.ctx.state === 'suspended') void this.ctx.resume();
+		resumeContext(this.ctx);
 		if (this.musicOn) this.startMusic();
 	}
 
@@ -357,7 +373,7 @@ class Engine {
 	}
 
 	private startMusic() {
-		if (!this.ctx || this.timer) return;
+		if (!this.ctx || this.timer || isAsleep()) return;
 		this.nextBeat = this.ctx.currentTime + 0.4;
 		this.timer = window.setInterval(() => this.schedule(), 150);
 	}

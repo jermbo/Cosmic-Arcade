@@ -1,0 +1,13 @@
+{
+	"name": "@arcade/app-life",
+	"private": true,
+	"version": "1.0.0",
+	"type": "module",
+	"description": "Tells a game when it goes to the background and comes back, so it can stop sound, timers and play.",
+	"exports": {
+		".": {
+			"types": "./index.d.ts",
+			"default": "./index.js"
+		}
+	}
+}

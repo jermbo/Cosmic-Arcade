@@ -1,7 +1,7 @@
 ---
 title: Code rules
 summary: "The code rules of this project that differ from the baseline of the code-standards skill."
-updated: 2026-11-05
+updated: 2026-12-03
 ---
 
 # Code rules
@@ -21,3 +21,15 @@ A game that mixes the two follows the frontend rules for its HTML parts, such as
 Changes: where a rule change can live.
 
 A game project can have its own `code-rules.md` in its folder. For the files of that project, it wins over this page and over the baseline. With no such file, the project follows this page.
+
+## Background pause
+
+Changes: adds a rule for every game with sound or timers.
+
+A phone keeps a home-screen app's sound alive until the app is closed. So a game stops its sound and timers when it goes to the background (screen locked, app switched, tab hidden). Use `@arcade/app-life` (`games/app-life`). The [Background pause](../initiatives/arcade/background-pause/README.md) page tells why and which games use it:
+
+- On sleep: suspend the `AudioContext`, stop music timers, pause a running level, save.
+- On wake: resume sound only through `resumeContext`, start the music again, reset the frame clock.
+- Use `every` for a `setInterval` that should stop in the background, such as the update check.
+
+Kerplunk has no bundler, so its `npm run kit` copies the file to `src/kit/app-life.js`.
