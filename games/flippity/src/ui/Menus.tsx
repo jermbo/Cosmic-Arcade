@@ -11,6 +11,7 @@ import { BOT_IDS } from '../core/bot.ts';
 import type { Side, Size } from '../core/rules.ts';
 import { SIZES, count } from '../core/rules.ts';
 import { BotFace, Icon, PairFace, PipChip, Stone } from './bits.tsx';
+import { every } from '@arcade/app-life';
 
 export const BOT_BLURB: Record<BotId, string> = {
 	sleepy: 'Half awake. Plays almost any move.',
@@ -25,8 +26,7 @@ function Logo({ calm }: { calm: boolean }) {
 	const [flip, setFlip] = useState(false);
 	useEffect(() => {
 		if (calm) return;
-		const id = window.setInterval(() => setFlip((f) => !f), 2600);
-		return () => clearInterval(id);
+		return every(2600, () => setFlip((f) => !f));
 	}, [calm]);
 	const dot = (side: Side) => (
 		<span className="logo-i">
@@ -49,13 +49,12 @@ function Hero({ calm }: { calm: boolean }) {
 	useEffect(() => {
 		if (calm) return;
 		let k = 0;
-		const id = window.setInterval(() => {
+		return every(900, () => {
 			const i = k % 5;
 			k++;
 			setSides((s) => s.map((v, j) => (j === i ? (v === 1 ? 2 : 1) : v)) as Side[]);
 			setRip({ i, id: k });
-		}, 900);
-		return () => clearInterval(id);
+		});
 	}, [calm]);
 	return (
 		<div className="hero-tray stones-river" aria-hidden="true">

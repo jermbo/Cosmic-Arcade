@@ -12,6 +12,7 @@ import type { Level, Puzzle } from '../core/types.ts';
 import { LEVEL_INFO, Practice, Records, Rules, SettingsModal, Title, Week, dayLabel } from './Menus.tsx';
 import { Play } from './Play.tsx';
 import { Shop } from './Shop.tsx';
+import { every } from '@arcade/app-life';
 
 type Screen =
 	| { name: 'title' }
@@ -59,8 +60,8 @@ export function App() {
 
 	// The date can roll over while the game is open.
 	useEffect(() => {
-		const id = window.setInterval(() => setToday(dateKey(new Date())), 30000);
-		return () => clearInterval(id);
+		// Paused in the background; checks once on return.
+		return every(30000, () => setToday(dateKey(new Date())), { catchUp: true });
 	}, []);
 
 	const update = (fn: (d: SaveData) => SaveData) => {

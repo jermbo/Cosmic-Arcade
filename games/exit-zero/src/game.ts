@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { runAction } from './actions.ts';
 import { Audio } from './audio.ts';
+import { onLife, resumeContext, suspendContext } from '@arcade/app-life';
 import { Grid } from './core/grid.ts';
 import { GameState, type StateData } from './core/state.ts';
 import type { Action, ItemDef, LevelDef, NoteDef, StoryDef } from './core/types.ts';
@@ -103,6 +104,16 @@ export class Game {
 		// the first click anywhere starts the sound
 		addEventListener('pointerdown', () => this.audio.start(), { once: true });
 		addEventListener('keydown', () => this.audio.start(), { once: true });
+		// In the background: stop the sound and pause a run.
+		onLife((asleep) => {
+			if (asleep) {
+				suspendContext(this.audio.ctx);
+				if (this.mode === 'play' && this.ui.screen === 'none') this.pause();
+			} else {
+				resumeContext(this.audio.ctx);
+				this.last = performance.now();
+			}
+		});
 		this.toTitle();
 		requestAnimationFrame((t) => this.frame(t));
 	}

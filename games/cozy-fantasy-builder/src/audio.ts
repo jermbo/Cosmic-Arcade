@@ -1,5 +1,6 @@
 /** All sound is made in code: calm music, wind, birds, falling water and the small sounds of building. */
 
+import { resumeContext, suspendContext } from '@arcade/app-life';
 import { S } from './state.ts';
 
 let ctx: AudioContext | null = null;
@@ -50,7 +51,7 @@ function noiseBuffer(c: AudioContext, seconds: number): AudioBuffer {
 /** Starts the sound. A browser only allows this after a tap or a key. */
 export function startAudio(): void {
 	if (ctx) {
-		void ctx.resume();
+		resumeContext(ctx);
 		return;
 	}
 	const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -117,8 +118,8 @@ export function applyVolume(): void {
 
 export function pauseAudio(paused: boolean): void {
 	if (!ctx) return;
-	if (paused) void ctx.suspend();
-	else void ctx.resume();
+	if (paused) suspendContext(ctx);
+	else resumeContext(ctx);
 }
 
 interface Tone {

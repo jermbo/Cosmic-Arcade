@@ -1,5 +1,6 @@
 import { audio } from './engine.ts';
 import { piano } from './instruments.ts';
+import { isAsleep, onLife } from '@arcade/app-life';
 
 // A quiet loop that writes itself: slow chords, a soft bass and a few notes of tune.
 
@@ -24,14 +25,33 @@ const TUNE = [74, 76, 78, 81, 83, 81, 78, 76];
 let timer: number | undefined;
 let bar = 0;
 let nextBarAt = 0;
+/** Music was on when the app went to the background. */
+let wanted = false;
+
+// The timer stops in the background and starts again on return.
+onLife((asleep) => {
+	if (asleep) {
+		if (timer !== undefined) wanted = true;
+		clearInterval(timer);
+		timer = undefined;
+	} else if (wanted) {
+		wanted = false;
+		startMusic();
+	}
+});
 
 export function startMusic(): void {
+	if (isAsleep()) {
+		wanted = true;
+		return;
+	}
 	if (timer !== undefined) return;
 	nextBarAt = 0;
 	timer = setInterval(schedule, CHECK_MS);
 }
 
 export function stopMusic(): void {
+	wanted = false;
 	clearInterval(timer);
 	timer = undefined;
 }

@@ -14,6 +14,7 @@ import { POWER_SOUND_SETS } from './power-sound-sets.js';
 import { SMALL_SOUND_SETS } from './small-sound-sets.js';
 import { Music } from './music.js';
 import { midiToHz } from './notes.js';
+import { resumeContext, suspendContext } from '../../kit/app-life.js';
 
 const sound = tuning.sound;
 const SILENT = 0.0001; // Web Audio cannot ramp to 0, so fades end here
@@ -39,7 +40,7 @@ class SoundPlayer {
 		if (!AudioContextClass) return;
 		if (!this.ctx && !this.createContext(AudioContextClass)) return;
 		// A browser can refuse to wake the sound before a tap. The next tap tries again.
-		if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+		resumeContext(this.ctx);
 		if (!this.primed) this.primeIos();
 		if (this.musicWanted) this.startMusic();
 	}
@@ -137,14 +138,16 @@ class SoundPlayer {
 		if (this.music) this.music.gain.setTargetAtTime(on ? sound.music : 0, this.ctx.currentTime, 0.2);
 	}
 
+	/** The app went to the background: stop the music timer and all sound. */
 	suspend() {
-		// A refused suspend leaves the sound on, which does no harm.
-		if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
+		this.backgroundMusic.stop();
+		suspendContext(this.ctx);
 	}
 
+	/** The app came back. A browser can refuse to wake the sound before a tap; the next tap tries again. */
 	resume() {
-		// A browser can refuse to wake the sound before a tap. The next tap tries again.
-		if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+		resumeContext(this.ctx);
+		if (this.ctx && this.musicWanted) this.backgroundMusic.start();
 	}
 
 	startMusic() {

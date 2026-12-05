@@ -1,5 +1,7 @@
 // Offline play (service worker), the "update ready" toast and the install button.
 
+import { every } from '@arcade/app-life';
+
 const UPDATE_CHECK_MS = 30 * 60 * 1000;
 
 interface InstallEvent extends Event {
@@ -70,6 +72,7 @@ export function setupPwa() {
 		check();
 		track(registration.installing);
 		registration.addEventListener('updatefound', () => track(registration!.installing));
-		setInterval(() => registration?.update().catch(() => {}), UPDATE_CHECK_MS);
+		// Stops in the background; checks once on return if a turn was missed.
+		every(UPDATE_CHECK_MS, () => registration?.update().catch(() => {}), { catchUp: true });
 	});
 }

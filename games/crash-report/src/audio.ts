@@ -3,6 +3,8 @@
  * The context starts at the first key, click or touch, as browsers ask.
  */
 
+import { resumeContext, suspendContext } from '@arcade/app-life';
+
 export type MusicMode = 'off' | 'menu' | 'run';
 
 const BASS_LINE = [45, 45, 41, 43, 45, 45, 48, 43];
@@ -28,11 +30,12 @@ export class Sound {
 	private nextStep = 0;
 	private stepIndex = 0;
 	private lastImpact = 0;
+	private timer = 0;
 
 	/** Call from a key, click or touch handler. */
 	unlock(): void {
 		if (this.ctx) {
-			if (this.ctx.state === 'suspended') void this.ctx.resume();
+			resumeContext(this.ctx);
 			return;
 		}
 		const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -64,7 +67,24 @@ export class Sound {
 
 		this.applyVolumes();
 		this.nextStep = ctx.currentTime + 0.1;
-		window.setInterval(() => this.schedule(), 40);
+		this.timer = window.setInterval(() => this.schedule(), 40);
+	}
+
+	/** The app went to the background: stop the music timer and all sound. */
+	sleep(): void {
+		clearInterval(this.timer);
+		this.timer = 0;
+		suspendContext(this.ctx);
+	}
+
+	/** The app came back: sound on again, music picks up where it was. */
+	wake(): void {
+		if (!this.ctx) return;
+		resumeContext(this.ctx);
+		if (!this.timer) {
+			this.nextStep = this.ctx.currentTime + 0.1;
+			this.timer = window.setInterval(() => this.schedule(), 40);
+		}
 	}
 
 	setVolumes(master: number, sfx: number, music: number): void {
@@ -87,8 +107,8 @@ export class Sound {
 	/** Mutes or brings back all sound, for the pause and a hidden tab. */
 	setPaused(paused: boolean): void {
 		if (!this.ctx) return;
-		if (paused) void this.ctx.suspend();
-		else void this.ctx.resume();
+		if (paused) suspendContext(this.ctx);
+		else resumeContext(this.ctx);
 	}
 
 	engine(on: boolean, speed: number): void {

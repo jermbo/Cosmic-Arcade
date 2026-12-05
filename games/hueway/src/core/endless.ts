@@ -2,12 +2,14 @@
  * Boards for the two Endless modes.
  *
  * Clock run: boards grow as the run goes on (4×4, 4×4, 5×5, 5×5, …).
- * Road trip: line 0 is the road. It starts on the left edge, in the row where
+ * Road trip: line 0 is the road. Sizes follow the route (places.ts). It
+ * starts on the left edge, in the row where
  * the last board's road left, and ends on the right edge.
  */
 import { coverGrid } from './generate.ts';
 import { hashSeed, makeRng, shuffle } from './rng.ts';
 import { solve } from './solve.ts';
+import { roadSize } from './places.ts';
 import type { Puzzle } from './types.ts';
 import { PALETTE } from './types.ts';
 
@@ -30,8 +32,7 @@ export const CLOCK = {
 	bonusMs: (size: number) => size * 4000,
 };
 
-/** Road trip: the size of stop n (from 0). Tune here. */
-export const roadSize = (n: number) => Math.min(7, 5 + Math.floor(n / 5));
+/** Road trip sizes come from the route: see roadSize in places.ts. */
 
 /** A square board with one answer. `accept` can reshape or turn down a candidate. */
 function makeBoard(id: string, size: number, seedText: string, accept?: (p: Puzzle) => Puzzle | null): Puzzle | null {
@@ -74,11 +75,11 @@ export const entryRow = (p: Puzzle) => Math.floor(p.solution[0][0] / p.w);
  * Road trip stop n. `entry` is the row the road must come in on (null for the
  * first stop). Line 0 runs from that row on the left edge to the right edge.
  */
-export function roadBoard(trip: string, n: number, entry: number | null): Puzzle {
+export function roadBoard(trip: number, n: number, entry: number | null): Puzzle {
 	const key = `road-${trip}-${n}-${entry}`;
 	const hit = made.get(key);
 	if (hit) return hit;
-	const size = roadSize(n);
+	const size = roadSize(trip, n);
 	const pick = (p: Puzzle): Puzzle | null => {
 		const w = p.w;
 		const left = (c: number) => c % w === 0 && (entry === null || Math.floor(c / w) === entry);

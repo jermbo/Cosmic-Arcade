@@ -1,3 +1,4 @@
+import { onLife, resumeContext, suspendContext } from '@arcade/app-life';
 import { settings } from '../store/settings.ts';
 
 // Cozy card sounds. Real card recordings (Kenney Casino Audio, CC0), made warm with a soft
@@ -89,7 +90,7 @@ function audio(): AudioContext | null {
 		for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
 		void load(c);
 	}
-	if (ctx.state === 'suspended') void ctx.resume();
+	resumeContext(ctx);
 	return ctx;
 }
 
@@ -177,6 +178,9 @@ function chime(freq: number, at: number, gain: number, length = 1.4) {
 		osc.stop(t + len + 0.05);
 	}
 }
+
+// Stop all sound while the app is in the background.
+onLife((asleep) => (asleep ? suspendContext(ctx) : resumeContext(ctx)));
 
 // C major pentatonic from C4: warm, never sour.
 const PENTA = [0, 2, 4, 7, 9];

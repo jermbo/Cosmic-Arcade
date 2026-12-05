@@ -24,15 +24,17 @@ Hueway (`games/hueway`) is a color-line puzzle for the arcade. Each color has tw
 
 - Five levels by board size: Easy 5×5, Medium 6×6, Hard 7×7, Expert 8×8, Master 9×9.
 - Today: Monday Easy, Tuesday and Wednesday Medium, Thursday and Friday Hard, Saturday Expert, Sunday Master.
+- Today's clock: a Clock run whose boards come from the date, so everyone gets the same boards that day. It can be played again and again, and the best run of the day is kept (the week shows it). The first run of the day earns its boards and a bonus; later runs earn only the boards past that day's best. A run that solves a board keeps the daily streak, like today's puzzle (see [D8](decision-log.md#d8-todays-clock)).
 - Practice: numbered puzzles per level, made from a seed, so they are the same on every device.
 - Hints: each hint draws one right line (of the lines that are not right yet, the one of middle length).
 - Moves: a move is a drag on a different color than the last one. Perfect means one move per color and no hints.
 - Tint, a paint-drop mascot, takes the color of the line you draw.
 - Each line plays its own little tune as it grows (soft synth, Web Audio).
 - Endless has two modes (see [D7](decision-log.md#d7-endless-is-two-modes-clock-run-and-road-trip)):
-  - **Clock run:** 60 seconds to start. Each solved board adds 4 seconds per row. Boards grow every two solves, from 4×4 to 9×9. The score is the number of boards. Back ends the run.
-  - **Road trip:** no clock. Line 0 (red) is the road. It starts on the left edge, in the row where the last stop's road left, and ends on the right edge. Boards grow every five stops, from 5×5 to 7×7. The trip is saved, so you can stop and go on later. A map shows the last 40 stops.
-- Endless boards have no hints. All their numbers live in `src/core/endless.ts` and `EARN_ENDLESS` in `src/app/shop.ts`.
+  - **Clock run:** 60 seconds to start. Each solved board adds 4 seconds per row. Boards grow every two solves, from 4×4 to 9×9. The score is the number of boards. Back ends the run. When time runs out, the answer to the last board draws itself in, one square at a time with each line's tune; a tap skips it (see [D9](decision-log.md#d9-show-the-answer-when-time-runs-out)).
+  - **Road trip:** no clock. Line 0 (red) is the road. It starts on the left edge, in the row where the last stop's road left, and ends on the right edge. The trip is saved, so you can stop and go on later. A map shows the last 40 stops, on the ground color of each place, with a flag where a place was reached.
+  - **Routes and postcards:** each trip follows a route of six places, 25 stops apart (150 stops in all). Reaching a place gives its postcard. Reaching the last place ends the trip, and the next trip takes the next route. Board sizes follow the route: each leg grows, from 5×5 at the start up to 8×8 on the last leg. Three routes, 18 postcards. Routes live in `src/core/places.ts`, postcard art in `src/ui/Postcard.tsx` (see [D10](decision-log.md#d10-road-trips-have-an-end)).
+- Endless boards have no hints. All their numbers live in `src/core/endless.ts`, `src/core/places.ts` and `EARN_ENDLESS` in `src/app/shop.ts`.
 
 ## How puzzles are made
 

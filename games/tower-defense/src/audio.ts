@@ -1,4 +1,5 @@
 // All sound and music is made here with Web Audio. No audio files.
+import { isAsleep, resumeContext, suspendContext } from '@arcade/app-life';
 
 export type SfxName =
 	| 'click'
@@ -56,7 +57,7 @@ export class Sound {
 	/** Browsers allow sound only after a click or key press. */
 	unlock(): void {
 		if (this.ctx) {
-			if (this.ctx.state === 'suspended') void this.ctx.resume();
+			resumeContext(this.ctx);
 			return;
 		}
 		const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -219,6 +220,23 @@ export class Sound {
 		}
 	}
 
+	/** The app went to the background: stop the music timer and all sound. */
+	sleep(): void {
+		clearInterval(this.timer);
+		this.timer = 0;
+		suspendContext(this.ctx);
+	}
+
+	/** The app came back: sound on again, music picks up where it was. */
+	wake(): void {
+		if (!this.ctx) return;
+		resumeContext(this.ctx);
+		if (this.mood && !this.timer) {
+			this.nextTime = this.ctx.currentTime + 0.1;
+			this.timer = window.setInterval(() => this.schedule(), 25);
+		}
+	}
+
 	/** Starts, changes or stops (null) the background music. */
 	music(mood: Mood | null): void {
 		this.wantedMood = mood;
@@ -226,9 +244,11 @@ export class Sound {
 		if (mood === this.mood) return;
 		this.mood = mood;
 		clearInterval(this.timer);
+		this.timer = 0;
 		if (!mood) return;
 		this.step = 0;
 		this.nextTime = this.ctx.currentTime + 0.1;
+		if (isAsleep()) return;
 		this.timer = window.setInterval(() => this.schedule(), 25);
 	}
 

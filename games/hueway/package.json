@@ -15,6 +15,7 @@
 		"outDir": "dist"
 	},
 	"dependencies": {
+		"@arcade/app-life": "1.0.0",
 		"@arcade/cozy-kit": "1.0.0",
 		"react": "19.3.1",
 		"react-dom": "19.3.1"

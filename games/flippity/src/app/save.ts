@@ -1,4 +1,5 @@
 /** Everything the game keeps between visits, in one localStorage entry. */
+import { onSleep } from '@arcade/app-life';
 import type { BotId } from '../core/bot.ts';
 import { BOT_IDS } from '../core/bot.ts';
 import type { Size } from '../core/rules.ts';
@@ -95,16 +96,31 @@ export function load(): SaveData {
 }
 
 let pending = 0;
-export function store(data: SaveData) {
+let unsaved: SaveData | null = null;
+
+/** Writes the waiting save, if there is one. */
+function write() {
 	clearTimeout(pending);
-	pending = window.setTimeout(() => {
-		try {
-			localStorage.setItem(KEY, JSON.stringify(data));
-		} catch {
-			// Storage can be full or blocked (private mode). The game still plays.
-		}
-	}, 150);
+	pending = 0;
+	const data = unsaved;
+	unsaved = null;
+	if (!data) return;
+	try {
+		localStorage.setItem(KEY, JSON.stringify(data));
+	} catch {
+		// Storage can be full or blocked (private mode). The game still plays.
+	}
 }
+
+/** Saves a moment later, so quick changes write once. */
+export function store(data: SaveData) {
+	unsaved = data;
+	clearTimeout(pending);
+	pending = window.setTimeout(write, 150);
+}
+
+// The phone can close a backgrounded app before the timer runs, so write at once.
+onSleep(write);
 
 /** Ends the game: adds up the Pips, pays them and counts the result. */
 export function finishGame(data: SaveData, g: GameState) {

@@ -1,5 +1,7 @@
 // All sound is made here with Web Audio. No sound files.
 
+import { resumeContext, suspendContext } from '@arcade/app-life';
+
 let ctx: AudioContext | null = null;
 let master: GainNode;
 let sfxBus: GainNode;
@@ -14,7 +16,7 @@ const SCALE = [220, 261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 78
 
 export function initAudio() {
 	if (ctx) {
-		if (ctx.state === 'suspended') ctx.resume();
+		resumeContext(ctx);
 		return;
 	}
 	try {
@@ -48,10 +50,17 @@ export function setVolumes(sfx: number, music: number) {
 	musicBus.gain.setTargetAtTime(music * 0.5, ctx.currentTime, 0.3);
 }
 
+/** Off in the background: the music timer stops too, so chords don't pile up. */
 export function suspendAudio(off: boolean) {
 	if (!ctx) return;
-	if (off) ctx.suspend();
-	else ctx.resume();
+	if (off) {
+		clearTimeout(musicTimer);
+		musicTimer = 0;
+		suspendContext(ctx);
+	} else {
+		resumeContext(ctx);
+		if (!musicTimer) startMusic();
+	}
 }
 
 function tone(freq: number, opts: { type?: OscillatorType; start?: number; dur?: number; vol?: number; attack?: number; slide?: number; bus?: GainNode; filter?: number } = {}) {

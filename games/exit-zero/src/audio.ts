@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import { resumeContext } from '@arcade/app-life';
 
 // All sound is made here with Web Audio nodes: oscillators, filtered noise, envelopes and a reverb.
 // Kept soft: low gains, filters on every source, notes from pentatonic and seventh chords.
@@ -94,7 +95,7 @@ export class Audio {
 	/** Call from a user gesture. */
 	start(): void {
 		if (this.ctx) {
-			void this.ctx.resume();
+			resumeContext(this.ctx);
 			return;
 		}
 		const ctx = new AudioContext();

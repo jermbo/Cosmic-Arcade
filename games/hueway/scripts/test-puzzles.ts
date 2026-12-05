@@ -9,12 +9,15 @@
  * - drawing each answer line with drags solves it; hints alone solve it;
  * - a drag that crosses a line cuts it, and pulling back brings it back;
  * - Endless: clock boards grow on time; each road stop starts where the last
- *   one left, and its road runs from the left edge to the right edge.
+ *   one left, and its road runs from the left edge to the right edge;
+ *   sizes follow the route, and every route ends;
+ * - when the clock runs out, drawing the answer in from any board solves it.
  */
-import { dragTo, dragView, emptyPaths, hintColor, isSolved, showLine, startDrag } from '../src/app/game.ts';
+import { answerFrames, dragTo, dragView, emptyPaths, hintColor, isSolved, showLine, startDrag } from '../src/app/game.ts';
 import type { Paths } from '../src/app/game.ts';
 import { addDays, dailyPuzzle, practicePuzzle } from '../src/core/daily.ts';
-import { clockBoard, clockSize, entryRow, exitRow, roadBoard, roadSize } from '../src/core/endless.ts';
+import { clockBoard, clockSize, entryRow, exitRow, roadBoard } from '../src/core/endless.ts';
+import { ALL_POSTCARDS, ROUTES, legOf, roadSize, routeOf, tripLength } from '../src/core/places.ts';
 import { makePuzzle } from '../src/core/generate.ts';
 import { isNext, neighbors } from '../src/core/grid.ts';
 import { solve } from '../src/core/solve.ts';
@@ -80,6 +83,15 @@ function checkDrawing(p: Puzzle) {
 		h = showLine(p, h, k);
 	}
 	if (!isSolved(p, h)) fail(`${p.id}: hints alone do not solve it`);
+
+	// The answer drawn in over a half-drawn board (the first answer line, and a wrong scrawl).
+	const half: Paths = emptyPaths(p);
+	half[0] = p.solution[0].slice();
+	if (p.pairs.length > 1) half[1] = p.solution[1].slice(0, 2);
+	const frames = answerFrames(p, half);
+	const last = frames.length ? frames[frames.length - 1].paths : half;
+	if (!isSolved(p, last)) fail(`${p.id}: drawing the answer in does not solve it`);
+	if (frames.some((f) => f.color === 0)) fail(`${p.id}: drawing the answer in redrew a right line`);
 }
 
 /** A drag across another line cuts it; pulling back before letting go restores it. */
@@ -147,12 +159,28 @@ for (let run = 0; run < 3; run++) {
 		count++;
 	}
 }
+for (const route of ROUTES) {
+	if (tripLength(route) < 50) fail(`${route.id}: a very short route`);
+	if (new Set(route.places.map((pl) => pl.id)).size !== route.places.length) fail(`${route.id}: two places share an id`);
+	for (const pl of route.places) if (pl.sizes[0] > pl.sizes[1] || pl.sizes[0] < 4 || pl.sizes[1] > 9) fail(`${route.id}/${pl.id}: bad sizes`);
+}
+if (new Set(ALL_POSTCARDS.map((c) => c.id)).size !== ALL_POSTCARDS.length) fail('two postcards share an id');
+{
+	const r = routeOf(0);
+	const end = tripLength(r);
+	if (legOf(r, 0).place !== r.places[0] || legOf(r, end - 1).place !== r.places.at(-1)) fail('legOf: wrong place');
+	if (legOf(r, r.places[0].stops).place !== r.places[1]) fail('legOf: a place should start the next leg');
+	if (roadSize(0, 0) !== r.places[0].sizes[0] || roadSize(0, r.places[0].stops - 1) !== r.places[0].sizes[1]) fail('roadSize: should run from the first size to the last');
+}
 for (let trip = 0; trip < 4; trip++) {
 	let entry: number | null = null;
-	for (let n = 0; n < 24; n++) {
-		const p = roadBoard(`t${trip}`, n, entry);
+	// The first stops of the trip, and a stretch late in the route (big boards).
+	const late = tripLength(routeOf(trip)) - 6;
+	for (const n of [...Array.from({ length: 20 }, (_, i) => i), ...Array.from({ length: 6 }, (_, i) => late + i)]) {
+		if (n === late) entry = null;
+		const p = roadBoard(trip + 100, n, entry);
 		const road = p.solution[0];
-		if (p.w !== roadSize(n)) fail(`${p.id}: wrong road size`);
+		if (p.w !== roadSize(trip + 100, n)) fail(`${p.id}: wrong road size`);
 		if (road[0] % p.w !== 0) fail(`${p.id}: road does not start on the left edge`);
 		if (road[road.length - 1] % p.w !== p.w - 1) fail(`${p.id}: road does not end on the right edge`);
 		if (entry !== null && entryRow(p) !== entry) fail(`${p.id}: road starts in row ${entryRow(p)}, not ${entry}`);

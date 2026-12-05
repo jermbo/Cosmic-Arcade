@@ -1,3 +1,4 @@
+import { resumeContext, suspendContext } from '@arcade/app-life';
 import { rng } from './util';
 
 export type Theme = 'title' | 'garden' | 'ice' | 'lava' | 'flight' | 'end' | 'none';
@@ -41,11 +42,12 @@ export class GameAudio {
 	private random = rng(7);
 	private volumes = { master: 0.8, music: 0.6, sfx: 0.8 };
 	private stepFlip = false;
+	private timer = 0;
 
 	/** Must run inside a user gesture the first time. */
 	unlock(): void {
 		if (this.ctx) {
-			if (this.ctx.state === 'suspended') void this.ctx.resume();
+			resumeContext(this.ctx);
 			return;
 		}
 		const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -72,7 +74,7 @@ export class GameAudio {
 		const d = this.noise.getChannelData(0);
 		for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 		this.applyVolumes();
-		window.setInterval(() => this.schedule(), 60);
+		this.timer = window.setInterval(() => this.schedule(), 60);
 		const want = this.theme;
 		this.theme = 'none';
 		this.setTheme(want);
@@ -92,8 +94,15 @@ export class GameAudio {
 
 	suspend(on: boolean): void {
 		if (!this.ctx) return;
-		if (on) void this.ctx.suspend();
-		else void this.ctx.resume();
+		// The music timer stops too, so it costs nothing in the background.
+		if (on) {
+			clearInterval(this.timer);
+			this.timer = 0;
+			suspendContext(this.ctx);
+		} else {
+			resumeContext(this.ctx);
+			if (!this.timer) this.timer = window.setInterval(() => this.schedule(), 60);
+		}
 	}
 
 	private applyVolumes(): void {

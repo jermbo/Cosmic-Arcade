@@ -5,23 +5,25 @@ import { audio } from '../app/audio.ts';
 import { moveFocus, useKeys } from '../app/input.ts';
 import { canInstall, isStandalone, promptInstall, setupPwa } from '../app/pwa.ts';
 import type { GameSave, SaveData, Settings } from '../app/save.ts';
-import { buy, finish, finishClock, freshSave, liveStreak, load, newTrip, roadStop, store } from '../app/save.ts';
+import { buy, catchUp, finish, finishClock, finishDailyClock, freshSave, liveStreak, load, newTrip, roadStop, store } from '../app/save.ts';
 import type { Item } from '../app/shop.ts';
 import { LEVEL_NAME, LOOK_KEY } from '../app/shop.ts';
 import { dailyPuzzle, dateKey, practicePuzzle } from '../core/daily.ts';
 import type { Level, Puzzle } from '../core/types.ts';
-import { ClockRun, EndlessMenu, RoadTrip } from './Endless.tsx';
+import { ClockRun, EndlessMenu, Postcards, RoadTrip } from './Endless.tsx';
 import { Practice, Rules, SettingsModal, Title, Week, dayLabel } from './Menus.tsx';
 import { Play } from './Play.tsx';
 import { Shop } from './Shop.tsx';
+import { every } from '@arcade/app-life';
 
 type Screen =
 	| { name: 'title' }
 	| { name: 'week' }
 	| { name: 'practice' }
 	| { name: 'endless' }
-	| { name: 'clock' }
+	| { name: 'clock'; daily?: string }
 	| { name: 'road' }
+	| { name: 'postcards' }
 	| { name: 'shop'; from: Screen }
 	| { name: 'rules'; from: Screen }
 	| { name: 'play'; puzzle: Puzzle; label: string; sub: string; day?: string; level?: Level; n?: number; from: 'title' | 'week' | 'practice' };
@@ -59,8 +61,8 @@ export function App() {
 
 	// The date can roll over while the game is open.
 	useEffect(() => {
-		const id = window.setInterval(() => setToday(dateKey(new Date())), 30000);
-		return () => clearInterval(id);
+		// Paused in the background; checks once on return.
+		return every(30000, () => setToday(dateKey(new Date())), { catchUp: true });
 	}, []);
 
 	const update = (fn: (d: SaveData) => SaveData) => {
@@ -109,7 +111,7 @@ export function App() {
 		const s = screenRef.current;
 		if (settingsRef.current) return setSettingsOpen(false);
 		if (s.name === 'play' || s.name === 'clock') return setBackSignal((n) => n + 1);
-		if (s.name === 'road') return setScreen({ name: 'endless' });
+		if (s.name === 'road' || s.name === 'postcards') return setScreen({ name: 'endless' });
 		if (s.name === 'rules' || s.name === 'shop') return setScreen(s.from);
 		if (s.name !== 'title') return setScreen({ name: 'title' });
 	}
@@ -120,6 +122,10 @@ export function App() {
 		const name = day === today ? 'Today' : dayLabel(day);
 		setScreen({ name: 'play', puzzle, label: day === today ? 'Today’s puzzle' : dayLabel(day), sub: `${name} · ${LEVEL_NAME[puzzle.level]} · ${puzzle.w}×${puzzle.h}`, day, from });
 		setPlayKey((k) => k + 1);
+	};
+	const startClock = (daily?: string) => {
+		audio.play('page');
+		setScreen({ name: 'clock', daily });
 	};
 	const startPractice = (level: Level) => {
 		audio.play('page');
@@ -190,6 +196,7 @@ export function App() {
 					data={data}
 					today={today}
 					onToday={() => startDaily(today, 'title')}
+					onTodayClock={() => startClock(today)}
 					onWeek={() => setScreen({ name: 'week' })}
 					onPractice={() => setScreen({ name: 'practice' })}
 					onEndless={() => setScreen({ name: 'endless' })}
@@ -210,10 +217,7 @@ export function App() {
 			body = (
 				<EndlessMenu
 					endless={data.endless}
-					onClock={() => {
-						audio.play('page');
-						setScreen({ name: 'clock' });
-					}}
+					onClock={() => startClock()}
 					onRoad={() => {
 						audio.play('page');
 						setScreen({ name: 'road' });
@@ -223,33 +227,43 @@ export function App() {
 						audio.play('page');
 						setScreen({ name: 'road' });
 					}}
+					onPostcards={() => setScreen({ name: 'postcards' })}
 					onBack={() => setScreen({ name: 'title' })}
 				/>
 			);
 			break;
-		case 'clock':
+		case 'postcards':
+			body = <Postcards endless={data.endless} onBack={() => setScreen({ name: 'endless' })} />;
+			break;
+		case 'clock': {
+			const day = screen.daily;
 			body = (
 				<ClockRun
+					key={day ?? 'free'}
 					looks={data.looks}
 					settings={data.settings}
-					best={data.endless.clockBest}
+					daily={day}
+					best={day ? (data.endless.clockDays[day] ?? 0) : data.endless.clockBest}
 					covered={settingsOpen}
 					backSignal={backSignal}
 					onFinish={(boards) => {
-						const res = finishClock(dataRef.current, boards);
+						const res = day ? finishDailyClock(dataRef.current, day, boards, today) : finishClock(dataRef.current, boards);
 						store(res.data);
 						setData(res.data);
+						if (res.earned.length) window.setTimeout(() => audio.play('coin'), 900);
 						return { earned: res.earned, isBest: res.isBest, coins: res.data.coins };
 					}}
 					onSettings={() => setSettingsOpen(true)}
-					onExit={() => setScreen({ name: 'endless' })}
+					onExit={() => setScreen(day ? { name: 'title' } : { name: 'endless' })}
 				/>
 			);
 			break;
+		}
 		case 'road':
 			body = (
 				<RoadTrip
 					endless={data.endless}
+					coins={data.coins}
 					looks={data.looks}
 					settings={data.settings}
 					onSave={(paths) => update((d) => ({ ...d, endless: { ...d.endless, paths } }))}
@@ -257,9 +271,21 @@ export function App() {
 						const res = roadStop(dataRef.current, leg);
 						store(res.data);
 						setData(res.data);
-						return { earned: res.earned, coins: res.data.coins };
+						return { earned: res.earned, coins: res.data.coins, places: res.places };
 					}}
-					onNewTrip={() => update(newTrip)}
+					onCatchUp={() => {
+						const res = catchUp(dataRef.current);
+						if (!res.places.length) return { places: [], earned: [] };
+						dataRef.current = res.data;
+						store(res.data);
+						setData(res.data);
+						return { places: res.places, earned: res.earned };
+					}}
+					onNewTrip={() => {
+						update(newTrip);
+						audio.play('page');
+					}}
+					onPostcards={() => setScreen({ name: 'postcards' })}
 					onSettings={() => setSettingsOpen(true)}
 					onExit={() => setScreen({ name: 'endless' })}
 				/>

@@ -3,6 +3,7 @@
 
 import { tuning } from '../feel/tuning.js';
 import { midiToHz } from './notes.js';
+import { isAsleep } from '../../kit/app-life.js';
 
 const sound = tuning.sound;
 
@@ -34,9 +35,15 @@ export class Music {
 
 	start() {
 		const { ctx } = this.player;
-		if (!ctx || this.timer) return;
+		if (!ctx || this.timer || isAsleep()) return;
 		this.nextEighthTime = ctx.currentTime + START_DELAY;
 		this.timer = setInterval(() => this.schedule(), SCHEDULE_EVERY_MS);
+	}
+
+	/** Stops the planning timer (the app went to the background). start() picks it up again. */
+	stop() {
+		clearInterval(this.timer);
+		this.timer = null;
 	}
 
 	/** Plans every eighth note that starts in the next PLAN_AHEAD seconds. */
