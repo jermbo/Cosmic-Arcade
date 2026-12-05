@@ -64,12 +64,14 @@ export const EARN_ENDLESS = {
 	clockPerBoard: 2,
 	/** Clock run: a run that beats your best. */
 	clockBest: 10,
+	/** Today's clock: the first run of the day. Boards earn clockPerBoard as well. */
+	dailyClock: 8,
 	/** Road trip: per stop reached. */
 	roadPerStop: 3,
-	/** Road trip: every this many stops on one trip… */
-	roadMilestone: 10,
-	/** …earns this much more. */
-	roadMilestoneCoins: 10,
+	/** Road trip: reaching a place (and its postcard). */
+	roadPlace: 15,
+	/** Road trip: reaching the end of the route. */
+	roadTripDone: 50,
 };
 
 export interface Earning {
@@ -86,10 +88,14 @@ export function earnings(o: { level: Level; hints: number; perfect: boolean; isB
 	if (o.isBest) out.push({ label: 'New best time', coins: EARN.newBest });
 	if (o.dailyToday) {
 		out.push({ label: 'Today’s puzzle', coins: EARN.daily });
-		if (o.streak > 1) out.push({ label: `${o.streak}-day streak`, coins: Math.min(EARN.streakMax, o.streak * EARN.streakPerDay) });
+		const s = streakEarning(o.streak);
+		if (s) out.push(s);
 	}
 	return out;
 }
+
+/** The streak bonus, on the day the streak grows. */
+export const streakEarning = (streak: number): Earning | null => (streak > 1 ? { label: `${streak}-day streak`, coins: Math.min(EARN.streakMax, streak * EARN.streakPerDay) } : null);
 
 export interface Looks {
 	theme: string;

@@ -1,11 +1,13 @@
 /** Everything the game keeps between visits, in one localStorage entry. */
 import { onSleep } from '@arcade/app-life';
 import { addDays } from '../core/daily.ts';
+import type { Place } from '../core/places.ts';
+import { postcardId, reached, routeOf, tripLength } from '../core/places.ts';
 import type { Level } from '../core/types.ts';
 import { LEVELS } from '../core/types.ts';
 import type { Paths } from './game.ts';
 import type { Earning, Looks } from './shop.ts';
-import { DEFAULT_LOOKS, EARN_ENDLESS, FREE_ITEMS, earnings } from './shop.ts';
+import { DEFAULT_LOOKS, EARN_ENDLESS, FREE_ITEMS, earnings, streakEarning } from './shop.ts';
 
 export interface Settings {
 	sound: number; // 0..1
@@ -68,10 +70,18 @@ export interface EndlessSave {
 	paths?: Paths;
 	/** The longest trip, in stops. */
 	bestTrip: number;
+	/** Postcards collected (`route/place`). */
+	postcards: string[];
+	/** Routes driven to the end. */
+	tripsDone: number;
+	/** Today's clock: the best run of each day played (in boards). */
+	clockDays: { [day: string]: number };
 }
 
 /** How many stops the map keeps. */
 const MAP_LEGS = 40;
+/** How many days of Today's clock to keep. */
+const CLOCK_DAYS = 60;
 
 type PerLevel<T> = { [L in Level]: T };
 
@@ -120,7 +130,7 @@ export const freshSave = (): SaveData => ({
 	coins: 0,
 	owned: [...FREE_ITEMS],
 	looks: { ...DEFAULT_LOOKS },
-	endless: { clockBest: 0, clockRuns: 0, trip: 0, stops: 0, legs: [], bestTrip: 0 },
+	endless: { clockBest: 0, clockRuns: 0, trip: 0, stops: 0, legs: [], bestTrip: 0, postcards: [], tripsDone: 0, clockDays: {} },
 });
 
 export function load(): SaveData {
@@ -195,16 +205,19 @@ export function finish(data: SaveData, id: string, level: Level, f: Omit<Finish,
 	const isBest = first && before.length > 0 && f.time < before[0].time;
 	const list = first ? [...before, { time: f.time, on: f.on, id }].sort((a, b) => a.time - b.time).slice(0, 5) : before;
 	const records = { ...data.records, [level]: list };
-	let streak = data.streak;
 	// A daily counts for the streak when it is finished on its own day.
-	const dailyToday = !!dailyDay && dailyDay === today && streak.lastDay !== today;
-	if (dailyToday) {
-		const current = streak.lastDay === addDays(today, -1) ? streak.current + 1 : 1;
-		streak = { current, best: Math.max(streak.best, current), lastDay: today };
-	}
+	const dailyToday = !!dailyDay && dailyDay === today && data.streak.lastDay !== today;
+	const streak = dailyToday ? grow(data.streak, today) : data.streak;
 	const earned: Earning[] = first ? earnings({ level, hints: f.hints, perfect: f.perfect, isBest, dailyToday, streak: streak.current }) : [];
 	const coins = data.coins + earned.reduce((sum, e) => sum + e.coins, 0);
 	return { data: { ...data, finished, games, records, streak, coins }, isBest, earned };
+}
+
+/** The streak after a daily is played today. */
+function grow(streak: SaveData['streak'], today: string): SaveData['streak'] {
+	if (streak.lastDay === today) return streak;
+	const current = streak.lastDay === addDays(today, -1) ? streak.current + 1 : 1;
+	return { current, best: Math.max(streak.best, current), lastDay: today };
 }
 
 /** Buys an item if the player can pay. Returns null when they can't. */
@@ -231,16 +244,66 @@ export function finishClock(data: SaveData, boards: number) {
 	return { data: { ...data, coins, endless: { ...e, clockRuns: e.clockRuns + 1, clockBest: Math.max(e.clockBest, boards) } }, earned, isBest };
 }
 
-/** The road reached the next stop: `leg` goes on the map. */
+/**
+ * Today's clock run ended. The first run of a day earns its boards and a bonus;
+ * a later run earns only the boards past that day's best. Playing it today
+ * keeps the daily streak, like today's puzzle.
+ */
+export function finishDailyClock(data: SaveData, day: string, boards: number, today: string) {
+	const e = data.endless;
+	// A run with no boards counts for nothing: no bonus, no streak, and the day stays unplayed.
+	if (boards === 0) return { data, earned: [] as Earning[], isBest: false, best: e.clockDays[day] ?? 0 };
+	const first = !(day in e.clockDays);
+	const before = e.clockDays[day] ?? 0;
+	const earned: Earning[] = [];
+	if (first) {
+		if (boards > 0) earned.push({ label: `${boards} board${boards === 1 ? '' : 's'}`, coins: boards * EARN_ENDLESS.clockPerBoard });
+		earned.push({ label: 'Today’s clock', coins: EARN_ENDLESS.dailyClock });
+	} else if (boards > before) {
+		earned.push({ label: `${boards - before} more than your best`, coins: (boards - before) * EARN_ENDLESS.clockPerBoard });
+	}
+	const grows = day === today && data.streak.lastDay !== today;
+	const streak = grows ? grow(data.streak, today) : data.streak;
+	const bonus = grows ? streakEarning(streak.current) : null;
+	if (bonus) earned.push(bonus);
+	const keep = Object.keys(e.clockDays).sort().slice(-(CLOCK_DAYS - 1));
+	const clockDays = Object.fromEntries([...keep.map((d) => [d, e.clockDays[d]]), [day, Math.max(before, boards)]]);
+	const coins = data.coins + earned.reduce((sum, x) => sum + x.coins, 0);
+	return { data: { ...data, coins, streak, endless: { ...e, clockDays } }, earned, isBest: !first && boards > before, best: Math.max(before, boards) };
+}
+
+/**
+ * Collects the postcards of every place the trip has reached and not yet
+ * collected, with their coins. Reaching the last place ends the route.
+ */
+function collect(data: SaveData) {
+	const e = data.endless;
+	const route = routeOf(e.trip);
+	const fresh = reached(route, e.stops).filter((p) => !e.postcards.includes(postcardId(route, p)));
+	const earned: Earning[] = fresh.map((p) => ({ label: p.name, coins: EARN_ENDLESS.roadPlace }));
+	const ended = fresh.length > 0 && e.stops >= tripLength(route);
+	if (ended) earned.push({ label: route.name, coins: EARN_ENDLESS.roadTripDone });
+	const endless = { ...e, postcards: [...e.postcards, ...fresh.map((p) => postcardId(route, p))], tripsDone: e.tripsDone + (ended ? 1 : 0) };
+	const coins = data.coins + earned.reduce((sum, x) => sum + x.coins, 0);
+	return { data: { ...data, coins, endless }, earned, places: fresh as Place[] };
+}
+
+/** The road reached the next stop: `leg` goes on the map, and a place gives its postcard. */
 export function roadStop(data: SaveData, leg: Leg) {
 	const e = data.endless;
 	const stops = e.stops + 1;
 	const earned: Earning[] = [{ label: 'Stop reached', coins: EARN_ENDLESS.roadPerStop }];
-	if (stops % EARN_ENDLESS.roadMilestone === 0) earned.push({ label: `${stops} stops`, coins: EARN_ENDLESS.roadMilestoneCoins });
 	const coins = data.coins + earned.reduce((sum, x) => sum + x.coins, 0);
 	const endless = { ...e, stops, legs: [...e.legs, leg].slice(-MAP_LEGS), paths: undefined, bestTrip: Math.max(e.bestTrip, stops) };
-	return { data: { ...data, coins, endless }, earned };
+	const got = collect({ ...data, coins, endless });
+	return { data: got.data, earned: [...earned, ...got.earned], places: got.places };
 }
+
+/** Postcards a trip earned before places were added (a long trip from an older version). */
+export const catchUp = (data: SaveData) => collect(data);
+
+/** True when the trip has reached the end of its route. */
+export const tripOver = (e: EndlessSave) => e.stops >= tripLength(routeOf(e.trip));
 
 /** Starts a new road trip. The best trip stays. */
 export const newTrip = (data: SaveData): SaveData => ({ ...data, endless: { ...data.endless, trip: data.endless.trip + 1, stops: 0, legs: [], paths: undefined } });

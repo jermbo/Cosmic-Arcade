@@ -376,10 +376,21 @@
 }
 
 .row-btn.done .row-end {
-	flex-direction: row;
+	color: var(--c3);
+}
+
+.row-end > span {
+	display: inline-flex;
 	align-items: center;
 	gap: 4px;
-	color: var(--c3);
+}
+
+.row-end .row-clock {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	color: var(--c4);
+	font-weight: 800;
 }
 
 .row-end small {
@@ -1313,6 +1324,445 @@ button.mode-card:active {
 	color: var(--ink);
 	font-weight: 800;
 	animation: bonus 1.6s ease forwards;
+}
+
+/* ============================================================ today's clock (title) */
+
+.clock-today {
+	display: grid;
+	grid-template-columns: 48px 1fr auto;
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+	padding: 10px 14px 10px 10px;
+	border: 0;
+	border-radius: var(--r-lg);
+	text-align: left;
+	background: var(--surface);
+	box-shadow: var(--shadow);
+	transition: transform 0.15s ease;
+}
+
+.clock-today:active {
+	transform: var(--press);
+}
+
+.ct-art {
+	display: grid;
+	place-items: center;
+	width: 48px;
+	height: 48px;
+	border-radius: var(--r);
+	background: var(--board);
+}
+
+.ct-art svg {
+	width: 34px;
+	height: 34px;
+}
+
+.ct-text {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	line-height: 1.25;
+}
+
+.ct-text b {
+	font-size: 1.1rem;
+	font-weight: 800;
+}
+
+.ct-text span {
+	color: var(--muted);
+	font-size: 0.88rem;
+}
+
+.ct-go {
+	padding: 8px 16px;
+	border: var(--bw) solid var(--outline);
+	border-radius: var(--r);
+	background: var(--c4);
+	color: var(--on-color);
+	font-weight: 800;
+	box-shadow: var(--shadow);
+}
+
+.clock-today.played .ct-go {
+	background: var(--surface-2);
+	color: var(--ink);
+}
+
+/* ============================================================ the answer, when time runs out */
+
+.clock-face.out b {
+	color: var(--bad);
+}
+
+.clock-note {
+	margin-left: auto;
+	padding: 4px 12px;
+	border-radius: 999px;
+	background: var(--accent-soft);
+	font-weight: 800;
+	font-size: 0.9rem;
+	animation: rise 0.4s ease both;
+}
+
+.board-wrap.showing {
+	position: relative;
+	cursor: pointer;
+}
+
+.board-wrap.showing .bd-lines .ln {
+	animation: none;
+}
+
+.skip-chip {
+	position: absolute;
+	right: 6px;
+	bottom: 6px;
+	padding: 6px 14px;
+	border: var(--bw) solid var(--outline);
+	border-radius: 999px;
+	background: var(--surface);
+	color: var(--ink);
+	font-weight: 800;
+	font-size: 0.85rem;
+	box-shadow: var(--shadow);
+	animation: rise 0.4s 0.6s ease both;
+}
+
+.close-call {
+	margin: 0;
+	text-align: center;
+	color: var(--muted);
+	font-weight: 700;
+}
+
+/* ============================================================ road: places and postcards */
+
+/* The frame hugs the board, so the road marks sit right at its edges. */
+.road .board-wrap.with-edges .board-frame {
+	width: min(100%, calc(100dvh - 330px));
+}
+
+.road .board-wrap.with-edges .board {
+	width: 100%;
+}
+
+.map-step {
+	flex: none;
+	display: flex;
+	align-items: center;
+}
+
+.map-flag {
+	flex: none;
+	display: grid;
+	place-items: end center;
+	width: 12px;
+	margin: 0 1px;
+}
+
+.flag-pole {
+	stroke: var(--ink);
+	stroke-width: 2;
+	stroke-linecap: round;
+}
+
+.flag-cloth {
+	stroke: var(--outline);
+	stroke-width: 1;
+	stroke-linejoin: round;
+}
+
+.road-next {
+	display: grid;
+	grid-template-columns: auto 1fr 72px;
+	align-items: center;
+	gap: 8px;
+	padding: 0 4px;
+	font-size: 0.92rem;
+	color: var(--muted);
+}
+
+.rn-flag {
+	width: 12px;
+	height: 12px;
+	border: var(--bw) solid var(--outline);
+	border-radius: 3px;
+	box-shadow: 0 0 0 1px var(--line);
+}
+
+.rn-text {
+	min-width: 0;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.rn-text b {
+	color: var(--ink);
+	font-weight: 800;
+}
+
+.rn-bar {
+	height: 8px;
+	border-radius: 999px;
+	background: var(--surface-2);
+	overflow: hidden;
+}
+
+.rn-bar i {
+	display: block;
+	height: 100%;
+	border-radius: 999px;
+	background: var(--c0);
+	transition: width 0.5s ease;
+}
+
+/* The postcard: printed paper, so it keeps its own colors in every theme. */
+.postcard {
+	display: block;
+	width: 100%;
+	height: auto;
+	overflow: visible;
+}
+
+.pc-paper {
+	fill: #fffaf0;
+	stroke: rgba(60, 40, 30, 0.18);
+	stroke-width: 0.6;
+}
+
+.pc-shadow {
+	fill: rgba(40, 25, 15, 0.22);
+}
+
+[data-style='bold'] .pc-paper {
+	stroke: #1d1a24;
+	stroke-width: 1.2;
+}
+
+[data-style='bold'] .pc-shadow {
+	fill: #1d1a24;
+	transform: translate(1.6px, 0.8px);
+}
+
+.pc-from {
+	font-family: var(--font-ui);
+	font-size: 6px;
+	font-weight: 700;
+	fill: #8a7a6c;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.pc-name {
+	font-family: var(--font-display);
+	font-weight: var(--display-weight, 800);
+	font-size: 10.5px;
+	fill: #2d2730;
+}
+
+.pc-stamp-edge {
+	fill: #fff;
+	stroke: #cbb9a8;
+	stroke-width: 0.6;
+	stroke-dasharray: 1.2 1;
+}
+
+.pc-postmark {
+	fill: none;
+	stroke: #6a5c7a;
+	stroke-width: 0.6;
+	opacity: 0.55;
+}
+
+.postcard.locked .pc-paper {
+	fill: var(--surface-2);
+	stroke: var(--line);
+}
+
+.pc-blank {
+	fill: none;
+	stroke: var(--line);
+	stroke-width: 1.2;
+	stroke-dasharray: 3 3;
+}
+
+.pc-q {
+	font-family: var(--font-display);
+	font-size: 26px;
+	fill: var(--muted);
+	opacity: 0.6;
+}
+
+.postcard.locked .pc-from {
+	fill: var(--muted);
+}
+
+/* A postcard tossed onto the table: it flies in, spins, and lands a little crooked. */
+.postcard.tossed {
+	width: min(100%, 320px);
+	align-self: center;
+	transform: rotate(-3deg);
+	animation: toss 0.85s cubic-bezier(0.2, 0.8, 0.3, 1.15) both;
+	filter: drop-shadow(0 6px 10px var(--drop));
+}
+
+@keyframes toss {
+	from {
+		transform: translate(-30%, -70%) rotate(-28deg) scale(0.6);
+		opacity: 0;
+	}
+	60% {
+		transform: translate(0, 4%) rotate(2deg) scale(1.03);
+		opacity: 1;
+	}
+	80% {
+		transform: translate(0, -1%) rotate(-4deg) scale(0.99);
+	}
+}
+
+.card-fan {
+	position: relative;
+	height: 130px;
+	display: grid;
+	place-items: center;
+}
+
+.card-fan .fanned {
+	position: absolute;
+	width: 150px;
+	transform: translateX(calc(var(--i) * 34px)) translateY(calc(var(--i) * var(--i) * 3px)) rotate(calc(var(--i) * 7deg));
+	animation: fan-in 0.6s calc(0.15s + (var(--i) + 3) * 0.08s) cubic-bezier(0.2, 0.8, 0.3, 1.2) both;
+	filter: drop-shadow(0 3px 5px var(--drop));
+}
+
+@keyframes fan-in {
+	from {
+		transform: translateY(40px) rotate(0deg) scale(0.8);
+		opacity: 0;
+	}
+}
+
+.arrival {
+	text-align: center;
+}
+
+.arrival h2 {
+	margin: 0;
+}
+
+.arrival p {
+	margin: 0;
+	color: var(--muted);
+}
+
+.arrival p b {
+	color: var(--ink);
+}
+
+/* Postcards on the Endless menu and the album. */
+.album-card {
+	display: grid;
+	grid-template-columns: 96px 1fr;
+	align-items: center;
+	gap: 14px;
+	width: 100%;
+	padding: 14px 16px;
+	border: 0;
+	border-radius: var(--r-lg);
+	text-align: left;
+	background: var(--surface);
+	box-shadow: var(--shadow-lg);
+}
+
+.album-card:active {
+	transform: var(--press);
+}
+
+.album-fan {
+	position: relative;
+	display: grid;
+	place-items: center;
+	height: 64px;
+}
+
+.album-fan .postcard {
+	position: absolute;
+	width: 78px;
+	transform: translateX(calc(var(--i, 0) * 9px)) rotate(calc(var(--i, 0) * 8deg));
+	filter: drop-shadow(0 2px 3px var(--drop));
+}
+
+.album-route h2 {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: 8px;
+	margin: 8px 0 10px;
+	font-size: 1.15rem;
+}
+
+.album-route h2 small {
+	color: var(--muted);
+	font-size: 0.85rem;
+	font-weight: 700;
+}
+
+.album-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+	gap: 14px;
+}
+
+.album-slot {
+	display: block;
+	padding: 0;
+	border: 0;
+	background: none;
+	transition: transform 0.2s ease;
+}
+
+button.album-slot:nth-child(odd) {
+	transform: rotate(-1.5deg);
+}
+
+button.album-slot:nth-child(even) {
+	transform: rotate(1.2deg);
+}
+
+button.album-slot:active {
+	transform: scale(0.97);
+}
+
+.postcard-view {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+	width: min(100%, 440px);
+	margin: auto;
+}
+
+.postcard-view .postcard.tossed {
+	width: 100%;
+}
+
+.postcard-view p {
+	margin: 0;
+	padding: 4px 12px;
+	border-radius: 999px;
+	background: var(--surface);
+	font-weight: 700;
+}
+
+.calm .postcard.tossed,
+.calm .card-fan .fanned {
+	animation: none;
 }
 
 /* ============================================================ update note */

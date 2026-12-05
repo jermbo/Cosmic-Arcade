@@ -146,3 +146,35 @@ export function hintColor(p: Puzzle, paths: Paths): number {
 		.sort((a, b) => p.solution[a].length - p.solution[b].length || a - b);
 	return wrong.length ? wrong[Math.floor(wrong.length / 2)] : -1;
 }
+
+/** True when line k is the answer line (drawn from either end). */
+export function isRight(p: Puzzle, paths: Paths, k: number): boolean {
+	const line = p.solution[k];
+	const mine = paths[k];
+	return mine.length === line.length && (mine.every((c, i) => c === line[i]) || mine.every((c, i) => c === line[line.length - 1 - i]));
+}
+
+/**
+ * The frames that draw the answer over the player's board, one square at a
+ * time: each wrong line is wiped, then grows from its first dot, cutting what
+ * is in its way. Right lines stay as they are.
+ */
+export function answerFrames(p: Puzzle, start: Paths): { paths: Paths; color: number; length: number; linked: boolean }[] {
+	const frames: { paths: Paths; color: number; length: number; linked: boolean }[] = [];
+	let cur = start.map((x) => x.slice());
+	p.solution.forEach((line, k) => {
+		if (isRight(p, cur, k)) return;
+		for (let i = 2; i <= line.length; i++) {
+			const part = line.slice(0, i);
+			const on = new Set(part);
+			cur = cur.map((path, j) => {
+				if (j === k) return part;
+				const cut = path.findIndex((c) => on.has(c));
+				if (cut < 0) return path;
+				return cut > 1 ? path.slice(0, cut) : [];
+			});
+			frames.push({ paths: cur, color: k, length: i, linked: i === line.length });
+		}
+	});
+	return frames;
+}

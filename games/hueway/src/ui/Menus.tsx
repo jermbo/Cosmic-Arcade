@@ -101,6 +101,7 @@ interface TitleProps {
 	onSettings: () => void;
 	onInstall?: () => void;
 	onEndless: () => void;
+	onTodayClock: () => void;
 }
 
 export function Title(props: TitleProps) {
@@ -110,6 +111,8 @@ export function Title(props: TitleProps) {
 	const done = data.finished[id];
 	const going = data.games[id];
 	const streak = liveStreak(data, today);
+	const clockBest = data.endless.clockDays[today];
+	const clockPlayed = clockBest !== undefined;
 	return (
 		<main className="menu title">
 			<div className="top-row">
@@ -134,6 +137,21 @@ export function Title(props: TitleProps) {
 					<span className="size">{sizeText(level)}</span>
 				</span>
 				<span className="today-cta">{done ? `Solved in ${formatTime(done.time)} · Play again` : going ? 'Continue' : 'Play'}</span>
+			</button>
+
+			<button type="button" className={`clock-today${clockPlayed ? ' played' : ''}`} onClick={props.onTodayClock}>
+				<span className="ct-art" aria-hidden="true">
+					<svg viewBox="0 0 60 60">
+						<circle cx="30" cy="32" r="22" className="ma-face" />
+						<path d="M30 32 L30 18 M30 32 L40 38" className="ma-hand" />
+						<rect x="25" y="4" width="10" height="6" rx="3" className="ma-face" />
+					</svg>
+				</span>
+				<span className="ct-text">
+					<b>Today’s clock</b>
+					<span>{clockPlayed ? `Best today: ${clockBest} board${clockBest === 1 ? '' : 's'}` : 'Same boards for all today'}</span>
+				</span>
+				<span className="ct-go">{clockPlayed ? 'Again' : 'Play'}</span>
 			</button>
 
 			<nav className="menu-grid">
@@ -197,13 +215,14 @@ export function Week({ data, today, onPlay, onBack }: { data: SaveData; today: s
 	const days = weekOf(today);
 	return (
 		<Screen title="This week" onBack={onBack}>
-			<p className="lead">Monday starts small. Each day grows, up to the big Sunday board. Only today’s puzzle counts for your streak.</p>
+			<p className="lead">Monday starts small. Each day grows, up to the big Sunday board. Play today’s puzzle or today’s clock to keep your streak.</p>
 			<ol className="list">
 				{days.map((day) => {
 					const level = levelOfDay(day);
 					const done = data.finished[`daily-${day}`];
 					const going = data.games[`daily-${day}`];
 					const future = day > today;
+					const clock = data.endless.clockDays[day];
 					return (
 						<li key={day}>
 							<button type="button" className={`row-btn${done ? ' done' : ''}${day === today ? ' now' : ''}`} disabled={future} onClick={() => onPlay(day)}>
@@ -215,7 +234,14 @@ export function Week({ data, today, onPlay, onBack }: { data: SaveData; today: s
 									<b>{LEVEL_NAME[level]}</b>
 									<span>{sizeText(level)}</span>
 								</span>
-								<span className="row-end">{future ? <Icon name="lock" size={18} /> : done ? <><Icon name="check" size={18} /> {formatTime(done.time)}</> : going ? 'Continue' : 'Play'}</span>
+								<span className="row-end">
+									<span>{future ? <Icon name="lock" size={18} /> : done ? <><Icon name="check" size={18} /> {formatTime(done.time)}</> : going ? 'Continue' : 'Play'}</span>
+									{clock !== undefined && (
+										<small className="row-clock" aria-label={`Clock: ${clock} boards`}>
+											<Icon name="clock" size={14} /> {clock}
+										</small>
+									)}
+								</span>
 							</button>
 						</li>
 					);
@@ -275,8 +301,9 @@ export function Rules({ onBack }: { onBack: () => void }) {
 				</ul>
 				<h2>Endless</h2>
 				<ul>
-					<li>Clock run: solve boards before time runs out. Each one adds time, and they grow.</li>
-					<li>Road trip: the red line is the road. It leaves on the right, and the next board starts there. No clock.</li>
+					<li>Clock run: solve boards before time runs out. Each one adds time, and they grow. When time runs out, the answer to the last board draws itself in.</li>
+					<li>Today’s clock: a Clock run with the same boards for everyone today. Your best run of the day counts, and it keeps your streak.</li>
+					<li>Road trip: the red line is the road. It leaves on the right, and the next board starts there. No clock. Each trip follows a route: reach a place to get its postcard, and reach the last place to finish the trip.</li>
 				</ul>
 				<h2>Coins</h2>
 				<p>Every solved puzzle earns coins. You get more for bigger boards, no hints, perfect lines (each color drawn in one go), a new best time and your daily streak. Spend them in the shop.</p>
