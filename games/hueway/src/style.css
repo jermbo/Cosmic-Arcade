@@ -1,7 +1,7 @@
 /*
  * Hueway's own parts. The themes, the two styles (Soft and Bold), the fonts and
  * the shared parts (buttons, sheets, settings, tabs) come from the cozy kit
- * (games/cozy-kit), loaded first in main.tsx. Rules here use only kit tokens,
+ * (games/cozy-kit), loaded first in main.ts. Rules here use only kit tokens,
  * so they follow every theme and both styles.
  */
 

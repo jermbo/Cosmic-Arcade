@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 
@@ -70,8 +71,7 @@ self.addEventListener('fetch', (event) => {
 // Relative paths, because the arcade serves the build from /games/<slug>/play/.
 export default defineConfig({
 	base: './',
-	plugins: [serviceWorker()],
+	plugins: [svelte(), serviceWorker()],
 	// The bots think in a module worker.
 	worker: { format: 'es' },
-	oxc: { jsx: { runtime: 'automatic', importSource: 'react' } },
 });

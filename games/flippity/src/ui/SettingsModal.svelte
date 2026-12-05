@@ -1,0 +1,73 @@
+<script lang="ts">
+	import type { Settings } from '../app/save.ts';
+	import Icon from './Icon.svelte';
+	import Toggle from './Toggle.svelte';
+
+	interface SettingsProps {
+		settings: Settings;
+		onChange: (s: Settings) => void;
+		onClose: () => void;
+		onShop: () => void;
+		onWipe: () => void;
+	}
+
+	let { settings: s, onChange, onClose, onShop, onWipe }: SettingsProps = $props();
+	let wipeAsk = $state(false);
+	const set = <K extends keyof Settings>(k: K, v: Settings[K]) => onChange({ ...s, [k]: v });
+</script>
+
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+<div class="sheet-back" data-layer="true" onclick={onClose}>
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions, a11y_interactive_supports_focus -->
+	<div class="sheet settings" role="dialog" aria-modal="true" aria-label="Settings" onclick={(e) => e.stopPropagation()}>
+		<header class="sheet-head">
+			<h2>Settings</h2>
+			<button type="button" class="icon-btn" onclick={onClose} aria-label="Close">
+				<Icon name="close" />
+			</button>
+		</header>
+		<label class="setting">
+			<span>Sounds</span>
+			<input type="range" min={0} max={1} step={0.05} value={s.sound} oninput={(e) => set('sound', Number(e.currentTarget.value))} />
+		</label>
+		<label class="setting">
+			<span>Music</span>
+			<input type="range" min={0} max={1} step={0.05} value={s.music} oninput={(e) => set('music', Number(e.currentTarget.value))} />
+		</label>
+		<div class="setting">
+			<span>Style<small>Soft clay or bold ink</small></span>
+			<span class="seg" role="group" aria-label="Style">
+				{#each ['soft', 'bold'] as const as st (st)}
+					<button type="button" aria-pressed={s.style === st} onclick={() => set('style', st)}>{st === 'soft' ? 'Soft' : 'Bold'}</button>
+				{/each}
+			</span>
+		</div>
+		<Toggle label="Vibration" on={s.haptics} onChange={(v) => set('haptics', v)} />
+
+		<h3 class="setting-group">Accessibility</h3>
+		<Toggle label="Move dots" hint="A soft dot on every square you can play" on={s.moveDots} onChange={(v) => set('moveDots', v)} />
+		<label class="setting">
+			<span>Motion</span>
+			<select value={s.motion} onchange={(e) => set('motion', e.currentTarget.value as Settings['motion'])}>
+				<option value="auto">Follow device</option>
+				<option value="full">Full</option>
+				<option value="reduced">Calm</option>
+			</select>
+		</label>
+
+		<div class="row wrap">
+			<button type="button" class="btn" onclick={onShop}><Icon name="shop" size={18} /> Shop</button>
+		</div>
+		{#if wipeAsk}
+			<div class="danger">
+				<p>Delete all progress, Pips and shop items? This can't be undone.</p>
+				<div class="row">
+					<button type="button" class="btn" onclick={() => (wipeAsk = false)}>Keep it</button>
+					<button type="button" class="btn bad" onclick={onWipe}>Delete</button>
+				</div>
+			</div>
+		{:else}
+			<button type="button" class="btn ghost small-text" onclick={() => (wipeAsk = true)}>Reset all progress</button>
+		{/if}
+	</div>
+</div>

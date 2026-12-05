@@ -1,14 +1,9 @@
 /** Keys for the menus: arrows move focus between buttons. */
-import { useEffect, useRef } from 'react';
 
-export function useKeys(onKey: (e: KeyboardEvent) => void) {
-	const handler = useRef(onKey);
-	handler.current = onKey;
-	useEffect(() => {
-		const fn = (e: KeyboardEvent) => handler.current(e);
-		window.addEventListener('keydown', fn);
-		return () => window.removeEventListener('keydown', fn);
-	}, []);
+/** Listens for keys on the window. Returns the function that stops listening. */
+export function onKeys(onKey: (e: KeyboardEvent) => void): () => void {
+	window.addEventListener('keydown', onKey);
+	return () => window.removeEventListener('keydown', onKey);
 }
 
 /**

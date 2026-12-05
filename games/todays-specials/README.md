@@ -22,7 +22,7 @@ npm run dev -w todays-specials
 | ---------------------------- | ----------------------- |
 | The words on any card        | `src/data/tables.json`, then `npm run tables` |
 | The rules                    | `rules/*.md` (the tables come from `tables.json`) |
-| The printed book             | `src/print/` (`pages.tsx` sets what is on each sheet) |
+| The printed book             | `src/print/` (`pages.ts` sets what is on each sheet) |
 | The chalkboard lines         | `src/data/chalk.ts` (draft text) |
 | Seconds per turn, crew size  | `src/core/session.ts`   |
 | Marker colors and line sizes | `src/core/strokes.ts`   |

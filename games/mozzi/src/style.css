@@ -8,7 +8,7 @@
 
 /* ============================================================ tokens
  * Themes, the two styles (Soft and Bold) and the fonts come from the cozy kit
- * (games/cozy-kit), loaded first in main.tsx. These are Mozzi's own names,
+ * (games/cozy-kit), loaded first in main.ts. These are Mozzi's own names,
  * made from kit tokens. They sit on every [data-theme] box too, so a shop
  * preview shows its own theme.
  */
