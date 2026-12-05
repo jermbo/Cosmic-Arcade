@@ -1,7 +1,7 @@
 /*
  * Bobble's own parts. The themes, the two styles (Soft and Bold), the fonts and the
  * shared parts (buttons, sheets, settings, tabs) come from the cozy kit
- * (games/cozy-kit), loaded first in main.tsx. shared.css holds the menu parts that
+ * (games/cozy-kit), loaded first in main.ts. shared.css holds the menu parts that
  * Bobble shares with Flippity. Rules here use only kit tokens and Bobble's own
  * tokens below, so they follow every theme and both styles.
  */

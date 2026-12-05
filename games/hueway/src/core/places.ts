@@ -4,7 +4,7 @@
  * ends the trip, and the next trip takes the next route.
  *
  * Add a route: add it to ROUTES. Add a scene: add it to Scene, SCENE_GROUND
- * here and SCENES in src/ui/Postcard.tsx. All of this is data: tune here.
+ * here and the scenes in src/ui/Postcard.svelte. All of this is data: tune here.
  */
 
 export type Scene = 'meadow' | 'forest' | 'coast' | 'hills' | 'desert' | 'mountains' | 'lake' | 'snow' | 'town';

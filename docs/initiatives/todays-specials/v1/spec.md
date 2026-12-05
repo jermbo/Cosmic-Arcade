@@ -93,7 +93,7 @@ Example: a crew of three opens the helper. They flip the four job cards and get 
     - c. A pocket guide that folds into eight small pages from one sheet
     - d. Print everything or one part, and a setting that saves ink
 12. The game project
-    - a. React, TypeScript and Vite, like the other card and puzzle games
+    - a. Svelte, TypeScript and Vite, like the other card and puzzle games (moved from React on 2026-12-05)
     - b. A PWA: it installs and plays offline
     - c. Phone and desktop, in any shape of window (D7). Escape and the back button of the phone stay in the game
     - d. A link goes back to the game page

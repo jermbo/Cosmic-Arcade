@@ -5,26 +5,27 @@
 	"type": "module",
 	"scripts": {
 		"dev": "vite --open --host --port 4015",
-		"build": "npm test && tsc && vite build",
+		"build": "npm test && npm run check && vite build",
+		"check": "svelte-check --tsconfig ./tsconfig.json",
 		"preview": "vite preview",
 		"test": "node scripts/test-puzzles.ts && node ../cozy-kit/scripts/check-colors.js",
 		"compare-controls": "node scripts/compare-controls.ts",
 		"icons": "node scripts/make-icons.ts"
 	},
 	"arcade": {
-		"engine": "react",
+		"engine": "svelte",
 		"outDir": "dist"
 	},
 	"dependencies": {
 		"@arcade/app-life": "1.0.0",
-		"@arcade/cozy-kit": "1.0.0",
-		"react": "19.3.1",
-		"react-dom": "19.3.1"
+		"@arcade/cozy-kit": "1.0.0"
 	},
 	"devDependencies": {
-		"@types/react": "19.3.0",
-		"@types/react-dom": "19.3.0",
-		"typescript": "7.0.2",
+		"@sveltejs/vite-plugin-svelte": "7.3.1",
+		"@tsconfig/svelte": "5.0.9",
+		"svelte": "5.59.1",
+		"svelte-check": "4.7.8",
+		"typescript": "~6.0.3",
 		"vite": "8.3.6"
 	}
 }

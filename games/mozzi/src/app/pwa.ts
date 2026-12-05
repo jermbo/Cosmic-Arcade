@@ -35,7 +35,7 @@ export async function promptInstall() {
 
 let started = false;
 
-/** `changed` runs when the install button should show or hide. Safe to call twice (React StrictMode). */
+/** `changed` runs when the install button should show or hide. Safe to call twice. */
 export function setupPwa(changed: () => void) {
 	if (started) return;
 	started = true;

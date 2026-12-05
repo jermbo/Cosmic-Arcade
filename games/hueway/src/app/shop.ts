@@ -2,8 +2,8 @@
  * The shop: every item, every price and every coin reward lives here as data.
  * Add an item: add it to CATALOG, then give it a look:
  *  - theme: themes come from the cozy kit (games/cozy-kit/themes.js);
- *  - line: a case in LINE_LOOKS (src/ui/Board.tsx);
- *  - dot: a case in DOT_LOOKS (src/ui/Board.tsx);
+ *  - line: a snippet in LINE_LOOKS (src/ui/Board.svelte);
+ *  - dot: a snippet in DOT_LOOKS (src/ui/Board.svelte);
  *  - sound: an entry in PACKS in audio.ts.
  */
 import { FREE_THEMES, THEMES } from '@arcade/cozy-kit/themes.js';

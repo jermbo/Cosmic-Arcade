@@ -1,6 +1,6 @@
 /**
  * The state of one window being played, and every change the player can make.
- * Pure functions: the React side calls `step(state, action)` and gets a new state.
+ * Pure functions: the Svelte side calls `step(state, action)` and gets a new state.
  */
 import { CELLS, PEERS } from '../core/grid.ts';
 import type { Hint } from '../core/hints.ts';

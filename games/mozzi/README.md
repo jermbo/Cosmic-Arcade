@@ -4,7 +4,7 @@ A daily logic puzzle: fill a small mosaic window by giving each of its 16 tiles 
 
 **Rules.** Each row and each column has every number once and every color once. Each number + color pair (like "ruby 2") is used once in the whole window. No boxes. Some parts start locked ("set in lead"): those are the clues.
 
-TypeScript, React and Vite. The puzzle logic has no UI code and runs in Node for tests.
+TypeScript, Svelte and Vite. The puzzle logic has no UI code and runs in Node for tests.
 
 ## Run it
 
@@ -38,7 +38,7 @@ flowchart LR
     audio[audio.ts<br/>Web Audio packs]
     input[input.ts<br/>keys + gamepad]
   end
-  subgraph ui["src/ui — React"]
+  subgraph ui["src/ui — Svelte"]
     App --> Play --> Board & HintPanel
     App --> Menus & Shop
   end
@@ -54,9 +54,9 @@ flowchart LR
 | `src/core/` | Pure logic. Tiles are numbered 0–15 (row × 4 + column). Numbers and colors are 0–3. A pair is `number × 4 + color`. |
 | `src/app/game.ts` | One window being played: every move is `step(state, action)`, which returns a new state plus events (for sound, effects and screen-reader messages). |
 | `src/app/shop.ts` | Every shop item, price and coin reward, as data. |
-| `src/ui/Board.tsx` | The window: a 4×4 grid of HTML buttons. All its looks come from CSS tokens. |
-| `src/ui/Play.tsx` | The play screen (layout C), hint and pairs sheets, results and the tutorial. |
-| `src/ui/Mozzi.tsx` | The mascot and its moods. |
+| `src/ui/Board.svelte` | The window: a 4×4 grid of HTML buttons. All its looks come from CSS tokens. |
+| `src/ui/Play.svelte` | The play screen (layout C), hint and pairs sheets, results and the tutorial. |
+| `src/ui/Mozzi.svelte` | The mascot and its moods. |
 | `src/style.css` | Themes (`[data-theme]`), tile styles (`[data-tiles]`), layout and motion. |
 | `scripts/` | Tests and the control-style comparison. |
 
@@ -209,7 +209,7 @@ Soft clay: puffy tiles that press down, calm flat colors, no hard outlines. The 
 
 ## Mozzi
 
-Mozzi is four tiles in a 2×2 body, one per color, with a face across them. It is drawn in HTML and CSS (`src/ui/Mozzi.tsx`), so it always wears the current theme and tile style.
+Mozzi is four tiles in a 2×2 body, one per color, with a face across them. It is drawn in HTML and CSS (`src/ui/Mozzi.svelte`), so it always wears the current theme and tile style.
 
 | Moment | What Mozzi does |
 | ------ | --------------- |

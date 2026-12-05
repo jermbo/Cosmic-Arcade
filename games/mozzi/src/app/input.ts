@@ -1,5 +1,4 @@
 /** Keyboard and gamepad input, turned into simple commands. */
-import { useEffect, useRef } from 'react';
 
 export type Pad = 'up' | 'down' | 'left' | 'right' | 'a' | 'b' | 'x' | 'y' | 'lb' | 'rb' | 'select' | 'start';
 
@@ -19,62 +18,52 @@ const BUTTONS: [number, Pad][] = [
 ];
 const DIRS: Pad[] = ['up', 'down', 'left', 'right'];
 
-/** Calls `onPad` for each gamepad press. Arrows repeat while held. */
-export function useGamepad(onPad: (cmd: Pad) => void, onConnect?: () => void) {
-	const handler = useRef(onPad);
-	handler.current = onPad;
-	const connect = useRef(onConnect);
-	connect.current = onConnect;
-	useEffect(() => {
-		let raf = 0;
-		const held = new Map<Pad, number>(); // when it repeats next
-		const poll = () => {
-			raf = requestAnimationFrame(poll);
-			const pads = navigator.getGamepads?.() ?? [];
-			const down = new Set<Pad>();
-			for (const gp of pads) {
-				if (!gp) continue;
-				for (const [i, cmd] of BUTTONS) if (gp.buttons[i]?.pressed) down.add(cmd);
-				const [ax = 0, ay = 0] = gp.axes;
-				if (ax < -0.5) down.add('left');
-				if (ax > 0.5) down.add('right');
-				if (ay < -0.5) down.add('up');
-				if (ay > 0.5) down.add('down');
+/** Calls `onPad` for each gamepad press. Arrows repeat while held. Returns a stop function. */
+export function listenGamepad(onPad: (cmd: Pad) => void, onConnect?: () => void) {
+	let raf = 0;
+	const held = new Map<Pad, number>(); // when it repeats next
+	const poll = () => {
+		raf = requestAnimationFrame(poll);
+		const pads = navigator.getGamepads?.() ?? [];
+		const down = new Set<Pad>();
+		for (const gp of pads) {
+			if (!gp) continue;
+			for (const [i, cmd] of BUTTONS) if (gp.buttons[i]?.pressed) down.add(cmd);
+			const [ax = 0, ay = 0] = gp.axes;
+			if (ax < -0.5) down.add('left');
+			if (ax > 0.5) down.add('right');
+			if (ay < -0.5) down.add('up');
+			if (ay > 0.5) down.add('down');
+		}
+		const now = performance.now();
+		for (const cmd of down) {
+			const next = held.get(cmd);
+			if (next === undefined) {
+				held.set(cmd, now + 320);
+				onPad(cmd);
+			} else if (DIRS.includes(cmd) && now >= next) {
+				held.set(cmd, now + 110);
+				onPad(cmd);
 			}
-			const now = performance.now();
-			for (const cmd of down) {
-				const next = held.get(cmd);
-				if (next === undefined) {
-					held.set(cmd, now + 320);
-					handler.current(cmd);
-				} else if (DIRS.includes(cmd) && now >= next) {
-					held.set(cmd, now + 110);
-					handler.current(cmd);
-				}
-			}
-			for (const cmd of [...held.keys()]) if (!down.has(cmd)) held.delete(cmd);
-		};
-		const start = () => {
-			connect.current?.();
-			if (!raf) poll();
-		};
-		window.addEventListener('gamepadconnected', start);
-		if ((navigator.getGamepads?.() ?? []).some(Boolean)) start();
-		return () => {
-			window.removeEventListener('gamepadconnected', start);
-			cancelAnimationFrame(raf);
-		};
-	}, []);
+		}
+		for (const cmd of [...held.keys()]) if (!down.has(cmd)) held.delete(cmd);
+	};
+	const start = () => {
+		onConnect?.();
+		if (!raf) poll();
+	};
+	window.addEventListener('gamepadconnected', start);
+	if ((navigator.getGamepads?.() ?? []).some(Boolean)) start();
+	return () => {
+		window.removeEventListener('gamepadconnected', start);
+		cancelAnimationFrame(raf);
+	};
 }
 
-export function useKeys(onKey: (e: KeyboardEvent) => void) {
-	const handler = useRef(onKey);
-	handler.current = onKey;
-	useEffect(() => {
-		const fn = (e: KeyboardEvent) => handler.current(e);
-		window.addEventListener('keydown', fn);
-		return () => window.removeEventListener('keydown', fn);
-	}, []);
+/** Calls `onKey` for each key press on the window. Returns a stop function. */
+export function listenKeys(onKey: (e: KeyboardEvent) => void) {
+	window.addEventListener('keydown', onKey);
+	return () => window.removeEventListener('keydown', onKey);
 }
 
 /**

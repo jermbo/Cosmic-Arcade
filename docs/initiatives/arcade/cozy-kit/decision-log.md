@@ -57,7 +57,7 @@ parent: README.md
 
 **Choice:** Plain JS data (`themes.js`) with types, CSS made from it (`kit.css`), fonts, and shared CSS parts. Kerplunk keeps a copy, made by `tools/copy-kit.js`.
 
-**Reason:** Kerplunk has no bundler and draws on a canvas, so it needs the colors as data and files it can copy. The React games read the same files.
+**Reason:** Kerplunk has no bundler and draws on a canvas, so it needs the colors as data and files it can copy. The React games read the same files. (2026-12-05: those games now use Svelte, and read the files the same way.)
 
 ## D5. One palette per tone, safe for color blindness
 
