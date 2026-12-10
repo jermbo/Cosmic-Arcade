@@ -191,6 +191,23 @@ for (let trip = 0; trip < 4; trip++) {
 	}
 }
 
+// A new place can start on a smaller board. The road must still go on from any row it left on.
+for (const [t, route] of ROUTES.entries()) {
+	let at = 0;
+	for (const place of route.places.slice(0, -1)) {
+		at += place.stops;
+		const before = roadSize(t, at - 1);
+		const after = roadSize(t, at);
+		for (let row = 0; row < before; row++) {
+			const p = roadBoard(t, at, row);
+			if (p.w !== after) fail(`${p.id}: wrong size after a place`);
+			if (entryRow(p) !== Math.min(row, after - 1)) fail(`${p.id}: road from row ${row} starts in row ${entryRow(p)}`);
+			checkPuzzle(p, true);
+			count++;
+		}
+	}
+}
+
 console.log(`Checked ${count} puzzles in ${((performance.now() - start) / 1000).toFixed(1)} s.`);
 console.log('Average ms per puzzle (make + check):', Object.entries(timing).map(([l, ms]) => `${l} ${ms.toFixed(1)}`).join(', '));
 if (failures) {

@@ -75,11 +75,14 @@ export const entryRow = (p: Puzzle) => Math.floor(p.solution[0][0] / p.w);
  * Road trip stop n. `entry` is the row the road must come in on (null for the
  * first stop). Line 0 runs from that row on the left edge to the right edge.
  */
-export function roadBoard(trip: number, n: number, entry: number | null): Puzzle {
+export function roadBoard(trip: number, n: number, entryWanted: number | null): Puzzle {
+	const size = roadSize(trip, n);
+	// A new place can start on a smaller board than the last stop. The road then
+	// comes in on the nearest row that the board has.
+	const entry = entryWanted === null ? null : Math.max(0, Math.min(size - 1, entryWanted));
 	const key = `road-${trip}-${n}-${entry}`;
 	const hit = made.get(key);
 	if (hit) return hit;
-	const size = roadSize(trip, n);
 	const pick = (p: Puzzle): Puzzle | null => {
 		const w = p.w;
 		const left = (c: number) => c % w === 0 && (entry === null || Math.floor(c / w) === entry);
@@ -91,7 +94,8 @@ export function roadBoard(trip: number, n: number, entry: number | null): Puzzle
 		const solution = [road, ...p.solution.filter((_, i) => i !== k)];
 		return { ...p, solution, pairs: solution.map((l) => ({ a: l[0], b: l[l.length - 1] })) };
 	};
-	const p = makeBoard(`road-${trip}-${n}`, size, `hueway-road-${trip}-${n}`, pick);
+	// If no board fits that row, let the road come in anywhere, so the trip never gets stuck.
+	const p = makeBoard(`road-${trip}-${n}`, size, `hueway-road-${trip}-${n}`, pick) ?? (entry === null ? null : roadBoard(trip, n, null));
 	if (!p) throw new Error('No road board');
 	made.set(key, p);
 	return p;
