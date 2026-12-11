@@ -135,3 +135,46 @@ The owner was then asked how A and B should fit: one mode with both ideas, two m
 **Choice:** Destinations and postcards first. Each trip follows a route of six places, 25 stops apart. Each place gives a postcard, and the last place ends the trip. The next trip takes a new route. Board sizes grow on each leg and reset a little after each place. A trip from before this change gets the postcards it has already earned when it is opened. Forks and special stops are left for later.
 
 **Reason:** It gives the calm mode a goal and a thing to collect, and keeps it calm. The red road runs through every postcard, so the cards belong to this game.
+
+## D11. Clock runs start at 5×5
+
+**Date:** 2026-12-10
+
+**Question:** The owner felt they kept solving the same few boards in the Clock run. Is that true?
+
+**Choice:** Yes, for the first two boards. A 4×4 board with three colors and one answer has only about 40 shapes (turns and mirrors counted as one), so in 300 runs the first board came up as only 41 different shapes. 5×5 gave 287 of 300, and 6×6 and up gave all 300. Clock runs now start at 5×5 and still grow every two boards, up to 9×9.
+
+**Reason:** The first boards are the ones seen on every run, so they must vary most. The lab's Variety report shows the numbers for any mode.
+
+## D12. The lab: hidden dev tools
+
+**Date:** 2026-12-10
+
+**Question:** How can the owner check that puzzles are different, see the answer to a puzzle, and make puzzles by hand?
+
+**Choice:** A hidden lab, like Kerplunk's: tap the logo 7 times on the title (or open the game with `?dev`). Once open, a Lab button shows on the title. It has four tabs:
+
+- **Look up:** a puzzle code shows the board, its answer, and how hard it is. A list shows every board you have been shown, and which came back.
+- **Make:** tap squares to place dots. The solver checks it live: no answer, one, or more (two answers side by side, with the squares that differ ringed). Codes can be copied, saved, and played.
+- **Variety:** makes many Clock, Practice or Daily boards and counts how many differ.
+- **Tools:** jump the road trip to any stop, add coins, freeze the clock, turn the board chips on or off.
+
+With dev mode on, a chip under every board shows its code (tap to copy), how often it has been seen, and how hard it is.
+
+A **puzzle code** (`7F-3K9Q-…`) holds the size, the color count and every dot, so it rebuilds any board, from any mode or made by hand. Colors don't count. The **seen log** keeps boards by shape, so a board turned or mirrored counts as the same one. Dev mode, the seen log and made puzzles live outside the save, so a progress reset keeps them. Lab puzzles pay no coins.
+
+**Reason:** The owner asked for codes they can look up, a maker that checks for one answer, and a way to prove variety.
+
+**Found while building it:** puzzles are made so that no line touches itself (two parts of one line never sit side by side). The game accepts any full board, so some puzzles can also be solved another way, with a line that folds back beside itself. In a sample of 60 practice puzzles per level, 2 Easy, 8 Medium, 12 Hard, 24 Expert and 37 Master could.
+
+## D13. Other ways to solve are fine
+
+**Date:** 2026-12-10
+
+**Question:** Many puzzles can also be solved with a line that touches itself (see D12). Should the puzzle maker reject them, or the game accept only the intended answer?
+
+**Options:** Reject those puzzles (every daily and practice puzzle would change), accept only the intended answer, or leave it.
+
+**Choice:** Leave it. Any full board that follows the rules is a fair solve. The lab lists every way to solve a board (up to 24), each beside the first with the squares that differ ringed. It calls a board "One answer ✓" by the puzzle rule and notes the other ways calmly. A board that can only be solved with a line touching itself still counts as solvable, and can be played.
+
+**Reason:** The owner's view: the point is to solve the puzzle, and a valid way is a valid way. The cost is small: a "there's only one answer" guess is less sure, and the Clock's answer replay may show a different way than the player took.

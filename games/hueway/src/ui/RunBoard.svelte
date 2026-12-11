@@ -8,6 +8,7 @@
 	import type { Looks } from '../app/shop.ts';
 	import type { Puzzle } from '../core/types.ts';
 	import Board from './Board.svelte';
+	import DevChip from './DevChip.svelte';
 	import Icon from './Icon.svelte';
 
 	interface RunBoardProps {
@@ -93,6 +94,7 @@
 		</button>
 	{/if}
 </div>
+<DevChip {p} />
 <footer class="tools two">
 	<button type="button" class="tool" onclick={lines.undo} disabled={!lines.canUndo || !!show}>
 		<Icon name="undo" />

@@ -31,10 +31,14 @@ Hueway (`games/hueway`) is a color-line puzzle for the arcade. Each color has tw
 - Tint, a paint-drop mascot, takes the color of the line you draw.
 - Each line plays its own little tune as it grows (soft synth, Web Audio).
 - Endless has two modes (see [D7](decision-log.md#d7-endless-is-two-modes-clock-run-and-road-trip)):
-  - **Clock run:** 60 seconds to start. Each solved board adds 4 seconds per row. Boards grow every two solves, from 4×4 to 9×9. The score is the number of boards. Back ends the run. When time runs out, the answer to the last board draws itself in, one square at a time with each line's tune; a tap skips it (see [D9](decision-log.md#d9-show-the-answer-when-time-runs-out)).
+  - **Clock run:** 60 seconds to start. Each solved board adds 4 seconds per row. Boards grow every two solves, from 5×5 to 9×9 (4×4 boards repeated too often: see [D11](decision-log.md#d11-clock-runs-start-at-5x5)). The score is the number of boards. Back ends the run. When time runs out, the answer to the last board draws itself in, one square at a time with each line's tune; a tap skips it (see [D9](decision-log.md#d9-show-the-answer-when-time-runs-out)).
   - **Road trip:** no clock. Line 0 (red) is the road. It starts on the left edge, in the row where the last stop's road left, and ends on the right edge. When a new place starts on a smaller board, the road comes in on the nearest row the board has. The trip is saved, so you can stop and go on later. A map shows the last 40 stops, on the ground color of each place, with a flag where a place was reached.
   - **Routes and postcards:** each trip follows a route of six places, 25 stops apart (150 stops in all). Reaching a place gives its postcard. Reaching the last place ends the trip, and the next trip takes the next route. Board sizes follow the route: each leg grows, from 5×5 at the start up to 8×8 on the last leg. Three routes, 18 postcards. Routes live in `src/core/places.ts`, postcard art in `src/ui/Postcard.svelte` (see [D10](decision-log.md#d10-road-trips-have-an-end)).
 - Endless boards have no hints. All their numbers live in `src/core/endless.ts`, `src/core/places.ts` and `EARN_ENDLESS` in `src/app/shop.ts`.
+
+## The lab (hidden)
+
+Tap the logo 7 times on the title, or open the game with `?dev`. The lab looks up any puzzle by its code and shows the answer, checks puzzles you make by hand, shows every way to solve a board, counts how varied the boards are, and has test shortcuts. See [D12](decision-log.md#d12-the-lab-hidden-dev-tools). Code: `src/ui/Lab*.svelte`, `src/core/code.ts`, `src/core/variety.ts`, `src/app/dev.svelte.ts`, `src/app/seen.ts`, `src/app/lab.worker.ts`.
 
 ## How puzzles are made
 

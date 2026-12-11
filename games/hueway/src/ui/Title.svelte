@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { dev, secretDoor } from '../app/dev.svelte.ts';
 	import type { SaveData } from '../app/save.ts';
 	import { formatTime, liveStreak } from '../app/save.ts';
 	import { LEVEL_NAME } from '../app/shop.ts';
@@ -21,6 +22,8 @@
 		onInstall?: () => void;
 		onEndless: () => void;
 		onTodayClock: () => void;
+		/** The lab: opened by the secret door (tap the logo 7 times). */
+		onLab: () => void;
 	}
 
 	let props: TitleProps = $props();
@@ -34,6 +37,7 @@
 	const streak = $derived(liveStreak(data, today));
 	const clockBest = $derived(data.endless.clockDays[today]);
 	const clockPlayed = $derived(clockBest !== undefined);
+	const knock = secretDoor(() => props.onLab());
 </script>
 
 <main class="menu title">
@@ -45,7 +49,9 @@
 	</div>
 	<div class="hero">
 		<TitleTint cheer={!!done} />
-		<Logo />
+		<!-- The secret door to the lab: tap the logo 7 times. -->
+		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+		<div class="logo-door" onclick={knock}><Logo /></div>
 		<p class="tagline">Join every color. Fill every square.</p>
 	</div>
 
@@ -106,6 +112,11 @@
 		{#if props.onInstall}
 			<button type="button" class="btn ghost" onclick={props.onInstall}>
 				<Icon name="download" size={18} /> Install
+			</button>
+		{/if}
+		{#if dev.on}
+			<button type="button" class="btn ghost" onclick={props.onLab}>
+				<Icon name="flask" size={18} /> Lab
 			</button>
 		{/if}
 		<a class="btn ghost" href="../">

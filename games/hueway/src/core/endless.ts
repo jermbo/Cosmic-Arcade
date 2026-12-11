@@ -1,7 +1,7 @@
 /**
  * Boards for the two Endless modes.
  *
- * Clock run: boards grow as the run goes on (4×4, 4×4, 5×5, 5×5, …).
+ * Clock run: boards grow as the run goes on (5×5, 5×5, 6×6, 6×6, …).
  * Road trip: line 0 is the road. Sizes follow the route (places.ts). It
  * starts on the left edge, in the row where
  * the last board's road left, and ends on the right edge.
@@ -23,8 +23,11 @@ export const ENDLESS_COLORS: Record<number, [number, number]> = {
 	9: [8, 9],
 };
 
-/** Clock run: the size of board n (from 0). Tune here. */
-export const clockSize = (n: number) => Math.min(9, 4 + Math.floor(n / 2));
+/**
+ * Clock run: the size of board n (from 0). Tune here.
+ * It starts at 5×5: a 4×4 board with one answer has only about 40 shapes, so they came back too often.
+ */
+export const clockSize = (n: number) => Math.min(9, 5 + Math.floor(n / 2));
 
 /** Clock run: the clock at the start, and the time a solved board gives back. Tune here. */
 export const CLOCK = {
@@ -56,12 +59,18 @@ function makeBoard(id: string, size: number, seedText: string, accept?: (p: Puzz
 /** Boards made this visit, so a board made early (while you play the last one) is ready at once. */
 const made = new Map<string, Puzzle>();
 
+/** Clock board n of a run, made fresh (not kept). */
+export function makeClockBoard(run: string, n: number): Puzzle {
+	const p = makeBoard(`clock-${run}-${n}`, clockSize(n), `hueway-clock-${run}-${n}`);
+	if (!p) throw new Error('No clock board');
+	return p;
+}
+
 export function clockBoard(run: string, n: number): Puzzle {
 	const id = `clock-${run}-${n}`;
 	const hit = made.get(id);
 	if (hit) return hit;
-	const p = makeBoard(`clock-${run}-${n}`, clockSize(n), `hueway-clock-${run}-${n}`);
-	if (!p) throw new Error('No clock board');
+	const p = makeClockBoard(run, n);
 	made.set(id, p);
 	return p;
 }

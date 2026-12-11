@@ -4,6 +4,7 @@
 	import { applyLooks } from '@arcade/cozy-kit/themes.js';
 	import { every } from '@arcade/app-life';
 	import { audio } from '../app/audio.ts';
+	import { setDev } from '../app/dev.svelte.ts';
 	import { listenKeys, moveFocus } from '../app/input.ts';
 	import { canInstall, isStandalone, promptInstall, setupPwa } from '../app/pwa.ts';
 	import type { GameSave, SaveData, Settings } from '../app/save.ts';
@@ -14,6 +15,7 @@
 	import type { Level, Puzzle } from '../core/types.ts';
 	import ClockRun from './ClockRun.svelte';
 	import EndlessMenu from './EndlessMenu.svelte';
+	import Lab from './Lab.svelte';
 	import { dayLabel } from './menus.ts';
 	import Play from './Play.svelte';
 	import Postcards from './Postcards.svelte';
@@ -35,7 +37,8 @@
 		| { name: 'postcards' }
 		| { name: 'shop'; from: Screen }
 		| { name: 'rules'; from: Screen }
-		| { name: 'play'; puzzle: Puzzle; label: string; sub: string; day?: string; level?: Level; n?: number; from: 'title' | 'week' | 'practice' };
+		| { name: 'lab' }
+		| { name: 'play'; puzzle: Puzzle; label: string; sub: string; day?: string; level?: Level; n?: number; from: 'title' | 'week' | 'practice' | 'lab' };
 	type PlayScreen = Extract<Screen, { name: 'play' }>;
 
 	let data = $state.raw<SaveData>(load());
@@ -141,6 +144,8 @@
 	};
 
 	const onFinish = (s: PlayScreen, f: { time: number; hints: number; moves: number; perfect: boolean }) => {
+		// A puzzle from the lab: no coins, records or streak.
+		if (s.from === 'lab') return { isBest: false, best: null, streak: liveStreak(data, today), dailyToday: false, earned: [], coins: data.coins, lab: true };
 		const d = data;
 		const res = finish(d, s.puzzle.id, s.puzzle.level, { ...f, on: today }, today, s.day);
 		let next = res.data;
@@ -198,7 +203,14 @@
 		update((d) => ({ ...d, looks: { ...d.looks, [LOOK_KEY[item.kind]]: item.id } }));
 	};
 
-	const leavePlay = (s: PlayScreen) => (screen = s.from === 'week' ? { name: 'week' } : s.from === 'practice' ? { name: 'practice' } : { name: 'title' });
+	const leavePlay = (s: PlayScreen) =>
+		(screen = s.from === 'week' ? { name: 'week' } : s.from === 'practice' ? { name: 'practice' } : s.from === 'lab' ? { name: 'lab' } : { name: 'title' });
+
+	const openLab = () => {
+		setDev({ on: true });
+		audio.play('solve');
+		screen = { name: 'lab' };
+	};
 
 	const screenKey = $derived(screen.name === 'play' ? `play-${playKey}` : screen.name);
 </script>
@@ -213,6 +225,7 @@
 					{today}
 					onToday={() => startDaily(today, 'title')}
 					onTodayClock={() => startClock(today)}
+					onLab={openLab}
 					onWeek={() => (screen = { name: 'week' })}
 					onPractice={() => (screen = { name: 'practice' })}
 					onEndless={() => (screen = { name: 'endless' })}
@@ -293,6 +306,18 @@
 					onSettings={() => (settingsOpen = true)}
 					onExit={() => (screen = { name: 'endless' })}
 				/>
+			{:else if screen.name === 'lab'}
+				<Lab
+					{data}
+					{today}
+					onPlay={(puzzle, code) => {
+						audio.play('page');
+						screen = { name: 'play', puzzle, label: 'Lab puzzle', sub: `${code} · ${puzzle.w}×${puzzle.h}`, from: 'lab' };
+						playKey++;
+					}}
+					onUpdate={update}
+					onBack={() => (screen = { name: 'title' })}
+				/>
 			{:else if screen.name === 'practice'}
 				<Practice {data} onPlay={startPractice} onBack={() => (screen = { name: 'title' })} />
 			{:else if screen.name === 'rules'}
@@ -304,14 +329,14 @@
 					puzzle={s.puzzle}
 					label={s.label}
 					sub={s.sub}
-					saved={data.games[s.puzzle.id]}
+					saved={s.from === 'lab' ? undefined : data.games[s.puzzle.id]}
 					settings={data.settings}
 					looks={data.looks}
 					{calm}
 					{keysShown}
 					tutorial={!data.tutorialDone}
 					onTutorialDone={() => update((d) => ({ ...d, tutorialDone: true }))}
-					onSave={saveGame(s.puzzle.id)}
+					onSave={s.from === 'lab' ? () => {} : saveGame(s.puzzle.id)}
 					onFinish={(f) => onFinish(s, f)}
 					onQuit={() => leavePlay(s)}
 					onNext={s.level ? () => startPractice(s.level!) : s.from === 'week' ? () => (screen = { name: 'week' }) : undefined}

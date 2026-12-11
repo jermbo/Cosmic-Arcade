@@ -12,6 +12,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { audio } from '../app/audio.ts';
+	import { dev } from '../app/dev.svelte.ts';
 	import type { Paths } from '../app/game.ts';
 	import { answerFrames, emptyPaths, progress } from '../app/game.ts';
 	import type { Settings } from '../app/save.ts';
@@ -126,7 +127,8 @@
 		let t = performance.now();
 		const id = window.setInterval(() => {
 			const now = performance.now();
-			const dt = document.visibilityState === 'visible' ? now - t : 0;
+			// Dev mode can freeze the clock (the lab's Tools).
+			const dt = document.visibilityState === 'visible' && !dev.freezeClock ? now - t : 0;
 			t = now;
 			left = Math.max(0, left - dt);
 		}, 100);

@@ -14,13 +14,16 @@ export interface SolveResult {
 	count: number;
 	/** The first answer: each path from a to b. */
 	paths: number[][] | null;
+	/** Every answer found, up to the limit (so two answers can be compared). */
+	answers: number[][][];
 	/** How many choices the search made: a rough cost of the puzzle. */
 	guesses: number;
 	/** True when the search ran out of budget before it could finish. */
 	gaveUp: boolean;
 }
 
-export function solve(w: number, h: number, pairs: Pair[], limit = 2, budget = 400000): SolveResult {
+/** `loose`: lines may touch themselves (the game lets players draw that), so more answers count. */
+export function solve(w: number, h: number, pairs: Pair[], limit = 2, budget = 400000, loose = false): SolveResult {
 	const n = w * h;
 	const nb = neighbors(w, h);
 	const k = pairs.length;
@@ -36,6 +39,7 @@ export function solve(w: number, h: number, pairs: Pair[], limit = 2, budget = 4
 	let empty = n - 2 * k;
 	let count = 0;
 	let paths: number[][] | null = null;
+	const answers: number[][][] = [];
 	let guesses = 0;
 	let nodes = 0;
 	let gaveUp = false;
@@ -50,11 +54,15 @@ export function solve(w: number, h: number, pairs: Pair[], limit = 2, budget = 4
 		const tg = target[c];
 		const out: number[] = [];
 		// Next to its own end: it must close now, or it would touch itself.
-		for (const m of nb[hd]) if (m === tg) return [tg];
+		if (!loose) for (const m of nb[hd]) if (m === tg) return [tg];
 		for (const m of nb[hd]) {
+			if (m === tg) {
+				out.push(m);
+				continue;
+			}
 			if (grid[m] !== -1) continue;
 			let ok = true;
-			for (const q of nb[m]) if (q !== hd && q !== tg && grid[q] === c) ok = false;
+			if (!loose) for (const q of nb[m]) if (q !== hd && q !== tg && grid[q] === c) ok = false;
 			if (ok) out.push(m);
 		}
 		return out;
@@ -140,7 +148,8 @@ export function solve(w: number, h: number, pairs: Pair[], limit = 2, budget = 4
 		if (best === -1) {
 			if (empty === 0) {
 				count++;
-				if (!paths) paths = trail.map((t) => t.slice());
+				answers.push(trail.map((t) => t.slice()));
+				if (!paths) paths = answers[0];
 			}
 			return;
 		}
@@ -170,5 +179,5 @@ export function solve(w: number, h: number, pairs: Pair[], limit = 2, budget = 4
 	}
 
 	if (!stuck()) search();
-	return { count, paths, guesses, gaveUp };
+	return { count, paths, answers, guesses, gaveUp };
 }
