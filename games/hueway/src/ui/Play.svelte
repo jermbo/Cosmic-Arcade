@@ -9,6 +9,8 @@
 		dailyToday: boolean;
 		earned: Earning[];
 		coins: number;
+		/** A lab puzzle: it never pays. */
+		lab?: boolean;
 	}
 </script>
 
@@ -23,6 +25,7 @@
 	import type { Puzzle } from '../core/types.ts';
 	import Board, { DEMO } from './Board.svelte';
 	import CoinChip from './CoinChip.svelte';
+	import DevChip from './DevChip.svelte';
 	import Icon from './Icon.svelte';
 	import type { TintMood } from './Tint.svelte';
 	import Tint from './Tint.svelte';
@@ -350,6 +353,8 @@
 		/>
 	</div>
 
+	<DevChip {p} />
+
 	<footer class="tools">
 		<button type="button" class="tool" onclick={undo} disabled={!history.length || solved}>
 			<Icon name="undo" />
@@ -431,7 +436,7 @@
 						{/each}
 					</ul>
 				{:else}
-					<p class="muted">Solved before, so no coins this time.</p>
+					<p class="muted">{result.lab ? 'A lab puzzle, so no coins.' : 'Solved before, so no coins this time.'}</p>
 				{/if}
 				<div class="coins-row">
 					<CoinChip coins={result.coins} />

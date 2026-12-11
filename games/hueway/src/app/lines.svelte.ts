@@ -24,6 +24,12 @@ export function createLines(p: Puzzle, o: () => Options) {
 	let pulse = $state(-1);
 	let solved = $state(false);
 	let dragNow: Drag | null = null;
+	// The app closed right after the last line went in: the board is already solved, so finish it now.
+	if (isSolved(p, paths)) {
+		solved = true;
+		const done = paths;
+		queueMicrotask(() => o().onSolved?.(done));
+	}
 
 	const view = $derived(drag ? dragView(drag) : paths);
 	const linked = $derived(p.pairs.map((_, k) => isLinked(p, view, k)));

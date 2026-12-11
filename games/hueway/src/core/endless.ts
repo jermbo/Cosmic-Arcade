@@ -1,7 +1,7 @@
 /**
  * Boards for the two Endless modes.
  *
- * Clock run: boards grow as the run goes on (4×4, 4×4, 5×5, 5×5, …).
+ * Clock run: boards grow as the run goes on (5×5, 5×5, 6×6, 6×6, …).
  * Road trip: line 0 is the road. Sizes follow the route (places.ts). It
  * starts on the left edge, in the row where
  * the last board's road left, and ends on the right edge.
@@ -23,8 +23,11 @@ export const ENDLESS_COLORS: Record<number, [number, number]> = {
 	9: [8, 9],
 };
 
-/** Clock run: the size of board n (from 0). Tune here. */
-export const clockSize = (n: number) => Math.min(9, 4 + Math.floor(n / 2));
+/**
+ * Clock run: the size of board n (from 0). Tune here.
+ * It starts at 5×5: a 4×4 board with one answer has only about 40 shapes, so they came back too often.
+ */
+export const clockSize = (n: number) => Math.min(9, 5 + Math.floor(n / 2));
 
 /** Clock run: the clock at the start, and the time a solved board gives back. Tune here. */
 export const CLOCK = {
@@ -56,12 +59,18 @@ function makeBoard(id: string, size: number, seedText: string, accept?: (p: Puzz
 /** Boards made this visit, so a board made early (while you play the last one) is ready at once. */
 const made = new Map<string, Puzzle>();
 
+/** Clock board n of a run, made fresh (not kept). */
+export function makeClockBoard(run: string, n: number): Puzzle {
+	const p = makeBoard(`clock-${run}-${n}`, clockSize(n), `hueway-clock-${run}-${n}`);
+	if (!p) throw new Error('No clock board');
+	return p;
+}
+
 export function clockBoard(run: string, n: number): Puzzle {
 	const id = `clock-${run}-${n}`;
 	const hit = made.get(id);
 	if (hit) return hit;
-	const p = makeBoard(`clock-${run}-${n}`, clockSize(n), `hueway-clock-${run}-${n}`);
-	if (!p) throw new Error('No clock board');
+	const p = makeClockBoard(run, n);
 	made.set(id, p);
 	return p;
 }
@@ -75,11 +84,14 @@ export const entryRow = (p: Puzzle) => Math.floor(p.solution[0][0] / p.w);
  * Road trip stop n. `entry` is the row the road must come in on (null for the
  * first stop). Line 0 runs from that row on the left edge to the right edge.
  */
-export function roadBoard(trip: number, n: number, entry: number | null): Puzzle {
+export function roadBoard(trip: number, n: number, entryWanted: number | null): Puzzle {
+	const size = roadSize(trip, n);
+	// A new place can start on a smaller board than the last stop. The road then
+	// comes in on the nearest row that the board has.
+	const entry = entryWanted === null ? null : Math.max(0, Math.min(size - 1, entryWanted));
 	const key = `road-${trip}-${n}-${entry}`;
 	const hit = made.get(key);
 	if (hit) return hit;
-	const size = roadSize(trip, n);
 	const pick = (p: Puzzle): Puzzle | null => {
 		const w = p.w;
 		const left = (c: number) => c % w === 0 && (entry === null || Math.floor(c / w) === entry);
@@ -91,7 +103,8 @@ export function roadBoard(trip: number, n: number, entry: number | null): Puzzle
 		const solution = [road, ...p.solution.filter((_, i) => i !== k)];
 		return { ...p, solution, pairs: solution.map((l) => ({ a: l[0], b: l[l.length - 1] })) };
 	};
-	const p = makeBoard(`road-${trip}-${n}`, size, `hueway-road-${trip}-${n}`, pick);
+	// If no board fits that row, let the road come in anywhere, so the trip never gets stuck.
+	const p = makeBoard(`road-${trip}-${n}`, size, `hueway-road-${trip}-${n}`, pick) ?? (entry === null ? null : roadBoard(trip, n, null));
 	if (!p) throw new Error('No road board');
 	made.set(key, p);
 	return p;

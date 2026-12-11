@@ -12,6 +12,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { audio } from '../app/audio.ts';
+	import { dev } from '../app/dev.svelte.ts';
 	import type { Paths } from '../app/game.ts';
 	import { answerFrames, emptyPaths, progress } from '../app/game.ts';
 	import type { Settings } from '../app/save.ts';
@@ -45,6 +46,8 @@
 	let run = $state(untrack(() => (daily ? `daily-${daily}` : String(Date.now()))));
 	let phase = $state<'ready' | 'run' | 'reveal' | 'over'>('ready');
 	let n = $state(0);
+	/** Counts runs, so each run starts on clean boards (Today's clock reuses its boards). */
+	let attempt = $state(0);
 	let left = $state(CLOCK.startMs);
 	let bonus = $state.raw<{ ms: number; key: number } | null>(null);
 	let result = $state.raw<(ClockResult & { boards: number; ranOut: boolean; last: { linked: number; total: number } | null }) | null>(null);
@@ -66,7 +69,8 @@
 	let frames: Frame[] = [];
 
 	const record = (ranOut: boolean) => {
-		const boards = n;
+		// A board solved just now counts, even while the next one is still on its way.
+		const boards = n + (cheer ? 1 : 0);
 		const mine = drawn.id === p.id ? drawn.paths : emptyPaths(p);
 		const pr = progress(p, mine);
 		result = { ...onFinish(boards), boards, ranOut, last: ranOut ? { linked: pr.linked, total: pr.total } : null };
@@ -123,7 +127,8 @@
 		let t = performance.now();
 		const id = window.setInterval(() => {
 			const now = performance.now();
-			const dt = document.visibilityState === 'visible' ? now - t : 0;
+			// Dev mode can freeze the clock (the lab's Tools).
+			const dt = document.visibilityState === 'visible' && !dev.freezeClock ? now - t : 0;
 			t = now;
 			left = Math.max(0, left - dt);
 		}, 100);
@@ -150,8 +155,9 @@
 		left = left + add;
 		cheer = true;
 		window.setTimeout(() => {
+			if (!cheer) return;
 			cheer = false;
-			n = n + 1;
+			if (phase === 'run') n = n + 1;
 		}, 700);
 	};
 
@@ -159,6 +165,8 @@
 		// Today's clock keeps its boards; a free run gets new ones.
 		if (!daily) run = String(Date.now());
 		n = 0;
+		attempt++;
+		cheer = false;
 		left = CLOCK.startMs;
 		result = null;
 		show = null;
@@ -203,7 +211,7 @@
 		</div>
 	</div>
 
-	{#key p.id}
+	{#key `${p.id}:${attempt}`}
 		<RunBoard
 			{p}
 			{looks}

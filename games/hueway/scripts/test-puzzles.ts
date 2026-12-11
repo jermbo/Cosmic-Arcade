@@ -11,7 +11,9 @@
  * - Endless: clock boards grow on time; each road stop starts where the last
  *   one left, and its road runs from the left edge to the right edge;
  *   sizes follow the route, and every route ends;
- * - when the clock runs out, drawing the answer in from any board solves it.
+ * - when the clock runs out, drawing the answer in from any board solves it;
+ * - puzzle codes: a code rebuilds its board, the same board turned keeps its shape key,
+ *   bad codes are refused, and the maker's check finds one, two or no answers.
  */
 import { answerFrames, dragTo, dragView, emptyPaths, hintColor, isSolved, showLine, startDrag } from '../src/app/game.ts';
 import type { Paths } from '../src/app/game.ts';
@@ -21,6 +23,8 @@ import { ALL_POSTCARDS, ROUTES, legOf, roadSize, routeOf, tripLength } from '../
 import { makePuzzle } from '../src/core/generate.ts';
 import { isNext, neighbors } from '../src/core/grid.ts';
 import { solve } from '../src/core/solve.ts';
+import { checkBoard, codeOf, puzzleCode, puzzleFromCode, readCode, shapeKey, shapeOf, waysOf } from '../src/core/code.ts';
+import { varietySteps } from '../src/core/variety.ts';
 import type { Puzzle } from '../src/core/types.ts';
 import { LEVEL_SHAPE, LEVELS, PALETTE } from '../src/core/types.ts';
 
@@ -189,6 +193,80 @@ for (let trip = 0; trip < 4; trip++) {
 		entry = exitRow(p);
 		count++;
 	}
+}
+
+// A new place can start on a smaller board. The road must still go on from any row it left on.
+for (const [t, route] of ROUTES.entries()) {
+	let at = 0;
+	for (const place of route.places.slice(0, -1)) {
+		at += place.stops;
+		const before = roadSize(t, at - 1);
+		const after = roadSize(t, at);
+		for (let row = 0; row < before; row++) {
+			const p = roadBoard(t, at, row);
+			if (p.w !== after) fail(`${p.id}: wrong size after a place`);
+			if (entryRow(p) !== Math.min(row, after - 1)) fail(`${p.id}: road from row ${row} starts in row ${entryRow(p)}`);
+			checkPuzzle(p, true);
+			count++;
+		}
+	}
+}
+
+// Puzzle codes.
+{
+	const boards = [...LEVELS.map((l) => practicePuzzle(l, 3)), dailyPuzzle('2026-12-13'), clockBoard('code-test', 0), clockBoard('code-test', 9)];
+	for (const p of boards) {
+		const code = codeOf(p);
+		const back = readCode(code);
+		if (!back.ok) {
+			fail(`${p.id}: its code ${code} does not read back (${back.why})`);
+			continue;
+		}
+		if (back.size !== p.w || puzzleCode(back.size, back.pairs) !== code) fail(`${p.id}: code ${code} reads back as another board`);
+		// Sloppy typing still reads: lower case, no dashes, O for 0.
+		const sloppy = readCode(code.toLowerCase().replace(/-/g, '').replace(/0/g, 'O'));
+		if (!sloppy.ok || puzzleCode(sloppy.size, sloppy.pairs) !== code) fail(`${code}: sloppy typing should still read`);
+		// The answer from a code solves the board.
+		const check = checkBoard(back.size, back.pairs);
+		const q = puzzleFromCode(back.size, back.pairs, check);
+		if (!q || !isSolved(q, q.solution)) fail(`${code}: no single answer from the code`);
+		// Turned a quarter: a new code, the same shape.
+		const w = p.w;
+		const turned = p.pairs.map(({ a, b }) => ({ a: (a % w) * w + (w - 1 - Math.floor(a / w)), b: (b % w) * w + (w - 1 - Math.floor(b / w)) }));
+		if (shapeKey(w, turned) !== shapeOf(p)) fail(`${code}: a turned board should keep its shape key`);
+		count++;
+	}
+	for (const bad of ['', '5', '3E-0000', '5Z-00', '5E-1', '5B-ZZZZ-ZZ']) if (readCode(bad).ok) fail(`code "${bad}" should be refused`);
+	// Two dots on one square.
+	if (readCode(puzzleCode(5, [{ a: 1, b: 1 }])).ok) fail('a code with two dots on one square should be refused');
+	// The maker's check: a board with two answers gives both, and they differ; crossed dots have none.
+	const two = checkBoard(5, [{ a: 24, b: 0 }, { a: 5, b: 20 }, { a: 17, b: 8 }, { a: 7, b: 18 }]);
+	if (two.count !== 2 || two.answers.length !== 2 || JSON.stringify(two.answers[0]) === JSON.stringify(two.answers[1])) fail('maker: a two-answer board should give two different answers');
+	if (checkBoard(4, [{ a: 0, b: 15 }, { a: 3, b: 12 }]).count !== 0) fail('maker: crossed dots should have no answer');
+	// Every way to solve: Practice Easy #7 has its answer first, then another way, and each way wins.
+	{
+		const p = practicePuzzle('easy', 6);
+		const c = checkBoard(p.w, p.pairs);
+		const ways = waysOf(c);
+		if (ways.length < 2) fail(`${p.id}: should have another way to solve it`);
+		if (JSON.stringify(ways[0]) !== JSON.stringify(p.solution)) fail(`${p.id}: way 1 should be the puzzle's answer`);
+		if (new Set(ways.map((w) => JSON.stringify(w))).size !== ways.length) fail(`${p.id}: a way is listed twice`);
+		for (const w of ways) if (!isSolved(p, w)) fail(`${p.id}: a listed way does not solve it`);
+	}
+	// The loose check (lines may touch themselves) finds every strict answer, and sometimes more.
+	for (const l of LEVELS) {
+		const p = practicePuzzle(l, 0);
+		const strict = solve(p.w, p.h, p.pairs, 2);
+		const loose = solve(p.w, p.h, p.pairs, 2, 2_000_000, true);
+		if (loose.count < strict.count) fail(`${p.id}: the loose check found fewer answers than the strict one`);
+	}
+}
+// The variety report runs (small), and counts sensibly.
+for (const job of ['clock', 'practice', 'daily'] as const) {
+	const rows = varietySteps(job, 6, '2026-12-10')
+		.slice(0, 2)
+		.map((s) => s.make());
+	for (const r of rows) if (r.made !== (job === 'daily' ? r.made : 6) || r.shapes > r.codes || r.codes > r.made || r.top < 1) fail(`variety ${job} ${r.label}: odd counts`);
 }
 
 console.log(`Checked ${count} puzzles in ${((performance.now() - start) / 1000).toFixed(1)} s.`);

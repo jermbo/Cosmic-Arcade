@@ -1862,3 +1862,494 @@ button.album-slot:active {
 	border: var(--bw) solid var(--outline);
 }
 
+
+/* ============================================================ lab (hidden dev tools) */
+
+/* The secret door: the logo takes taps, but looks no different. */
+.logo-door {
+	cursor: default;
+	-webkit-tap-highlight-color: transparent;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.dev-chip {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	align-items: center;
+	gap: 6px;
+	font-size: 0.78rem;
+	font-weight: 700;
+}
+
+.dev-chip > * {
+	padding: 3px 10px;
+	border: var(--bw) solid var(--outline);
+	border-radius: 999px;
+	background: var(--surface-2);
+	color: var(--muted);
+	white-space: nowrap;
+}
+
+.dc-code,
+.lab-code,
+.lab-codebox span {
+	font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+	letter-spacing: 0.03em;
+}
+
+.dc-code {
+	color: var(--ink);
+	background: var(--surface);
+	box-shadow: var(--shadow-sm);
+}
+
+.dc-seen.again {
+	color: var(--ink);
+	background: color-mix(in oklab, var(--bad) 28%, var(--surface));
+}
+
+.dc-hard.gentle {
+	background: color-mix(in oklab, var(--good) 22%, var(--surface));
+	color: var(--ink);
+}
+
+.dc-hard.tough {
+	background: color-mix(in oklab, var(--c4) 26%, var(--surface));
+	color: var(--ink);
+}
+
+/* Board marks: squares where two answers differ, and dots waiting for a partner. */
+.bd-flag {
+	fill: color-mix(in oklab, var(--bad) 18%, transparent);
+	stroke: var(--bad);
+	stroke-width: 0.9;
+	stroke-dasharray: 1.6 1.1;
+	pointer-events: none;
+}
+
+.bd-lone {
+	fill: none;
+	stroke: var(--accent);
+	stroke-width: 0.8;
+	pointer-events: none;
+	transform-box: fill-box;
+	transform-origin: center;
+	animation: lone 1.3s ease-in-out infinite;
+}
+
+@keyframes lone {
+	50% {
+		transform: scale(1.18);
+		opacity: 0.45;
+	}
+}
+
+.lab {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	container-type: inline-size;
+}
+
+.lab-card {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 16px;
+}
+
+/* A choice row under its label, full width. */
+.lab .setting:has(.seg) {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 8px;
+}
+
+/* The kit stacks a setting's spans; a choice row stays a row. */
+.lab .seg {
+	display: flex;
+	flex-direction: row;
+}
+
+.lab .seg button {
+	flex: 1;
+	padding: 0 6px;
+	min-width: 0;
+}
+
+/* A choice row next to a heading: it keeps its own width. */
+.lab-head .seg {
+	display: inline-flex;
+}
+
+.lab-head .seg button {
+	flex: none;
+	padding: 0 12px;
+}
+
+.lab-h,
+.lab-head h2 {
+	margin: 0;
+	font-size: 1.05rem;
+	font-weight: 800;
+}
+
+.lab-field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	flex: 1;
+	min-width: 0;
+	font-weight: 700;
+}
+
+.lab-field input {
+	width: 100%;
+	min-height: 48px;
+	padding: 0 14px;
+	border: max(2px, var(--bw)) solid var(--line);
+	border-radius: var(--r);
+	background: var(--well);
+	color: var(--ink);
+	font-size: 1.1rem;
+	font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.lab-field input[type='number'] {
+	text-transform: none;
+}
+
+.lab-field input::placeholder {
+	color: var(--muted);
+	text-transform: none;
+}
+
+.lab-inline {
+	display: flex;
+	align-items: flex-end;
+	gap: 10px;
+}
+
+.lab-inline .btn {
+	min-height: 48px;
+}
+
+.lab-sub {
+	margin: 0;
+	font-weight: 700;
+	font-size: 0.9rem;
+}
+
+.lab-places {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+	gap: 8px;
+}
+
+.lab-places .btn {
+	padding-inline: 8px;
+}
+
+.lab-note {
+	margin: 0;
+	color: var(--muted);
+	font-size: 0.88rem;
+	line-height: 1.45;
+}
+
+.lab-link {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--accent);
+	font: inherit;
+	font-weight: 800;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.lab-stage {
+	display: grid;
+	place-items: center;
+}
+
+.lab-board {
+	width: min(100%, 360px);
+	touch-action: manipulation;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.lab-board.small {
+	width: min(70%, 240px);
+}
+
+.lab-board.maker {
+	cursor: pointer;
+}
+
+.lab-verdict {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 4px 10px;
+	margin: 0;
+	padding: 10px 14px;
+	border: var(--bw) solid var(--outline);
+	border-radius: var(--r);
+	background: var(--surface-2);
+	line-height: 1.4;
+}
+
+.lab-verdict span {
+	color: var(--muted);
+	font-size: 0.88rem;
+	font-weight: 600;
+}
+
+.lab-verdict.good {
+	background: color-mix(in oklab, var(--good) 20%, var(--surface));
+}
+
+.lab-verdict.maybe {
+	background: color-mix(in oklab, var(--c2) 22%, var(--surface));
+}
+
+.lab-verdict.bad {
+	background: color-mix(in oklab, var(--bad) 16%, var(--surface));
+}
+
+.lab-two {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 10px;
+}
+
+.lab-two figure {
+	margin: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+}
+
+.lab-two .lab-board {
+	width: 100%;
+}
+
+.lab-two figcaption {
+	color: var(--muted);
+	font-size: 0.85rem;
+	font-weight: 700;
+}
+
+.lab-ways {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.lab-stepper {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 14px;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+}
+
+.lab-stepper .flip .icon {
+	transform: scaleX(-1);
+}
+
+.lab-actions .btn {
+	flex: 1 1 auto;
+	gap: 6px;
+}
+
+.lab-codebox {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	min-height: 48px;
+	padding: 0 16px;
+	border: max(2px, var(--bw)) dashed var(--line);
+	border-radius: var(--r);
+	background: var(--well);
+	color: var(--ink);
+	font-size: 1.05rem;
+	font-weight: 700;
+}
+
+.lab-codebox .icon {
+	color: var(--muted);
+}
+
+.lab-section {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.lab-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.lab-list .row-btn {
+	padding: 10px 14px;
+}
+
+.lab-list .row-mid span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.lab-code {
+	overflow-wrap: anywhere;
+}
+
+.lab-times {
+	flex: none;
+	padding: 3px 10px;
+	border: var(--bw) solid var(--outline);
+	border-radius: 999px;
+	background: color-mix(in oklab, var(--bad) 28%, var(--surface));
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+}
+
+.lab-made {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.lab-made .row-btn {
+	flex: 1;
+	min-width: 0;
+}
+
+.lab-progress {
+	position: relative;
+	overflow: hidden;
+	padding: 10px 14px;
+	border: var(--bw) solid var(--outline);
+	border-radius: var(--r);
+	background: var(--well);
+	font-weight: 700;
+	font-size: 0.9rem;
+}
+
+.lab-progress span {
+	position: relative;
+	z-index: 1;
+}
+
+.lab-progress i {
+	position: absolute;
+	inset: 0 auto 0 0;
+	background: var(--accent-soft);
+	transition: width 0.3s ease;
+}
+
+.lab-table-wrap {
+	overflow-x: auto;
+	border: var(--bw) solid var(--outline);
+	border-radius: var(--r);
+	background: var(--surface-2);
+}
+
+.lab-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.85rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.lab-table th,
+.lab-table td {
+	padding: 8px 8px;
+	text-align: right;
+	white-space: nowrap;
+}
+
+.lab-table th:first-child {
+	text-align: left;
+}
+
+.lab-table thead th {
+	color: var(--muted);
+	font-weight: 700;
+	border-bottom: 2px solid var(--line);
+}
+
+.lab-table tbody tr + tr {
+	border-top: 1px solid var(--line);
+}
+
+.lab-table tr.low td:nth-child(3) {
+	color: var(--bad);
+	font-weight: 800;
+}
+
+.lab-stats {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 8px;
+}
+
+.lab-stats div {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 10px 4px;
+	border: var(--bw) solid var(--outline);
+	border-radius: var(--r);
+	background: var(--surface);
+	box-shadow: var(--shadow-sm);
+}
+
+.lab-stats b {
+	font-size: 1.3rem;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+}
+
+.lab-stats span {
+	color: var(--muted);
+	font-size: 0.8rem;
+	text-align: center;
+}
+
+.lab-toast {
+	position: fixed;
+	left: 50%;
+	bottom: max(20px, env(safe-area-inset-bottom));
+	transform: translateX(-50%);
+	z-index: 30;
+	margin: 0;
+	padding: 10px 18px;
+	border: var(--bw) solid var(--outline);
+	border-radius: 999px;
+	background: var(--surface);
+	box-shadow: var(--shadow-lg);
+	font-weight: 800;
+	animation: rise 0.3s ease both;
+}
+
+/* Narrow: the tabs and the two answers get room. */
+@container (max-width: 260px) {
+	.lab-two {
+		grid-template-columns: 1fr;
+	}
+}

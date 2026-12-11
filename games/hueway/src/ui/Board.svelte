@@ -49,9 +49,13 @@
 		onUp?: () => void;
 		className?: string;
 		label?: string;
+		/** Squares to ring (the lab marks where two answers differ). */
+		flags?: number[];
+		/** Dots waiting for their partner (the lab's maker): ringed. */
+		lones?: number[];
 	}
 
-	let { puzzle: p, paths, lineLook, dotLook, marks, tint, drawing, linked, cursor = -1, pulse = -1, solved, onDown, onMove, onUp, className, label }: BoardProps = $props();
+	let { puzzle: p, paths, lineLook, dotLook, marks, tint, drawing, linked, cursor = -1, pulse = -1, solved, onDown, onMove, onUp, className, label, flags = [], lones = [] }: BoardProps = $props();
 
 	const S = 10;
 	const PAD = 1.6;
@@ -233,7 +237,7 @@
 	</g>
 	<g class="bd-dots">
 		{#each p.pairs as pair, k}
-			{#each [pair.a, pair.b] as c (`${k}-${c}`)}
+			{#each [pair.a, pair.b] as c, i (`${k}-${i}`)}
 				<g class={`dt${linked[k] ? ' linked' : ''}${pulse === k ? ' pulse' : ''}`} style={`--ox: ${cx(w, c)}px; --oy: ${cy(w, c)}px`}>
 					{@render dot(cx(w, c), cy(w, c), k)}
 					{#if marks}
@@ -243,6 +247,12 @@
 			{/each}
 		{/each}
 	</g>
+	{#each lones as c (c)}
+		<circle cx={cx(w, c)} cy={cy(w, c)} r={4.6} class="bd-lone" />
+	{/each}
+	{#each flags as c (c)}
+		<rect x={(c % w) * S + 0.6} y={Math.floor(c / w) * S + 0.6} width={S - 1.2} height={S - 1.2} rx={2.4} class="bd-flag" />
+	{/each}
 	{#if cursor >= 0}
 		<rect x={(cursor % w) * S + 0.3} y={Math.floor(cursor / w) * S + 0.3} width={S - 0.6} height={S - 0.6} rx={2.6} class="bd-cursor" />
 	{/if}
