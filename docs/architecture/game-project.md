@@ -27,20 +27,26 @@ Each project is an npm workspace in `games/<folder>/`. It owns its engine, its d
 ```json
 {
   "name": "@arcade/td-phaser",
+  "version": "1.2.0",
   "scripts": {
     "build": "vite build"
   },
   "arcade": {
     "engine": "phaser",
-    "outDir": "dist"
+    "outDir": "dist",
+    "installable": true,
+    "updated": "2026-12-10"
   }
 }
 ```
 
 - `name` is unique. A [game entry](game-entry.md) uses it in its [build link](build-link.md) to the project.
 - `scripts.build` makes the build. For Godot, this script calls the Godot export.
+- `version` tells how ready the game is. Below 1.0.0 is a prototype; 1.0.0 and up is ready (see [game entry](game-entry.md)). Bump it with each release.
 - `arcade.engine` names the engine, for the list of games.
 - `arcade.outDir` is the folder that the build makes. The site [publishes](publishing-builds.md) this folder.
+- `arcade.installable` is `true` when the build ships a web app manifest and a service worker, so the game installs to a home screen and works offline. Leave it out otherwise. The site does not look in the build to check it.
+- `arcade.updated` is an ISO date. Set it when a release is worth calling out. The game shows "Updated" for 21 days after it. Leave it out for a small fix.
 
 The build in `outDir` must follow three rules:
 

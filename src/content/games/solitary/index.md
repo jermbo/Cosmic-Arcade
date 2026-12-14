@@ -1,7 +1,6 @@
 ---
 title: Solitary
 tagline: Klondike, Spider and FreeCell with a pixel deck. Classic rules, no tricks.
-status: prototype
 date: 2026-11-25
 palette:
   base: "#1F6B45"
@@ -11,7 +10,7 @@ kind: video
 build: "solitary"
 platforms: [desktop, mobile]
 inputs: [mouse, keyboard, touch]
-tags: [cards, solitaire, puzzle, pwa]
+categories: [Classic, Cards]
 ---
 
 Solitaire with no ads between deals. Klondike, Spider and FreeCell at one table, with the standard rules: no Vegas scoring, no twists.

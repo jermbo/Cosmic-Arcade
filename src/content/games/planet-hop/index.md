@@ -1,7 +1,6 @@
 ---
 title: Planet Hop
 tagline: A small sheep with a big lantern hops across three tiny worlds to light the Star Lighthouse.
-status: prototype
 date: 2026-11-22
 palette:
   base: "#1B2E5A"
@@ -11,7 +10,7 @@ kind: video
 build: "planet-hop"
 platforms: [desktop, mobile]
 inputs: [keyboard, mouse, gamepad, touch]
-tags: [platformer, 3d]
+categories: [Action, Adventure]
 ---
 
 The Star Lighthouse has gone dark. Pip, a sheep astronaut with a lantern, hops across a chain of tiny planets. Each planet has its own gravity, so you can run all the way around it.

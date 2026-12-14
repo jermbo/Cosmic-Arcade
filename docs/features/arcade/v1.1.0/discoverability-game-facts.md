@@ -66,3 +66,5 @@ None.
 - [Game project](../../../architecture/game-project.md)
 - [Build link](../../../architecture/build-link.md)
 - [Tabletop games](../../../architecture/tabletop-games.md)
+- [Front door](../../../architecture/front-door.md)
+- [Glossary](../../../glossary.md)

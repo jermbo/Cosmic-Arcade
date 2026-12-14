@@ -16,7 +16,7 @@ A tabletop game is a game that people play at a table, such as a TTRPG. It needs
 
 ## Why tabletop games share the games collection
 
-A tabletop RPG has the same needs as a video game on the arcade: a card in the list, a landing page, a status and a devlog. A second collection would need a second list, a second URL pattern and a second schema. So both kinds are in one collection, and the `kind` field tells them apart.
+A tabletop RPG has the same needs as a video game on the arcade: a card in the list, a landing page, a readiness and a devlog. A second collection would need a second list, a second URL pattern and a second schema. So both kinds are in one collection, and the `kind` field tells them apart.
 
 ## What a tabletop entry can have
 
@@ -34,7 +34,7 @@ Today's Specials lives in `src/content/games/todays-specials/`:
 
 ```yaml
 title: Today's Specials
-status: playable
+categories: [Cozy, TTRPG, GM-less]
 kind: tabletop
 build: "todays-specials"
 platforms: [desktop, mobile]

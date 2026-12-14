@@ -3,9 +3,10 @@ import { render } from 'astro:content';
 import Base from '../../layouts/base.astro';
 import PaletteArt from '../../components/PaletteArt.astro';
 import GameListItem from '../../components/GameListItem.astro';
+import GameBadges from '../../components/GameBadges.astro';
 import RulesList from '../../components/RulesList.astro';
 import { loadGameCatalog, neighborsInCatalog } from '../../games/catalog';
-import { AI_PATH, GAMES_PATH, playPath, rulesPath } from '../../games/game-urls';
+import { AI_PATH, GAMES_PATH, INSTALL_PATH, playPath, rulesPath } from '../../games/game-urls';
 import { loadRules } from '../../games/rules';
 
 export async function getStaticPaths() {
@@ -33,14 +34,22 @@ const toc = [
 	...(game.built ? [{ id: 'built', label: 'How it was built' }] : []),
 ];
 
+const VERSION_FACTS = {
+	ready: `v${current.version}`,
+	prototype: `v${current.version}, prototype`,
+	idea: 'Idea, no build yet',
+};
+
 const factRows: { label: string; value: string }[] = [
 	{ label: 'Kind', value: current.kind },
-	{ label: 'Status', value: current.status },
+	{ label: 'Version', value: VERSION_FACTS[current.readiness] },
+	{ label: 'Categories', value: current.categories.join(', ') },
 ];
 if (current.engine) factRows.push({ label: 'Engine', value: current.engine });
 if (current.platforms?.length)
 	factRows.push({ label: 'Platforms', value: current.platforms.join(', ') });
 if (current.inputs?.length) factRows.push({ label: 'Inputs', value: current.inputs.join(', ') });
+if (current.hasPlay) factRows.push({ label: 'Installable', value: current.installable ? 'Yes' : 'No' });
 ---
 
 <Base title={game.title} description={game.tagline} fullBleed compactHeader>
@@ -55,9 +64,14 @@ if (current.inputs?.length) factRows.push({ label: 'Inputs', value: current.inpu
 				</div>
 				<div class="game-mast__card">
 					<p class="label game-mast__meta">
-						{current.number} · {current.status} · {current.kind}
+						{current.number} ·{' '}
+						<span class:list={[current.readiness === 'ready' && 'version']}>{current.readinessLabel}</span> ·{' '}
+						{current.kind}
 						{current.engine ? ` · ${current.engine}` : ''}
 					</p>
+					<div class="game-mast__badges">
+						<GameBadges game={current} />
+					</div>
 					<h1 class="game-mast__title">{game.title}</h1>
 					<p class="game-mast__tagline">{game.tagline}</p>
 					{
@@ -74,6 +88,12 @@ if (current.inputs?.length) factRows.push({ label: 'Inputs', value: current.inpu
 									</a>
 								)}
 								{current.hasPlay && <span class="game-mast__note">Opens full screen.</span>}
+								{current.installable && (
+									<span class="game-mast__note">
+										It works offline from your home screen.{' '}
+										<a class="game-mast__install" href={INSTALL_PATH}>How to add it</a>
+									</span>
+								)}
 							</div>
 						)
 					}
@@ -223,6 +243,15 @@ if (current.inputs?.length) factRows.push({ label: 'Inputs', value: current.inpu
 	.game-mast__meta {
 		margin: 0 0 var(--space-2);
 		color: var(--muted);
+	}
+
+	.game-mast__badges {
+		margin-block-end: var(--space-2);
+	}
+
+	.game-mast__install {
+		color: var(--text);
+		font-weight: 600;
 	}
 
 	.game-mast__title {
@@ -435,7 +464,16 @@ if (current.inputs?.length) factRows.push({ label: 'Inputs', value: current.inpu
 			min-height: 20rem;
 		}
 
-		.game-mast__title {
+		.game-mast__badges {
+		margin-block-end: var(--space-2);
+	}
+
+	.game-mast__install {
+		color: var(--text);
+		font-weight: 600;
+	}
+
+	.game-mast__title {
 			font-size: var(--text-heading);
 		}
 	}

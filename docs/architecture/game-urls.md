@@ -22,6 +22,22 @@ The arcade publishes three paths for games. Each path comes from the slug of a g
 | `/games/<slug>/`       | The landing page of one game      | An Astro page from the entry |
 | `/games/<slug>/play/`  | The game itself                   | The copied build             |
 
+The site has its own pages too. `/install/` is the help page "Install a game".
+
+## The query of the list
+
+The list at `/games/` reads its filters and sort from the URL query, so a filtered list can be shared, and the back button goes back to the previous filters. Example: `/games/?category=puzzle&installable`.
+
+| Name          | Value                                                  | Means                           |
+| ------------- | ------------------------------------------------------ | ------------------------------- |
+| `ready`       | none                                                   | Ready games only                |
+| `mobile`      | none                                                   | Mobile ready games only         |
+| `installable` | none                                                   | Installable games only          |
+| `category`    | the URL name of one category, such as `puzzle` or `gm-less` | Games in that category     |
+| `sort`        | `newest` or `most-ready`                               | The order. No `sort` is A to Z |
+
+These names are a promise, like a path. They must not change after they are published. A name that the page does not know is ignored.
+
 The slug comes from the folder of the [game entry](game-entry.md), not from the game project. Thus the URL and the code have names that do not depend on each other.
 
 A game with a rulebook, such as a [tabletop game](tabletop-games.md), has two more paths:

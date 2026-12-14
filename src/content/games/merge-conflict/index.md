@@ -1,7 +1,6 @@
 ---
 title: Merge Conflict
 tagline: An idle game about a software startup, run on a very old computer.
-status: playable
 date: 2026-11-30
 palette:
   base: "#1B1730"
@@ -11,7 +10,7 @@ kind: video
 build: "merge-conflict"
 platforms: [desktop, mobile]
 inputs: [mouse, keyboard, touch]
-tags: [idle, incremental, pwa]
+categories: [Idle, Incremental]
 ---
 
 You start in a garage with one amber computer. Tap to write code, spend the code on a to-do app that postpones your tasks, and hire an intern with the first money. Each funding round gets you a newer computer and a bigger office. The first IPO takes about an hour.

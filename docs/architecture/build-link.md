@@ -30,6 +30,9 @@ type Build = {
   engine: string;    // from arcade.engine
   outDir: string;    // from arcade.outDir, relative to the project folder
   folder: string;    // the project folder, such as "games/td-phaser"
+  version: string;   // from version, such as "1.2.0"
+  installable: boolean; // from arcade.installable; false when absent
+  updated?: string;  // from arcade.updated, an ISO date
 };
 ```
 

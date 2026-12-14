@@ -15,7 +15,8 @@
 	},
 	"arcade": {
 		"engine": "svelte",
-		"outDir": "dist"
+		"outDir": "dist",
+		"installable": true
 	},
 	"dependencies": {
 		"@arcade/app-life": "1.0.0",

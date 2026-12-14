@@ -1,7 +1,6 @@
 ---
 title: Nulldrift
 tagline: Cyberpunk deckbuilder. Breach the corp stack. Trace is your only life.
-status: prototype
 date: 2026-11-22
 palette:
   base: "#0B0F14"
@@ -11,7 +10,7 @@ kind: video
 build: "null-drift"
 platforms: [desktop, mobile]
 inputs: [mouse, keyboard, touch]
-tags: [deckbuilder, roguelike, cyberpunk]
+categories: [Strategy, Cards]
 ---
 
 You are Kestrel Unit 09, an operator jacked into a megacorp's network. Pick a layer, descend four floors, and kill the root daemon. You have no health. You have **trace**: hit 100 and you are booted.

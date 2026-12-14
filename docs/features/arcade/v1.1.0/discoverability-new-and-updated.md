@@ -44,3 +44,4 @@ None. It edits the same card, game page and strip as [See what a game is at a gl
 - [Spec, scope 10](../../../initiatives/arcade/discoverability/spec.md)
 - [Game project](../../../architecture/game-project.md)
 - [Build link](../../../architecture/build-link.md)
+- [Front door](../../../architecture/front-door.md)

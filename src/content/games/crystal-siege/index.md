@@ -1,7 +1,6 @@
 ---
 title: Crystal Siege
 tagline: Hold the road. Save the Heart Crystal from the UFO fleet.
-status: prototype
 date: 2026-11-22
 palette:
   base: "#2B1B6B"
@@ -11,7 +10,7 @@ kind: video
 build: "tower-defense"
 platforms: [desktop, mobile]
 inputs: [mouse, keyboard, touch, gamepad]
-tags: [tower defense, 3d]
+categories: [Strategy, Action]
 ---
 
 A UFO fleet wants your Heart Crystal. Build towers along the road and stop them before they reach it.

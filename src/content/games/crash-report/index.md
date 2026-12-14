@@ -1,7 +1,6 @@
 ---
 title: Crash Report
 tagline: Launch one car into a busy junction and cause the biggest pile-up you can.
-status: playable
 date: 2026-11-22
 palette:
   base: "#F2C14E"
@@ -11,7 +10,7 @@ kind: video
 build: "crash-report"
 platforms: [desktop, mobile]
 inputs: [keyboard, mouse, gamepad, touch]
-tags: [arcade, physics, 3d]
+categories: [Action, Driving]
 ---
 
 You get one car and one try. Watch the traffic, aim, and launch into the junction. After the first hit, time slows down while you push your wreck into more traffic. Once in each run you can blow up your own car. Each wreck pays money, and wrecks in quick succession raise the multiplier.

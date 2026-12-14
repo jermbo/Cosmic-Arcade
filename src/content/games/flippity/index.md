@@ -1,7 +1,6 @@
 ---
 title: Flippity
 tagline: Trap a line of pebbles and flip it to your color.
-status: playable
 date: 2026-11-27
 palette:
   base: "#2C2520"
@@ -11,7 +10,7 @@ kind: video
 build: "flippity"
 platforms: [desktop, mobile]
 inputs: [mouse, keyboard, touch]
-tags: [strategy, board, two-player, pwa]
+categories: [Cozy, Classic, Strategy]
 ---
 
 The classic flip-the-line board game, with no ads between games. Put a pebble down so it traps a line of the other color, and the whole line flips to yours. When nobody can move, the player with more pebbles wins.

@@ -28,6 +28,32 @@ The site reads one [game entry](game-entry.md) for each game. From these entries
 - A landing page for each game, made from the Markdown of its entry.
 - A play page, which is the build of the game itself.
 
+It also has pages of its own, such as the home page and the help page "Install a game" at `/install/`.
+
+## What a visitor sees on each game
+
+The card on the list, the landing page and the strip on the home page each show the cabinet number, the readiness ("v1.0.0" or "Prototype"), and two badges: Mobile ready and Installable. The card and the landing page also show the categories. The [game entry](game-entry.md) page tells where each fact comes from.
+
+The landing page of an installable game has a note next to Play, with a link to `/install/`.
+
+## The list of games
+
+The list at `/games/` has three toggles (Ready, Mobile ready, Installable), a row of category chips, and three sorts (A to Z, Newest, Most ready). One category is on at a time. All filters combine with AND. Each chip shows its count for the other filters that are on. The filters and the sort live in the URL query (see [game URLs](game-urls.md)). Newest sorts by `date`; Most ready sorts by version, highest first, and an idea goes to the end. A tie sorts A to Z.
+
+The home strips keep the A-to-Z order and have no filters.
+
+## Scripts in the browser
+
+The site is static, so each page works with no script. A few small scripts add to it:
+
+| Script | What it does | With no script |
+| --- | --- | --- |
+| Filters and sort (`src/scripts/game-list.ts`) | Shows, hides and orders the cards of `/games/` from the URL query | The whole list, A to Z, with no controls |
+| New and Updated (`src/scripts/fresh-badges.ts`) | Shows "New" for 21 days after the `date` of an entry, or "Updated" for 21 days after `arcade.updated`. "New" wins. One badge at most | No badge |
+| Surprise me (`src/scripts/surprise.ts`) | Opens the landing page of a random game: on `/games/` from the cards that show, on the home page from all games. Never the page the visitor is on | The button is hidden |
+
+The badges are decided on the day of the visit, because a date from the build would freeze at the last deploy.
+
 The [game URLs](game-urls.md) page gives the path of each kind.
 
 When an entry points to a build, the site [publishes the build](publishing-builds.md) next to the landing page. The landing page then shows a Play link.
