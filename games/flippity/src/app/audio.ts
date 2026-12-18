@@ -11,7 +11,7 @@
  * more), a low-pass on every voice, and quiet levels.
  */
 
-import { isAsleep, onLife, resumeContext, suspendContext } from '@arcade/app-life';
+import { isAsleep, onLife, restWhenQuiet, resumeContext, suspendContext } from '@arcade/app-life';
 
 export type Sfx = 'place' | 'blocked' | 'pass' | 'win' | 'lose' | 'draw' | 'hint' | 'undo' | 'ui' | 'page' | 'coin' | 'buy';
 
@@ -222,6 +222,14 @@ async function render(length: number, room: number, draw: (ctx: BaseAudioContext
 // ---------------------------------------------------------------- music
 
 /** Gmaj7, Em7, Cmaj7, Dsus: as MIDI notes, low and close. */
+/**
+ * The music scheduler wakes this often, and plans this far ahead. Each wake costs the
+ * phone a little, so it wakes rarely and plans far enough ahead that a late wake is
+ * never heard. The notes are placed by the audio clock, so the music sounds the same.
+ */
+const MUSIC_WAKE_MS = 250;
+const MUSIC_AHEAD_S = 0.6;
+
 const CHORDS = [
 	[43, 47, 50, 54],
 	[40, 47, 50, 55],
@@ -244,16 +252,19 @@ class Engine {
 	private beat = 0;
 	private timer = 0;
 	private lastStep = 10;
+	/** Lets the sound engine rest after a quiet spell. Made with the context. */
+	private quiet: ReturnType<typeof restWhenQuiet> | null = null;
 
 	constructor() {
 		// Stop the sound and the music timer when the app goes to the background.
 		onLife((asleep) => {
 			if (asleep) {
-				clearInterval(this.timer);
-				this.timer = 0;
+				this.stopMusic();
 				suspendContext(this.ctx);
 			} else if (this.ctx) {
 				resumeContext(this.ctx);
+				// Start the quiet count again, so a woken engine still rests if nothing plays.
+				this.quiet?.heard();
 				if (this.musicOn) this.startMusic();
 			}
 		});
@@ -274,9 +285,12 @@ class Engine {
 			this.sfxGain.connect(comp);
 			this.musicGain.connect(comp);
 			this.applyLevels();
+			this.quiet = restWhenQuiet(this.ctx);
 			void this.prepare(this.pack);
 		}
 		resumeContext(this.ctx);
+		// A tap often makes a sound: wake a resting engine now, so that sound is not late.
+		this.quiet?.heard();
 		if (this.musicOn) this.startMusic();
 	}
 
@@ -311,6 +325,9 @@ class Engine {
 		this.sfxLevel = sfx;
 		this.musicLevel = music;
 		this.applyLevels();
+		// Silent music needs no scheduler.
+		if (music <= 0) this.stopMusic();
+		else if (this.musicOn) this.startMusic();
 	}
 
 	private applyLevels() {
@@ -352,24 +369,29 @@ class Engine {
 	setMusic(on: boolean) {
 		this.musicOn = on;
 		if (on) this.startMusic();
-		else {
-			clearInterval(this.timer);
-			this.timer = 0;
-		}
+		else this.stopMusic();
 	}
 
 	private startMusic() {
-		if (!this.ctx || this.timer || isAsleep()) return;
+		if (!this.ctx || this.timer || this.musicLevel <= 0 || isAsleep()) return;
 		this.nextBeat = this.ctx.currentTime + 0.4;
-		this.timer = window.setInterval(() => this.schedule(), 150);
+		this.timer = window.setInterval(() => this.schedule(), MUSIC_WAKE_MS);
+	}
+
+	/** Stops the scheduler: no music, no timer. */
+	private stopMusic() {
+		clearInterval(this.timer);
+		this.timer = 0;
 	}
 
 	/** Slow, sparse melody over soft chords. Two bars per chord, in eighths. */
 	private schedule() {
 		if (!this.ctx || this.musicLevel <= 0) return;
+		// Music is playing, so the engine stays awake (a rest would stop the audio clock, and the plan with it).
+		this.quiet?.heard();
 		const p = PACKS[this.pack] ?? PACKS.plip;
 		const eighth = 60 / p.bpm / 2;
-		while (this.nextBeat < this.ctx.currentTime + 0.5) {
+		while (this.nextBeat < this.ctx.currentTime + MUSIC_AHEAD_S) {
 			const t = this.nextBeat;
 			if (this.beat % 16 === 0) this.playBuffer(`pad${Math.floor(this.beat / 16) % 4}`, t, this.musicGain, 1);
 			const strong = this.beat % 4 === 0;
@@ -385,6 +407,9 @@ class Engine {
 	private playBuffer(name: string, t: number, dest: AudioNode, gain: number) {
 		const buf = this.buffers.get(name);
 		if (!buf || !this.ctx) return;
+		// A sound wakes a resting engine; the engine rests again a while after it ends.
+		// A sound planned while it rests still plays: it waits in the plan until the engine runs.
+		this.quiet?.heard(Math.max(0, t - this.ctx.currentTime) + buf.duration);
 		const src = this.ctx.createBufferSource();
 		src.buffer = buf;
 		const g = this.ctx.createGain();

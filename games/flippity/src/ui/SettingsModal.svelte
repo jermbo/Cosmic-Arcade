@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { setBatterySaver } from '@arcade/app-life';
+	import { ambient } from '../app/ambient.svelte.ts';
 	import type { Settings } from '../app/save.ts';
 	import Icon from './Icon.svelte';
 	import Toggle from './Toggle.svelte';
@@ -43,6 +45,8 @@
 			</span>
 		</div>
 		<Toggle label="Vibration" on={s.haptics} onChange={(v) => set('haptics', v)} />
+		<!-- Saved by app-life, not in this game's save: one setting for every game. -->
+		<Toggle label="Battery saver" hint="A still title and calm hints. For every game in the arcade." on={ambient.saver} onChange={setBatterySaver} />
 
 		<h3 class="setting-group">Accessibility</h3>
 		<Toggle label="Move dots" hint="A soft dot on every square you can play" on={s.moveDots} onChange={(v) => set('moveDots', v)} />

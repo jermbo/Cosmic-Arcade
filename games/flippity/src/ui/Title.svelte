@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { every } from '@arcade/app-life';
+	import { ambient } from '../app/ambient.svelte.ts';
 	import type { SaveData } from '../app/save.ts';
 	import { BOT_NAME } from '../app/save.ts';
 	import { count } from '../core/rules.ts';
@@ -10,9 +12,16 @@
 	import PipChip from './PipChip.svelte';
 	import Stone from './Stone.svelte';
 
+	/** One clock for the title: each tick rolls the hero's wave on by one pebble. */
+	const TICK_MS = 900;
+	/** The logo's dots swap every third tick (2.7 s), so one timer drives both. */
+	const LOGO_EVERY = 3;
+
 	interface TitleProps {
 		data: SaveData;
 		calm: boolean;
+		/** A dialog is over the title, so its motion is not seen. */
+		covered: boolean;
 		onContinue: () => void;
 		onNew: () => void;
 		onRules: () => void;
@@ -24,6 +33,22 @@
 	let props: TitleProps = $props();
 	const g = $derived(props.data.game);
 	const c = $derived(g ? count(g.cells) : null);
+
+	let logo = $state<Logo>();
+	let hero = $state<Hero>();
+
+	// Ambient flips play only when someone can enjoy them: motion is not calm, no dialog
+	// is on top, the player is active and Battery saver is off. Otherwise: no timer, no frames.
+	const lively = $derived(!props.calm && !props.covered && ambient.on);
+	$effect(() => {
+		if (!lively) return;
+		let tick = 0;
+		return every(TICK_MS, () => {
+			tick++;
+			hero?.wave();
+			if (tick % LOGO_EVERY === 0) logo?.flip();
+		});
+	});
 </script>
 
 <main class="menu title">
@@ -34,9 +59,9 @@
 		</button>
 	</div>
 	<div class="hero">
-		<Logo calm={props.calm} />
+		<Logo bind:this={logo} />
 		<p class="tagline">Trap a line. Flip it over.</p>
-		<Hero calm={props.calm} />
+		<Hero bind:this={hero} calm={props.calm} />
 	</div>
 
 	{#if g && c}
