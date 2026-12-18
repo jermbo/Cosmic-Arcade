@@ -175,8 +175,10 @@ export function titleScreen(actions: TitleActions): { el: HTMLElement; destroy: 
 	);
 
 	introPlayed = true;
+	// Kip's eyes follow the pointer. kip.look() draws at most once a frame, and a still
+	// pointer sends no moves, so this costs nothing while idle.
 	const onMove = (e: PointerEvent) => kip.look(e.clientX, e.clientY);
-	addEventListener('pointermove', onMove);
+	addEventListener('pointermove', onMove, { passive: true });
 	if (!calm()) setTimeout(() => kip.react('happy', 900), 700);
 
 	return {

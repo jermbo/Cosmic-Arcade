@@ -1,4 +1,5 @@
 // Help, settings and stats cards.
+import { batterySaver, setBatterySaver } from '@arcade/app-life';
 import { sfx } from '../audio.ts';
 import { DIFFICULTY, LEVEL_NAMES } from '../core/tuning.ts';
 import type { ModeId } from '../core/types.ts';
@@ -55,6 +56,14 @@ export function openSettings(): void {
 		sfx.ui();
 	});
 	const styleSwitch = h('label', { class: 'switch' }, h('span', { class: 'switch__text' }, h('strong', {}, 'Bold style'), h('small', {}, 'Ink outlines and hard shadows. Off: soft clay.')), bold, h('span', { class: 'switch__knob', 'aria-hidden': 'true' }));
+	// Battery saver is saved by app-life, not in our save: one setting for every game in the arcade.
+	// It sets data-battery-saver on <html>; style.css drops Kip's bob and the looping wiggles under it.
+	const saver = h('input', { type: 'checkbox', class: 'switch__input', checked: batterySaver() });
+	saver.addEventListener('change', () => {
+		setBatterySaver(saver.checked);
+		sfx.ui();
+	});
+	const saverSwitch = h('label', { class: 'switch' }, h('span', { class: 'switch__text' }, h('strong', {}, 'Battery saver'), h('small', {}, 'Kip sits still and stops blinking. For every game in the arcade.')), saver, h('span', { class: 'switch__knob', 'aria-hidden': 'true' }));
 	const reset = h(
 		'button',
 		{
@@ -77,7 +86,7 @@ export function openSettings(): void {
 	);
 	openModal({
 		title: 'Settings',
-		body: [toggle('sound', 'Sound', 'Soft taps and chimes'), toggle('haptics', 'Buzz', 'Phone buzz on mistakes'), toggle('lessMotion', 'Less motion', 'Shorter, calmer animations'), styleSwitch, reset],
+		body: [toggle('sound', 'Sound', 'Soft taps and chimes'), toggle('haptics', 'Buzz', 'Phone buzz on mistakes'), toggle('lessMotion', 'Less motion', 'Shorter, calmer animations'), styleSwitch, saverSwitch, reset],
 	});
 }
 
