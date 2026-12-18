@@ -11,6 +11,7 @@ const motion = tuning.motion;
 const SLIDE_SPEED = 20; // how fast a block slides to a new column
 const CLOSE_ENOUGH = 0.01; // cells: closer than this, a block snaps into place
 const HARD_LANDING_SPEED = 4; // cells per second: a loose block that rises faster than this squashes
+const SPRING_DONE = 0.002; // a squash this close to the normal size snaps to it, so the block is still
 
 /** A new visual for a block at (x, y), that waits `delay` seconds before it moves. */
 export function newBlockVisual(x, y, delay = 0) {
@@ -44,7 +45,17 @@ function updateBlock(view, block, column, row, dt) {
 	const springBack = Math.min(1, dt * motion.squashSpring);
 	visual.sx += (1 - visual.sx) * springBack;
 	visual.sy += (1 - visual.sy) * springBack;
+	if (Math.abs(1 - visual.sx) < SPRING_DONE) visual.sx = 1;
+	if (Math.abs(1 - visual.sy) < SPRING_DONE) visual.sy = 1;
 	visual.forge = Math.max(0, visual.forge - dt * 1.8);
+}
+
+/** True while a block still squashes back, glows from the forge, or flies in a Remix. view.settled checks where blocks are. */
+export function hasSpringingBlocks(view) {
+	for (const visual of view.blockVisuals.values()) {
+		if (visual.sx !== 1 || visual.sy !== 1 || visual.forge > 0 || visual.fly) return true;
+	}
+	return false;
 }
 
 /** The visual of a block. A block that has none yet gets one in its cell. */
@@ -61,9 +72,13 @@ export function visualOf(view, block, column, row) {
 function riseBlock(view, visual, row, dt) {
 	if (visual.y < row) {
 		visual.y = row;
+		visual.vy = 0;
 		return;
 	}
-	if (visual.y === row) return;
+	if (visual.y === row) {
+		visual.vy = 0;
+		return;
+	}
 	visual.vy += motion.gravity * dt;
 	visual.y -= visual.vy * dt;
 	if (visual.y > row) return;

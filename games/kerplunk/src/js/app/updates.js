@@ -2,7 +2,7 @@
 // Add ?dev to the URL to turn the offline cache off while you edit files.
 
 import { $ } from './dom.js';
-import { every } from '../../kit/app-life.js';
+import { every } from '../../kit/app-life/index.js';
 
 const UPDATE_CHECK_MS = 30 * 60 * 1000;
 const devMode = new URLSearchParams(location.search).has('dev');

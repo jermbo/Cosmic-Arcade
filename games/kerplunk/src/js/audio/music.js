@@ -3,7 +3,7 @@
 
 import { tuning } from '../feel/tuning.js';
 import { midiToHz } from './notes.js';
-import { isAsleep } from '../../kit/app-life.js';
+import { isAsleep } from '../../kit/app-life/index.js';
 
 const sound = tuning.sound;
 
@@ -16,8 +16,8 @@ const CHORDS = [
 ];
 const EIGHTHS_PER_BAR = 8;
 const BARS_PER_CHORD = 2;
-const SCHEDULE_EVERY_MS = 90; // how often the music plans the next notes
-const PLAN_AHEAD = 0.3; // seconds of notes planned ahead, so a slow frame never skips a note
+const SCHEDULE_EVERY_MS = 250; // how often the music plans the next notes: each plan wakes the phone, so not too often
+const PLAN_AHEAD = 0.6; // seconds of notes planned ahead, so a late timer never skips a note
 const START_DELAY = 0.1;
 
 export class Music {
@@ -35,7 +35,7 @@ export class Music {
 
 	start() {
 		const { ctx } = this.player;
-		if (!ctx || this.timer || isAsleep()) return;
+		if (!ctx || this.timer || isAsleep() || !this.player.musicOn) return;
 		this.nextEighthTime = ctx.currentTime + START_DELAY;
 		this.timer = setInterval(() => this.schedule(), SCHEDULE_EVERY_MS);
 	}

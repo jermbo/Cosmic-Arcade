@@ -1,6 +1,7 @@
 // All sound is made with the Web Audio API. Nothing is loaded from files.
 // Phones block audio until the first tap, so unlock() runs on every tap and key.
 // The numbers live in the tuning, so the Feel Lab can change them while it plays.
+// After a quiet spell the sound engine rests (see restWhenQuiet), and the next sound wakes it.
 //
 // The sound graph:  sound effects → brightness filter → compressor → speakers
 //                   music ───────────────────────────→ compressor
@@ -14,10 +15,11 @@ import { POWER_SOUND_SETS } from './power-sound-sets.js';
 import { SMALL_SOUND_SETS } from './small-sound-sets.js';
 import { Music } from './music.js';
 import { midiToHz } from './notes.js';
-import { resumeContext, suspendContext } from '../../kit/app-life.js';
+import { resumeContext, suspendContext, restWhenQuiet } from '../../kit/app-life/index.js';
 
 const sound = tuning.sound;
 const SILENT = 0.0001; // Web Audio cannot ramp to 0, so fades end here
+const BODY_SECONDS = 2; // about how long a note of an instrument body rings
 const NORMAL_SCOPE = { volume: 1, pitch: 1, length: 1 };
 
 class SoundPlayer {
@@ -28,6 +30,7 @@ class SoundPlayer {
 		this.musicWanted = false;
 		this.primed = false;
 		this.offline = false;
+		this.quiet = null; // lets the sound engine rest in silence (not for an offline copy)
 		this.scope = NORMAL_SCOPE; // the volume, pitch and length of the sound that plays now
 		this.backgroundMusic = new Music(this);
 	}
@@ -41,6 +44,8 @@ class SoundPlayer {
 		if (!this.ctx && !this.createContext(AudioContextClass)) return;
 		// A browser can refuse to wake the sound before a tap. The next tap tries again.
 		resumeContext(this.ctx);
+		// A tap often makes a sound: wake a resting engine now, so that sound is not late.
+		this.noteSound();
 		if (!this.primed) this.primeIos();
 		if (this.musicWanted) this.startMusic();
 	}
@@ -53,7 +58,13 @@ class SoundPlayer {
 			return false;
 		}
 		this.build();
+		this.quiet = restWhenQuiet(this.ctx);
 		return true;
+	}
+
+	/** A sound starts and lasts about `seconds`: a resting engine wakes, and rests again after a quiet spell. */
+	noteSound(seconds = 0) {
+		if (this.quiet) this.quiet.heard(seconds);
 	}
 
 	/** A silent sound wakes iOS Safari. */
@@ -123,9 +134,14 @@ class SoundPlayer {
 		set(this.feedback.gain, Math.min(0.9, sound.echoFeedback), 0.02);
 	}
 
-	/** True when sound can play now. An offline copy (see renderSound) is always ready: it plays into a buffer. */
+	/**
+	 * True when sound can play now. An offline copy (see renderSound) is always ready: it plays into a buffer.
+	 * A resting engine is ready too: the sound waits in the plan and plays as soon as the engine wakes.
+	 */
 	get ready() {
-		return Boolean(this.offline || (this.ctx && this.ctx.state === 'running'));
+		if (this.offline) return true;
+		if (!this.ctx) return false;
+		return this.ctx.state === 'running' || Boolean(this.quiet && this.quiet.resting);
 	}
 
 	setSfx(on) {
@@ -136,6 +152,9 @@ class SoundPlayer {
 	setMusic(on) {
 		this.musicOn = on;
 		if (this.music) this.music.gain.setTargetAtTime(on ? sound.music : 0, this.ctx.currentTime, 0.2);
+		// With the music off, its planning timer stops too: it would only wake the phone for nothing.
+		if (!on) this.backgroundMusic.stop();
+		else if (this.musicWanted) this.backgroundMusic.start();
 	}
 
 	/** The app went to the background: stop the music timer and all sound. */
@@ -147,6 +166,7 @@ class SoundPlayer {
 	/** The app came back. A browser can refuse to wake the sound before a tap; the next tap tries again. */
 	resume() {
 		resumeContext(this.ctx);
+		this.noteSound();
 		if (this.ctx && this.musicWanted) this.backgroundMusic.start();
 	}
 
@@ -209,6 +229,7 @@ class SoundPlayer {
 			echo *= sound.echoSend;
 		}
 		if (gain <= SILENT) return;
+		this.noteSound(at + attack + decay);
 		const ctx = this.ctx;
 		const time = ctx.currentTime + at;
 		const oscillator = ctx.createOscillator();
@@ -235,6 +256,7 @@ class SoundPlayer {
 		at *= scope.length;
 		decay *= scope.length;
 		if (gain <= SILENT) return;
+		this.noteSound(at + decay);
 		const ctx = this.ctx;
 		const time = ctx.currentTime + at;
 		const source = ctx.createBufferSource();
@@ -258,6 +280,7 @@ class SoundPlayer {
 	voice(freq, { at = 0, gain = 0.2, echo = 0.15, body = sound.body } = {}) {
 		if (!this.ready || !this.sfxOn) return;
 		const scope = this.scope;
+		this.noteSound(at * scope.length + BODY_SECONDS * scope.length);
 		const ctx = this.ctx;
 		const out = ctx.createGain();
 		out.connect(this.sfx);
