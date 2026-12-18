@@ -7,7 +7,7 @@ import { rates, type Rates } from './rates.ts';
 import { runTeam } from './team.ts';
 import type { GameEvent, GameState } from './types.ts';
 
-/** Moves a company forward while the player watches. `seconds` is small, such as 0.1. */
+/** Moves a company forward while the player watches. `seconds` is small, at most 0.25. */
 export function tick(game: GameState, seconds: number): GameEvent[] {
 	const now = rates(game);
 	game.elapsed += seconds;

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { PRODUCTS, WORKERS } from '#catalog';
 	import { TEXT } from '#config/words/screens.ts';
+	import { every, isIdle, onIdle } from '@arcade/app-life';
 	import { TUTORIAL } from '../../game/tutorial.ts';
 	import { session } from '../../state/session.svelte.ts';
 	import Avatar from '../art/Avatar.svelte';
@@ -9,7 +10,8 @@
 	let { host }: { host: HTMLElement | undefined } = $props();
 
 	const FIRST = { product: PRODUCTS[0].name, worker: WORKERS[0].name, workers: WORKERS[0].plural };
-	const REFRESH_MS = 200;
+	/** The ring follows its target as the screen shifts. Each look reads the layout, so not too often. */
+	const REFRESH_MS = 250;
 	const GAP = 12;
 
 	const step = $derived(session.game && session.game.tutorial >= 0 ? TUTORIAL[session.game.tutorial] : null);
@@ -28,19 +30,35 @@
 			const target = area.querySelector<HTMLElement>(`[data-tutorial="${current.target}"]`);
 			// With the window closed, the way there is the taskbar button.
 			const element = target ?? area.querySelector<HTMLElement>(`[data-task="${current.app}"]`);
-			if (!element) return (ring = null);
+			if (!element) {
+				if (ring) ring = null;
+				return;
+			}
 			if (target && scrolledFor !== current.id) {
 				target.scrollIntoView({ block: 'nearest' });
 				scrolledFor = current.id;
 			}
 			const box = element.getBoundingClientRect();
 			const base = area.getBoundingClientRect();
-			frame = { width: base.width, height: base.height };
-			ring = { x: box.left - base.left, y: box.top - base.top, width: box.width, height: box.height };
+			// New objects would redraw the coach each look, so they are written only when a number moves.
+			if (base.width !== frame.width || base.height !== frame.height) frame = { width: base.width, height: base.height };
+			const next = { x: box.left - base.left, y: box.top - base.top, width: box.width, height: box.height };
+			if (!ring || next.x !== ring.x || next.y !== ring.y || next.width !== ring.width || next.height !== ring.height) ring = next;
 		};
-		look();
-		const timer = setInterval(look, REFRESH_MS);
-		return () => clearInterval(timer);
+		// The ring follows while the player plays. Idle, little moves, so it rests; a touch looks again at once.
+		let stopLooking: (() => void) | undefined;
+		const follow = (idle: boolean) => {
+			stopLooking?.();
+			stopLooking = undefined;
+			look();
+			if (!idle) stopLooking = every(REFRESH_MS, look);
+		};
+		follow(isIdle());
+		const offIdle = onIdle(follow);
+		return () => {
+			offIdle();
+			stopLooking?.();
+		};
 	});
 
 	// The bubble sits above the thing when there is room, and below it otherwise.

@@ -35,7 +35,7 @@
 			onpointerdown={(event) => strike(event, bug.id)}
 			onclick={(event) => strike(event, bug.id)}
 		>
-			<span class="bug__art"><BugArt kind={bug.kind} hat={hats} /></span>
+			<span class="bug__art"><BugArt kind={bug.kind} hat={hats} shadow /></span>
 			{#if bug.hitsLeft > 1 || bug.kind === 'big'}
 				<span class="bug__hits" aria-hidden="true">{'●'.repeat(bug.hitsLeft)}</span>
 			{/if}
@@ -87,7 +87,6 @@
 		display: block;
 		width: 100%;
 		height: 100%;
-		filter: drop-shadow(0 4px 0 rgb(0 0 0 / 0.35));
 		animation: appear 0.4s var(--spring);
 	}
 

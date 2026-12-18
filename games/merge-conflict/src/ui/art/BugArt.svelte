@@ -1,17 +1,31 @@
 <script lang="ts">
 	import type { BugKindId } from '#catalog';
 
-	let { kind, hat = false }: { kind: BugKindId; hat?: boolean } = $props();
+	/** `shadow` draws a hard shadow under the bug, as part of the drawing (a CSS filter would repaint with each step of the legs). */
+	let { kind, hat = false, shadow = false }: { kind: BugKindId; hat?: boolean; shadow?: boolean } = $props();
+
+	const LEGS = 'M-12 -4-24 -10M-14 5-27 6M-12 13-22 22M12 -4 24 -10M14 5 27 6M12 13 22 22';
+	const FEELERS = 'M-7 -19Q-11 -29 -19 -27M7 -19Q11 -29 19 -27';
+	/** How far the shadow falls, in units of the drawing: about 4 px on a bug of common size. */
+	const SHADOW_DROP = 4.5;
 
 	const fill = $derived(kind === 'gold' ? 'var(--bug-gold)' : kind === 'big' ? 'var(--bug-big)' : 'var(--bug-body)');
 </script>
 
 <svg class="bug-art" viewBox="-32 -32 64 64" aria-hidden="true">
+	{#if shadow}
+		<!-- The outline of the bug, dark and a little lower. -->
+		<g class="bug-art__shadow" transform={`translate(0 ${SHADOW_DROP})`}>
+			<g class="bug-art__legs"><path d={LEGS} /></g>
+			<path class="bug-art__edge" d={FEELERS} />
+			<ellipse class="bug-art__edge" cy="5" rx="17" ry="20" />
+		</g>
+	{/if}
 	<g class="bug-art__legs">
-		<path d="M-12 -4-24 -10M-14 5-27 6M-12 13-22 22M12 -4 24 -10M14 5 27 6M12 13 22 22" />
+		<path d={LEGS} />
 	</g>
-	<path class="bug-art__edge" d="M-7 -19Q-11 -29 -19 -27M7 -19Q11 -29 19 -27" fill="none" />
-	<path d="M-7 -19Q-11 -29 -19 -27M7 -19Q11 -29 19 -27" fill="none" stroke="var(--bug-dark)" stroke-width="2.500" />
+	<path class="bug-art__edge" d={FEELERS} fill="none" />
+	<path d={FEELERS} fill="none" stroke="var(--bug-dark)" stroke-width="2.500" />
 	<ellipse class="bug-art__edge" cy="5" rx="17" ry="20" />
 	<ellipse cy="5" rx="17" ry="20" {fill} stroke="var(--bug-dark)" stroke-width="2.500" />
 	<path d="M0 -4V24" stroke="var(--bug-dark)" stroke-width="2.500" />
@@ -56,12 +70,31 @@
 		stroke: var(--bug-edge);
 		stroke-width: 6;
 		fill: none;
-		filter: drop-shadow(0 0 0 var(--bug-dark));
 		animation: scuttle 0.26s steps(2) infinite;
 	}
 
 	.bug-art__shine {
 		animation: scuttle 0.7s steps(2) infinite;
+	}
+
+	.bug-art__shadow {
+		opacity: 0.35;
+	}
+
+	.bug-art__shadow .bug-art__legs,
+	.bug-art__shadow .bug-art__edge {
+		fill: #000000;
+		stroke: #000000;
+	}
+
+	.bug-art__shadow .bug-art__legs {
+		fill: none;
+	}
+
+	/* Battery saver: the legs and the sparkle keep still. The bug still crawls, so it is easy to find. */
+	:global([data-battery-saver]) .bug-art__legs,
+	:global([data-battery-saver]) .bug-art__shine {
+		animation: none;
 	}
 
 	@keyframes scuttle {

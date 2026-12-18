@@ -1,3 +1,4 @@
+import { batterySaver, onBatterySaver, setBatterySaver } from '@arcade/app-life';
 import { readStored, STORE_KEYS, writeStored } from './storage.ts';
 
 const SETTINGS_VERSION = 1;
@@ -30,6 +31,17 @@ function load(): Settings {
 
 class SettingsStore {
 	current = $state(load());
+	/** Battery saver is one setting for the whole arcade. app-life keeps it, not this store. */
+	batterySaver = $state(batterySaver());
+
+	constructor() {
+		// Another game tab can change it too.
+		onBatterySaver((on) => (this.batterySaver = on));
+	}
+
+	changeBatterySaver(on: boolean): void {
+		setBatterySaver(on);
+	}
 
 	change(patch: Partial<Settings>): void {
 		Object.assign(this.current, patch);

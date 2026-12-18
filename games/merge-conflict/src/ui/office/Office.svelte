@@ -24,6 +24,11 @@
 	const signY = $derived(Math.max(19, floor.top * 0.5 - 42));
 	const shelfY = $derived(floor.top - 24);
 	const nameSize = $derived(Math.min(17, 250 / Math.max(10, game.company.length)));
+
+	/** With Battery saver the snow hangs still, so each flake gets its own height in the room. */
+	function restingFlake(i: number): number {
+		return (((i * 37) % 100) / 100) * floor.height;
+	}
 </script>
 
 <div class="office" data-fx="office" bind:clientWidth={width} bind:clientHeight={height}>
@@ -90,11 +95,11 @@
 		{:else if show === 'cold'}
 			<rect class="office__shade" x="-800" y="-900" width="2000" height="2000" fill="#7ac8ff" opacity="0.24" />
 			{#each Array.from({ length: 14 }) as _, i (i)}
-				<text class="office__flake" x={(i * 67) % 400} y="0" style:animation-delay={`${-(i * 0.43)}s`}>❄</text>
+				<text class="office__flake" x={(i * 67) % 400} y="0" style:animation-delay={`${-(i * 0.43)}s`} style:--rest={`${restingFlake(i)}px`}>❄</text>
 			{/each}
 		{:else if show === 'ducks'}
 			{#each [0, 1, 2, 3] as i (i)}
-				<g class="office__duck" style:animation-delay={`${-i * 1.6}s`}>
+				<g class="office__duck" style:animation-delay={`${-i * 1.6}s`} style:--rest={`${50 + i * 90}px`}>
 					<g transform={`translate(0 ${floor.top + 8 + ((i * 31) % Math.max(20, floor.height - floor.top - 40))})`}>
 						<ProductIcon id="quackmind" size={30} />
 					</g>
@@ -194,6 +199,19 @@
 		stroke: var(--theirs);
 		stroke-width: 12;
 		stroke-dasharray: 8 12;
+	}
+
+	/* Battery saver: the snow hangs in the air and the ducks stand in a row. The show still shows. */
+	:global([data-battery-saver]) :is(.office__flake, .office__duck) {
+		animation: none;
+	}
+
+	:global([data-battery-saver]) .office__flake {
+		translate: 0 var(--rest);
+	}
+
+	:global([data-battery-saver]) .office__duck {
+		translate: var(--rest) 0;
 	}
 
 	@keyframes drop-in {

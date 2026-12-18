@@ -141,6 +141,11 @@
 		animation: prowl 5s ease-in-out infinite;
 	}
 
+	/* Battery saver: the bug waits on the logo. It can still be squashed. */
+	:global([data-battery-saver]) .title__bug {
+		animation: none;
+	}
+
 	.title__tagline {
 		max-width: 30ch;
 		font-size: var(--text-large);

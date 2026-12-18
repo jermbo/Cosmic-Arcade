@@ -201,6 +201,11 @@
 		animation: power 3s ease-in-out infinite;
 	}
 
+	/* Battery saver: the power light stays lit. */
+	:global([data-battery-saver]) .computer__light {
+		animation: none;
+	}
+
 	/* The lines of an old tube. */
 	.computer__lines {
 		position: absolute;

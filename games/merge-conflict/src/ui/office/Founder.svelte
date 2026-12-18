@@ -61,6 +61,11 @@
 		animation: steam 2s ease-in-out infinite;
 	}
 
+	/* Battery saver: the mug stops steaming. */
+	:global([data-battery-saver]) .founder__steam {
+		animation: none;
+	}
+
 	@keyframes hop {
 		40% {
 			translate: 0 -3px;

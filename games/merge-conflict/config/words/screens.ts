@@ -240,6 +240,8 @@ export const TEXT = {
 		screen: 'Screen',
 		scanlines: 'Old screen lines',
 		calm: 'Calm motion',
+		batterySaver: 'Battery saver',
+		batterySaverNote: 'No steam, snow or blinks in the office. Bugs still crawl. For every game in the arcade.',
 		game: 'Game',
 		tutorial: 'Replay the tutorial',
 		title: 'Quit to title',
