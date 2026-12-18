@@ -68,6 +68,7 @@ Other CSS rules:
 - **Hidden means `display: none`** (or the `hidden` attribute). An element with `opacity: 0` or `visibility: hidden` keeps its animations running.
 - **Static shadows and filters are fine.** The cost is in animating them, or animating things under them.
 - **Follow `[data-battery-saver]`.** Turn off decorative loops under it.
+- **Pause loops in CSS, not from script.** Use `animation-play-state` or `animation: none` in a rule (for example, behind a dialog). Once a script calls `pause()` or `play()` on a CSS animation, the browser ignores `animation-play-state` for it from then on.
 
 ## Timers and time
 

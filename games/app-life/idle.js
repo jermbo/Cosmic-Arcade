@@ -2,8 +2,12 @@
 // the table with a game open, so looping decoration stops until the next touch.
 //
 // While idle:
-//   - every CSS or Web Animations loop (iterations: infinite) is paused, then
-//     goes on from the same spot at the next touch;
+//   - every element with an endless CSS loop (iterations: infinite) gets a
+//     data-idle-hold mark, and a CSS rule pauses its animations; at the next
+//     touch the mark comes off and they go on from the same spot. The pause is
+//     done in CSS, not with Animation.pause(): once a script pauses or plays a
+//     CSS animation, the browser ignores the game's own animation-play-state
+//     for it, and a game's "pause behind a dialog" rule would stop working;
 //   - <html> has data-idle, for a game's own CSS;
 //   - onIdle listeners hear it, so a canvas game can stop its ambient frames.
 //
@@ -15,13 +19,15 @@ const IDLE_AFTER_MS = 12000;
 const SAVER_IDLE_AFTER_MS = 4000;
 const SAVER_KEY = 'arcade:battery-saver';
 const ACTIVITY_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'];
+const HOLD_MARK = 'data-idle-hold';
+const HOLD_STYLE = `[${HOLD_MARK}], [${HOLD_MARK}]::before, [${HOLD_MARK}]::after { animation-play-state: paused !important; }`;
 
 /** @type {Set<(idle: boolean) => void>} */
 const idleListeners = new Set();
 /** @type {Set<(on: boolean) => void>} */
 const saverListeners = new Set();
-/** The loops this file paused, so a wake plays only those. */
-const pausedLoops = new Set();
+/** The elements this file marked, so a wake unmarks only those. */
+const heldElements = new Set();
 
 let idle = false;
 let timer = 0;
@@ -45,7 +51,15 @@ function start() {
 		if (event.key === SAVER_KEY) applySaver(readSaver());
 	});
 	document.documentElement.toggleAttribute('data-battery-saver', saverOn);
+	addHoldStyle();
 	armTimer();
+}
+
+function addHoldStyle() {
+	const style = document.createElement('style');
+	style.dataset.appLife = 'idle';
+	style.textContent = HOLD_STYLE;
+	document.head.append(style);
 }
 
 function armTimer() {
@@ -80,14 +94,17 @@ function pauseLoops() {
 	if (!document.getAnimations) return;
 	for (const animation of document.getAnimations()) {
 		if (!isEndlessLoop(animation)) continue;
-		animation.pause();
-		pausedLoops.add(animation);
+		// A loop on ::before or ::after reports its host element as the target.
+		const element = animation.effect.target;
+		if (!element || !element.setAttribute) continue;
+		element.setAttribute(HOLD_MARK, '');
+		heldElements.add(element);
 	}
 }
 
 function playLoops() {
-	for (const animation of pausedLoops) if (animation.playState === 'paused') animation.play();
-	pausedLoops.clear();
+	for (const element of heldElements) element.removeAttribute(HOLD_MARK);
+	heldElements.clear();
 }
 
 function tell(listeners, value) {

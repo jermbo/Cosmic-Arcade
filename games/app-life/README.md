@@ -59,7 +59,7 @@ To see on the `?perf` meter why the loop runs, pass a short reason with `perfNot
 
 ## Idle and Battery saver
 
-After 12 seconds with no touch (4 with Battery saver), the game is idle. Every endless CSS animation pauses, and `<html>` gets `data-idle`. The next touch plays them on from the same spot.
+After 12 seconds with no touch (4 with Battery saver), the game is idle. Every endless CSS animation pauses, and `<html>` gets `data-idle`. The next touch plays them on from the same spot. The pause is done in CSS, so a game can still pause its own loops with `animation-play-state` (for example behind a dialog). Do not pause or play a CSS animation from script for this: once a script does, the browser ignores `animation-play-state` for it.
 
 ```ts
 import { onIdle, batterySaver, setBatterySaver } from '@arcade/app-life';
