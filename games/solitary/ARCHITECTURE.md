@@ -34,6 +34,16 @@ main.ts
 | `t0` … `t9` | Tableau columns |
 | `c0` … `c3` | FreeCell cells |
 
+## Battery
+
+A still table does no work (see `docs/standards/performance.md`).
+
+- `ui/motion.ts` runs frames only while a card moves. A held card whose pointer rests stops the loop.
+- Pointer moves are handled once a frame (`ui/game-pointer.ts`).
+- The HUD clock ticks once a second with `every` from `@arcade/app-life`, and writes only when the text changes. The session counts time from timestamps.
+- `audio/sfx.ts` lets the sound engine rest after a quiet spell (`restWhenQuiet`).
+- Endless CSS loops use only `transform` and `opacity`: glows sit on a `::after` and pulse with `glow-pulse` (`styles/base.css`). Battery saver (`[data-battery-saver]`, in Settings) stops them.
+
 ## Tests
 
 `npm test` — bot plays via hints; checks no cards are lost. Rules-only; UI is not covered.

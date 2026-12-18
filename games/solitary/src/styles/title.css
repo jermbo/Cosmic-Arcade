@@ -54,12 +54,19 @@
 	filter: drop-shadow(0.04em 0 0 var(--ink)) drop-shadow(-0.04em 0 0 var(--ink)) drop-shadow(0 0.04em 0 var(--ink))
 		drop-shadow(0 -0.04em 0 var(--ink)) drop-shadow(0.07em 0.07em 0 var(--ink-2));
 	animation: pip-bob 2.4s ease-in-out infinite;
+	/* Its own layer: the drop-shadow outline is drawn once, then only moved. */
+	will-change: transform;
 }
 
 @keyframes pip-bob {
 	50% {
 		transform: translateY(-0.06em) rotate(-6deg);
 	}
+}
+
+/* Pure decoration. */
+[data-battery-saver] .logo__pip {
+	animation: none;
 }
 
 .title__tag {

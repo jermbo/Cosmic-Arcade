@@ -133,15 +133,22 @@
 .hud-btn--finish {
 	background: var(--teal);
 	color: var(--paper);
-	animation: finish-pulse 1.4s ease-in-out infinite;
+	position: relative; /* holds the pulse ring */
 }
 
-@keyframes finish-pulse {
-	50% {
-		box-shadow:
-			0 0 0 3px var(--mustard),
-			3px 3px 0 var(--shadow);
-	}
+/* A mustard ring around the border that comes and goes. */
+.hud-btn--finish::after {
+	content: '';
+	position: absolute;
+	inset: -3px; /* the border edge */
+	box-shadow: 0 0 0 3px var(--mustard);
+	opacity: 0;
+	pointer-events: none;
+	animation: glow-pulse 1.4s ease-in-out infinite;
+}
+
+[data-battery-saver] .hud-btn--finish::after {
+	animation: none;
 }
 
 @media (max-width: 900px) {
@@ -286,6 +293,11 @@
 	}
 }
 
+/* The still arrow says the same. */
+[data-battery-saver] .slot--stock.can-redeal .slot__mark--redeal {
+	animation: none;
+}
+
 /* Drop targets and hints sit above the cards, under anything in flight. */
 .mark {
 	position: absolute;
@@ -302,19 +314,28 @@
 		transform 140ms var(--ease);
 }
 
+/* Each mark's glow: drawn once here, pulsed with opacity only (see glow-pulse). */
+.mark::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	opacity: 0;
+	pointer-events: none;
+}
+
 .mark--drop {
 	opacity: 1;
 	box-shadow: 0 0 0 3px var(--target);
 	background: color-mix(in srgb, var(--target) 12%, transparent);
-	animation: breathe 1.3s ease-in-out infinite;
 }
 
-@keyframes breathe {
-	50% {
-		box-shadow:
-			0 0 0 3px var(--target),
-			0 0 16px 4px color-mix(in srgb, var(--target) 50%, transparent);
-	}
+/* A drop target breathes: its glow comes and goes. */
+.mark--drop::after {
+	box-shadow:
+		0 0 0 3px var(--target),
+		0 0 16px 4px color-mix(in srgb, var(--target) 50%, transparent);
+	animation: glow-pulse 1.3s ease-in-out infinite;
 }
 
 .mark--over {
@@ -324,6 +345,10 @@
 		0 0 0 7px var(--ink),
 		0 0 26px 6px color-mix(in srgb, var(--mustard) 55%, transparent);
 	background: color-mix(in srgb, var(--mustard) 22%, transparent);
+}
+
+/* The target under the card has its own steady glow. */
+.mark--over::after {
 	animation: none;
 }
 
@@ -331,15 +356,19 @@
 	opacity: 1;
 	box-shadow: 0 0 0 3px var(--hint);
 	background: color-mix(in srgb, var(--hint) 18%, transparent);
-	animation: hint-pulse 900ms ease-in-out infinite;
 }
 
-@keyframes hint-pulse {
-	50% {
-		box-shadow:
-			0 0 0 5px var(--hint),
-			0 0 22px 4px color-mix(in srgb, var(--hint) 60%, transparent);
-	}
+.mark--hint::after {
+	box-shadow:
+		0 0 0 5px var(--hint),
+		0 0 22px 4px color-mix(in srgb, var(--hint) 60%, transparent);
+	animation: glow-pulse 900ms ease-in-out infinite;
+}
+
+/* The steady rings are enough to show a target or a hint. */
+[data-battery-saver] .mark--drop::after,
+[data-battery-saver] .mark--hint::after {
+	animation: none;
 }
 
 .focus-ring {
@@ -478,9 +507,9 @@
 
 @media (prefers-reduced-motion: reduce) {
 	.win-stamp,
-	.mark--drop,
+	.mark--drop::after,
 	.slot--stock.can-redeal .slot__mark--redeal,
-	.hud-btn--finish {
+	.hud-btn--finish::after {
 		animation: none;
 	}
 }
