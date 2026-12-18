@@ -201,11 +201,25 @@ Soft clay: puffy tiles that press down, calm flat colors, no hard outlines. The 
 
 - **Placing:** a new number pops in, a new color flows out from the middle of the tile, and a tile with both squishes as glue drops squeeze out.
 - **No early praise:** a full row or column gets no effect. It only means no rule is broken yet, not that it is right, so the only celebration is the solved window.
-- **Solved:** the tiles ripple and colored light turns slowly behind the window, with confetti.
+- **Solved:** the tiles ripple a few times and colored light turns twice behind the window and settles, with confetti.
 - **Clashes:** a red ring and a small shake.
 - **Clues:** bold numbers; clue colors carry a small bar in the corner.
 - **Smooth motion:** effects on a tile (squish, shake, hint flash, the solved ripple) run on its inner face, so they never fight the tile's lift and press.
 - **Reduced motion** (setting, or the device setting): animations stop; the solved glow holds still.
+
+## Battery
+
+The rule from [Performance](../../docs/standards/performance.md): when nothing moves, nothing runs. Shared tools come from `@arcade/app-life`.
+
+- **Clock:** counts from timestamps. It ticks once a second, just after the shown second turns, only to show the time; a move, a pause or a solve adds the exact time.
+- **Mozzi's nap:** one timer, set again by each move (no check every few seconds).
+- **Gamepad:** one poll for the whole game. Every frame while a button is held or for 4 seconds after a change; then 4 times a second, and once a second after a minute with no change. None with no pad, or in the background.
+- **Sound:** the engine rests after 20 quiet seconds (`restWhenQuiet`). The music timer runs only while music plays, plans every 250 ms and 0.6 s ahead.
+- **Particles** (`Fx.svelte`): the canvas loop runs only while particles live.
+- **CSS:** endless loops use only `transform` and `opacity`, and pause when idle. No `backdrop-filter`: dialogs and the pause cover use a plain see-through color. The solved light and ripple come to rest; behind the results card the window holds still.
+- **Battery saver** (Settings, shared by the arcade): Mozzi stops bobbing, blinking and breathing, the results Mozzi stops hopping, the cheer plays a few times, and the solved light does not turn.
+
+Check it with `?perf` at the end of the address.
 
 ## Mozzi
 
@@ -220,7 +234,7 @@ Mozzi is four tiles in a 2×2 body, one per color, with a face across them. It i
 | You touch a clue | A flat mouth and a head shake. |
 | You ask for a hint | It looks up, thinking, then talks in the hint card while the hint shows. Tap Mozzi in the status line for a hint too. |
 | 25 seconds with no move | It dozes off, and wakes on your next move. |
-| The window is mended | The four tiles burst apart and snap back, over and over. |
+| The window is mended | The four tiles burst apart and snap back, over and over (a few times with Battery saver). |
 | Title screen | Big Mozzi follows your pointer with its eyes; tap it to say hello. |
 
 ## Shop, coins, themes, tiles and sounds

@@ -253,7 +253,9 @@ export function step(g: Game, a: Action): Game {
 		case 'closeHint':
 			return { ...g, hint: null, events: [], tick: g.tick + 1 };
 		case 'time':
-			return { ...g, elapsed: g.elapsed + a.ms, events: [] };
+			// Time is not a move: the last move's events stay with its tick, so a clock
+			// step that lands before they are handled never drops them.
+			return { ...g, elapsed: g.elapsed + a.ms };
 	}
 }
 

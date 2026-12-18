@@ -1,5 +1,6 @@
 <!-- Window mended: stats, then coins counting up. -->
 <script lang="ts">
+	import { every } from '@arcade/app-life';
 	import { untrack } from 'svelte';
 	import { audio } from '../app/audio.ts';
 	import { formatTime } from '../app/save.ts';
@@ -22,18 +23,21 @@
 	const total = $derived(r.earned.reduce((s, e) => s + e.coins, 0));
 	let shown = $state(untrack(() => (calm ? total : 0)));
 
+	// The coins count up in about 24 steps, then the timer ends.
+	const COUNT_STEP_MS = 45;
+	const COUNT_STEPS = 24;
 	$effect(() => {
 		const t = total;
 		const c = calm;
 		if (c || t === 0) return;
 		let v = 0;
-		const id = window.setInterval(() => {
-			v = Math.min(t, v + Math.max(1, Math.ceil(t / 24)));
+		const stop = every(COUNT_STEP_MS, () => {
+			v = Math.min(t, v + Math.max(1, Math.ceil(t / COUNT_STEPS)));
 			shown = v;
 			if (v % 5 === 0 || v === t) audio.play('coin', { gain: 0.6 });
-			if (v >= t) clearInterval(id);
-		}, 45);
-		return () => clearInterval(id);
+			if (v >= t) stop();
+		});
+		return stop;
 	});
 </script>
 
