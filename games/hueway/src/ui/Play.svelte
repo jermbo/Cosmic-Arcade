@@ -15,6 +15,7 @@
 </script>
 
 <script lang="ts">
+	import { every, onLife } from '@arcade/app-life';
 	import { onMount, untrack } from 'svelte';
 	import { audio } from '../app/audio.ts';
 	import type { Drag, Paths } from '../app/game.ts';
@@ -65,6 +66,7 @@
 	let paths = $state.raw<Paths>(saved?.paths ?? emptyPaths(p));
 	let drag = $state.raw<Drag | null>(null);
 	let history = $state.raw<Paths[]>([]);
+	/** The time on screen. The real time comes from elapsedNow(). */
 	let elapsed = $state(saved?.elapsed ?? 0);
 	let hints = $state(saved?.hints ?? 0);
 	let moves = $state(saved?.moves ?? 0);
@@ -80,7 +82,8 @@
 	let restartAsk = $state(false);
 
 	let dragNow: Drag | null = null;
-	let lastActive = Date.now();
+	/** When the player last did something (Tint dozes off after a while). */
+	let lastActive = $state(Date.now());
 
 	const view = $derived(drag ? dragView(drag) : paths);
 	const linked = $derived(p.pairs.map((_, k) => isLinked(p, view, k)));
@@ -88,21 +91,51 @@
 
 	// The timer runs while the board is in view and not solved.
 	const paused = $derived(solved || props.covered || tips);
+
+	/** The timer shows whole seconds, so it only needs to update once a second. */
+	const TIMER_TICK_MS = 1000;
+	/** Tint dozes off after this long with no moves. */
+	const DOZE_AFTER_MS = 45000;
+
+	// Time is counted from timestamps, not from ticks, so no tick can lose time.
+	// `banked` is the time of the stretches already played; `runningSince` is when
+	// the current stretch began (0 while the timer stands still).
+	let banked = untrack(() => elapsed);
+	let runningSince = 0;
+	const elapsedNow = () => banked + (runningSince ? performance.now() - runningSince : 0);
+	const startTimer = () => {
+		if (!runningSince) runningSince = performance.now();
+	};
+	const stopTimer = () => {
+		banked = elapsedNow();
+		runningSince = 0;
+		elapsed = banked;
+	};
+
 	$effect(() => {
 		if (paused) return;
-		let last = performance.now();
-		const id = window.setInterval(() => {
-			const now = performance.now();
-			if (document.visibilityState === 'visible') elapsed += now - last;
-			last = now;
-			// Tint dozes off after a while with no moves.
-			if (Date.now() - lastActive > 45000 && mood === 'idle') mood = 'sleepy';
-		}, 250);
-		return () => clearInterval(id);
+		startTimer();
+		// Time in the background does not count.
+		const stopLife = onLife((asleep) => (asleep ? stopTimer() : startTimer()));
+		// No timer on screen: nothing to update until the end.
+		const stopTick = settings.showTimer ? every(TIMER_TICK_MS, () => (elapsed = elapsedNow())) : () => {};
+		return () => {
+			stopTick();
+			stopLife();
+			stopTimer();
+		};
+	});
+
+	// Tint dozes off after a while with no moves: one timer, not a check each tick.
+	$effect(() => {
+		if (paused || mood !== 'idle') return;
+		const wait = Math.max(0, DOZE_AFTER_MS - (Date.now() - lastActive));
+		const id = window.setTimeout(() => (mood = 'sleepy'), wait);
+		return () => clearTimeout(id);
 	});
 
 	// Keep the game saved as it goes.
-	const current = (): GameSave | null => (solved ? null : { paths, elapsed, hints, moves, lastColor, shown });
+	const current = (): GameSave | null => (solved ? null : { paths, elapsed: elapsedNow(), hints, moves, lastColor, shown });
 	$effect(() => {
 		void paths;
 		void hints;
@@ -147,7 +180,8 @@
 		audio.play('solve');
 		audio.duck(4);
 		buzz(30);
-		const time = elapsed;
+		const time = elapsedNow();
+		elapsed = time;
 		const perfect = hintsNow === 0 && movesNow <= p.pairs.length;
 		const res = props.onFinish({ time, hints: hintsNow, moves: movesNow, perfect });
 		window.setTimeout(() => (result = { ...res, time, moves: movesNow, perfect }), props.calm ? 300 : 1300);

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { batterySaver, onBatterySaver, setBatterySaver } from '@arcade/app-life';
+	import { onMount } from 'svelte';
 	import type { Settings } from '../app/save.ts';
 	import Icon from './Icon.svelte';
 	import Toggle from './Toggle.svelte';
@@ -15,6 +17,9 @@
 	let { settings: s, onChange, onClose, onShop, onTutorial, onWipe }: SettingsProps = $props();
 
 	let wipeAsk = $state(false);
+	// Battery saver is one setting for the whole arcade, kept by app-life (not in Hueway's save).
+	let saver = $state(batterySaver());
+	onMount(() => onBatterySaver((on) => (saver = on)));
 	const set = <K extends keyof Settings>(k: K, v: Settings[K]) => onChange({ ...s, [k]: v });
 </script>
 
@@ -58,6 +63,7 @@
 				<option value="reduced">Calm</option>
 			</select>
 		</label>
+		<Toggle label="Battery saver" hint="No blinks or bobs on a still board. For every game in the arcade." on={saver} onChange={setBatterySaver} />
 		<div class="row wrap">
 			<button type="button" class="btn" onclick={onShop}>
 				<Icon name="shop" size={18} /> Shop
