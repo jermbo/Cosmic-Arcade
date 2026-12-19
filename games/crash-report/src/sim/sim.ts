@@ -47,6 +47,8 @@ export interface Entity {
 	lastPaid: number;
 	lastFx: number;
 	fuse: number;
+	/** How many steps this wreck is from what the player did. See `links` in the config. */
+	link: number;
 	exploded: boolean;
 	/** A number from 0 to 1 that picks the paint of the vehicle. */
 	paint: number;
@@ -135,8 +137,8 @@ export class Sim {
 	aftertouchActive = false;
 	/** Crashbreaker blasts in this run. */
 	breakerCount = 0;
-	/** The Crashbreaker bar, from 0 to 1. It starts full. */
-	breakerCharge = 1;
+	/** The Crashbreaker bar, from 0 to 1. It starts empty: the player earns the first blast. */
+	breakerCharge = 0;
 	/** Uses of the power in this run, and its bar from 0 to 1. It starts full. */
 	powerCount = 0;
 	powerCharge = 1;
@@ -172,6 +174,8 @@ export class Sim {
 	private trapWait = 0;
 	private oils: { e: Entity; left: number }[] = [];
 	private inBreakerBlast = false;
+	/** The link that a wreck gets now. */
+	private link = 0;
 	private traffic: RolledTraffic;
 	/** For each lane: the vehicles that wait outside, and the seconds until the next one drives in. */
 	private waiting: { line: Entity[]; reserve: Entity[]; wait: number; gap: number }[] = [];
@@ -366,6 +370,7 @@ export class Sim {
 			lastPaid: -10,
 			lastFx: -10,
 			fuse: -1,
+			link: 0,
 			exploded: false,
 			paint: this.rng(),
 		};
@@ -787,8 +792,17 @@ export class Sim {
 			});
 			for (const hit of rammed) this.ramInto(hit);
 			if (other && other === this.player && this.ramLeft > 0) this.ramInto(e);
-			else if (other) this.collide(e, other);
+			else if (other && !this.softTouch(e, other)) this.collide(e, other);
 		}
+	}
+
+	/** True when traffic only rolls up to something. It then stops in the queue and is not wrecked. */
+	private softTouch(a: Entity, b: Entity): boolean {
+		if (a === this.player || b === this.player) return false;
+		const speed = (e: Entity): { x: number; z: number } => (e.state === 'driving' ? { x: Math.sin(e.yaw) * e.speed, z: Math.cos(e.yaw) * e.speed } : e.body.linvel());
+		const va = speed(a);
+		const vb = speed(b);
+		return Math.hypot(va.x - vb.x, va.z - vb.z) < CONFIG.traffic.bumpSpeed;
 	}
 
 	/** Lets go of both vehicles at the speed that they had, so the engine makes a real collision of it. */
@@ -806,10 +820,12 @@ export class Sim {
 		const y = (a.pos[1] + b.pos[1]) / 2;
 		const z = (a.pos[2] + b.pos[2]) / 2;
 		const force = 60 * Math.max(a.speedBefore, b.speedBefore) * Math.min(a.mass, b.mass);
+		this.link = withPlayer ? 0 : Math.max(a.link, b.link);
 		for (const e of [a, b]) {
 			if (e.state === 'driving' || (e.state === 'parked' && withPlayer)) this.wreck(e);
 			e.lastFx = this.time;
 		}
+		this.link = 0;
 		this.events.push({ type: 'impact', x, y, z, force, big: withPlayer, money: 0 });
 	}
 
@@ -840,7 +856,9 @@ export class Sim {
 			const speed = Math.max(a.speedBefore, b ? b.speedBefore : 0);
 			const wasWreckedA = a.state === 'wrecked';
 			const wasWreckedB = b?.state === 'wrecked';
+			this.link = a === this.player || b === this.player ? 0 : Math.max(a.link, b?.link ?? 0);
 			const paid = this.hit(a, b, c.force, speed) + (b ? this.hit(b, a, c.force, speed) : 0);
+			this.link = 0;
 
 			const first = !wasWreckedA || (b !== undefined && !wasWreckedB);
 			const hard = c.force > CONFIG.damage.wreckForce && speed > 3;
@@ -859,13 +877,16 @@ export class Sim {
 	private hit(e: Entity, other: Entity | undefined, force: number, speed: number): number {
 		const damage = CONFIG.damage;
 		if (e.kind === 'barrel') {
-			if (!e.exploded && e.fuse < 0 && force > damage.barrelForce && speed > 2) e.fuse = 0;
+			if (!e.exploded && e.fuse < 0 && force > damage.barrelForce && speed > 2) {
+				e.fuse = 0;
+				e.link = this.link;
+			}
 			return 0;
 		}
 		if (e.kind === 'player' || e.kind === 'oil') return 0;
 
 		if (e.state === 'driving') {
-			if (other) this.wreck(e);
+			if (other && !this.softTouch(e, other)) this.wreck(e);
 			return 0;
 		}
 		if (e.state === 'parked') {
@@ -915,8 +936,8 @@ export class Sim {
 		this.meter = Math.min(CONFIG.aftertouch.meter, this.meter + CONFIG.aftertouch.refill);
 		// The wrecks of a Crashbreaker do not pay for the next one. If they did, it would never run out.
 		if (this.inBreakerBlast) return;
-		if (this.car.breakerRecharges && this.breakerCharge < 1) {
-			this.breakerCharge = fill(this.breakerCharge, this.breakerCount, CONFIG.breaker);
+		if ((this.car.breakerRecharges || this.breakerCount === 0) && this.breakerCharge < 1) {
+			this.breakerCharge = this.breakerCount === 0 ? Math.min(1, this.breakerCharge + 1 / this.car.breakerStart + 1e-9) : fill(this.breakerCharge, this.breakerCount, CONFIG.breaker);
 			if (this.breakerCharge >= 1) this.events.push({ type: 'breakerReady' });
 		}
 		const power = this.car.power;
@@ -930,6 +951,7 @@ export class Sim {
 		if (e.state !== 'driving' && e.state !== 'parked') return;
 		if (e.kind === 'player' || e.kind === 'barrel' || e.kind === 'oil') return;
 		e.state = 'wrecked';
+		e.link = this.link;
 		e.lastPaid = this.time;
 		e.collider.setCollisionGroups(GROUPS_FREE);
 		e.body.setEnabledRotations(true, true, true, true);
@@ -958,6 +980,7 @@ export class Sim {
 			e.fuse -= dt;
 			if (e.fuse > 0) continue;
 			e.exploded = true;
+			this.link = e.link + 1;
 			const p = e.body.translation();
 			if (e.kind === 'barrel') {
 				this.remove(e);
@@ -971,10 +994,14 @@ export class Sim {
 				e.body.applyTorqueImpulse({ x: (this.rng() - 0.5) * 120, y: (this.rng() - 0.5) * 60, z: (this.rng() - 0.5) * 120 }, true);
 				this.blast(p.x, p.y, p.z, CONFIG.tanker, 'tanker', e);
 			}
+			this.link = 0;
 		}
 	}
 
-	private blast(x: number, y: number, z: number, spec: { radius: number; impulse: number; lift: number }, source: BlastSource, origin: Entity): void {
+	private blast(x: number, y: number, z: number, full: { radius: number; impulse: number; lift: number }, source: BlastSource, origin: Entity): void {
+		// The first blast of a chain is at full size. A blast that another blast set off is weaker.
+		const size = Math.max(CONFIG.links.smallest, CONFIG.links.fade ** Math.max(0, this.link - 1));
+		const spec = { radius: full.radius * size, impulse: full.impulse * size, lift: full.lift };
 		let thrown = 0;
 		for (const e of this.entities) {
 			if (e === origin || e.state === 'gone' || e.kind === 'oil') continue;
@@ -988,7 +1015,10 @@ export class Sim {
 			if (d > spec.radius + e.size[2] / 2) continue;
 
 			if (e.kind === 'barrel') {
-				if (!e.exploded && e.fuse < 0) e.fuse = CONFIG.barrel.fuseBase + d * CONFIG.barrel.fusePerMetre;
+				if (!e.exploded && e.fuse < 0) {
+					e.fuse = CONFIG.barrel.fuseBase + d * CONFIG.barrel.fusePerMetre;
+					e.link = this.link;
+				}
 			} else if (e.kind !== 'player') {
 				if (e.state !== 'wrecked') this.wreck(e);
 				if (CONFIG.vehicles[e.kind].explodes && !e.exploded) e.fuse = e.fuse < 0 ? CONFIG.tanker.fuse * 0.6 : Math.min(e.fuse, CONFIG.tanker.fuse * 0.6);
@@ -1097,7 +1127,7 @@ export class Sim {
 			}
 			const quiet = this.quiet;
 			const run = CONFIG.run;
-			const armed = this.breakerCharge >= 1 || this.traps.length > 0 || (this.car.power !== 'none' && this.car.power !== 'traps' && this.powerCharge >= 1);
+			const armed = this.breakerCount === 0 || this.breakerCharge >= 1 || this.traps.length > 0 || (this.car.power !== 'none' && this.car.power !== 'traps' && this.powerCharge >= 1);
 			const limit = armed ? run.settleTimeArmed : run.settleTime;
 			if (quiet > limit - run.settleWarn && !this.trafficIncoming() && !this.fuseBurning()) {
 				this.settleLeft = Math.max(0, limit - quiet);

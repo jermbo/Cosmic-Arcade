@@ -38,6 +38,8 @@ export interface CarSpec {
 	grip: number;
 	/** Strength of the push after the crash, next to `aftertouch.accel`. */
 	push: number;
+	/** Wrecks that the first Crashbreaker needs. The bar starts empty, so a bad first hit is not saved for free. */
+	breakerStart: number;
 	/** True when wrecks charge the Crashbreaker again. The other cars get one blast for each run. */
 	breakerRecharges: boolean;
 	power: PowerId;
@@ -88,22 +90,22 @@ export const CONFIG = {
 	cars: {
 		boomer: {
 			name: 'Boomer', tagline: 'The all-rounder that will not stay dead.', price: 0,
-			size: [1.9, 1.2, 4.4], mass: 2.4, speed: 1, steer: 1, grip: 5.5, push: 1, breakerRecharges: true,
-			power: 'none', powerName: 'Recharge', powerText: 'Wrecks charge the Crashbreaker again and again.',
+			size: [1.9, 1.2, 4.4], mass: 2.4, speed: 1, steer: 1, grip: 5.5, push: 1, breakerStart: 2, breakerRecharges: true,
+			power: 'none', powerName: 'Recharge', powerText: 'Charges the Crashbreaker fast, again and again.',
 		},
 		trickster: {
 			name: 'Trickster', tagline: 'Sets the party up before it arrives.', price: 3_000_000,
-			size: [1.7, 1.15, 3.8], mass: 1.8, speed: 1.06, steer: 1.2, grip: 6.5, push: 1.1, breakerRecharges: false,
+			size: [1.7, 1.15, 3.8], mass: 1.8, speed: 1.06, steer: 1.2, grip: 6.5, push: 1.1, breakerStart: 3, breakerRecharges: false,
 			power: 'traps', powerName: 'Traps', powerText: 'Throws a barrel, an oil slick and one more barrel ahead.',
 		},
 		hopper: {
 			name: 'Hopper', tagline: 'Any car on the road is the next ride.', price: 10_000_000,
-			size: [1.6, 1.25, 3.5], mass: 1.5, speed: 1.15, steer: 1.1, grip: 6, push: 1, breakerRecharges: false,
+			size: [1.6, 1.25, 3.5], mass: 1.5, speed: 1.15, steer: 1.1, grip: 6, push: 1, breakerStart: 3, breakerRecharges: false,
 			power: 'hop', powerName: 'Hop', powerText: 'After a crash, jumps into a moving car. Wrecks charge it again.',
 		},
 		bruiser: {
 			name: 'Bruiser', tagline: 'Roads are a suggestion. So are cars.', price: 25_000_000,
-			size: [2.4, 2.3, 6], mass: 6, speed: 0.88, steer: 0.7, grip: 4.2, push: 0.8, breakerRecharges: false,
+			size: [2.4, 2.3, 6], mass: 6, speed: 0.88, steer: 0.7, grip: 4.2, push: 0.8, breakerStart: 3, breakerRecharges: false,
 			power: 'ram', powerName: 'Ram', powerText: 'A short boost that goes straight through traffic. Wrecks charge it again.',
 		},
 	} satisfies Record<CarId, CarSpec> as Record<CarId, CarSpec>,
@@ -180,11 +182,13 @@ export const CONFIG = {
 		/** Each driver goes at the speed of the lane times a value in this range. */
 		pace: [0.88, 1.2] as [number, number],
 		/** Vehicles that wait outside and drive in after the first hit, as a share of the count on the road. */
-		reserve: 1,
+		reserve: 0.7,
 		/** Mean distance between the vehicles that drive in after the first hit. */
 		reserveGap: 17,
 		/** Traffic speeds up by this much after the first hit. */
-		crashSpeed: 1.3,
+		crashSpeed: 1.15,
+		/** Below this closing speed, in m/s, traffic that touches a wreck stops and is not wrecked. The player always wrecks what they touch. */
+		bumpSpeed: 6,
 		/** Share of the drivers that do not brake for a wreck. The others stop and make a queue. */
 		reckless: 0.08,
 		/** Distance that a driver who brakes keeps to a wreck. */
@@ -238,17 +242,28 @@ export const CONFIG = {
 	},
 
 	breaker: {
-		radius: 17,
+		radius: 13,
 		/** Speed change of a 1 tonne body at the centre of the blast. */
 		impulse: 30,
 		lift: 0.55,
 		/** Upward speed that the player car gets. */
-		selfJump: 12,
+		selfJump: 8,
 		/** Speed that the player car gets in the direction of the push. */
-		selfPush: 17,
-		/** Wrecks that fill the bar again after the first blast, and how many more each time. */
-		wrecksToFill: 5,
-		wrecksToFillMore: 1,
+		selfPush: 11,
+		/** Wrecks that fill the bar again after a blast, and how many more each time. */
+		wrecksToFill: 6,
+		wrecksToFillMore: 2,
+	},
+
+	/**
+	 * What the player hits is link 0. What that sets off is link 1, and so on.
+	 * Each link is weaker, so a chain dies out unless the player feeds it.
+	 */
+	links: {
+		/** Radius and force of each next blast, next to the one before. 1 means that blasts never get weaker. */
+		fade: 0.75,
+		/** A blast never gets smaller than this share of its full size. */
+		smallest: 0.4,
 	},
 
 	barrel: {
@@ -271,7 +286,7 @@ export const CONFIG = {
 	/** Cars and vans that catch fire when they are wrecked, and then blow up. */
 	carFire: {
 		/** Share of the cars and vans that do this. */
-		share: 0.2,
+		share: 0.14,
 		radius: 8.5,
 		impulse: 15,
 		lift: 0.6,
@@ -305,7 +320,7 @@ export const CONFIG = {
 	run: {
 		/** The run ends this many real seconds after the last hit. */
 		settleTime: 3.5,
-		/** The same, while a Crashbreaker is ready. A bad first hit then still leaves time for a comeback. */
+		/** The same, while a Crashbreaker is ready or not earned yet. A bad first hit then still leaves time for a comeback. */
 		settleTimeArmed: 6,
 		/** The warning bar shows for this long before the end. */
 		settleWarn: 2,

@@ -46,8 +46,8 @@ export const marketCross: LevelDef = {
 	],
 	launch: { at: [40, -40], heading: -45, arc: 20, speed: 30 },
 	goals: [
-		{ kind: 'money', target: 1200000 },
-		{ kind: 'chain', target: 50 },
+		{ kind: 'money', target: 900000 },
+		{ kind: 'chain', target: 40 },
 		{ kind: 'bonus', what: 'barrel', target: 6 },
 	],
 };

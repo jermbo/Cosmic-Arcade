@@ -57,8 +57,8 @@ export const theWhirl: LevelDef = {
 	],
 	launch: { at: [-1.8, 66], heading: 180, arc: 20, speed: 30 },
 	goals: [
-		{ kind: 'money', target: 600000 },
-		{ kind: 'chain', target: 28 },
-		{ kind: 'wrecks', target: 24 },
+		{ kind: 'money', target: 450000 },
+		{ kind: 'chain', target: 24 },
+		{ kind: 'wrecks', target: 20 },
 	],
 };

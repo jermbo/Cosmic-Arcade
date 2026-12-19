@@ -32,8 +32,8 @@ export const tankerAlley: LevelDef = {
 	],
 	launch: { at: [-50, 52.3], heading: 133.8, arc: 20, speed: 31 },
 	goals: [
-		{ kind: 'money', target: 1000000 },
-		{ kind: 'chain', target: 40 },
+		{ kind: 'money', target: 800000 },
+		{ kind: 'chain', target: 35 },
 		{ kind: 'bonus', what: 'tanker', target: 3 },
 	],
 };

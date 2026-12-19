@@ -20,7 +20,7 @@ Watch the traffic, aim, and launch into the junction. After the first hit, time 
 
 - **Aim and launch.** Pick your line, then launch. Steer on the way in.
 - **Aftertouch.** After the first hit, push your wreck around in slow motion. Each new wreck fills the meter a little.
-- **Crashbreaker.** Blow up your car when the most vehicles are close. The Boomer charges it again with new wrecks.
+- **Crashbreaker.** Wreck a few cars to earn it, then blow up your car when the most vehicles are close. The Boomer charges it fast, again and again.
 - **Four cars.** The Boomer recharges, the Trickster throws traps, the Hopper jumps into moving cars, and the Bruiser rams through traffic. Each run puts money in the bank to buy them.
 - **Bonus.** Buses and tankers pay the most. Tankers, red barrels and some burning wrecks explode.
 - **Retry or new traffic.** Retry keeps the same traffic. New traffic changes every car.

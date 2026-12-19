@@ -65,7 +65,8 @@ export interface HudState {
 	showBreaker: boolean;
 	/** From 0 to 1. The Crashbreaker is ready at 1. */
 	breakerCharge: number;
-	breakerRecharges: boolean;
+	/** True when this run has no blast left. */
+	breakerUsed: boolean;
 	carName: string;
 	showPower: boolean;
 	powerName: string;
@@ -125,7 +126,7 @@ const TUTORIAL: TutorialPage[] = [
 	},
 	{
 		title: 'Crashbreaker',
-		text: 'Blow up your own car to throw and wreck everything near it. Push while you do it to fly that way. The Boomer charges it again with new wrecks. The other cars get one blast for each run.',
+		text: 'Blow up your own car to throw and wreck everything near it. You earn it: push your wreck into a few cars to charge it. The Boomer charges fast, again and again. The other cars get one blast for each run.',
 		keys: {
 			keyboard: [['Space', 'Crashbreaker'], ['R', 'Retry fast'], ['Esc', 'Pause']],
 			gamepad: [['A', 'Crashbreaker'], ['Y', 'Retry fast'], ['Start', 'Pause']],
@@ -546,7 +547,7 @@ export class Ui {
 		this.breakerButton.hidden = !state.showBreaker;
 		this.rerollButton.hidden = !state.showReroll;
 		const ready = state.breakerCharge >= 1;
-		const breakerText = ready ? state.breakerHint : !state.breakerRecharges ? 'Used' : `Wreck cars to charge: ${Math.floor(state.breakerCharge * 100)}%`;
+		const breakerText = ready ? state.breakerHint : state.breakerUsed ? 'Used' : `Wreck cars to charge: ${Math.floor(state.breakerCharge * 100)}%`;
 		if (breakerText !== shown.breakerText) {
 			shown.breakerText = breakerText;
 			this.breakerButton.innerHTML = `Crashbreaker<small>${breakerText}</small>`;

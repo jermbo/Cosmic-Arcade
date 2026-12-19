@@ -53,8 +53,8 @@ export const gridlockGrand: LevelDef = {
 	],
 	launch: { at: [9.2, 70], heading: 180, arc: 20, speed: 31 },
 	goals: [
-		{ kind: 'money', target: 2000000 },
-		{ kind: 'chain', target: 75 },
-		{ kind: 'bonus', what: 'tanker', target: 4 },
+		{ kind: 'money', target: 1400000 },
+		{ kind: 'chain', target: 50 },
+		{ kind: 'bonus', what: 'tanker', target: 3 },
 	],
 };

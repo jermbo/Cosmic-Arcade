@@ -33,8 +33,27 @@ A run also ends early when nothing gets hit.
 | What | Value now | Setting |
 | --- | --- | --- |
 | Wait after the last hit | 3.5 s | `run.settleTime` |
-| The same, with a Crashbreaker ready | 6 s | `run.settleTimeArmed` |
+| The same, with a Crashbreaker ready or not earned yet | 6 s | `run.settleTimeArmed` |
 | How long the "Run ends" bar shows | 2 s | `run.settleWarn` |
+
+## How easy chains are
+
+A chain must need the player. These numbers decide how far a crash goes by itself.
+
+| What | Value now | Setting |
+| --- | --- | --- |
+| Wrecks to earn the first Crashbreaker | 2 for the Boomer, 3 for the others (was 0: it started full) | `cars.*.breakerStart` |
+| Wrecks to charge it again, and more each time | 6, +2 (was 5, +1) | `breaker.wrecksToFill`, `breaker.wrecksToFillMore` |
+| Size of the Crashbreaker blast | 13 m (was 17 m) | `breaker.radius` |
+| How far it throws your car: up and sideways | 8, 11 m/s (was 12, 17 m/s) | `breaker.selfJump`, `breaker.selfPush` |
+| Each blast that another blast sets off, next to the one before | 0.75 (was 1) | `links.fade` |
+| The smallest that a linked blast can get | 0.4 of full size | `links.smallest` |
+| Cars and vans that catch fire | 0.14 (was 0.2) | `carFire.share` |
+| Traffic that touches a wreck slower than this only stops | 6 m/s (was: any touch wrecked it) | `traffic.bumpSpeed` |
+| Vehicles that drive in after the crash | 0.7 (was 1) | `traffic.reserve` |
+| Speed of traffic after the crash | 1.15 (was 1.3) | `traffic.crashSpeed` |
+
+**Chains too easy?** Raise `breakerStart` first, then lower `links.fade`. **Chains too hard?** Raise `links.fade` to 0.85 first, then `breaker.radius`. Change one number at a time.
 
 ## The cars
 
@@ -81,8 +100,8 @@ Each finished run puts all of its money in the bank. A run that the player leave
 | The camera does not stay on the car | Raise `camera.followPlayer` (most is 1) | 0.85 |
 | The camera moves too much | Lower `camera.followSpeed` | 7 |
 | Roads are empty | Raise `traffic.density`, or `density` in one junction | 1.8 |
-| Too few cars come in after the crash | Raise `traffic.reserve` | 1 |
+| Too few cars come in after the crash | Raise `traffic.reserve` | 0.7 |
 | The junction wrecks itself | Lower `traffic.reckless` | 0.08 |
 | Chains break too soon | Raise `score.chainWindow` | 4 s |
-| Not enough explosions | Raise `carFire.share` | 0.2 |
-| The Crashbreaker charges too slowly | Lower `breaker.wrecksToFill` | 5 |
+| Not enough explosions | Raise `carFire.share` | 0.14 |
+| The Crashbreaker charges too slowly | Lower `breaker.wrecksToFill` | 6 |

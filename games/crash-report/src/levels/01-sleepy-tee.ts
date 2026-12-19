@@ -33,7 +33,7 @@ export const sleepyTee: LevelDef = {
 	],
 	launch: { at: [0, 60], heading: 180, arc: 20, speed: 27 },
 	goals: [
-		{ kind: 'money', target: 250000 },
-		{ kind: 'chain', target: 18 },
+		{ kind: 'money', target: 150000 },
+		{ kind: 'chain', target: 12 },
 	],
 };

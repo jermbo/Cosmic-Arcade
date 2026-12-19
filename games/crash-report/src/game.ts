@@ -819,7 +819,7 @@ export class Game {
 				showReroll: !replay && sim.phase === 'aim' && this.ui.screen === 'none',
 				showBreaker: !replay && sim.phase === 'crash',
 				breakerCharge: sim.breakerCharge,
-				breakerRecharges: sim.car.breakerRecharges,
+				breakerUsed: !sim.car.breakerRecharges && sim.breakerCount > 0,
 				carName: sim.car.name,
 				showPower: !replay && sim.car.power !== 'none' && (sim.phase === 'approach' || sim.phase === 'crash'),
 				powerName: sim.car.powerName,

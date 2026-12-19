@@ -38,8 +38,8 @@ export const fourCorners: LevelDef = {
 	],
 	launch: { at: [5.4, 64], heading: 180, arc: 20, speed: 29 },
 	goals: [
-		{ kind: 'money', target: 500000 },
-		{ kind: 'chain', target: 25 },
+		{ kind: 'money', target: 300000 },
+		{ kind: 'chain', target: 18 },
 		{ kind: 'bonus', what: 'bus', target: 2 },
 	],
 };
