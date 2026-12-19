@@ -126,3 +126,15 @@ parent: README.md
 **Choice:** Mozzi, one tile per color, as a buddy and hint giver. It sits in the status line, reacts to play (looks at the picked tile, hops the color you used, winces at a clash, dozes when idle, bursts apart on the solve), and talks in the hint card. Gloop is gone.
 
 **Reason:** The name and the mascot are one thing, and the four colors are the game. Giving Mozzi the hints makes it useful, not just decoration.
+
+## D11. Mozzi bounces on the window when you win, in four ways
+
+**Date:** 2026-12-19
+
+**Question:** What should happen between the winning move and the results card, so a win feels worth it?
+
+**Options:** Prototypes on the real board. The ripple and glow of before; color splash (the last color rolls over the window); sunlight (the tiles close into one pane and throw colors on the table); big Mozzi (the 16 tiles build one giant Mozzi); caterpillar (the tiles crawl in a line); pinwheel (four spinning arms); Mozzi family (each number builds a small Mozzi); and trampoline (Mozzi bounces over the tiles) in four versions: the first one, every tile, cannonball and split up.
+
+**Choice:** All four trampoline versions, shuffled. All four play before any comes back, and never the same one twice in a row. With reduced motion there is no show, only a still glow.
+
+**Reason:** The owner liked all four too much to pick one. Mozzi is the hero of each, and a different one each time keeps a win fresh. The deck is saved, because most players solve one window a day and would else see repeats.

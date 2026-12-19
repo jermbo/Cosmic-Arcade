@@ -802,74 +802,29 @@ kbd {
 	}
 }
 
-/* Mended: the tiles ripple, and colored light moves behind the window.
-   The light turns twice and comes to rest: a blurred layer that turns forever
-   keeps the graphics chip busy, also behind the results card. */
-.board.solved::before {
-	content: '';
+/* Mended: Mozzi takes the window over (src/ui/win/). These are the parts a show adds. */
+.tiles > .win-mozzi {
 	position: absolute;
-	inset: -8%;
-	border-radius: 30%;
-	background: conic-gradient(from 0deg, var(--k0), var(--k2), var(--k3), var(--k1), var(--k0));
-	filter: blur(28px);
-	opacity: 0.55;
-	animation: glow-turn 12s cubic-bezier(0.3, 0.2, 0.5, 1) both, glow-in 1s ease-out;
-	z-index: -1;
+	left: 0;
+	top: 0;
+	z-index: 8;
+	transform-origin: 50% 100%;
+	pointer-events: none;
 }
 
-@keyframes glow-turn {
-	to {
-		transform: rotate(2turn);
-	}
-}
-
-@keyframes glow-in {
-	from {
-		opacity: 0;
-	}
-}
-
-/* A wave runs over the window a few times. The light on each tile is a pale layer
-   that fades in and out with the lift (an animated filter would paint every frame). */
-.board.solved .tile .face {
-	--ripples: 3;
-	animation: ripple 2.6s ease-in-out var(--ripples);
-	animation-delay: calc(var(--d) * 110ms);
-}
-
-.board.solved .tile:not(.blank) .face::after {
-	content: '';
+/* One of Mozzi's four tiles, on its own. */
+.win-part > .mz-t {
 	position: absolute;
 	inset: 0;
-	z-index: 1; /* over the glass, under the number */
-	border-radius: inherit;
-	background: rgba(255, 255, 255, 0.14);
+}
+
+.win-shadow {
+	position: absolute;
+	z-index: 7;
+	border-radius: 50%;
+	background: radial-gradient(closest-side, rgba(30, 20, 40, 0.5), rgba(30, 20, 40, 0.32) 60%, transparent);
 	opacity: 0;
 	pointer-events: none;
-	animation: ripple-light 2.6s ease-in-out var(--ripples);
-	animation-delay: inherit;
-}
-
-@keyframes ripple {
-	0%,
-	60%,
-	100% {
-		transform: none;
-	}
-	25% {
-		transform: translateY(-0.25em);
-	}
-}
-
-@keyframes ripple-light {
-	0%,
-	60%,
-	100% {
-		opacity: 0;
-	}
-	25% {
-		opacity: 1;
-	}
 }
 
 /* Behind the results card, the window holds still (Mozzi's cheer, the hint ring, all of it). */
@@ -2259,7 +2214,15 @@ kbd {
 	transition-duration: 0.01ms !important;
 }
 
+/* No win show here: a still glow in the four colors behind the window. */
 .calm .board.solved::before {
+	content: '';
+	position: absolute;
+	inset: -8%;
+	z-index: -1;
+	border-radius: 30%;
+	background: conic-gradient(from 0deg, var(--k0), var(--k2), var(--k3), var(--k1), var(--k0));
+	filter: blur(28px);
 	opacity: 0.45;
 }
 
@@ -2734,8 +2697,7 @@ button.mozzi {
 }
 
 /* ============================================================ Battery saver (one setting for the arcade)
-   Decorative loops stop: Mozzi's bob, blink and sleepy breath, the hop over the results,
-   and the turning light behind a mended window. Moods that answer a move still play,
+   Decorative loops stop: Mozzi's bob, blink and sleepy breath, and the hop over the results. Moods that answer a move still play,
    and the cheer plays a few times, then rests. */
 
 [data-battery-saver] .mozzi.mood-idle .mz-body,
@@ -2755,10 +2717,6 @@ button.mozzi {
 [data-battery-saver] .mood-cheer .mz-face,
 [data-battery-saver] .mood-cheer .mz-t {
 	animation-iteration-count: 3;
-}
-
-[data-battery-saver] .board.solved::before {
-	animation: glow-in 1s ease-out;
 }
 
 /* Mozzi in the status line, the hint card, the tutorial and the results. */

@@ -9,6 +9,7 @@
 	import type { GameSave, SaveData, Settings } from '../app/save.ts';
 	import { buy, finish, freshSave, liveStreak, load, store } from '../app/save.ts';
 	import type { Item } from '../app/shop.ts';
+	import { dealShow } from '../app/wins.ts';
 	import { dailyPuzzle, dateKey, practicePuzzle } from '../core/daily.ts';
 	import type { Level, Puzzle } from '../core/types.ts';
 	import { LEVEL_INFO, dayLabel } from './menus.ts';
@@ -134,7 +135,8 @@
 	const onFinish = (s: PlayScreen, f: { time: number; hints: number; shown: number }) => {
 		const d = data;
 		const res = finish(d, s.puzzle.id, s.puzzle.level, { ...f, on: today }, today, s.day);
-		let next = res.data;
+		const { show, deck } = dealShow(d.winDeck);
+		let next = { ...res.data, winDeck: deck };
 		if (s.level && s.n !== undefined) next = { ...next, practice: { ...next.practice, [s.level]: Math.max(next.practice[s.level], s.n + 1) } };
 		store(next);
 		data = next;
@@ -145,6 +147,7 @@
 			dailyToday: s.day === today,
 			earned: res.earned,
 			coins: next.coins,
+			show,
 		};
 	};
 

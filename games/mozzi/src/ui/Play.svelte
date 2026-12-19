@@ -5,6 +5,7 @@
 -->
 <script module lang="ts">
 	import type { Earning } from '../app/shop.ts';
+	import type { WinShow } from '../app/wins.ts';
 
 	export interface FinishInfo {
 		isBest: boolean;
@@ -13,6 +14,8 @@
 		dailyToday: boolean;
 		earned: Earning[];
 		coins: number;
+		/** The win show to play. */
+		show: WinShow;
 	}
 </script>
 
@@ -42,6 +45,9 @@
 	import Results from './Results.svelte';
 	import Shape from './Shape.svelte';
 	import { autofocus } from './focus.ts';
+	import { SHOWS } from './win/shows.ts';
+	import type { Stage } from './win/stage.ts';
+	import { openStage } from './win/stage.ts';
 
 	interface Props {
 		puzzle: Puzzle;
@@ -173,6 +179,46 @@
 		return () => clearTimeout(dozeTimer);
 	});
 
+	// The win show: the last tile fills first, then Mozzi takes the window over.
+	const FILL_MS = 380;
+	const CALM_WIN_MS = 900;
+	let stage: Stage | null = null;
+	let showTimer = 0;
+	function celebrate(show: WinShow, done: () => void) {
+		feel('cheer');
+		audio.duck(5);
+		if (calm) {
+			// Reduced motion: no show, just the chord, the still glow and a little confetti.
+			audio.play('solve', { delay: 0.2 });
+			for (let i = 0; i < 16; i++) {
+				const { cx, cy } = tileCenter(i);
+				window.setTimeout(() => fx?.burst('shard', cx, cy, 3), 300 + i * 45);
+			}
+			showTimer = window.setTimeout(done, CALM_WIN_MS);
+			return;
+		}
+		showTimer = window.setTimeout(() => {
+			const play = wrap?.closest<HTMLElement>('.play');
+			if (!wrap || !play) return done();
+			// Measured now, not at the move: a closing hint sheet can still change the size.
+			stage = openStage(wrap, play, game.board.color, fx, buzz);
+			showTimer = window.setTimeout(done, SHOWS[show](stage));
+		}, FILL_MS);
+	}
+	function stopShow() {
+		stage?.stop();
+		stage = null;
+	}
+	onMount(() => () => {
+		clearTimeout(showTimer);
+		stopShow();
+	});
+	$effect(() => {
+		// The show is drawn for one window size. If that changes, the tiles go home and the results come as planned.
+		void size;
+		untrack(stopShow);
+	});
+
 	function respond(e: Event) {
 		const g = game;
 		switch (e.kind) {
@@ -228,20 +274,10 @@
 				tell(`Clash: ${e.cells.map(cellName).join(' and ')} break a rule.`);
 				break;
 			case 'solved': {
-				feel('cheer');
-				audio.duck(5);
-				audio.play('solve', { delay: 0.2 });
 				buzz(40);
 				tell('Window mended!');
-				window.setTimeout(() => {
-					for (let i = 0; i < 16; i++) {
-						const { cx, cy } = tileCenter(i);
-						window.setTimeout(() => fx?.burst('shard', cx, cy, 3), i * 45);
-						window.setTimeout(() => fx?.burst('mote', cx, cy, 2), 600 + i * 30);
-					}
-				}, 300);
 				const info = props.onFinish({ time: g.elapsed, hints: g.hints, shown: g.shown });
-				window.setTimeout(() => (result = { ...info, time: g.elapsed, hints: g.hints, shown: g.shown }), calm ? 900 : 2400);
+				celebrate(info.show, () => (result = { ...info, time: g.elapsed, hints: g.hints, shown: g.shown }));
 				break;
 			}
 			case 'hint':
@@ -294,14 +330,16 @@
 	const solved = $derived(game.solved);
 	$effect(() => {
 		// Hiding the page pauses the game (below), so the clock never ticks in the background.
-		if (blocked || solved || tut >= 0) return;
-		clockFrom = performance.now();
-		untrack(planClockTick);
-		return () => {
-			clearTimeout(clockTimer);
-			untrack(addClockTime);
+		if (blocked || solved || tut >= 0) {
+			untrack(addClockTime); // the time up to the stop
 			clockFrom = 0;
-		};
+			return;
+		}
+		if (!clockFrom) clockFrom = performance.now();
+		untrack(planClockTick);
+		// Never change `game` in this cleanup. Svelte shows a cleanup the state from before
+		// the change, so it would put the board from before the winning move back.
+		return () => clearTimeout(clockTimer);
 	});
 
 	const notes = $derived(game.notes);

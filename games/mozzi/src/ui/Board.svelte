@@ -122,7 +122,6 @@
 						tabindex={i === p.sel ? 0 : -1}
 						aria-selected={i === p.sel}
 						aria-label={describe(p.board, p.givens, i, p.noteNum[i], p.noteColor[i])}
-						style:--d={String(r + col)}
 						onpointerdown={(e) => {
 							if (e.button !== 0) return;
 							e.preventDefault();

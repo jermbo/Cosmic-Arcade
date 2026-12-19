@@ -57,6 +57,8 @@ flowchart LR
 | `src/ui/Board.svelte` | The window: a 4×4 grid of HTML buttons. All its looks come from CSS tokens. |
 | `src/ui/Play.svelte` | The play screen (layout C), hint and pairs sheets, results and the tutorial. |
 | `src/ui/Mozzi.svelte` | The mascot and its moods. |
+| `src/app/wins.ts` | Which win show plays next. |
+| `src/ui/win/` | The win shows, and the stage they play on. |
 | `src/style.css` | Themes (`[data-theme]`), tile styles (`[data-tiles]`), layout and motion. |
 | `scripts/` | Tests and the control-style comparison. |
 
@@ -201,11 +203,11 @@ Soft clay: puffy tiles that press down, calm flat colors, no hard outlines. The 
 
 - **Placing:** a new number pops in, a new color flows out from the middle of the tile, and a tile with both squishes as glue drops squeeze out.
 - **No early praise:** a full row or column gets no effect. It only means no rule is broken yet, not that it is right, so the only celebration is the solved window.
-- **Solved:** the tiles ripple a few times and colored light turns twice behind the window and settles, with confetti.
+- **Solved:** the last tile fills, then Mozzi leaps out of the status line and uses the window as a trampoline (see Win shows).
 - **Clashes:** a red ring and a small shake.
 - **Clues:** bold numbers; clue colors carry a small bar in the corner.
-- **Smooth motion:** effects on a tile (squish, shake, hint flash, the solved ripple) run on its inner face, so they never fight the tile's lift and press.
-- **Reduced motion** (setting, or the device setting): animations stop; the solved glow holds still.
+- **Smooth motion:** effects on a tile (squish, shake, hint flash) run on its inner face, so they never fight the tile's lift and press.
+- **Reduced motion** (setting, or the device setting): animations stop. A win has no show: a still glow in the four colors, the chord and a little confetti.
 
 ## Battery
 
@@ -216,8 +218,8 @@ The rule from [Performance](../../docs/standards/performance.md): when nothing m
 - **Gamepad:** one poll for the whole game. Every frame while a button is held or for 4 seconds after a change; then 4 times a second, and once a second after a minute with no change. None with no pad, or in the background.
 - **Sound:** the engine rests after 20 quiet seconds (`restWhenQuiet`). The music timer runs only while music plays, plans every 250 ms and 0.6 s ahead.
 - **Particles** (`Fx.svelte`): the canvas loop runs only while particles live.
-- **CSS:** endless loops use only `transform` and `opacity`, and pause when idle. No `backdrop-filter`: dialogs and the pause cover use a plain see-through color. The solved light and ripple come to rest; behind the results card the window holds still.
-- **Battery saver** (Settings, shared by the arcade): Mozzi stops bobbing, blinking and breathing, the results Mozzi stops hopping, the cheer plays a few times, and the solved light does not turn.
+- **CSS:** endless loops use only `transform` and `opacity`, and pause when idle. No `backdrop-filter`: dialogs and the pause cover use a plain see-through color. The win shows move only `transform` and `opacity`, and end; behind the results card the window holds still.
+- **Battery saver** (Settings, shared by the arcade): Mozzi stops bobbing, blinking and breathing, the results Mozzi stops hopping, and the cheer plays a few times. The win shows still play: they answer a move, and they end.
 
 Check it with `?perf` at the end of the address.
 
@@ -234,8 +236,21 @@ Mozzi is four tiles in a 2×2 body, one per color, with a face across them. It i
 | You touch a clue | A flat mouth and a head shake. |
 | You ask for a hint | It looks up, thinking, then talks in the hint card while the hint shows. Tap Mozzi in the status line for a hint too. |
 | 25 seconds with no move | It dozes off, and wakes on your next move. |
-| The window is mended | The four tiles burst apart and snap back, over and over (a few times with Battery saver). |
+| The window is mended | It bounces over the tiles in one of four win shows, then cheers: its four tiles burst apart and snap back. |
 | Title screen | Big Mozzi follows your pointer with its eyes; tap it to say hello. |
+
+## Win shows
+
+Four shows, dealt like a shuffled deck: all four play before any comes back, and never the same one twice in a row. The deck is in the save, so it carries over from day to day.
+
+| Show | What happens | To the results card |
+| ---- | ------------ | ------------------- |
+| `bounce` | Six bounces across the window, then a spinning jump into the middle. | 4.1 s |
+| `every-tile` | All 16 tiles, faster and bigger with each bounce, then a double spin. | 4.7 s |
+| `cannonball` | Up and out of sight, a growing shadow, a slam; twelve tiles fly up and rain back. | 4.8 s |
+| `split-up` | Mozzi pops into its four tiles. Each bounces over its own color, then they crash together. | 3.8 s |
+
+To add one: write it in `src/ui/win/shows.ts`, and add its id to `WIN_SHOWS` in `src/app/wins.ts`.
 
 ## Shop, coins, themes, tiles and sounds
 
@@ -276,7 +291,7 @@ Mozzi installs as an app and plays offline, the same way as Wordkin:
 
 ## Save data
 
-One localStorage entry, `mozzi:v1`: settings, windows in progress, finished windows, best 5 times per level (with hints used), the next practice number per level, the daily streak, coins, owned items, the theme, tile style and sound pack in use, and whether the tutorial was seen. A daily counts for the streak when it is finished on its own day.
+One localStorage entry, `mozzi:v1`: settings, windows in progress, finished windows, best 5 times per level (with hints used), the next practice number per level, the daily streak, coins, owned items, the theme, tile style and sound pack in use, the win shows still to come, and whether the tutorial was seen. A daily counts for the streak when it is finished on its own day.
 
 ## Tuning knobs
 
@@ -292,7 +307,7 @@ One localStorage entry, `mozzi:v1`: settings, windows in progress, finished wind
 
 ## Tests
 
-`npm test` runs `scripts/test-puzzles.ts` and the cozy kit's color check (see Accessibility). The puzzle test checks 130 practice puzzles per level and 70 daily puzzles (590 in all). For each:
+`npm test` runs `scripts/test-wins.ts` (the deck of win shows), `scripts/test-puzzles.ts` and the cozy kit's color check (see Accessibility). The puzzle test checks 130 practice puzzles per level and 70 daily puzzles (590 in all). For each:
 
 - exactly one solution, and it matches the stored answer;
 - the human solver finishes it, and every part it places is right;

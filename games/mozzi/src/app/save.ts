@@ -4,6 +4,8 @@ import { addDays } from '../core/daily.ts';
 import type { Level } from '../core/types.ts';
 import type { Earning, Looks } from './shop.ts';
 import { DEFAULT_LOOKS, FREE_ITEMS, earnings } from './shop.ts';
+import type { WinDeck } from './wins.ts';
+import { freshDeck } from './wins.ts';
 
 export interface Settings {
 	sound: number; // 0..1
@@ -68,6 +70,8 @@ export interface SaveData {
 	owned: string[];
 	/** The theme, tile style and sound pack in use. */
 	looks: Looks;
+	/** The win shows still to come, so they vary from day to day. */
+	winDeck: WinDeck;
 }
 
 const KEY = 'mozzi:v1';
@@ -97,6 +101,7 @@ export const freshSave = (): SaveData => ({
 	coins: 0,
 	owned: [...FREE_ITEMS],
 	looks: { ...DEFAULT_LOOKS },
+	winDeck: freshDeck(),
 });
 
 export function load(): SaveData {
