@@ -1,7 +1,8 @@
 /**
- * Dev mode: the lab and its helpers. Off until the secret door (tap the logo
+ * Dev mode: the lab and its helpers. Off until the secret door (tap the word mark
  * 7 times, or open the game with ?dev). Kept apart from the save.
  */
+import { secretKnock } from '@arcade/app-life';
 import type { Pair } from '../core/types.ts';
 
 export interface DevState {
@@ -37,23 +38,9 @@ export function setDev(patch: Partial<DevState>) {
 	}
 }
 
-/** Taps on the logo that open the lab. Tune here. */
-export const DOOR_TAPS = 7;
-const DOOR_WINDOW_MS = 1500;
-
-/** Counts quick taps. `open` runs on the DOOR_TAPS-th tap in a row. */
+/** Counts quick taps on the word mark. `open` runs on the seventh tap in a row. */
 export function secretDoor(open: () => void) {
-	let taps = 0;
-	let timer = 0;
-	return () => {
-		taps++;
-		clearTimeout(timer);
-		timer = window.setTimeout(() => (taps = 0), DOOR_WINDOW_MS);
-		if (taps >= DOOR_TAPS) {
-			taps = 0;
-			open();
-		}
-	};
+	return secretKnock(open);
 }
 
 /** The maker's board, kept while the game is open (and as a draft between visits). */

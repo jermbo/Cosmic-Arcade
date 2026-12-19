@@ -18,6 +18,12 @@ interface PointerPress {
 export class GamePointer {
 	private press: PointerPress | null = null;
 	private play: GamePlaySurface;
+	/**
+	 * A phone can send pointer moves faster than the screen draws. Only the last point counts, so
+	 * moves are kept here and handled once a frame.
+	 */
+	private lastMove: { x: number; y: number } | null = null;
+	private moveFrame = 0;
 
 	constructor(play: GamePlaySurface) {
 		this.play = play;
@@ -25,7 +31,7 @@ export class GamePointer {
 
 	bind(boardRoot: HTMLElement) {
 		boardRoot.addEventListener('pointerdown', (e) => this.onDown(e));
-		boardRoot.addEventListener('pointermove', (e) => this.onMove(e));
+		boardRoot.addEventListener('pointermove', (e) => this.queueMove(e), { passive: true });
 		boardRoot.addEventListener('pointerup', (e) => this.end(e, false));
 		boardRoot.addEventListener('pointercancel', (e) => this.end(e, true));
 		boardRoot.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -45,6 +51,7 @@ export class GamePointer {
 		if (cardRef && session.rules.canPick(session.state, cardRef.pile, cardRef.index)) {
 			cardIds = session.state.piles[cardRef.pile].slice(cardRef.index).map((c) => c.id);
 		}
+		this.lastMove = null; // a move left over from the last press is not this one's
 		this.press = {
 			pointerId: e.pointerId,
 			startX: e.clientX,
@@ -59,12 +66,29 @@ export class GamePointer {
 		e.preventDefault();
 	}
 
-	private onMove(e: PointerEvent) {
+	private queueMove(e: PointerEvent) {
 		const press = this.press;
-		const { session, board } = this.play;
 		if (!press || press.pointerId !== e.pointerId || !press.cardIds.length) return;
-		const dx = e.clientX - press.startX;
-		const dy = e.clientY - press.startY;
+		this.lastMove = { x: e.clientX, y: e.clientY };
+		this.moveFrame ||= requestAnimationFrame(() => this.applyMove());
+	}
+
+	/** Handles a move still waiting for its frame now, so a quick flick still counts as a drag. */
+	private flushMove() {
+		if (!this.moveFrame) return;
+		cancelAnimationFrame(this.moveFrame);
+		this.applyMove();
+	}
+
+	private applyMove() {
+		this.moveFrame = 0;
+		const press = this.press;
+		const point = this.lastMove;
+		const { session, board } = this.play;
+		this.lastMove = null;
+		if (!press || !point || !press.cardIds.length) return;
+		const dx = point.x - press.startX;
+		const dy = point.y - press.startY;
 		if (!press.dragging) {
 			if (Math.hypot(dx, dy) < 7) return;
 			press.dragging = true;
@@ -91,9 +115,11 @@ export class GamePointer {
 	}
 
 	private end(e: PointerEvent, cancelled: boolean) {
+		if (!this.press || this.press.pointerId !== e.pointerId) return;
+		this.flushMove();
 		const press = this.press;
-		if (!press || press.pointerId !== e.pointerId) return;
 		this.press = null;
+		if (!press) return; // the last move found the card can no longer be picked
 		if (press.dragging) {
 			this.finishDrag(press, e, cancelled);
 			return;

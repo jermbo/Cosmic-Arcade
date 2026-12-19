@@ -1,6 +1,7 @@
 // The preview of an animation style in the shop: a tiny well where a block rises, lands between
 // two blocks of its color, and the three clear, with the numbers of this style. It loops while
-// the shop shows it, and stops by itself when the card leaves the page.
+// the card is on the screen. A closed shop is only hidden, so the loop watches whether the card
+// can be seen, not only whether it is on the page.
 
 import { motionValues } from '../../feel/player-feel.js';
 import { activeTheme } from '../../looks/looks.js';
@@ -27,17 +28,35 @@ export function motionPreview(style) {
 	const ctx = canvas.getContext('2d');
 	const scene = { ctx, theme: activeTheme(), width, height, pixelRatio, motion };
 	const block = freshBlock(motion);
-	let last = performance.now();
+	let last = 0;
+	let frameId = 0;
 
 	function frame(now) {
-		if (!canvas.isConnected) return;
-		const dt = Math.min(0.05, (now - last) / 1000);
+		frameId = 0;
+		const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
 		last = now;
 		updateBlock(block, motion, dt);
 		drawScene(scene, block);
-		requestAnimationFrame(frame);
+		frameId = requestAnimationFrame(frame);
 	}
-	requestAnimationFrame(frame);
+
+	// Runs only while the card can be seen: on the screen, in an open shop.
+	const watcher = new IntersectionObserver(([entry]) => {
+		if (!canvas.isConnected) {
+			watcher.disconnect();
+			cancelAnimationFrame(frameId);
+			frameId = 0;
+			return;
+		}
+		if (entry.isIntersecting && !frameId) {
+			last = 0;
+			frameId = requestAnimationFrame(frame);
+		} else if (!entry.isIntersecting) {
+			cancelAnimationFrame(frameId);
+			frameId = 0;
+		}
+	});
+	watcher.observe(canvas);
 	return canvas;
 }
 

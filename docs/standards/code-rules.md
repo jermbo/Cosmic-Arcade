@@ -1,7 +1,7 @@
 ---
 title: Code rules
 summary: "The code rules of this project that differ from the baseline of the code-standards skill."
-updated: 2026-12-03
+updated: 2026-12-18
 ---
 
 # Code rules
@@ -32,4 +32,10 @@ A phone keeps a home-screen app's sound alive until the app is closed. So a game
 - On wake: resume sound only through `resumeContext`, start the music again, reset the frame clock.
 - Use `every` for a `setInterval` that should stop in the background, such as the update check.
 
-Kerplunk has no bundler, so its `npm run kit` copies the file to `src/kit/app-life.js`.
+Kerplunk has no bundler, so its `npm run kit` copies the package to `src/kit/app-life/`.
+
+## Battery
+
+Changes: adds a rule for every game.
+
+A still screen does no work: no frames, no timers, a resting sound engine. Read [Performance](performance.md) before you build a game, and pass its checklist before a release. Use `frameLoop`, `restWhenQuiet` and the idle pause from `@arcade/app-life`.

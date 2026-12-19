@@ -5,6 +5,7 @@
 -->
 <script module lang="ts">
 	import type { Earning } from '../app/shop.ts';
+	import type { WinShow } from '../app/wins.ts';
 
 	export interface FinishInfo {
 		isBest: boolean;
@@ -13,11 +14,12 @@
 		dailyToday: boolean;
 		earned: Earning[];
 		coins: number;
+		/** The win show to play. */
+		show: WinShow;
 	}
 </script>
 
 <script lang="ts">
-	import { every } from '@arcade/app-life';
 	import { onMount, untrack } from 'svelte';
 	import { audio } from '../app/audio.ts';
 	import type { Action, Event } from '../app/game.ts';
@@ -43,6 +45,9 @@
 	import Results from './Results.svelte';
 	import Shape from './Shape.svelte';
 	import { autofocus } from './focus.ts';
+	import { SHOWS } from './win/shows.ts';
+	import type { Stage } from './win/stage.ts';
+	import { openStage } from './win/stage.ts';
 
 	interface Props {
 		puzzle: Puzzle;
@@ -80,6 +85,7 @@
 
 	let game = $state.raw(untrack(() => newGame(props.puzzle, props.saved)));
 	const dispatch = (a: Action) => {
+		addClockTime(); // a move counts the time up to it, so a solve gets the exact time
 		game = step(game, a);
 	};
 	let paused = $state(false);
@@ -144,17 +150,74 @@
 	$effect(() => {
 		void tick;
 		untrack(() => {
-			if (game.events.length) lastAct = performance.now();
+			if (game.events.length) {
+				lastAct = performance.now();
+				planDoze();
+			}
 			for (const e of game.events) respond(e);
 		});
 	});
 
 	// Mozzi dozes off after 25 seconds without a move, and wakes on the next one.
-	onMount(() =>
-		every(3000, () => {
-			if (performance.now() - lastAct > 25000 && !game.solved && !game.hint && mood === 'idle') mood = 'sleep';
-		}),
-	);
+	// One timer, set again by each move, so a still screen wakes the phone once, not every few seconds.
+	const DOZE_AFTER_MS = 25000;
+	const DOZE_RETRY_MS = 3000; // busy (a hint is open, or a mood is playing): look again soon
+	let dozeTimer = 0;
+	function planDoze(ms = DOZE_AFTER_MS) {
+		clearTimeout(dozeTimer);
+		dozeTimer = window.setTimeout(doze, ms);
+	}
+	function doze() {
+		if (game.solved) return;
+		const quietFor = performance.now() - lastAct;
+		if (quietFor < DOZE_AFTER_MS) planDoze(DOZE_AFTER_MS - quietFor);
+		else if (game.hint || mood !== 'idle') planDoze(DOZE_RETRY_MS);
+		else mood = 'sleep';
+	}
+	onMount(() => {
+		planDoze();
+		return () => clearTimeout(dozeTimer);
+	});
+
+	// The win show: the last tile fills first, then Mozzi takes the window over.
+	const FILL_MS = 380;
+	const CALM_WIN_MS = 900;
+	let stage: Stage | null = null;
+	let showTimer = 0;
+	function celebrate(show: WinShow, done: () => void) {
+		feel('cheer');
+		audio.duck(5);
+		if (calm) {
+			// Reduced motion: no show, just the chord, the still glow and a little confetti.
+			audio.play('solve', { delay: 0.2 });
+			for (let i = 0; i < 16; i++) {
+				const { cx, cy } = tileCenter(i);
+				window.setTimeout(() => fx?.burst('shard', cx, cy, 3), 300 + i * 45);
+			}
+			showTimer = window.setTimeout(done, CALM_WIN_MS);
+			return;
+		}
+		showTimer = window.setTimeout(() => {
+			const play = wrap?.closest<HTMLElement>('.play');
+			if (!wrap || !play) return done();
+			// Measured now, not at the move: a closing hint sheet can still change the size.
+			stage = openStage(wrap, play, game.board.color, fx, buzz);
+			showTimer = window.setTimeout(done, SHOWS[show](stage));
+		}, FILL_MS);
+	}
+	function stopShow() {
+		stage?.stop();
+		stage = null;
+	}
+	onMount(() => () => {
+		clearTimeout(showTimer);
+		stopShow();
+	});
+	$effect(() => {
+		// The show is drawn for one window size. If that changes, the tiles go home and the results come as planned.
+		void size;
+		untrack(stopShow);
+	});
 
 	function respond(e: Event) {
 		const g = game;
@@ -211,20 +274,10 @@
 				tell(`Clash: ${e.cells.map(cellName).join(' and ')} break a rule.`);
 				break;
 			case 'solved': {
-				feel('cheer');
-				audio.duck(5);
-				audio.play('solve', { delay: 0.2 });
 				buzz(40);
 				tell('Window mended!');
-				window.setTimeout(() => {
-					for (let i = 0; i < 16; i++) {
-						const { cx, cy } = tileCenter(i);
-						window.setTimeout(() => fx?.burst('shard', cx, cy, 3), i * 45);
-						window.setTimeout(() => fx?.burst('mote', cx, cy, 2), 600 + i * 30);
-					}
-				}, 300);
 				const info = props.onFinish({ time: g.elapsed, hints: g.hints, shown: g.shown });
-				window.setTimeout(() => (result = { ...info, time: g.elapsed, hints: g.hints, shown: g.shown }), calm ? 900 : 2400);
+				celebrate(info.show, () => (result = { ...info, time: g.elapsed, hints: g.hints, shown: g.shown }));
 				break;
 			}
 			case 'hint':
@@ -253,16 +306,40 @@
 	});
 
 	// ---------------------------------------------------------------- time and saving
+	// The clock counts from timestamps: `clockFrom` is when its time was last added
+	// to the game (0 while it is stopped). A tick only shows the time: once a second,
+	// just after the shown second turns, so a late timer never skips a second.
+	// A move, a pause or a solve adds the exact time.
+	const CLOCK_SLACK_MS = 20;
+	let clockFrom = 0;
+	let clockTimer = 0;
+	function addClockTime() {
+		if (!clockFrom) return;
+		const now = performance.now();
+		const ms = now - clockFrom;
+		clockFrom = now;
+		if (ms > 0) game = step(game, { type: 'time', ms });
+	}
+	function planClockTick() {
+		clockTimer = window.setTimeout(tickClock, 1000 - (game.elapsed % 1000) + CLOCK_SLACK_MS);
+	}
+	function tickClock() {
+		addClockTime();
+		planClockTick();
+	}
 	const solved = $derived(game.solved);
 	$effect(() => {
-		if (blocked || solved || tut >= 0) return;
-		let last = performance.now();
-		const id = window.setInterval(() => {
-			const now = performance.now();
-			if (document.visibilityState === 'visible') dispatch({ type: 'time', ms: now - last });
-			last = now;
-		}, 250);
-		return () => clearInterval(id);
+		// Hiding the page pauses the game (below), so the clock never ticks in the background.
+		if (blocked || solved || tut >= 0) {
+			untrack(addClockTime); // the time up to the stop
+			clockFrom = 0;
+			return;
+		}
+		if (!clockFrom) clockFrom = performance.now();
+		untrack(planClockTick);
+		// Never change `game` in this cleanup. Svelte shows a cleanup the state from before
+		// the change, so it would put the board from before the winning move back.
+		return () => clearTimeout(clockTimer);
 	});
 
 	const notes = $derived(game.notes);
@@ -278,6 +355,7 @@
 	});
 
 	onMount(() => () => {
+		addClockTime(); // the time since the last tick counts too
 		if (!game.solved) onSave(toSave(game));
 	});
 
@@ -440,7 +518,7 @@
 
 {#snippet pairRow(n: number)}<span class="ph num">{n + 1}</span>{#each [0, 1, 2, 3] as c (c)}{@const k = counts[n * 4 + c]}<button class="pair{k === 1 ? ' used' : ''}{k > 1 ? ' twice' : ''}" onclick={() => pickPair(n * 4 + c)} aria-label="{COLOR_NAMES[c]} {n + 1}: {k === 0 ? 'not used' : k === 1 ? 'used' : 'used twice'}"><Mini {n} {c} size={40} />{#if k > 0}<span class="pair-mark">{#if k > 1}!{:else}<Icon name="check" size={12} />{/if}</span>{/if}</button>{/each}{/snippet}
 
-<div class="play{paused ? ' is-paused' : ''}{g.solved ? ' is-solved' : ''}{g.hint ? ' hint-open' : ''}{g.notesMode ? ' notes-on' : ''}" data-layer>
+<div class="play{paused ? ' is-paused' : ''}{g.solved ? ' is-solved' : ''}{g.hint ? ' hint-open' : ''}{g.notesMode ? ' notes-on' : ''}{result ? ' has-result' : ''}" data-layer>
 	<header class="bar">
 		<button class="puff tool" onclick={() => (paused = true)} aria-label="Pause"><Icon name="pause" /></button>
 		<div class="bar-title"><b class="timer" aria-label="Time {formatTime(g.elapsed)}">{settings.showTimer ? formatTime(g.elapsed) : props.label}</b><small>{props.sub}</small></div>

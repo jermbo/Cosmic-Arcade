@@ -1,4 +1,4 @@
-import { onLife, resumeContext, suspendContext } from '@arcade/app-life';
+import { onLife, restWhenQuiet, resumeContext, suspendContext } from '@arcade/app-life';
 import { settings } from '../store/settings.ts';
 
 // Cozy card sounds. Real card recordings (Kenney Casino Audio, CC0), made warm with a soft
@@ -17,6 +17,8 @@ const SAMPLES = {
 type Group = keyof typeof SAMPLES;
 
 let ctx: AudioContext | null = null;
+/** Suspends the context after a quiet spell, so a still table keeps the sound hardware asleep. */
+let quiet: ReturnType<typeof restWhenQuiet> | null = null;
 let master: GainNode;
 let cardBus: GainNode;
 let chimeBus: GainNode;
@@ -89,8 +91,13 @@ function audio(): AudioContext | null {
 		const data = noise.getChannelData(0);
 		for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
 		void load(c);
+		quiet = restWhenQuiet(c);
 	}
-	resumeContext(ctx);
+	// Every sound (and the first-tap unlock) comes through here. A resting context counts as
+	// ready: heard() wakes it, and a sound planned while it wakes plays the moment it runs.
+	quiet!.heard();
+	// The browser can also hold the context (autoplay rules, a phone call), so ask once more.
+	if (ctx.state !== 'running') resumeContext(ctx);
 	return ctx;
 }
 
@@ -179,8 +186,12 @@ function chime(freq: number, at: number, gain: number, length = 1.4) {
 	}
 }
 
-// Stop all sound while the app is in the background.
-onLife((asleep) => (asleep ? suspendContext(ctx) : resumeContext(ctx)));
+// Stop all sound while the app is in the background. On return, start it again only if it was
+// not resting already: a resting context waits for the next sound.
+onLife((asleep) => {
+	if (asleep) suspendContext(ctx);
+	else if (quiet && !quiet.resting) resumeContext(ctx);
+});
 
 // C major pentatonic from C4: warm, never sour.
 const PENTA = [0, 2, 4, 7, 9];

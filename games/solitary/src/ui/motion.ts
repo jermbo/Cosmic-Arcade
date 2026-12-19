@@ -1,5 +1,8 @@
 // Springs for card motion. Every card is a body that chases a target.
 // Moves are interruptible: a new target keeps the speed the card already has.
+// The frame loop runs only while a body moves; a still table draws no frames.
+
+import { perfNote } from '@arcade/app-life';
 
 export interface Body {
 	el: HTMLElement;
@@ -42,6 +45,15 @@ export interface MoveOptions {
 
 const SPRING = { k: 420, zeta: 0.74 };
 const TILT = { k: 260, zeta: 0.6 };
+
+/**
+ * A held card whose pointer rests is still once its speed and tilt fall under these. It stays held,
+ * but the loop stops until the pointer moves again (hold() starts it), so a finger that rests on
+ * a card does not keep frames running.
+ */
+const HELD_STILL_SPEED = 1; // px/s
+const HELD_STILL_TILT = 0.05; // degrees from the target tilt
+const HELD_STILL_SPIN = 0.5; // degrees/s
 
 export class Motion {
 	private bodies = new Map<number, Body>();
@@ -156,6 +168,7 @@ export class Motion {
 				if (!b.active) continue;
 				any = this.advance(b, dt) || any;
 			}
+			if (any) perfNote('cards move');
 			this.frame = any ? requestAnimationFrame(step) : 0;
 		};
 		this.frame = requestAnimationFrame(step);
@@ -187,6 +200,14 @@ export class Motion {
 			b.vx *= Math.pow(0.02, dt);
 			b.vy *= Math.pow(0.02, dt);
 			b.tr = Math.max(-14, Math.min(14, b.vx * 0.014));
+			if (this.heldIsStill(b)) {
+				// Snap the last bit, or the fading speed never reaches 0 and the loop never ends.
+				b.vx = b.vy = b.vr = 0;
+				b.tr = 0;
+				b.r = 0;
+				this.paint(b);
+				return false;
+			}
 			this.paint(b);
 			return true;
 		}
@@ -202,11 +223,7 @@ export class Motion {
 			b.vx = b.vy = b.r = b.vr = 0;
 			b.active = false;
 			this.paint(b);
-			if (b.land) {
-				b.el.classList.remove('is-landing');
-				void b.el.offsetWidth;
-				b.el.classList.add('is-landing');
-			}
+			if (b.land) this.playLanding(b.el);
 			const settle = b.onSettle;
 			b.onSettle = undefined;
 			settle?.();
@@ -214,6 +231,27 @@ export class Motion {
 		}
 		this.paint(b);
 		return true;
+	}
+
+	/**
+	 * The landing squash. The board takes the class off when the squash ends, so most landings just
+	 * add it. Only a card that lands again mid-squash needs the layout read that restarts it, and a
+	 * layout read inside the frame loop is costly (a deal lands dozens of cards).
+	 */
+	private playLanding(el: HTMLElement) {
+		if (el.classList.contains('is-landing')) {
+			el.classList.remove('is-landing');
+			void el.offsetWidth;
+		}
+		el.classList.add('is-landing');
+	}
+
+	private heldIsStill(b: Body): boolean {
+		return (
+			Math.hypot(b.vx, b.vy) < HELD_STILL_SPEED &&
+			Math.abs(b.r - b.tr) < HELD_STILL_TILT &&
+			Math.abs(b.vr) < HELD_STILL_SPIN
+		);
 	}
 
 	private paint(b: Body) {

@@ -3595,7 +3595,18 @@ button.preview {
 
 .clock--low .clock__secs {
 	color: var(--alert-page);
-	animation: bump 1s ease-in-out infinite;
+}
+
+/* The last seconds beat. blitz.ts sets clock--beat only while the clock runs, so the loop
+   stops behind a card and at 0. Transform only: the red comes from clock--low, not the loop. */
+.clock--beat .clock__secs {
+	animation: clock-beat 1s ease-in-out infinite;
+}
+
+@keyframes clock-beat {
+	40% {
+		transform: scale(1.3);
+	}
 }
 
 .clock__count {
@@ -3717,6 +3728,31 @@ button.preview {
 	.tile.len-m { font-size: 15px; }
 	.tile.len-l { font-size: 14px; }
 	.tile.len-xl { font-size: 13px; }
+}
+
+/* ---------- Battery ---------- */
+
+/* Endless loops behind a card are wasted work: the card hides them. They play on when it
+   closes. (app-life also pauses every endless loop once the player is idle.) */
+body:has(.modal:not(.modal--out)) :is(.kip, .tile__lockicon, .btn--ready):not(.modal *) {
+	animation-play-state: paused;
+}
+
+/* Battery saver (app-life sets data-battery-saver on <html>): Kip sits still, the locks
+   stop wiggling. Reactions (hop, spin, squish) still play: they answer a move. */
+[data-battery-saver] .kip:not(.kip--happy, .kip--sad, .kip--oops, .kip--wow),
+[data-battery-saver] .tile__lockicon {
+	animation: none;
+}
+
+/* Kip's "wow" spins once, then stays still instead of bobbing. */
+[data-battery-saver] .kip--wow {
+	animation: kip-spin 0.9s var(--spring);
+}
+
+/* The ready button hops three times to say "tap me", then rests. */
+[data-battery-saver] .btn--ready {
+	animation-iteration-count: 3;
 }
 
 /* ---------- Less motion ---------- */

@@ -55,13 +55,37 @@ export function waitFor(test) {
 	return new Promise((resolve) => waiters.push({ test, resolve }));
 }
 
-/** Resolves the waiters whose test now passes. The main loop calls this once each frame. */
+/** Resolves the waiters whose test now passes. The main loop calls this once each frame. Returns how many it resolved. */
 export function runWaiters() {
+	let resolved = 0;
 	for (let i = waiters.length - 1; i >= 0; i--) {
 		if (!waiters[i].test()) continue;
 		const [waiter] = waiters.splice(i, 1);
 		waiter.resolve();
+		resolved++;
 	}
+	return resolved;
+}
+
+/** True while a move waits for the view. The main loop keeps drawing until it goes on. */
+export function hasWaiters() {
+	return waiters.length > 0;
+}
+
+// ---- asking for a frame ----
+// The main loop rests when nothing moves, and a touch or a key wakes it. A change that comes
+// from a timer, with no touch, calls requestFrame() so the screen shows it.
+
+let wakeLoop = () => {};
+
+/** main.js gives the function that wakes its loop. */
+export function setFrameRequester(wake) {
+	wakeLoop = wake;
+}
+
+/** Asks the main loop to draw again. */
+export function requestFrame() {
+	wakeLoop();
 }
 
 // ---- what the player may do ----

@@ -8,6 +8,8 @@ import { getTheme } from '../themes/themes.ts';
 import { spriteStyle } from './card-face.ts';
 import { picked } from './dialogs.ts';
 import { icon, pixelSuit, suitIcon } from './icons.ts';
+import { bindVersionDoor } from '@arcade/app-life';
+import { APP_VERSION } from '../version.ts';
 import { canInstall, isStandalone } from './pwa.ts';
 import { defaultDealOptions, titleModeOptions } from './variant-options.ts';
 
@@ -69,6 +71,7 @@ export interface TitleScreenActions {
 export class TitleScreen {
 	readonly el: HTMLElement;
 	private actions: TitleScreenActions;
+	private stopVersion?: () => void;
 
 	constructor(actions: TitleScreenActions) {
 		this.actions = actions;
@@ -95,7 +98,13 @@ export class TitleScreen {
 			${saved ? `<button class="btn btn--primary continue" data-act="continue">${icon('redo')}<span>Continue ${variantName(saved.mode, saved.opts)} <small>${formatTime(saved.elapsed)} · ${saved.moves} moves</small></span></button>` : ''}
 			<div class="modes">
 				${MODES.map((mode) => modeCardHtml(mode, opts)).join('')}
-			</div>`;
+			</div>
+			<footer class="title-foot">
+				<p class="arcade-version" role="status"></p>
+			</footer>`;
+		this.stopVersion?.();
+		const versionEl = this.el.querySelector<HTMLElement>('.arcade-version');
+		if (versionEl) this.stopVersion = bindVersionDoor(versionEl, APP_VERSION);
 		this.el.querySelectorAll<HTMLElement>('.mode').forEach((card) => {
 			const mode = card.dataset.mode as ModeId;
 			card.addEventListener('change', () => {

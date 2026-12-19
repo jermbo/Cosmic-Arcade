@@ -1,6 +1,8 @@
 <script lang="ts">
 	// The front door's frame: the logo, the diner and the way out.
+	import { bindVersionDoor } from '@arcade/app-life';
 	import type { Snippet } from 'svelte';
+	import { APP_VERSION } from '../app/version.ts';
 	import Diner from './Diner.svelte';
 
 	let {
@@ -11,6 +13,11 @@
 		onInstall,
 		children,
 	}: { sign: string; tagline?: string; top?: Snippet; installable: boolean; onInstall: () => void; children: Snippet } = $props();
+	let versionEl = $state<HTMLElement | null>(null);
+	$effect(() => {
+		if (!versionEl) return;
+		return bindVersionDoor(versionEl, APP_VERSION);
+	});
 </script>
 
 <div class="body">
@@ -27,6 +34,9 @@
 		{#if installable}
 			<button type="button" class="btn" onclick={onInstall}>Install the app</button>
 		{/if}
-		<a class="link" href="../">Back to the game page</a>
+		<footer class="title-foot">
+			<a class="link" href="../">Back to the game page</a>
+			<p class="arcade-version" bind:this={versionEl} role="status"></p>
+		</footer>
 	</div>
 </div>

@@ -1,5 +1,6 @@
 // The settings panel: sound, motion, and the save.
 
+import { perfOverlay, setPerfOverlay } from '@arcade/app-life';
 import { exportSave, importSave } from '../../core/save.ts';
 import { closePanel, openPanel } from '../modal.ts';
 import { host } from './host.ts';
@@ -25,6 +26,8 @@ export function openSettings(fromTitle = false) {
 				<div class="setting"><label for="set-music">Music</label><input id="set-music" type="range" min="0" max="1" step="0.05" value="${s.music}" data-act="music"></div>
 				<div class="setting"><label for="set-vib">Vibration on tap</label><input id="set-vib" type="checkbox" ${s.vibrate ? 'checked' : ''} data-act="vibrate"></div>
 				<div class="setting"><label for="set-rm">Less motion</label><input id="set-rm" type="checkbox" ${s.reduceMotion ? 'checked' : ''} data-act="motion"></div>
+				<div class="setting"><label for="set-perf">Performance overlay</label><input id="set-perf" type="checkbox" ${perfOverlay() ? 'checked' : ''} data-act="perf"></div>
+				<p class="muted small">Fps, timers and CSS loops in the corner. Tap the meter or the version on the title to hide. For every game in the arcade.</p>
 				${save}`;
 		},
 		act: (name, el) => {
@@ -44,6 +47,9 @@ export function openSettings(fromTitle = false) {
 				case 'motion':
 					s.reduceMotion = input.checked;
 					break;
+				case 'perf':
+					setPerfOverlay(input.checked);
+					return;
 				case 'save-now':
 					host.save();
 					host.toast('Game saved');

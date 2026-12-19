@@ -1,4 +1,4 @@
-// The title screen: the logo, the best scores, the version number, and the secret door to the labs.
+// The title screen: the logo, the best scores, the version line, and the secret door to the labs.
 
 import { VERSION } from '../app/version.js';
 import { store } from '../app/storage.js';
@@ -7,16 +7,15 @@ import { view } from '../play/session.js';
 import { drawBlock } from '../view/sprites/block-sprites.js';
 import { onLooksChange, rollForGame } from '../looks/looks.js';
 import { audio } from '../audio/sound-player.js';
+import { bindVersionDoor, secretKnock } from '../../kit/app-life/index.js';
 
 // The logo: one long piece. Each letter of the name sits on a game block, drawn in the theme and
 // block style in use, so the logo changes with the shop. The colors run through the five blocks.
 const LOGO = 'KERPLUNK';
 const LOGO_BLOCK_PX = 104; // twice the largest tile, so the block stays sharp on a 2x screen
 
-// A secret door: tap the version number 7 times to open the shape lab.
-const DOOR_TAPS = 7;
-const DOOR_TAP_WINDOW_MS = 1500;
-const DOOR_PAGE = 'labs/shape-lab.html';
+// Word-mark door: seven quick taps on the block logo opens the shape lab (same target players tap for the hop).
+const LAB_PAGE = 'labs/shape-lab.html';
 
 export function updateBestLabels() {
 	$('best-endless').textContent = `Best ${store.best.endless.toLocaleString()}`;
@@ -70,22 +69,14 @@ function tapTile(event) {
 }
 
 export function initTitle() {
-	$('logo-tiles').addEventListener('pointerdown', tapTile);
-	$('version-title').textContent = `v${VERSION}`;
-	$('version-settings').textContent = `Kerplunk v${VERSION}`;
-	const knock = secretDoor();
-	$('version-title').addEventListener('click', knock);
-	$('version-settings').addEventListener('click', knock);
-}
-
-/** Counts quick taps. The door opens on the DOOR_TAPS-th tap in a row. */
-function secretDoor() {
-	let taps = 0;
-	let timer = 0;
-	return () => {
-		taps++;
-		clearTimeout(timer);
-		timer = setTimeout(() => (taps = 0), DOOR_TAP_WINDOW_MS);
-		if (taps >= DOOR_TAPS) location.href = DOOR_PAGE;
-	};
+	const labDoor = secretKnock(() => {
+		location.assign(new URL(LAB_PAGE, location.href).href);
+	});
+	const logo = document.querySelector('#screen-title .logo');
+	logo.addEventListener('click', (event) => {
+		tapTile(event);
+		labDoor();
+	});
+	bindVersionDoor($('version-title'), VERSION);
+	bindVersionDoor($('version-settings'), VERSION);
 }

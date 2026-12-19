@@ -48,6 +48,20 @@
 	<h3 class="section-title">{TEXT.settings.screen}</h3>
 	{@render check(TEXT.settings.scanlines, 'scanlines')}
 	{@render check(TEXT.settings.calm, 'calm')}
+	<label class="check">
+		<input type="checkbox" checked={settings.batterySaver} onchange={(event) => settings.changeBatterySaver(event.currentTarget.checked)} />
+		<span>
+			{TEXT.settings.batterySaver}
+			<small class="check__note">{TEXT.settings.batterySaverNote}</small>
+		</span>
+	</label>
+	<label class="check">
+		<input type="checkbox" checked={settings.perfOverlay} onchange={(event) => settings.changePerfOverlay(event.currentTarget.checked)} />
+		<span>
+			{TEXT.settings.perfOverlay}
+			<small class="check__note">{TEXT.settings.perfOverlayNote}</small>
+		</span>
+	</label>
 
 	<h3 class="section-title">{TEXT.settings.game}</h3>
 	<button type="button" class="button" onclick={() => (session.dialog = 'records')}><Icon name="trophy" />{TEXT.title.records}</button>
@@ -116,6 +130,12 @@
 		height: 24px;
 		margin: 0;
 		accent-color: var(--money);
+	}
+
+	.check__note {
+		display: block;
+		color: var(--muted);
+		font-size: var(--text-small);
 	}
 
 	.keys summary {

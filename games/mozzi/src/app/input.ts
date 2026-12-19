@@ -1,5 +1,7 @@
 /** Keyboard and gamepad input, turned into simple commands. */
 
+import { isAsleep, onLife } from '@arcade/app-life';
+
 export type Pad = 'up' | 'down' | 'left' | 'right' | 'a' | 'b' | 'x' | 'y' | 'lb' | 'rb' | 'select' | 'start';
 
 const BUTTONS: [number, Pad][] = [
@@ -18,45 +20,135 @@ const BUTTONS: [number, Pad][] = [
 ];
 const DIRS: Pad[] = ['up', 'down', 'left', 'right'];
 
+// ---------------------------------------------------------------- gamepad
+//
+// The Gamepad API has no "button pressed" event: the page has to look at the pad
+// again and again. Looking every frame forever keeps the phone awake, so the poll
+// slows down when the pad is still, and stops with no pad or in the background.
+
+/** Held arrows repeat: the first repeat waits a little longer, so one press stays one step. */
+const FIRST_REPEAT_MS = 320;
+const REPEAT_MS = 110;
+/** After the last change on the pad, look every frame this long (a player is using it). */
+const AWAKE_MS = 4000;
+/** A still pad is looked at this often. A first press after a pause waits at most this long. */
+const REST_POLL_MS = 250;
+/** After this long with no change, the pad is likely put down: look once a second. */
+const DEEP_REST_AFTER_MS = 60000;
+const DEEP_REST_POLL_MS = 1000;
+/** A stick counts as pushed past this point. */
+const STICK_DEADZONE = 0.5;
+
+interface PadListener {
+	onPad: (cmd: Pad) => void;
+	onConnect?: () => void;
+}
+
+/** One poll for the whole game, however many screens listen. */
+const padListeners = new Set<PadListener>();
+const held = new Map<Pad, number>(); // a held command, and when it repeats next
+let raf = 0;
+let timer = 0;
+let lastChange = 0; // when the set of held commands last changed
+let lastDown = '';
+let padEventsOn = false;
+
+/** The commands held on every connected pad, or null when no pad is connected. */
+function readPads(): Set<Pad> | null {
+	const pads = (navigator.getGamepads?.() ?? []).filter((gp) => gp !== null);
+	if (!pads.length) return null;
+	const down = new Set<Pad>();
+	for (const gp of pads) {
+		for (const [i, cmd] of BUTTONS) if (gp.buttons[i]?.pressed) down.add(cmd);
+		const [ax = 0, ay = 0] = gp.axes;
+		if (ax < -STICK_DEADZONE) down.add('left');
+		if (ax > STICK_DEADZONE) down.add('right');
+		if (ay < -STICK_DEADZONE) down.add('up');
+		if (ay > STICK_DEADZONE) down.add('down');
+	}
+	return down;
+}
+
+/** Sends a command to each screen still listening (a press can close a screen). */
+function tell(cmd: Pad) {
+	for (const l of [...padListeners]) if (padListeners.has(l)) l.onPad(cmd);
+}
+
+/** Sends new presses, and repeats for held arrows. */
+function press(down: Set<Pad>, now: number) {
+	for (const cmd of down) {
+		const next = held.get(cmd);
+		if (next === undefined) {
+			held.set(cmd, now + FIRST_REPEAT_MS);
+			tell(cmd);
+		} else if (DIRS.includes(cmd) && now >= next) {
+			held.set(cmd, now + REPEAT_MS);
+			tell(cmd);
+		}
+	}
+	for (const cmd of [...held.keys()]) if (!down.has(cmd)) held.delete(cmd);
+}
+
+function poll() {
+	raf = 0;
+	timer = 0;
+	if (isAsleep() || !padListeners.size) return;
+	const down = readPads();
+	if (!down) return stopPoll(); // the last pad is gone: nothing to look at
+	const now = performance.now();
+	const key = [...down].sort().join();
+	if (key !== lastDown) {
+		lastDown = key;
+		lastChange = now;
+	}
+	press(down, now);
+	// Every frame while held (for the repeat timing) or just used; slower when still.
+	const still = now - lastChange;
+	if (down.size || still < AWAKE_MS) raf = requestAnimationFrame(poll);
+	else timer = window.setTimeout(poll, still < DEEP_REST_AFTER_MS ? REST_POLL_MS : DEEP_REST_POLL_MS);
+}
+
+function stopPoll() {
+	cancelAnimationFrame(raf);
+	clearTimeout(timer);
+	raf = 0;
+	timer = 0;
+	held.clear();
+	lastDown = '';
+}
+
+/** Starts looking at the pad every frame again (a pad came, or the game came back). */
+function wakePoll() {
+	stopPoll();
+	lastChange = performance.now();
+	poll();
+}
+
+function listenPadEvents() {
+	if (padEventsOn) return;
+	padEventsOn = true;
+	window.addEventListener('gamepadconnected', () => {
+		for (const l of [...padListeners]) l.onConnect?.();
+		wakePoll();
+	});
+	window.addEventListener('gamepaddisconnected', () => {
+		if (!readPads()) stopPoll();
+	});
+	onLife((asleep) => (asleep ? stopPoll() : padListeners.size && wakePoll()));
+}
+
 /** Calls `onPad` for each gamepad press. Arrows repeat while held. Returns a stop function. */
 export function listenGamepad(onPad: (cmd: Pad) => void, onConnect?: () => void) {
-	let raf = 0;
-	const held = new Map<Pad, number>(); // when it repeats next
-	const poll = () => {
-		raf = requestAnimationFrame(poll);
-		const pads = navigator.getGamepads?.() ?? [];
-		const down = new Set<Pad>();
-		for (const gp of pads) {
-			if (!gp) continue;
-			for (const [i, cmd] of BUTTONS) if (gp.buttons[i]?.pressed) down.add(cmd);
-			const [ax = 0, ay = 0] = gp.axes;
-			if (ax < -0.5) down.add('left');
-			if (ax > 0.5) down.add('right');
-			if (ay < -0.5) down.add('up');
-			if (ay > 0.5) down.add('down');
-		}
-		const now = performance.now();
-		for (const cmd of down) {
-			const next = held.get(cmd);
-			if (next === undefined) {
-				held.set(cmd, now + 320);
-				onPad(cmd);
-			} else if (DIRS.includes(cmd) && now >= next) {
-				held.set(cmd, now + 110);
-				onPad(cmd);
-			}
-		}
-		for (const cmd of [...held.keys()]) if (!down.has(cmd)) held.delete(cmd);
-	};
-	const start = () => {
+	listenPadEvents();
+	const listener: PadListener = { onPad, onConnect };
+	padListeners.add(listener);
+	if (readPads()) {
 		onConnect?.();
-		if (!raf) poll();
-	};
-	window.addEventListener('gamepadconnected', start);
-	if ((navigator.getGamepads?.() ?? []).some(Boolean)) start();
+		if (!raf && !timer) wakePoll();
+	}
 	return () => {
-		window.removeEventListener('gamepadconnected', start);
-		cancelAnimationFrame(raf);
+		padListeners.delete(listener);
+		if (!padListeners.size) stopPoll();
 	};
 }
 

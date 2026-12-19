@@ -51,6 +51,11 @@ export class Effects {
 		this.stickers.push({ x, y, text, sub, big, fill, age: 0, lifetime });
 	}
 
+	/** True while a sticker, a ring, the flash or the shake still plays. */
+	get isPlaying() {
+		return this.stickers.length > 0 || this.rings.length > 0 || this.flash > 0 || this.shakeSize > 0;
+	}
+
 	update(dt) {
 		this.rings = growOlder(this.rings, dt);
 		this.stickers = growOlder(this.stickers, dt);

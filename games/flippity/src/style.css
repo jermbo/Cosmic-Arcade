@@ -324,6 +324,11 @@
 	}
 }
 
+/* Battery saver: the hint ring pulses three times to catch the eye, then holds still. */
+[data-battery-saver] .hint-ring {
+	animation-iteration-count: 3;
+}
+
 .floaters {
 	position: absolute;
 	inset: calc(var(--gap) * 2 + 4px);
@@ -588,6 +593,11 @@
 	}
 }
 
+/* Battery saver: Sleepy's z rests. It is decoration, and it would float on every screen it is on. */
+[data-battery-saver] .bf-z {
+	animation: none;
+}
+
 .bot-face.mood-think {
 	animation: bob 0.9s ease-in-out infinite;
 }
@@ -606,6 +616,15 @@
 	40% {
 		transform: translateY(-6px) scale(1.04, 0.96);
 	}
+}
+
+/*
+ * A dialog is open: the loops behind it are not seen, and the blur over them would
+ * paint again each frame. "none", not a paused play state: app-life's idle pause
+ * can play an animation again, and then the play state no longer holds it.
+ */
+.app.covered .screen-fade :is(.hint-ring, .bf-z, .bot-face.mood-think) {
+	animation: none;
 }
 
 .pair-face {

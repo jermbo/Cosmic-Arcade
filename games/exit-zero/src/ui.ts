@@ -1,4 +1,6 @@
+import { bindVersionDoor, perfOverlay, setPerfOverlay } from '@arcade/app-life';
 import type { GameState } from './core/state.ts';
+import { APP_VERSION } from './version.ts';
 import type { ItemDef, NoteDef, StoryDef, TutorialDef } from './core/types.ts';
 import type { Input } from './input.ts';
 import type { Settings } from './save.ts';
@@ -75,6 +77,7 @@ export class UI {
 	private keypad: { code: string; entry: string; onSolve: () => void } | null = null;
 	private noteReturn: Screen = 'none';
 	private typing: { lines: string[]; i: number; chars: number; el: HTMLElement; done: () => void } | null = null;
+	private stopVersion?: () => void;
 	device: 'keys' | 'pad' = 'keys';
 
 	constructor(root: HTMLElement, story: StoryDef, items: Record<string, ItemDef>, notes: Record<string, NoteDef>, actions: UIActions) {
@@ -198,6 +201,11 @@ export class UI {
 		this.layer.innerHTML = html;
 		this.layer.className = `layer s-${screen}`;
 		this.onNav = null;
+		if (screen === 'title') {
+			this.stopVersion?.();
+			const el = this.layer.querySelector<HTMLElement>('.arcade-version');
+			if (el) this.stopVersion = bindVersionDoor(el, APP_VERSION);
+		}
 		if (nav) {
 			const first = this.layer.querySelector<HTMLElement>('[data-nav]');
 			first?.focus({ preventScroll: true });
@@ -228,6 +236,9 @@ export class UI {
 				</nav>
 				${clearedTime !== null ? `<p class="cleared">Exit code 0 reached in ${fmtTime(clearedTime)}</p>` : ''}
 				<p class="hint">Desktop. Keyboard and mouse, or a gamepad. Headphones help.</p>
+				<footer class="title-foot">
+					<p class="arcade-version" role="status"></p>
+				</footer>
 			</div>`);
 	}
 
@@ -319,6 +330,8 @@ export class UI {
 					${toggle('crt', 'CRT filter', 'On', 'Off', s.crt)}
 					${toggle('wobble', 'Vertex wobble', 'On', 'Off', s.wobble)}
 					${toggle('bob', 'Head bob', 'On', 'Off', s.bob)}
+					<div class="row"><span>Performance overlay</span><button data-nav data-act="perf" class="btn small ${perfOverlay() ? '' : 'alt'}">${perfOverlay() ? 'On' : 'Off'}</button></div>
+					<p class="hint">Fps, timers and CSS loops. Tap the meter or the version on the title to hide. For every game in the arcade.</p>
 				</div>
 				<button data-nav data-act="back" class="btn">Back</button>
 			</div>`);
@@ -522,6 +535,9 @@ export class UI {
 				el.textContent = `${this.settings.lines}p`;
 				return;
 			}
+			case 'perf':
+				setPerfOverlay(!perfOverlay());
+				return;
 		}
 	}
 

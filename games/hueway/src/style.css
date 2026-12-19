@@ -819,6 +819,22 @@
 	}
 }
 
+/* Tint's endless loops (bob, blink, the sleepy z) are SVG transforms, which the
+   browser paints again each frame. So they run only where they can be seen:
+
+   - A Tint behind an open sheet (results, tips, settings) is out of sight, so it
+     stands still. The Tint on the sheet itself keeps moving. One-off moves
+     (a happy hop, a wow squash) are left to finish.
+   - Battery saver drops them everywhere. Tint still wobbles while you draw and
+     hops when you win: that motion answers the player. */
+:root:has(.sheet-back) .tint:is(.tint-idle, .tint-sleepy, .tint-draw):not(.sheet .tint) .tint-body,
+:root:has(.sheet-back) .tint:not(.sheet .tint) :is(.tint-eyes, .tint-z),
+[data-battery-saver] .tint:is(.tint-idle, .tint-sleepy) .tint-body,
+[data-battery-saver] .tint-eyes,
+[data-battery-saver] .tint-z {
+	animation: none;
+}
+
 /* ============================================================ sheets */
 
 @keyframes rise {
@@ -1238,11 +1254,14 @@ button.mode-card:active {
 	background: var(--surface-2);
 }
 
+/* The bar shrinks with transform, not width: the graphics chip moves it with no
+   layout or paint. The transition matches the clock's 250 ms tick, so it glides. */
 .clock-bar i {
 	display: block;
 	height: 100%;
 	background: var(--accent);
-	transition: width 0.1s linear;
+	transform-origin: left center;
+	transition: transform 0.25s linear;
 }
 
 .clock-face.low .clock-bar i {
@@ -1944,6 +1963,11 @@ button.album-slot:active {
 		transform: scale(1.18);
 		opacity: 0.45;
 	}
+}
+
+/* Battery saver: the waiting-dot ring stays, still. */
+[data-battery-saver] .bd-lone {
+	animation: none;
 }
 
 .lab {

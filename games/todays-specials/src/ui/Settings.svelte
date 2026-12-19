@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Settings and the backup file.
+	import { perfOverlay, setPerfOverlay } from '@arcade/app-life';
 	import { getDrawing, replaceDrawings } from '../app/drawings.ts';
 	import { download } from '../app/poster.ts';
 	import type { Backup, Settings as SettingsData } from '../core/book.ts';
@@ -15,6 +16,7 @@
 	// The backup on offer, kept apart: the sheet clears `loading` as it closes, before Yes runs.
 	let offered: Backup | null = null;
 	let wiping = $state(false);
+	let perf = $state(perfOverlay());
 	let file: HTMLInputElement;
 	const set = (patch: Partial<SettingsData>) => app.update((d) => ({ ...d, settings: { ...d.settings, ...patch } }));
 
@@ -56,6 +58,15 @@
 <Page title="Settings">
 	<Toggle label="My own deck" hint="Flip real cards, then tap the one you got." on={app.data.settings.ownDeck} onChange={(ownDeck) => set({ ownDeck })} />
 	<Toggle label="Calm motion" hint="Stops the floating and flipping." on={app.data.settings.calm} onChange={(calm) => set({ calm })} />
+	<Toggle
+		label="Performance overlay"
+		hint="Fps, timers and CSS loops in the corner. Tap the meter or the version line to hide. For every game in the arcade."
+		on={perf}
+		onChange={(on) => {
+			perf = on;
+			setPerfOverlay(on);
+		}}
+	/>
 
 	<h2>Backup</h2>
 	<p>Your restaurants, with their crews, Menus and chalkboards, live on this device only. A backup file keeps them safe.</p>

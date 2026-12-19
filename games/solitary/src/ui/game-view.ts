@@ -1,3 +1,4 @@
+import { every } from '@arcade/app-life';
 import { sfx, unlockAudio } from '../audio/sfx.ts';
 import type { Move } from '../core/types.ts';
 import type { Change, Session } from '../game/session.ts';
@@ -10,6 +11,13 @@ import { GameKeyboard } from './game-keyboard.ts';
 import type { GamePlaySurface } from './game-play.ts';
 import { GamePointer } from './game-pointer.ts';
 import { icon } from './icons.ts';
+
+/**
+ * How often the clock looks at the time. The shown value changes once a second, and the session
+ * counts from timestamps, so a slow tick loses no time; it only wakes the phone once a second.
+ */
+const CLOCK_TICK_MS = 1000;
+
 export interface GameViewHooks {
 	pause(): void;
 	newDeal(): void;
@@ -24,7 +32,10 @@ export class GameView implements GamePlaySurface {
 	private hooks: GameViewHooks;
 	private hintTimer = 0;
 	private toastTimer = 0;
-	private clock = 0;
+	/** Stops the clock tick. */
+	private stopClock = () => {};
+	/** The clock text last written, so the same text is not written again. */
+	private shownTime = '';
 	private hud: {
 		title: HTMLElement;
 		sub: HTMLElement;
@@ -110,13 +121,14 @@ export class GameView implements GamePlaySurface {
 		const sub = variantName(session.mode, session.opts).split(' · ')[1] ?? `Deal #${session.seed}`;
 		this.hud.sub.textContent = sub;
 		this.refreshHud();
-		clearInterval(this.clock);
-		this.clock = window.setInterval(() => this.tickClock(), 250);
+		this.stopClock();
+		// `every` stops in the background; the next tick shows the right time from the session.
+		this.stopClock = every(CLOCK_TICK_MS, () => this.tickClock());
 		this.say(`${variantName(session.mode, session.opts)}. New deal.`);
 	}
 
 	stop() {
-		clearInterval(this.clock);
+		this.stopClock();
 		this.session?.dispose();
 	}
 
@@ -131,7 +143,8 @@ export class GameView implements GamePlaySurface {
 		this.hud.hint.hidden = !settings.hints;
 		this.hud.undo.disabled = !session.canUndo();
 		this.hud.finish.hidden = !session.canFinish();
-		this.hud.moves.textContent = String(session.moves);
+		const moves = String(session.moves);
+		if (this.hud.moves.textContent !== moves) this.hud.moves.textContent = moves;
 		this.tickClock();
 	}
 
@@ -144,7 +157,11 @@ export class GameView implements GamePlaySurface {
 	}
 
 	private tickClock() {
-		if (this.session) this.hud.time.textContent = formatTime(this.session.time());
+		if (!this.session) return;
+		const text = formatTime(this.session.time());
+		if (text === this.shownTime) return; // paused, or the same second: no page write
+		this.shownTime = text;
+		this.hud.time.textContent = text;
 	}
 
 	private onSessionChange(change: Change) {
