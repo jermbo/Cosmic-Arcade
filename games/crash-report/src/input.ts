@@ -3,12 +3,15 @@
  * A "press" is read once with take(). An axis is read each frame.
  */
 
-export type Press = 'action' | 'retry' | 'pause' | 'back' | 'confirm' | 'up' | 'down' | 'left' | 'right';
+export type Press = 'action' | 'retry' | 'reroll' | 'power' | 'garage' | 'pause' | 'back' | 'confirm' | 'up' | 'down' | 'left' | 'right';
 export type Device = 'keyboard' | 'gamepad' | 'touch';
 
 const KEY_PRESSES: Record<string, Press> = {
 	Space: 'action',
 	KeyR: 'retry',
+	KeyN: 'reroll',
+	KeyE: 'power',
+	KeyC: 'garage',
 	Escape: 'pause',
 	KeyP: 'pause',
 	ArrowUp: 'up',
@@ -23,9 +26,10 @@ const KEY_PRESSES: Record<string, Press> = {
 
 const PAD_PRESSES: [number, Press][] = [
 	[0, 'action'],
-	[2, 'action'],
+	[2, 'reroll'],
 	[1, 'back'],
 	[3, 'retry'],
+	[4, 'garage'],
 	[9, 'pause'],
 	[12, 'up'],
 	[13, 'down'],
@@ -42,9 +46,11 @@ export class Input {
 	dragX = 0;
 	dragY = 0;
 	dragging = false;
-	/** Mouse place over the game from -1 (left) to 1 (right), set only in the frame that the mouse moved. */
-	mouseAim: number | undefined;
-	/** Degrees of aim that a touch drag asked for in this frame. */
+	/** Mouse place over the game, each from -1 to 1 with up as positive. Not set until the mouse moves. */
+	mouse: { x: number; y: number } | undefined;
+	/** Pixels that the mouse moved since the game last set this to 0. */
+	mouseMoved = 0;
+	/** Degrees of aim that a touch drag asked for since the game last set this to 0. */
 	touchAim = 0;
 	device: Device = 'keyboard';
 	/** True while a menu is open: Space and Enter then belong to the buttons of the page. */
@@ -99,12 +105,16 @@ export class Input {
 		surface.addEventListener('pointermove', (event) => {
 			if (event.pointerType === 'mouse') {
 				const box = surface.getBoundingClientRect();
-				this.mouseAim = Math.max(-1, Math.min(1, ((event.clientX - box.left) / box.width) * 2 - 1));
+				this.mouse = { x: ((event.clientX - box.left) / box.width) * 2 - 1, y: 1 - ((event.clientY - box.top) / box.height) * 2 };
+				this.mouseMoved += Math.hypot(event.movementX, event.movementY);
 			}
 			if (event.pointerId !== this.pointerId) return;
 			if (event.pointerType !== 'mouse') this.touchAim += (event.clientX - this.lastX) * 0.09;
 			this.lastX = event.clientX;
 			const reach = Math.max(50, Math.min(window.innerWidth, window.innerHeight) * 0.14);
+			// The start point follows a finger that goes too far, so a turn back works at once.
+			this.startX = Math.max(event.clientX - reach, Math.min(event.clientX + reach, this.startX));
+			this.startY = Math.max(event.clientY - reach, Math.min(event.clientY + reach, this.startY));
 			this.dragX = Math.max(-1, Math.min(1, (event.clientX - this.startX) / reach));
 			this.dragY = Math.max(-1, Math.min(1, -(event.clientY - this.startY) / reach));
 		});
@@ -178,8 +188,6 @@ export class Input {
 	/** Call at the end of each frame. */
 	endFrame(): void {
 		this.presses.clear();
-		this.mouseAim = undefined;
-		this.touchAim = 0;
 	}
 
 	take(press: Press): boolean {

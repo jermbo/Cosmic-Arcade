@@ -1,0 +1,88 @@
+# Crash Report tuning
+
+The numbers to change after a play test. All of them are in `src/config.ts`, except where the table says so. After a change, run `npm run bot 16` and check that `idle` scores low and `keen` scores high.
+
+A change to `config.ts` or to a junction drops the saved replays. It does not touch the scores.
+
+## The clock
+
+The clock counts real seconds. Slow motion does not stretch it.
+
+| What | Value now | Where |
+| --- | --- | --- |
+| Start time: Sleepy Tee | 20 s | `timeLimit` in `src/levels/` |
+| Start time: Four Corners | 22 s | same |
+| Start time: Tanker Alley | 25 s | same |
+| Start time: Market Cross | 27 s | same |
+| Start time: The Whirl | 25 s | same |
+| Start time: Gridlock Grand | 30 s | same |
+
+These are the only things that add time or hold the clock. Set one to 0 to turn it off.
+
+| When this happens | Effect now | Setting |
+| --- | --- | --- |
+| A bus or a tanker is wrecked | +1.5 s | `clock.add.bonusWreck` |
+| The chain reaches 10, 20, 30... | +1 s | `clock.add.chain`, `clock.chainStep` |
+| The Crashbreaker goes off | +1.5 s | `clock.add.breaker` |
+| Most time that one run can add | 10 s | `clock.maxAdded` |
+| The first hit | Clock holds for 0.8 s | `clock.holdAtFirstHit` |
+| The clock is at 0 and a wreck still burns | Run waits up to 2 s | `clock.waitForFire` |
+
+A run also ends early when nothing gets hit.
+
+| What | Value now | Setting |
+| --- | --- | --- |
+| Wait after the last hit | 3.5 s | `run.settleTime` |
+| The same, with a Crashbreaker ready | 6 s | `run.settleTimeArmed` |
+| How long the "Run ends" bar shows | 2 s | `run.settleWarn` |
+
+## The cars
+
+All in `cars` in `src/config.ts`. Speed, steering and push are next to the normal value, so 1 is normal.
+
+| Car | Price | Speed | Steering | Grip | Mass | Push |
+| --- | --- | --- | --- | --- | --- | --- |
+| Boomer | free | 1 | 1 | 5.5 | 2.4 | 1 |
+| Trickster | $3M | 1.06 | 1.2 | 6.5 | 1.8 | 1.1 |
+| Hopper | $10M | 1.15 | 1.1 | 6 | 1.5 | 1 |
+| Bruiser | $25M | 0.88 | 0.7 | 4.2 | 6 | 0.8 |
+
+Only the Boomer charges its Crashbreaker again (`breakerRecharges`). The others get one blast for each run.
+
+| Power | What to change | Value now |
+| --- | --- | --- |
+| Traps | What it throws, in order: `powers.traps.load` | barrel, oil, barrel |
+| Traps | Size and life of the oil: `oilRadius`, `oilTime` | 5 m, 9 s |
+| Traps | Time until a barrel blows up: `fuse` | 1 s |
+| Hop | How far it can jump: `powers.hop.range` | 45 m |
+| Hop | Longest drive after a jump: `maxTime` | 2.6 s |
+| Hop | Wrecks to charge it, and more each time: `wrecksToFill`, `wrecksToFillMore` | 5, +1 |
+| Ram | How long it lasts: `powers.ram.time` | 0.9 s |
+| Ram | Wrecks to charge it, and more each time | 6, +2 |
+
+## The garage
+
+Each finished run puts all of its money in the bank. A run that the player leaves or restarts pays nothing.
+
+**Test mode** makes each car free to drive. The switch is in the garage. `garage.testMode` in `src/config.ts` sets it for new saves. It is on now: **set it to `false` before the release**, or no player has a reason to buy a car.
+
+## If the game feels...
+
+| Feeling | Change | Value now |
+| --- | --- | --- |
+| Steering is stiff | Raise `player.steerRate` | 95 |
+| Steering is twitchy | Lower `player.steerResponse` | 12 |
+| Not enough drift | Lower `player.grip` | 5.5 |
+| The push is too weak or too strong | `aftertouch.accel` | 52 (was 75) |
+| The pushed wreck goes too slow or too fast | `aftertouch.maxSpeed` | 19 m/s (was 26) |
+| The push runs out too soon or too late | `aftertouch.meter`, `aftertouch.refill` | 3 s, 0.25 s (were 4 s, 0.45 s) |
+| The push with an empty meter is too weak or too strong | `aftertouch.emptyPush` | 0.15 (was 0.35) |
+| The camera is too close or too far after the crash | `camera.crashRadius`, `camera.crashRadiusMax` | 21 m, 32 m |
+| The camera does not stay on the car | Raise `camera.followPlayer` (most is 1) | 0.85 |
+| The camera moves too much | Lower `camera.followSpeed` | 7 |
+| Roads are empty | Raise `traffic.density`, or `density` in one junction | 1.8 |
+| Too few cars come in after the crash | Raise `traffic.reserve` | 1 |
+| The junction wrecks itself | Lower `traffic.reckless` | 0.08 |
+| Chains break too soon | Raise `score.chainWindow` | 4 s |
+| Not enough explosions | Raise `carFire.share` | 0.2 |
+| The Crashbreaker charges too slowly | Lower `breaker.wrecksToFill` | 5 |

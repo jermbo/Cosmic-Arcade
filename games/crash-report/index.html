@@ -47,10 +47,14 @@
 			</div>
 
 			<div class="hud__corner hud__corner--bottom-right">
+				<button class="hud__reroll" id="hud-car" type="button" hidden>Car</button>
+				<button class="hud__reroll" id="hud-reroll" type="button" hidden>New traffic</button>
 				<button class="hud__action hud__action--launch" id="hud-launch" type="button" hidden>Launch</button>
+				<button class="hud__action hud__action--power" id="hud-power" type="button" hidden>Power</button>
 				<button class="hud__action hud__action--breaker" id="hud-breaker" type="button" hidden>Crashbreaker</button>
 			</div>
 
+			<p class="hud__you" id="hud-you" aria-hidden="true" hidden><span>You</span></p>
 			<p class="hud__banner" id="hud-banner" hidden></p>
 			<div class="hud__pops" id="hud-pops" aria-hidden="true"></div>
 		</div>
@@ -63,6 +67,7 @@
 				<nav class="menu" aria-label="Main menu">
 					<button class="button button--main" id="title-play" type="button">Play</button>
 					<button class="button" id="title-select" type="button">Junctions</button>
+					<button class="button" id="title-garage" type="button">Garage</button>
 					<button class="button" id="title-help" type="button">How to play</button>
 					<button class="button" id="title-settings" type="button">Settings</button>
 				</nav>
@@ -77,9 +82,24 @@
 			<div class="panel panel--wide">
 				<header class="panel__header">
 					<h2 class="panel__title">Junctions</h2>
-					<button class="button button--small" id="select-back" type="button">Back</button>
+					<div class="panel__buttons">
+						<button class="button button--small" id="select-garage" type="button">Garage</button>
+						<button class="button button--small" id="select-back" type="button">Back</button>
+					</div>
 				</header>
 				<ol class="cards" id="select-cards"></ol>
+			</div>
+		</section>
+
+		<section id="screen-garage" class="screen screen--dim" hidden>
+			<div class="panel panel--wide">
+				<header class="panel__header">
+					<h2 class="panel__title">Garage</h2>
+					<p class="garage__bank">Bank <strong id="garage-bank">$0</strong></p>
+					<button class="button button--small" id="garage-back" type="button">Done</button>
+				</header>
+				<ol class="cars" id="garage-cars"></ol>
+				<label class="garage__test"><input id="garage-test" type="checkbox" /><span>Test mode: drive each car for free</span></label>
 			</div>
 		</section>
 
@@ -88,7 +108,8 @@
 				<h2 class="panel__title">Paused</h2>
 				<nav class="menu" aria-label="Pause menu">
 					<button class="button button--main" id="pause-resume" type="button">Resume</button>
-					<button class="button" id="pause-retry" type="button">Retry</button>
+					<button class="button" id="pause-retry" type="button">Retry same traffic</button>
+					<button class="button" id="pause-reroll" type="button">New traffic</button>
 					<button class="button" id="pause-settings" type="button">Settings</button>
 					<button class="button" id="pause-select" type="button">Junctions</button>
 				</nav>
@@ -118,6 +139,7 @@
 				<h2 class="panel__title" id="results-level"></h2>
 				<p class="report__total" id="results-money">$0</p>
 				<p class="report__best" id="results-best"></p>
+				<p class="report__bank" id="results-bank"></p>
 				<dl class="report__facts">
 					<div><dt>Best chain</dt><dd id="results-chain">0</dd></div>
 					<div><dt>Wrecks</dt><dd id="results-wrecks">0</dd></div>
@@ -125,8 +147,10 @@
 				</dl>
 				<ul class="report__goals" id="results-goals"></ul>
 				<nav class="menu menu--row" aria-label="Results menu">
-					<button class="button button--main" id="results-retry" type="button">Retry</button>
+					<button class="button button--main" id="results-retry" type="button">Retry same traffic</button>
+					<button class="button" id="results-reroll" type="button">New traffic</button>
 					<button class="button" id="results-next" type="button">Next junction</button>
+					<button class="button" id="results-garage" type="button">Garage</button>
 					<button class="button" id="results-replay" type="button">Watch best run</button>
 					<button class="button" id="results-select" type="button">Junctions</button>
 				</nav>

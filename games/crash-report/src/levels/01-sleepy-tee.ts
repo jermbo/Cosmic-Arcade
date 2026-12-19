@@ -5,15 +5,16 @@ export const sleepyTee: LevelDef = {
 	name: 'Sleepy Tee',
 	hint: 'A quiet road. Hit the first car, then push your wreck into the next one.',
 	theme: 'morning',
-	timeLimit: 30,
+	timeLimit: 20,
 	roads: [
 		{ a: [-110, 0], b: [110, 0], lanes: 2 },
 		{ a: [0, 70], b: [0, 0], lanes: 2 },
 		{ a: [-22, -5.6], b: [22, -5.6], lanes: 1 },
 	],
+	density: 2.4,
 	lanes: [
-		{ path: [[-100, 1.8], [100, 1.8]], speed: 12, vehicles: ['car', 'car', 'van', 'car', 'car', 'car'], offset: 0.2 },
-		{ path: [[100, -1.8], [-100, -1.8]], speed: 11, vehicles: ['car', 'van', 'car', 'bus', 'car'], offset: 0.6 },
+		{ path: [[-100, 1.8], [100, 1.8]], speed: 12, vehicles: ['car', 'car', 'van', 'car', 'car', 'car'] },
+		{ path: [[100, -1.8], [-100, -1.8]], speed: 11, vehicles: ['car', 'van', 'car', 'bus', 'car'] },
 	],
 	parked: [
 		{ kind: 'car', at: [-12, -5.6], heading: 90 },
@@ -30,9 +31,9 @@ export const sleepyTee: LevelDef = {
 		{ at: [-62, 20], size: [20, 8, 16] },
 		{ at: [66, 22], size: [22, 6, 16] },
 	],
-	launch: { at: [0, 60], heading: 180, arc: 14, speed: 27 },
+	launch: { at: [0, 60], heading: 180, arc: 20, speed: 27 },
 	goals: [
-		{ kind: 'money', target: 50000 },
-		{ kind: 'chain', target: 7 },
+		{ kind: 'money', target: 250000 },
+		{ kind: 'chain', target: 18 },
 	],
 };

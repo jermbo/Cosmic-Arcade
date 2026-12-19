@@ -363,6 +363,136 @@ ol {
 	padding-inline: 0.5rem;
 }
 
+/* Garage */
+
+.panel__buttons {
+	display: flex;
+	gap: var(--space-1);
+}
+
+.garage__bank {
+	margin-left: auto;
+	color: var(--paper-dim);
+}
+
+.garage__bank strong {
+	font-family: var(--font-display);
+	font-size: 1.5rem;
+	font-weight: 400;
+	color: var(--hazard);
+}
+
+.garage__test {
+	display: flex;
+	align-items: center;
+	gap: var(--space-1);
+	min-height: 2.75rem;
+	color: var(--paper-dim);
+	cursor: pointer;
+}
+
+.garage__test input {
+	width: 1.3rem;
+	height: 1.3rem;
+	accent-color: var(--hot);
+}
+
+.cars {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+	gap: var(--space-2);
+}
+
+.car {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-1);
+	padding: 0 var(--space-2) var(--space-2);
+	overflow: hidden;
+	background: var(--ink);
+	border: 3px solid #3a3d4a;
+	border-radius: var(--radius);
+}
+
+.car--picked {
+	border-color: var(--hazard);
+}
+
+.car__picture {
+	display: block;
+	width: calc(100% + var(--space-2) * 2);
+	max-width: none;
+	height: auto;
+	margin-inline: calc(var(--space-2) * -1);
+}
+
+.car__name {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: 1.4rem;
+	font-weight: 400;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.car__tagline,
+.car__power {
+	font-size: 0.82rem;
+	line-height: 1.35;
+	color: var(--paper-dim);
+}
+
+.car__power {
+	margin-bottom: auto;
+}
+
+.car__power strong {
+	color: #7fd8ff;
+}
+
+.car__stats {
+	display: grid;
+	gap: 0.2rem;
+}
+
+.car__stat {
+	display: grid;
+	grid-template-columns: 4.2rem 1fr;
+	align-items: center;
+	font-size: 0.75rem;
+	color: var(--paper-dim);
+}
+
+.car__stat dd {
+	height: 0.45rem;
+	background: #3a3d4a;
+	border-radius: 2px;
+	overflow: hidden;
+}
+
+.car__stat dd span {
+	display: block;
+	height: 100%;
+	background: var(--hazard);
+}
+
+.car__price {
+	position: absolute;
+	top: 0.4rem;
+	right: 0.4rem;
+	padding: 0.1rem 0.5rem;
+	background: var(--hazard);
+	color: var(--ink);
+	font-family: var(--font-display);
+	letter-spacing: 0.04em;
+}
+
+.report__bank {
+	font-size: 0.86rem;
+	color: var(--paper-dim);
+}
+
 /* Settings */
 
 .fields {
@@ -738,6 +868,35 @@ ol {
 	animation: pulse 0.5s ease-in-out infinite alternate;
 }
 
+.hud__action--power {
+	--fill: #1769aa;
+	margin-bottom: var(--space-1);
+	background: var(--fill);
+	color: var(--paper);
+}
+
+.hud__action--charging {
+	background: linear-gradient(90deg, var(--fill, var(--bad)) var(--charge, 0%), var(--ink-soft) var(--charge, 0%));
+	animation: none;
+}
+
+.hud__reroll {
+	pointer-events: auto;
+	min-height: 2.75rem;
+	margin-bottom: var(--space-1);
+	padding: 0.3rem 1rem;
+	border: 3px solid var(--ink);
+	border-radius: var(--radius);
+	background: var(--paper);
+	color: var(--ink);
+	font-family: var(--font-display);
+	font-size: 1rem;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	cursor: pointer;
+	touch-action: manipulation;
+}
+
 .hud__action small {
 	display: block;
 	font-family: var(--font-body);
@@ -759,6 +918,43 @@ ol {
 	white-space: nowrap;
 	transform: translateX(-50%) skewX(var(--skew)) rotate(-3deg);
 	animation: banner 1.5s ease-out forwards;
+}
+
+.hud__you {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 1;
+	width: 0;
+	height: 0;
+	will-change: transform;
+}
+
+.hud__you span {
+	position: absolute;
+	bottom: 0.95rem;
+	left: 0;
+	padding: 0 0.5rem;
+	border: 2px solid var(--ink);
+	border-radius: 3px;
+	background: var(--hazard);
+	color: var(--ink);
+	font-size: 1rem;
+	line-height: 1.35;
+	text-shadow: none;
+	transform: translateX(-50%);
+}
+
+.hud__you::before {
+	content: '';
+	position: absolute;
+	top: -0.9rem;
+	left: -0.6rem;
+	width: 1.2rem;
+	height: 0.9rem;
+	background: var(--hazard);
+	clip-path: polygon(0 0, 100% 0, 50% 100%);
+	transform: rotate(var(--turn, 0deg));
 }
 
 .hud__pops {

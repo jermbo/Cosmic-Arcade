@@ -141,14 +141,14 @@ export class CameraRig {
 			fov = c.fov + 4;
 		} else {
 			const menu = this.mode === 'menu';
-			const radius = menu ? 62 : Math.min(60, c.crashRadius + spread * 0.75) * tall;
-			const height = menu ? 30 : Math.min(40, c.crashHeight + spread * 0.42) * tall;
+			const radius = menu ? 62 : Math.min(c.crashRadiusMax, c.crashRadius + spread * 0.4) * tall;
+			const height = menu ? 30 : Math.min(c.crashHeightMax, c.crashHeight + spread * 0.25) * tall;
 			this.angle += (menu ? 0.07 : c.orbitSpeed * this.swing) * dt;
 			this.radius += (radius - this.radius) * Math.min(1, dt * 1.6);
 			this.height += (height - this.height) * Math.min(1, dt * 1.6);
 			this.wantLook.copy(focus);
 			this.wantPos.set(focus.x + Math.sin(this.angle) * this.radius, focus.y + this.height, focus.z + Math.cos(this.angle) * this.radius);
-			follow = menu ? 2 : 3.5;
+			follow = menu ? 2 : c.followSpeed;
 		}
 
 		if (this.mode === 'impact' || this.mode === 'crash' || this.mode === 'menu') {

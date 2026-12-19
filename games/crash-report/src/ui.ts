@@ -1,6 +1,8 @@
 import { formatMoney, goalDone, goalText, goalValue, LEVELS } from './levels/index.ts';
 import type { RunStats } from './levels/index.ts';
 import type { GoalDef, LevelDef } from './levels/types.ts';
+import { CONFIG } from './config.ts';
+import type { CarId, CarSpec } from './config.ts';
 import type { Device } from './input.ts';
 import type { SaveData } from './save.ts';
 
@@ -9,13 +11,32 @@ import { APP_VERSION } from './version.ts';
 
 /** The menus and the HUD. They are plain HTML on top of the game view. */
 
-export type ScreenId = 'none' | 'title' | 'select' | 'pause' | 'settings' | 'results' | 'tutorial';
+export type ScreenId = 'none' | 'title' | 'select' | 'pause' | 'settings' | 'results' | 'tutorial' | 'garage';
+
+export interface GarageCar {
+	id: CarId;
+	spec: CarSpec;
+	picture: string;
+	owned: boolean;
+	/** True when the player can drive it: it is owned, or the test mode is on. */
+	open: boolean;
+	picked: boolean;
+}
 
 export interface UiHandlers {
 	play(level: number): void;
 	watch(level: number): void;
 	continueGame(): void;
 	retry(): void;
+	/** Starts again with other traffic. */
+	reroll(): void;
+	openGarage(): void;
+	pickCar(car: CarId): void;
+	buyCar(car: CarId): void;
+	setTestMode(on: boolean): void;
+	/** Leaves the garage for the screen that it was opened from. */
+	closeGarage(back: ScreenId): void;
+	power(): void;
 	next(): void;
 	resume(): void;
 	pause(): void;
@@ -40,7 +61,18 @@ export interface HudState {
 	prompt: string;
 	settle: number;
 	showLaunch: boolean;
+	showReroll: boolean;
 	showBreaker: boolean;
+	/** From 0 to 1. The Crashbreaker is ready at 1. */
+	breakerCharge: number;
+	breakerRecharges: boolean;
+	carName: string;
+	showPower: boolean;
+	powerName: string;
+	/** From 0 to 1. */
+	powerCharge: number;
+	powerReady: boolean;
+	powerText: string;
 	breakerHint: string;
 	stats: RunStats;
 }
@@ -50,6 +82,12 @@ export interface ResultsData {
 	index: number;
 	stats: RunStats;
 	best: number;
+	/** Best score on the traffic of this run. */
+	seedBest: number;
+	bank: number;
+	carName: string;
+	/** Best score on this junction with the car of this run. */
+	carBest: number;
 	newBest: boolean;
 	/** One flag for each goal: reached for the first time in this run. */
 	newGoals: boolean[];
@@ -69,16 +107,16 @@ interface TutorialPage {
 const TUTORIAL: TutorialPage[] = [
 	{
 		title: 'Aim and launch',
-		text: 'You get one car and one try. Watch the traffic, pick your line and launch into the junction. You can still steer a little on the way in.',
+		text: 'Watch the traffic, pick your line and launch into the junction. Steer on the way in. Retry gives you the same traffic, so you can beat your score. New traffic changes every car.',
 		keys: {
-			keyboard: [['← → or mouse', 'Aim, then steer'], ['Space or click', 'Launch']],
-			gamepad: [['Left stick', 'Aim, then steer'], ['A', 'Launch']],
+			keyboard: [['← → or mouse', 'Aim'], ['← →', 'Steer'], ['Space or click', 'Launch'], ['N', 'New traffic']],
+			gamepad: [['Left stick', 'Aim, then steer'], ['A', 'Launch'], ['X', 'New traffic']],
 			touch: [['Drag', 'Aim, then steer'], ['Launch button', 'Launch']],
 		},
 	},
 	{
 		title: 'Aftertouch',
-		text: 'After the first hit, time slows down while you push your wreck around. Push it into the path of more traffic. The meter is short and it does not refill.',
+		text: 'After the first hit, time slows down while you push your wreck around. Push it into the path of more traffic. Each new wreck fills the meter a little. When it is empty you can still push, but only weakly.',
 		keys: {
 			keyboard: [['Arrows or W A S D', 'Push the wreck']],
 			gamepad: [['Left stick', 'Push the wreck']],
@@ -87,7 +125,7 @@ const TUTORIAL: TutorialPage[] = [
 	},
 	{
 		title: 'Crashbreaker',
-		text: 'Once in each run you can blow up your own car. The blast throws and wrecks everything near it. Save it for the moment when the most vehicles are close.',
+		text: 'Blow up your own car to throw and wreck everything near it. Push while you do it to fly that way. The Boomer charges it again with new wrecks. The other cars get one blast for each run.',
 		keys: {
 			keyboard: [['Space', 'Crashbreaker'], ['R', 'Retry fast'], ['Esc', 'Pause']],
 			gamepad: [['A', 'Crashbreaker'], ['Y', 'Retry fast'], ['Start', 'Pause']],
@@ -95,8 +133,17 @@ const TUTORIAL: TutorialPage[] = [
 		},
 	},
 	{
+		title: 'Cars and powers',
+		text: 'Each car in the garage has its own power. The Trickster throws traps, the Hopper jumps into a moving car, and the Bruiser rams through traffic. Each run puts its money in the bank, and the bank buys cars.',
+		keys: {
+			keyboard: [['E', 'Use the power'], ['C', 'Change the car before the launch']],
+			gamepad: [['X', 'Use the power'], ['LB', 'Change the car before the launch']],
+			touch: [['Blue button', 'Use the power'], ['Car button', 'Change the car before the launch']],
+		},
+	},
+	{
 		title: 'Chains and bonus',
-		text: 'Each wreck pays money. Wrecks in quick succession raise the multiplier, and it resets when the chain breaks. Buses and tankers pay the most. Tankers and red barrels explode.',
+		text: 'Each wreck pays money. Wrecks in quick succession raise the multiplier, and it resets when the chain breaks. Some wrecks burn and then blow up. Drivers stop behind a crash, and that queue is your next target. Buses and tankers pay the most.',
 		keys: { keyboard: [], gamepad: [], touch: [] },
 	},
 ];
@@ -116,7 +163,7 @@ export class Ui {
 	private settingsReturn: ScreenId = 'title';
 	private tutorialPage = 0;
 	private device: Device = 'keyboard';
-	private shown = { money: -1, moneyValue: 0, mult: 0, time: -1, prompt: '', goals: '', breakerHint: '' };
+	private shown = { money: -1, moneyValue: 0, mult: 0, time: -1, prompt: '', goals: '', breakerText: '', power: '', car: '' };
 	private money = byId('hud-money');
 	private mult = byId('hud-mult');
 	private chain = byId('hud-chain');
@@ -130,8 +177,13 @@ export class Ui {
 	private settleFill = byId('hud-settle-fill');
 	private launchButton = byId<HTMLButtonElement>('hud-launch');
 	private breakerButton = byId<HTMLButtonElement>('hud-breaker');
+	private rerollButton = byId<HTMLButtonElement>('hud-reroll');
+	private powerButton = byId<HTMLButtonElement>('hud-power');
+	private carButton = byId<HTMLButtonElement>('hud-car');
+	private garageReturn: ScreenId = 'title';
 	private goals = byId('hud-goals');
 	private pops = byId('hud-pops');
+	private you = byId('hud-you');
 	private banner = byId('hud-banner');
 	private hudLevel: LevelDef | undefined;
 
@@ -145,6 +197,7 @@ export class Ui {
 			settings: byId('screen-settings'),
 			results: byId('screen-results'),
 			tutorial: byId('screen-tutorial'),
+			garage: byId('screen-garage'),
 		};
 
 		const click = (id: string, action: () => void, sound: 'select' | 'back' = 'select'): void => {
@@ -155,11 +208,19 @@ export class Ui {
 		};
 		click('title-play', () => handlers.continueGame());
 		click('title-select', () => handlers.toSelect());
+		click('title-garage', () => handlers.openGarage());
+		click('select-garage', () => handlers.openGarage());
+		click('results-garage', () => handlers.openGarage());
+		click('hud-car', () => handlers.openGarage());
+		click('garage-back', () => handlers.closeGarage(this.garageReturn), 'back');
+		const testInput = byId<HTMLInputElement>('garage-test');
+		testInput.addEventListener('change', () => handlers.setTestMode(testInput.checked));
 		click('title-help', () => this.openTutorial());
 		click('title-settings', () => this.openSettings());
 		click('select-back', () => handlers.toTitle(), 'back');
 		click('pause-resume', () => handlers.resume());
 		click('pause-retry', () => handlers.retry());
+		click('pause-reroll', () => handlers.reroll());
 		click('pause-settings', () => this.openSettings());
 		click('pause-select', () => handlers.toSelect());
 		click('set-back', () => this.show(this.settingsReturn), 'back');
@@ -167,6 +228,8 @@ export class Ui {
 			if (window.confirm('Erase all saved scores and replays?')) handlers.eraseSave();
 		});
 		click('results-retry', () => handlers.retry());
+		click('results-reroll', () => handlers.reroll());
+		click('hud-reroll', () => handlers.reroll());
 		click('results-next', () => handlers.next());
 		click('results-select', () => handlers.toSelect());
 		click('tutorial-next', () => this.turnTutorial());
@@ -174,6 +237,7 @@ export class Ui {
 		byId('hud-pause').addEventListener('click', () => handlers.pause());
 		this.launchButton.addEventListener('click', () => handlers.launch());
 		this.breakerButton.addEventListener('click', () => handlers.breaker());
+		this.powerButton.addEventListener('click', () => handlers.power());
 
 		for (const key of ['master', 'sfx', 'music', 'shake'] as const) {
 			const input = byId<HTMLInputElement>(`set-${key}`);
@@ -222,6 +286,53 @@ export class Ui {
 		this.tutorialPage = 0;
 		this.fillTutorial();
 		this.show('tutorial');
+	}
+
+	openGarage(): void {
+		this.garageReturn = this.screen;
+		this.show('garage');
+	}
+
+	buildGarage(cars: GarageCar[], bank: number, testMode: boolean): void {
+		byId('garage-bank').textContent = formatMoney(bank);
+		byId<HTMLInputElement>('garage-test').checked = testMode;
+		const list = byId('garage-cars');
+		const focused = list.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.car : undefined;
+		list.replaceChildren();
+		for (const car of cars) {
+			const { spec } = car;
+			const item = document.createElement('li');
+			item.className = 'car' + (car.picked ? ' car--picked' : '');
+			const bar = (label: string, value: number): string => `<div class="car__stat"><dt>${label}</dt><dd><span style="width:${Math.round(Math.max(0.08, Math.min(1, value)) * 100)}%"></span></dd></div>`;
+			item.innerHTML = `
+				<img class="car__picture" src="${car.picture}" alt="" width="360" height="180" />
+				<h3 class="car__name">${spec.name}</h3>
+				<p class="car__tagline">${spec.tagline}</p>
+				<dl class="car__stats">${bar('Speed', (spec.speed - 0.7) / 0.5)}${bar('Weight', Math.sqrt(spec.mass / 6))}${bar('Steering', spec.steer / 1.25)}</dl>
+				<p class="car__power"><strong>${spec.powerName}</strong> ${spec.powerText}</p>`;
+			const button = document.createElement('button');
+			button.type = 'button';
+			button.dataset.car = car.id;
+			const buy = !car.open;
+			button.className = 'button button--small' + (car.picked ? '' : ' button--main');
+			const short = spec.price - bank;
+			button.textContent = car.picked ? 'Your car' : !buy ? 'Drive' : short > 0 ? `Need ${formatShort(short)} more` : `Buy for ${formatShort(spec.price)}`;
+			button.disabled = buy && short > 0;
+			button.addEventListener('click', () => {
+				this.handlers.sound('select');
+				if (buy) this.handlers.buyCar(car.id);
+				else this.handlers.pickCar(car.id);
+			});
+			item.append(button);
+			if (!car.owned) {
+				const price = document.createElement('span');
+				price.className = 'car__price';
+				price.textContent = formatShort(spec.price);
+				item.append(price);
+			}
+			list.append(item);
+			if (focused === car.id) button.focus();
+		}
 	}
 
 	/** Moves the focus between the buttons of the open screen. */
@@ -291,6 +402,10 @@ export class Ui {
 			case 'tutorial':
 				this.closeTutorial();
 				break;
+			case 'garage':
+				this.handlers.sound('back');
+				this.handlers.closeGarage(this.garageReturn);
+				break;
 			case 'results':
 				this.handlers.toSelect();
 				break;
@@ -318,7 +433,7 @@ export class Ui {
 					<span class="card__name">${level.name}</span>
 					<span class="card__pips" aria-label="${done.filter(Boolean).length} of ${done.length} goals">${pips}</span>
 				</div>
-				<p class="card__facts">${facts}</p>
+				<p class="card__facts">${facts}${open ? carBests(data?.carBest) : ''}</p>
 				<div class="card__buttons"></div>`;
 			const buttons = item.querySelector('.card__buttons') as HTMLElement;
 			const play = document.createElement('button');
@@ -351,8 +466,12 @@ export class Ui {
 		byId('results-level').textContent = data.level.name;
 		byId('results-money').textContent = formatMoney(data.stats.money);
 		const best = byId('results-best');
-		best.textContent = data.newBest ? 'New best score!' : `Your best: ${formatMoney(data.best)}`;
+		const sameTraffic = data.wasReplay || data.seedBest >= data.best ? '' : ` · on this traffic: ${formatMoney(data.seedBest)}`;
+		best.textContent = data.newBest ? 'New best score!' : `Your best: ${formatMoney(data.best)}${sameTraffic}`;
 		best.classList.toggle('report__best--new', data.newBest);
+		const bank = byId('results-bank');
+		bank.hidden = data.wasReplay;
+		bank.textContent = `${formatMoney(data.stats.money)} goes to the bank: ${formatMoney(data.bank)} · Best with the ${data.carName}: ${formatMoney(data.carBest)}`;
 		byId('results-chain').textContent = String(data.stats.bestChain);
 		byId('results-wrecks').textContent = String(data.stats.wrecks);
 		byId('results-bonus').textContent = String(data.stats.bonus.bus + data.stats.bonus.tanker + data.stats.bonus.barrel);
@@ -425,9 +544,29 @@ export class Ui {
 		if (state.settle >= 0) this.settleFill.style.transform = `scaleX(${state.settle})`;
 		this.launchButton.hidden = !state.showLaunch;
 		this.breakerButton.hidden = !state.showBreaker;
-		if (state.breakerHint !== shown.breakerHint) {
-			shown.breakerHint = state.breakerHint;
-			this.breakerButton.innerHTML = `Crashbreaker<small>${state.breakerHint}</small>`;
+		this.rerollButton.hidden = !state.showReroll;
+		const ready = state.breakerCharge >= 1;
+		const breakerText = ready ? state.breakerHint : !state.breakerRecharges ? 'Used' : `Wreck cars to charge: ${Math.floor(state.breakerCharge * 100)}%`;
+		if (breakerText !== shown.breakerText) {
+			shown.breakerText = breakerText;
+			this.breakerButton.innerHTML = `Crashbreaker<small>${breakerText}</small>`;
+			this.breakerButton.style.setProperty('--charge', `${state.breakerCharge * 100}%`);
+			this.breakerButton.classList.toggle('hud__action--charging', !ready);
+		}
+
+		this.carButton.hidden = !state.showReroll;
+		if (state.carName !== shown.car) {
+			shown.car = state.carName;
+			this.carButton.textContent = `Car: ${state.carName}`;
+		}
+		this.powerButton.hidden = !state.showPower;
+		const powerKey = `${state.powerName}|${state.powerText}|${state.powerCharge.toFixed(2)}|${state.powerReady}`;
+		if (state.showPower && powerKey !== shown.power) {
+			shown.power = powerKey;
+			this.powerButton.innerHTML = `${state.powerName}<small>${state.powerText}</small>`;
+			// A full bar that cannot be used yet looks empty, so a lit button always means "press me".
+			this.powerButton.style.setProperty('--charge', `${state.powerReady || state.powerCharge < 1 ? state.powerCharge * 100 : 0}%`);
+			this.powerButton.classList.toggle('hud__action--charging', !state.powerReady);
 		}
 
 		if (this.hudLevel) {
@@ -438,6 +577,14 @@ export class Ui {
 				this.fillGoals(this.goals, this.hudLevel.goals, state.stats, done, done.map(() => false));
 			}
 		}
+	}
+
+	/** Moves the "You" tag, with the angle of its arrow in degrees. */
+	tag(at: { x: number; y: number; angle: number } | undefined): void {
+		this.you.hidden = at === undefined;
+		if (!at) return;
+		this.you.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`;
+		this.you.style.setProperty('--turn', `${at.angle.toFixed(0)}deg`);
 	}
 
 	/** Shows money at a place of the screen, for a hit. */
@@ -520,6 +667,19 @@ export class Ui {
 		const first = this.focusable()[0];
 		if (first) first.focus({ preventScroll: true });
 	}
+}
+
+/** Large money in a short form, such as $2.5M. */
+function formatShort(value: number): string {
+	if (value >= 1_000_000) return `$${Number((value / 1_000_000).toFixed(value < 10_000_000 ? 2 : 1))}M`;
+	if (value >= 1000) return `$${Math.ceil(value / 1000)}K`;
+	return formatMoney(value);
+}
+
+/** The best score of each car that played a junction. */
+function carBests(best: Partial<Record<CarId, number>> | undefined): string {
+	const parts = (Object.keys(CONFIG.cars) as CarId[]).filter((id) => (best?.[id] ?? 0) > 0).map((id) => `${CONFIG.cars[id].name} ${formatShort(best?.[id] ?? 0)}`);
+	return parts.length > 0 ? `<br />${parts.join(' · ')}` : '';
 }
 
 /** Starts a CSS animation of an element again. */

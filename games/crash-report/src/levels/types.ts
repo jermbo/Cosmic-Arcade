@@ -25,10 +25,13 @@ export interface LaneDef {
 	/** A closed lane: traffic goes round and round. */
 	loop?: boolean;
 	speed: number;
-	/** Vehicles on the lane at the start, spread along it. */
+	/**
+	 * The style of the lane. The length of the list sets how busy it is. Each roll of the traffic
+	 * uses at least the listed buses and tankers of the junction, on any of its lanes.
+	 */
 	vehicles: VehicleKind[];
-	/** Shifts the first vehicle along the lane, from 0 to 1 of one gap. */
-	offset?: number;
+	/** An empty lane until the first wreck. Then its vehicles drive in. */
+	afterCrash?: boolean;
 	/** With lights: the group of this lane (0 or 1) and where it stops. */
 	phase?: 0 | 1;
 	/** Distance from the start of the lane to the stop line. */
@@ -61,11 +64,13 @@ export interface LevelDef {
 	/** One line of advice for the player. */
 	hint: string;
 	theme: ThemeId;
-	/** The run stops this many seconds after the launch. */
+	/** Real seconds on the clock at the launch. `clock` in `config.ts` tells what adds time. */
 	timeLimit: number;
 	roads: RoadDef[];
 	rings?: RingDef[];
 	lanes: LaneDef[];
+	/** Vehicles on the road, as a multiple of the lists. The default is in `config.ts`. */
+	density?: number;
 	/** Traffic lights: seconds of green for each group, and of all-red between. */
 	lights?: { green: number; clear: number };
 	parked?: ParkedDef[];

@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import muscleCarUrl from '../../3d-assets/muscle-car.glb?url';
 import { CONFIG } from '../config.ts';
+import type { CarId } from '../config.ts';
 import type { EntityKind } from '../sim/sim.ts';
 
 /**
@@ -146,6 +147,92 @@ function playerParts(w: number, h: number, l: number): THREE.BufferGeometry[] {
 	];
 }
 
+/** A small hot hatch with a checker roof and a barrel on the back. */
+function tricksterParts(w: number, h: number, l: number): THREE.BufferGeometry[] {
+	const body = 0xe0246a;
+	const trim = 0xffe14d;
+	const floor = -h / 2 + 0.16;
+	const deck = h * 0.46;
+	const roof = floor + deck + h * 0.34;
+	const parts = [
+		box(w, deck, l, 0, floor + deck / 2, 0, body),
+		box(w * 0.86, h * 0.34, l * 0.5, 0, floor + deck + h * 0.17, 0.05, GLASS),
+		box(w * 0.88, 0.08, l * 0.44, 0, roof + 0.04, 0.05, trim),
+		box(w * 1.04, 0.12, 0.26, 0, floor + 0.08, l / 2, 0x23252e),
+		box(w * 1.02, 0.1, l * 0.5, 0, floor + deck * 0.45, 0, trim),
+		paintGeometry(new THREE.CylinderGeometry(0.34, 0.34, w * 0.7, 10).rotateZ(Math.PI / 2).translate(0, floor + deck + 0.34, -l * 0.39), 0xd62828),
+		paintGeometry(new THREE.CylinderGeometry(0.36, 0.36, 0.16, 10).rotateZ(Math.PI / 2).translate(0, floor + deck + 0.34, -l * 0.39), trim),
+		...lamps(w, floor + deck * 0.7, l + 0.02),
+		...wheels(w + 0.08, h, 0.36, [l * 0.31, -l * 0.31]),
+	];
+	for (let x = 0; x < 4; x++) {
+		for (let z = 0; z < 4; z++) {
+			if ((x + z) % 2 === 0) parts.push(box(w * 0.2, 0.02, l * 0.1, (x - 1.5) * w * 0.2, roof + 0.09, 0.05 + (z - 1.5) * l * 0.1, 0x23252e));
+		}
+	}
+	return parts;
+}
+
+/** A tiny buggy that stands on large springs. */
+function hopperParts(w: number, h: number, l: number): THREE.BufferGeometry[] {
+	const body = 0xb6f02c;
+	const dark = 0x1d3b2a;
+	const floor = -h / 2 + 0.44;
+	const deck = h * 0.3;
+	const parts = [
+		box(w, deck, l, 0, floor + deck / 2, 0, body),
+		box(w * 0.8, h * 0.32, l * 0.46, 0, floor + deck + h * 0.16, 0, GLASS),
+		box(w * 0.84, 0.08, l * 0.4, 0, floor + deck + h * 0.32, 0, body),
+		box(w * 0.3, 0.03, l + 0.03, 0, floor + deck + 0.01, 0, dark),
+		box(w * 1.05, 0.12, 0.2, 0, floor, l / 2, dark),
+		box(0.05, 0.9, 0.05, w * 0.36, floor + deck + 0.45, -l * 0.42, dark),
+		box(0.24, 0.16, 0.05, w * 0.36 - 0.12, floor + deck + 0.86, -l * 0.42, 0xff5a1f),
+		...lamps(w, floor + deck * 0.6, l + 0.02),
+		...wheels(w + 0.16, h, 0.38, [l * 0.36, -l * 0.36]),
+	];
+	for (const x of [-1, 1]) {
+		for (const z of [-1, 1]) {
+			for (let i = 0; i < 3; i++) {
+				parts.push(paintGeometry(new THREE.CylinderGeometry(0.17, 0.17, 0.06, 8).translate(x * w * 0.33, floor - 0.08 - i * 0.12, z * l * 0.3), STEEL));
+			}
+		}
+	}
+	return parts;
+}
+
+/** A heavy truck with a striped plough and two exhaust stacks. */
+function bruiserParts(w: number, h: number, l: number): THREE.BufferGeometry[] {
+	const body = 0x3b4252;
+	const hazard = 0xffd23f;
+	const dark = 0x15161c;
+	const floor = -h / 2 + 0.4;
+	const deck = h * 0.36;
+	const parts = [
+		box(w, deck, l * 0.94, 0, floor + deck / 2, -l * 0.02, body),
+		box(w * 0.94, h * 0.4, l * 0.32, 0, floor + deck + h * 0.2, l * 0.06, body),
+		box(w * 0.97, h * 0.2, l * 0.24, 0, floor + deck + h * 0.22, l * 0.06, GLASS),
+		box(w * 0.8, h * 0.2, 0.06, 0, floor + deck + h * 0.22, l * 0.22, GLASS),
+		box(w * 0.94, 0.1, l * 0.34, 0, floor + deck + h * 0.42, l * 0.06, hazard),
+		box(w * 0.96, 0.3, l * 0.36, 0, floor + deck + 0.15, -l * 0.29, hazard),
+		box(w * 0.8, 0.32, l * 0.3, 0, floor + deck + 0.16, -l * 0.29, dark),
+		box(0.2, h * 0.5, 0.2, w * 0.38, floor + deck + h * 0.25, -l * 0.14, STEEL),
+		box(0.2, h * 0.5, 0.2, -w * 0.38, floor + deck + h * 0.25, -l * 0.14, STEEL),
+		...lamps(w, floor + deck * 0.85, l * 0.94),
+		...wheels(w + 0.12, h, 0.56, [l * 0.28, -l * 0.3]),
+	];
+	const strips = 8;
+	for (let i = 0; i < strips; i++) {
+		parts.push(box((w * 1.1) / strips, h * 0.34, 0.16, (i - (strips - 1) / 2) * ((w * 1.1) / strips), floor + h * 0.1, l / 2, i % 2 === 0 ? hazard : dark));
+	}
+	return parts;
+}
+
+function oilParts(): THREE.BufferGeometry[] {
+	const r = CONFIG.powers.traps.oilRadius;
+	const spot = (size: number, x: number, z: number, y: number, hex: number): THREE.BufferGeometry => paintGeometry(new THREE.CylinderGeometry(size, size, 0.03, 14).translate(x, y, z), hex);
+	return [spot(r * 0.8, 0, 0, 0, 0x14121f), spot(r * 0.45, r * 0.55, r * 0.3, 0.005, 0x14121f), spot(r * 0.4, -r * 0.6, r * 0.2, 0.005, 0x14121f), spot(r * 0.42, 0, -r * 0.6, 0.005, 0x14121f), spot(r * 0.4, -r * 0.1, r * 0.1, 0.03, 0x4b3a78), spot(r * 0.2, 0, r * 0.12, 0.05, 0x2f8f9d)];
+}
+
 function barrelParts(): THREE.BufferGeometry[] {
 	return [
 		paintGeometry(new THREE.CylinderGeometry(0.42, 0.42, 1.2, 10), 0xd62828),
@@ -171,7 +258,7 @@ export async function loadModels(): Promise<void> {
 
 /** Scales the car to the length of the player box, puts it on the floor of the box, and turns it to +z. */
 function fitPlayer(scene: THREE.Group): THREE.Group {
-	const [, h, l] = CONFIG.player.size;
+	const [, h, l] = CONFIG.cars.boomer.size;
 	const car = new THREE.Group();
 	scene.rotation.y = Math.PI; // Blender's front (+y) becomes -z in glTF.
 	car.add(scene);
@@ -216,14 +303,17 @@ function clonePlayer(template: THREE.Group): THREE.Group {
 }
 
 /** Makes the model of one entity. Each model has its own materials, so a wreck can turn dark. */
-export function makeModel(kind: EntityKind, paint: number): THREE.Object3D {
-	if (kind === 'player' && playerTemplate) return clonePlayer(playerTemplate);
+export function makeModel(kind: EntityKind, paint: number, car: CarId): THREE.Object3D {
+	if (kind === 'player' && car === 'boomer' && playerTemplate) return clonePlayer(playerTemplate);
 	let parts: THREE.BufferGeometry[];
 	if (kind === 'barrel') {
 		parts = barrelParts();
 	} else if (kind === 'player') {
-		const [w, h, l] = CONFIG.player.size;
-		parts = playerParts(w, h, l);
+		const [w, h, l] = CONFIG.cars[car].size;
+		const builders = { boomer: playerParts, trickster: tricksterParts, hopper: hopperParts, bruiser: bruiserParts };
+		parts = builders[car](w, h, l);
+	} else if (kind === 'oil') {
+		parts = oilParts();
 	} else {
 		const [w, h, l] = CONFIG.vehicles[kind].size;
 		const builders = { car: carParts, van: vanParts, bus: busParts, tanker: tankerParts };

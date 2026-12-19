@@ -15,7 +15,7 @@ export const theWhirl: LevelDef = {
 	name: 'The Whirl',
 	hint: 'The ring never stops. Break it, and the queues do the rest.',
 	theme: 'overcast',
-	timeLimit: 45,
+	timeLimit: 25,
 	roads: [
 		{ a: [0, 105], b: [0, 18], lanes: 2 },
 		{ a: [0, -18], b: [0, -105], lanes: 2 },
@@ -24,8 +24,12 @@ export const theWhirl: LevelDef = {
 	],
 	rings: [{ centre: [0, 0], radius: 16, lanes: 2 }],
 	lanes: [
-		{ path: circle(14.2, 20), loop: true, speed: 8, vehicles: ['car', 'van', 'car', 'car', 'car'], offset: 0.2 },
-		{ path: circle(17.8, 24), loop: true, speed: 9.5, vehicles: ['car', 'car', 'bus', 'car', 'van', 'car'], offset: 0.6 },
+		{ path: circle(14.2, 20), loop: true, speed: 8, vehicles: ['car', 'van', 'car', 'car', 'car'] },
+		{ path: circle(17.8, 24), loop: true, speed: 9.5, vehicles: ['car', 'car', 'bus', 'car', 'van', 'car'] },
+		{ path: [[1.8, 100], [1.8, 20]], speed: 15, vehicles: ['car', 'van'], afterCrash: true },
+		{ path: [[-1.8, -100], [-1.8, -20]], speed: 15, vehicles: ['car', 'car'], afterCrash: true },
+		{ path: [[-100, 1.8], [-20, 1.8]], speed: 15, vehicles: ['van', 'car'], afterCrash: true },
+		{ path: [[100, -1.8], [20, -1.8]], speed: 15, vehicles: ['car', 'car'], afterCrash: true },
 	],
 	parked: [
 		{ kind: 'car', at: [1.8, 26], heading: 180 },
@@ -51,10 +55,10 @@ export const theWhirl: LevelDef = {
 		{ at: [-76, -22], size: [26, 7, 20] },
 		{ at: [78, 24], size: [26, 9, 20] },
 	],
-	launch: { at: [-1.8, 66], heading: 180, arc: 13, speed: 30 },
+	launch: { at: [-1.8, 66], heading: 180, arc: 20, speed: 30 },
 	goals: [
-		{ kind: 'money', target: 220000 },
-		{ kind: 'chain', target: 16 },
-		{ kind: 'wrecks', target: 14 },
+		{ kind: 'money', target: 600000 },
+		{ kind: 'chain', target: 28 },
+		{ kind: 'wrecks', target: 24 },
 	],
 };

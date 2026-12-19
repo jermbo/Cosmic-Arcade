@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config.ts';
+import type { CarId } from '../config.ts';
 import { THEMES } from '../levels/themes.ts';
 import type { Theme } from '../levels/themes.ts';
 import type { LevelDef, RoadDef } from '../levels/types.ts';
@@ -32,6 +33,10 @@ export class View {
 	private lightMaterials = [new THREE.MeshBasicMaterial(), new THREE.MeshBasicMaterial()];
 	private aimArrow = new THREE.Group();
 	private aimMaterial = new THREE.MeshBasicMaterial({ color: 0xffe14d, transparent: true, opacity: 0.85, depthWrite: false });
+	/** Shows the vehicle that a hop goes to. */
+	private marker = new THREE.Mesh(new THREE.ConeGeometry(1, 1.8, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: 0x5ef0ff, depthTest: false, transparent: true, fog: false }));
+	/** Lies on the road under the player car after the crash. It shows through smoke and wrecks. */
+	private ring = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe14d, depthTest: false, transparent: true, fog: false }));
 	private a = new THREE.Quaternion();
 	private b = new THREE.Quaternion();
 
@@ -59,6 +64,11 @@ export class View {
 		this.aimArrow.add(shaft, head);
 		this.aimArrow.position.y = 0.12;
 		this.aimArrow.visible = false;
+		this.marker.visible = false;
+		this.marker.renderOrder = 5;
+		this.ring.visible = false;
+		this.ring.renderOrder = 4;
+		this.scene.add(this.marker, this.ring);
 	}
 
 	resize(width: number, height: number): void {
@@ -71,7 +81,55 @@ export class View {
 		this.renderer.render(this.scene, this.camera);
 	}
 
-	loadLevel(def: LevelDef, sim: Sim): void {
+	/** A picture of a car for the garage, as a data address. */
+	snapshot(car: CarId): string {
+		const scene = new THREE.Scene();
+		scene.background = new THREE.Color(0xe9dcc3);
+		const sun = new THREE.DirectionalLight(0xffffff, 2.4);
+		sun.position.set(4, 7, 5);
+		scene.add(sun, new THREE.HemisphereLight(0xffffff, 0xb09a80, 1.6));
+		const model = makeModel('player', 0, car);
+		const [w, h, l] = CONFIG.cars[car].size;
+		const floor = new THREE.Mesh(new THREE.CircleGeometry(l * 0.75, 32).rotateX(-Math.PI / 2).translate(0, -h / 2, 0), new THREE.MeshLambertMaterial({ color: 0xd3c3a5 }));
+		scene.add(model, floor);
+		const camera = new THREE.PerspectiveCamera(30, 2, 0.1, 100);
+		const far = Math.max(l, w) * 1.9;
+		camera.position.set(far * 0.62, far * 0.36, far * 0.78);
+		camera.lookAt(0, -h * 0.05, 0);
+
+		const size = this.renderer.getSize(new THREE.Vector2());
+		this.renderer.setSize(360, 180, false);
+		this.renderer.render(scene, camera);
+		const picture = this.renderer.domElement.toDataURL('image/png');
+		this.renderer.setSize(size.x, size.y, false);
+		scene.traverse((object) => {
+			const mesh = object as THREE.Mesh;
+			if (!mesh.isMesh) return;
+			mesh.geometry.dispose();
+			(mesh.material as THREE.Material).dispose();
+		});
+		return picture;
+	}
+
+	setRing(entity: Entity | undefined, pulse: number): void {
+		this.ring.visible = entity !== undefined;
+		if (!entity) return;
+		const at = this.meshOf(entity).position;
+		this.ring.position.set(at.x, 0.1, at.z);
+		this.ring.scale.setScalar(entity.size[2] * 0.75 + 0.3 * Math.sin(pulse * 5));
+	}
+
+	setMarker(entity: Entity | undefined, pulse: number): void {
+		this.marker.visible = entity !== undefined;
+		if (!entity) return;
+		const at = this.meshOf(entity).position;
+		this.marker.position.set(at.x, at.y + entity.size[1] / 2 + 2 + Math.sin(pulse * 8) * 0.35, at.z);
+		this.marker.rotation.y = pulse * 3;
+		// About the same size on the screen, close or far.
+		this.marker.scale.setScalar(Math.max(0.3, Math.min(1.3, this.camera.position.distanceTo(at) / 32)));
+	}
+
+	loadLevel(def: LevelDef, sim: Sim, car: CarId): void {
 		this.clearLevel();
 		const theme = THEMES[def.theme];
 		this.scene.fog = new THREE.Fog(theme.skyHorizon, theme.fogNear, theme.fogFar);
@@ -90,7 +148,7 @@ export class View {
 		this.addStopLines(def, sim);
 
 		for (const entity of sim.entities) {
-			const mesh = makeModel(entity.kind, entity.paint);
+			const mesh = makeModel(entity.kind, entity.paint, car);
 			this.level.add(mesh);
 			const paints: Body['paints'] = [];
 			mesh.traverse((object) => {
@@ -113,6 +171,7 @@ export class View {
 				mesh.visible = false;
 				continue;
 			}
+			mesh.visible = true;
 			mesh.position.set(
 				e.prevPos[0] + (e.pos[0] - e.prevPos[0]) * alpha,
 				e.prevPos[1] + (e.pos[1] - e.prevPos[1]) * alpha,
