@@ -1,4 +1,4 @@
-import { batterySaver, setBatterySaver } from '@arcade/app-life';
+import { batterySaver, perfOverlay, setBatterySaver, setPerfOverlay } from '@arcade/app-life';
 import type { ModeId } from '../core/types.ts';
 import { settings, updateSettings } from '../store/settings.ts';
 import { THEMES } from '../themes/themes.ts';
@@ -137,6 +137,7 @@ export function howToPlay(mode: ModeId, onClose?: () => void): DialogHandle {
 
 /** The switch key for Battery saver. app-life saves it, not the game: one setting for every game. */
 const BATTERY_SAVER = 'batterySaver';
+const PERF_OVERLAY = 'perfOverlay';
 
 const toggle = (key: string, label: string, on: boolean, note = '') =>
 	`<label class="toggle"><span class="toggle__text">${label}${note ? `<small>${note}</small>` : ''}</span><input type="checkbox" role="switch" data-key="${key}" ${on ? 'checked' : ''}><span class="toggle__track" aria-hidden="true"></span></label>`;
@@ -153,6 +154,7 @@ export function openSettings(onClose?: () => void): DialogHandle {
 					${toggle('showStats', 'Timer and moves', settings.showStats)}
 					${toggle('hints', 'Hint button', settings.hints, 'Wins with hints count, but set no best.')}
 					${toggle(BATTERY_SAVER, 'Battery saver', batterySaver(), 'No glows or spins on a still table. For every game in the arcade.')}
+					${toggle(PERF_OVERLAY, 'Performance overlay', perfOverlay(), 'Fps, timers and CSS loops in the corner. Tap the meter or the version line to hide. For every game in the arcade.')}
 				</section>
 				<section class="settings__group">
 					<h3 class="dialog__sub">Accessibility</h3>
@@ -177,6 +179,8 @@ export function openSettings(onClose?: () => void): DialogHandle {
 		const key = input.dataset.key;
 		if (key === BATTERY_SAVER) {
 			setBatterySaver(input.checked);
+		} else if (key === PERF_OVERLAY) {
+			setPerfOverlay(input.checked);
 		} else if (key) {
 			updateSettings({ [key]: input.checked });
 		} else if (input.name === 'theme') {

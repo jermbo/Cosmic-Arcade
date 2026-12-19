@@ -1,5 +1,5 @@
-// A small dev meter in the corner of a game. Open the game with ?perf at the end of
-// the address (or set localStorage 'arcade:perf' to '1'). Each second it shows:
+// A small dev meter in the corner of a game. Turn it on with the version line on the title
+// screen (seven taps), Settings → Performance overlay, or ?perf in the address.
 //
 //   fps     frames the page drew in the last second
 //   timers  setTimeout and setInterval calls that ran in the last second
@@ -9,30 +9,20 @@
 //   from    the file that asked for most of the frames, when frames run
 //
 // The goal: a screen where nothing moves shows fps 0, timers 0 to 1, loops 0.
-// Without ?perf this file does nothing.
+// Tap the meter once to turn the overlay off (page reload).
 
 import { isIdle } from './idle.js';
-
-const PERF_KEY = 'arcade:perf';
+import { perfOverlay, setPerfOverlay } from './perf.js';
 
 let note = '';
 let meterOn = false;
 
 /**
  * A short note for the meter: why the game wants frames now ("drag", "clock"). Costs nothing
- * without ?perf. Clear it with ''.
+ * without the overlay. Clear it with ''.
  */
 export function perfNote(text) {
 	if (meterOn) note = text;
-}
-
-function asked() {
-	if (typeof window === 'undefined') return false;
-	try {
-		return new URLSearchParams(location.search).has('perf') || localStorage.getItem(PERF_KEY) === '1';
-	} catch {
-		return false;
-	}
 }
 
 /** The file name of the code that called requestAnimationFrame, read from a stack trace. */
@@ -74,11 +64,13 @@ function startMeter() {
 	window.setTimeout = (fn, ms, ...args) => setTimer(counted(fn), ms, ...args);
 	window.setInterval = (fn, ms, ...args) => setRepeat(counted(fn), ms, ...args);
 
-	const box = document.createElement('div');
-	box.setAttribute('aria-hidden', 'true');
+	const box = document.createElement('button');
+	box.type = 'button';
+	box.setAttribute('aria-label', 'Performance overlay. Tap to hide.');
 	box.style.cssText =
-		'position:fixed;left:6px;bottom:6px;z-index:2147483647;padding:3px 7px;border-radius:6px;' +
-		'background:#000c;color:#fff;font:11px/1.3 ui-monospace,monospace;pointer-events:none;white-space:pre';
+		'position:fixed;left:6px;bottom:6px;z-index:2147483647;padding:3px 7px;border-radius:6px;border:0;' +
+		'background:#000c;color:#fff;font:11px/1.3 ui-monospace,monospace;cursor:pointer;text-align:left;white-space:pre';
+	box.addEventListener('click', () => setPerfOverlay(false));
 	const show = () => document.body && !box.isConnected && document.body.append(box);
 
 	setRepeat(() => {
@@ -86,11 +78,11 @@ function startMeter() {
 		const loops = document.getAnimations ? document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations === Infinity).length : 0;
 		const busiest = [...askers].sort((a, b) => b[1] - a[1])[0];
 		const from = frames && busiest ? `\nfrom ${busiest[0]}` : '';
-		box.textContent = `fps ${frames}  timers ${timers}  loops ${loops}${isIdle() ? '  idle' : ''}${note ? `  · ${note}` : ''}${from}`;
+		box.textContent = `tap to hide\nfps ${frames}  timers ${timers}  loops ${loops}${isIdle() ? '  idle' : ''}${note ? `  · ${note}` : ''}${from}`;
 		frames = 0;
 		timers = 0;
 		askers.clear();
 	}, 1000);
 }
 
-if (asked()) startMeter();
+if (perfOverlay()) startMeter();

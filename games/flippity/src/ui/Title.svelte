@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { every } from '@arcade/app-life';
+	import { bindVersionDoor, every } from '@arcade/app-life';
+	import { APP_VERSION } from '../app/version.ts';
 	import { ambient } from '../app/ambient.svelte.ts';
 	import type { SaveData } from '../app/save.ts';
 	import { BOT_NAME } from '../app/save.ts';
@@ -40,6 +41,11 @@
 	// Ambient flips play only when someone can enjoy them: motion is not calm, no dialog
 	// is on top, the player is active and Battery saver is off. Otherwise: no timer, no frames.
 	const lively = $derived(!props.calm && !props.covered && ambient.on);
+	let versionEl = $state<HTMLElement | null>(null);
+	$effect(() => {
+		if (!versionEl) return;
+		return bindVersionDoor(versionEl, APP_VERSION);
+	});
 	$effect(() => {
 		if (!lively) return;
 		let tick = 0;
@@ -98,10 +104,13 @@
 		</button>
 	</nav>
 
-	<div class="foot-row">
-		{#if props.onInstall}
-			<button type="button" class="btn ghost" onclick={props.onInstall}><Icon name="download" size={18} /> Install</button>
-		{/if}
-		<a class="btn ghost" href="../"><Icon name="home" size={18} /> Arcade</a>
-	</div>
+	<footer class="title-foot">
+		<div class="foot-row">
+			{#if props.onInstall}
+				<button type="button" class="btn ghost" onclick={props.onInstall}><Icon name="download" size={18} /> Install</button>
+			{/if}
+			<a class="btn ghost" href="../"><Icon name="home" size={18} /> Arcade</a>
+		</div>
+		<p class="arcade-version" bind:this={versionEl} role="status"></p>
+	</footer>
 </main>

@@ -1,4 +1,11 @@
-import { batterySaver, onBatterySaver, setBatterySaver } from '@arcade/app-life';
+import {
+	batterySaver,
+	onBatterySaver,
+	onPerfOverlay,
+	perfOverlay as readPerfOverlay,
+	setBatterySaver,
+	setPerfOverlay,
+} from '@arcade/app-life';
 import { readStored, STORE_KEYS, writeStored } from './storage.ts';
 
 const SETTINGS_VERSION = 1;
@@ -33,14 +40,21 @@ class SettingsStore {
 	current = $state(load());
 	/** Battery saver is one setting for the whole arcade. app-life keeps it, not this store. */
 	batterySaver = $state(batterySaver());
+	/** Performance overlay is one setting for the whole arcade. app-life keeps it, not this store. */
+	perfOverlay = $state(readPerfOverlay());
 
 	constructor() {
 		// Another game tab can change it too.
 		onBatterySaver((on) => (this.batterySaver = on));
+		onPerfOverlay((on) => (this.perfOverlay = on));
 	}
 
 	changeBatterySaver(on: boolean): void {
 		setBatterySaver(on);
+	}
+
+	changePerfOverlay(on: boolean): void {
+		setPerfOverlay(on);
 	}
 
 	change(patch: Partial<Settings>): void {

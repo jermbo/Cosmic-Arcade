@@ -1,5 +1,7 @@
+import { bindVersionDoor, perfOverlay, setPerfOverlay } from '@arcade/app-life';
 import type { Device, MenuKey } from './input';
 import type { Settings } from './save';
+import { APP_VERSION } from './version.ts';
 import { formatTime } from './util';
 
 export interface MapNode {
@@ -108,7 +110,10 @@ export class Ui {
 						<button class="btn" type="button" data-act="settings">Settings</button>
 						<a class="btn btn--ghost" href="../">Back to the arcade</a>
 					</div>
-					<p class="best" data-best></p>
+					<footer class="title-foot">
+						<p class="best" data-best></p>
+						<p class="arcade-version" role="status"></p>
+					</footer>
 				</div>
 			</section>
 
@@ -145,6 +150,11 @@ export class Ui {
 						${this.toggle('invertY', 'Invert camera up/down')}
 						${this.toggle('cameraAssist', 'Camera assist', 'The camera slowly swings behind Pip.')}
 						${this.toggle('reduceMotion', 'Reduce motion', 'Calmer camera. No shake or zoom.')}
+						<div class="field">
+							<span class="field__label">Performance overlay</span>
+							<button class="btn btn--small" type="button" data-act="perf">${perfOverlay() ? 'On' : 'Off'}</button>
+							<small>Fps, timers and CSS loops. Tap the meter or the version on the title to hide. For every game in the arcade.</small>
+						</div>
 						<div class="field">
 							<span class="field__label">Mouse look</span>
 							<div class="seg" role="radiogroup" aria-label="Mouse look">
@@ -213,6 +223,8 @@ export class Ui {
 		this.fadeEl = host.querySelector('.fade')!;
 		this.mapEl = host.querySelector('.map')!;
 		host.querySelectorAll<HTMLElement>('[data-screen]').forEach((el) => (this.screens[el.dataset.screen!] = el));
+		const versionEl = host.querySelector<HTMLElement>('.screen--title .arcade-version');
+		if (versionEl) bindVersionDoor(versionEl, APP_VERSION);
 
 		host.addEventListener('click', (e) => {
 			const t = (e.target as HTMLElement).closest<HTMLElement>('[data-act], [data-quality], [data-look], [data-toggle]');
@@ -338,6 +350,9 @@ export class Ui {
 				break;
 			case 'back':
 				this.back();
+				break;
+			case 'perf':
+				setPerfOverlay(!perfOverlay());
 				break;
 		}
 	}

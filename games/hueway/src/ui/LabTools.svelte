@@ -84,7 +84,7 @@
 			disabled={seenCount === 0}>Clear</button
 		>
 	</div>
-	<button type="button" class="btn ghost small-text" onclick={() => setDev({ on: false })}>Hide the Lab button (tap the logo 7 times to bring it back)</button>
+	<button type="button" class="btn ghost small-text" onclick={() => setDev({ on: false })}>Hide the Lab button (tap the Hueway name 7 times to bring it back)</button>
 </section>
 
 {#if done}<p class="lab-toast" aria-live="polite">{done}</p>{/if}

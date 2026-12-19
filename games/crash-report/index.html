@@ -66,7 +66,10 @@
 					<button class="button" id="title-help" type="button">How to play</button>
 					<button class="button" id="title-settings" type="button">Settings</button>
 				</nav>
-				<p class="title__note" id="title-note"></p>
+				<footer class="title-foot">
+					<p class="title__note" id="title-note"></p>
+					<p class="arcade-version" id="title-version" role="status"></p>
+				</footer>
 			</div>
 		</section>
 
@@ -100,6 +103,7 @@
 					<label class="field"><span>Sound effects</span><input id="set-sfx" type="range" min="0" max="100" step="5" /></label>
 					<label class="field"><span>Music</span><input id="set-music" type="range" min="0" max="100" step="5" /></label>
 					<label class="field"><span>Screen shake</span><input id="set-shake" type="range" min="0" max="100" step="10" /></label>
+					<label class="field toggle"><span>Performance overlay<small>Fps, timers and CSS loops. Tap the meter or the version line to hide. For every game in the arcade.</small></span><input id="set-perf" type="checkbox" /></label>
 				</div>
 				<nav class="menu" aria-label="Settings menu">
 					<button class="button button--main" id="set-back" type="button">Done</button>

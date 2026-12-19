@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { bindVersionDoor } from '@arcade/app-life';
+	import { APP_VERSION } from '../app/version.ts';
 	import type { SaveData } from '../app/save.ts';
 	import { LEVEL_NAME } from '../app/save.ts';
 	import type { Paint } from '../app/shop.ts';
@@ -23,6 +25,11 @@
 	let props: TitleProps = $props();
 	const data = $derived(props.data);
 	const g = $derived(data.game);
+	let versionEl = $state<HTMLElement | null>(null);
+	$effect(() => {
+		if (!versionEl) return;
+		return bindVersionDoor(versionEl, APP_VERSION);
+	});
 </script>
 
 <main class="menu title">
@@ -71,10 +78,13 @@
 		</button>
 	</nav>
 
-	<div class="foot-row">
-		{#if props.onInstall}
-			<button type="button" class="btn ghost" onclick={props.onInstall}><Icon name="download" size={18} /> Install</button>
-		{/if}
-		<a class="btn ghost" href="../"><Icon name="home" size={18} /> Arcade</a>
-	</div>
+	<footer class="title-foot">
+		<div class="foot-row">
+			{#if props.onInstall}
+				<button type="button" class="btn ghost" onclick={props.onInstall}><Icon name="download" size={18} /> Install</button>
+			{/if}
+			<a class="btn ghost" href="../"><Icon name="home" size={18} /> Arcade</a>
+		</div>
+		<p class="arcade-version" bind:this={versionEl} role="status"></p>
+	</footer>
 </main>

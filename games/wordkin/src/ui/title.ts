@@ -14,6 +14,8 @@ import { coins, onCoins } from '../shop/wallet.ts';
 import { chainCard } from './chainview.ts';
 import { openSettings, openStats } from './menus.ts';
 import { wornHat } from '../book.ts';
+import { bindVersionDoor } from '@arcade/app-life';
+import { APP_VERSION } from '../version.ts';
 import { canInstall, isStandalone, promptInstall } from './pwa.ts';
 
 const LOGO_COLORS = ['l1', 'l2', 'l3', 'l4', 'l3', 'l2', 'l1'];
@@ -162,17 +164,23 @@ export function titleScreen(actions: TitleActions): { el: HTMLElement; destroy: 
 		modes,
 		endlessCard(),
 		chainEl,
-		// The dock sits at the bottom, in thumb reach. Labels, not just icons.
 		h(
-			'nav',
-			{ class: 'dock', 'aria-label': 'More' },
-			dockBtn('book', 'Kin Book', () => openBook(() => kip.setHat(wornHat()?.hat ?? null))),
-			dockBtn('chart', 'Stats', openStats),
-			dockBtn('gear', 'Settings', openSettings),
-			shopBtn,
-			installBtn,
+			'footer',
+			{ class: 'title-foot' },
+			h(
+				'nav',
+				{ class: 'dock', 'aria-label': 'More' },
+				dockBtn('book', 'Kin Book', () => openBook(() => kip.setHat(wornHat()?.hat ?? null))),
+				dockBtn('chart', 'Stats', openStats),
+				dockBtn('gear', 'Settings', openSettings),
+				shopBtn,
+				installBtn,
+			),
+			h('p', { class: 'arcade-version', role: 'status' }),
 		),
 	);
+	const versionEl = el.querySelector<HTMLElement>('.arcade-version');
+	const stopVersion = versionEl ? bindVersionDoor(versionEl, APP_VERSION) : () => {};
 
 	introPlayed = true;
 	// Kip's eyes follow the pointer. kip.look() draws at most once a frame, and a still
@@ -184,6 +192,7 @@ export function titleScreen(actions: TitleActions): { el: HTMLElement; destroy: 
 	return {
 		el,
 		destroy: () => {
+			stopVersion();
 			removeEventListener('pointermove', onMove);
 			removeEventListener('pwa-change', syncInstall);
 			stopCoins();

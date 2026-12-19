@@ -55,6 +55,13 @@
 			<small class="check__note">{TEXT.settings.batterySaverNote}</small>
 		</span>
 	</label>
+	<label class="check">
+		<input type="checkbox" checked={settings.perfOverlay} onchange={(event) => settings.changePerfOverlay(event.currentTarget.checked)} />
+		<span>
+			{TEXT.settings.perfOverlay}
+			<small class="check__note">{TEXT.settings.perfOverlayNote}</small>
+		</span>
+	</label>
 
 	<h3 class="section-title">{TEXT.settings.game}</h3>
 	<button type="button" class="button" onclick={() => (session.dialog = 'records')}><Icon name="trophy" />{TEXT.title.records}</button>

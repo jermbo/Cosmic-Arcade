@@ -2,13 +2,16 @@
 
 What every game needs to be kind to a phone's battery. [Performance](../../docs/standards/performance.md) tells the why.
 
-| File             | Job                                                                 |
-| ---------------- | ------------------------------------------------------------------- |
-| `life.js`        | The game goes to the background (sleep) and comes back (wake).      |
-| `idle.js`        | The player stops touching the game; Battery saver.                  |
-| `frame-loop.js`  | A frame loop that runs only while something moves.                  |
-| `quiet-audio.js` | The sound engine rests after a quiet spell.                         |
-| `meter.js`       | A dev meter: open a game with `?perf` in the address.               |
+| File              | Job                                                                 |
+| ----------------- | ------------------------------------------------------------------- |
+| `life.js`         | The game goes to the background (sleep) and comes back (wake).      |
+| `idle.js`         | The player stops touching the game; Battery saver.                  |
+| `frame-loop.js`   | A frame loop that runs only while something moves.                  |
+| `quiet-audio.js`  | The sound engine rests after a quiet spell.                         |
+| `perf.js`         | The performance overlay flag (`arcade:perf`), shared by every game.  |
+| `doors.js`        | `secretKnock`: seven quick taps to open a dev door.                 |
+| `version-door.js` | The title-screen version line and perf toggle.                      |
+| `meter.js`        | The fps / timers / loops overlay when perf is on.                   |
 
 `index.js` gathers them. Import from `@arcade/app-life`.
 
@@ -55,7 +58,30 @@ loop.wake();
 
 The loop wakes by itself on any touch, click or key, and stops in the background. A mouse that only hovers does not wake it: if hover changes your screen, call `loop.wake()` from your own `pointermove`.
 
-To see on the `?perf` meter why the loop runs, pass a short reason with `perfNote('drag')`. It does nothing without `?perf`.
+To see on the perf meter why the loop runs, pass a short reason with `perfNote('drag')`. It does nothing without the overlay.
+
+## Title screen: version and perf
+
+Show the release version on the title (from each game's `package.json`). In Svelte 5:
+
+```ts
+import { bindVersionDoor } from '@arcade/app-life';
+import { APP_VERSION } from '../app/version.ts';
+
+let versionEl = $state<HTMLElement | null>(null);
+$effect(() => {
+	if (!versionEl) return;
+	return bindVersionDoor(versionEl, APP_VERSION);
+});
+```
+
+```html
+<p class="arcade-version" bind:this={versionEl} role="status"></p>
+```
+
+Seven taps on the version toggles the overlay; the label shows `· perf` while it is on. The meter says `tap to hide`. Settings should expose **Performance overlay** with `perfOverlay()` and `setPerfOverlay(on)` (same pattern as Battery saver).
+
+For a game-specific lab, call `secretKnock(() => openLab())` on the **word mark only**, not on mascots or heroes. See [Performance](../../docs/standards/performance.md#title-screen-dev-doors).
 
 ## Idle and Battery saver
 

@@ -110,14 +110,35 @@ An engine is not faster for a still screen. Most engines draw every frame, so a 
 
 ### The meter
 
-Open any game with `?perf` at the end of the address, for example `/games/kerplunk/play/?perf`. A small box in the corner shows, each second:
+Turn on the **performance overlay** in any of these ways:
+
+- Tap the **version line** on the title screen seven times quickly (`v2.2.0` becomes `v2.2.0 · perf` while it is on).
+- **Settings → Performance overlay** (one setting for the whole arcade, like Battery saver).
+- Add `?perf` to the address, for example `/games/kerplunk/play/?perf`. Use `?perf=0` to turn it off from a desktop browser.
+
+A small box in the corner shows, each second:
 
 - `fps`: the frames the page drew;
 - `timers`: the timer runs;
 - `loops`: the endless CSS animations running now;
 - `idle`: shown when the player is idle.
 
+**Turn it off:** tap the overlay once (it says `tap to hide`), tap the version line seven times again, or switch off **Performance overlay** in Settings.
+
 Check each screen: the title, a menu, play, a pause, the end of a game. Put the phone down for 15 seconds. A still screen shows `fps 0`, `timers` 0 or 1, and `loops 0` once idle.
+
+### Title-screen dev doors
+
+Every playable game follows the same split:
+
+| Target | What it is | Gesture | Opens |
+| ------ | ---------- | ------- | ----- |
+| **Version line** | `vX.Y.Z` on the title (and often in Settings) | Seven quick taps | The performance overlay |
+| **Word mark** | The game **name** as type or logo art (`h1.logo`, letter tiles, and so on) | Seven quick taps | That game's lab or playground (when one exists) |
+
+**Not** the word mark: mascots, heroes, scene art, or other characters (for example Mozzi on the Mozzi title, Flippity's hero, Kip on Wordkin). Those stay normal easter eggs.
+
+Shared helpers live in `@arcade/app-life`: `bindVersionDoor`, `secretKnock`, `perfOverlay`, `setPerfOverlay`.
 
 ### Safari on an iPhone
 
@@ -144,4 +165,5 @@ DevTools → Performance → record 10 seconds without touching the page. Look f
 - [ ] The sound uses `restWhenQuiet`. The music scheduler stops when music is off.
 - [ ] Sleep and wake work (see [Background pause](../initiatives/arcade/background-pause/README.md)).
 - [ ] `[data-battery-saver]` turns off decoration.
-- [ ] Each screen passes the `?perf` check above.
+- [ ] Each screen passes the perf overlay check above.
+- [ ] The title screen shows `vX.Y.Z` and wires the version door; Settings offers **Performance overlay**.

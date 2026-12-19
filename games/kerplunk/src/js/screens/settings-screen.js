@@ -7,7 +7,7 @@ import { $, showModal, hideModals } from '../app/dom.js';
 import { state, view, save } from '../play/session.js';
 import { updateBestLabels } from './title.js';
 import { applyLooks } from '../looks/looks.js';
-import { batterySaver, setBatterySaver } from '../../kit/app-life/index.js';
+import { batterySaver, perfOverlay, setBatterySaver, setPerfOverlay } from '../../kit/app-life/index.js';
 
 const RESET_DONE_MS = 1500; // how long "Best scores reset" stays on the button
 const RESET_ARMED_MS = 3000; // how long the button waits for the second tap
@@ -35,6 +35,7 @@ export function syncSettings() {
 	for (const input of document.querySelectorAll('.lab input[type=radio]')) input.checked = String(store.lab[input.name]) === input.value;
 	// Battery saver is saved by app-life, not in the store: one setting for every game.
 	$('battery-saver').checked = batterySaver();
+	$('perf-overlay').checked = perfOverlay();
 }
 
 /** Puts the settings to work: sound, music and shake. */
@@ -48,6 +49,7 @@ document.addEventListener('change', (event) => {
 	const input = event.target;
 	if (input.dataset.setting) changeSetting(input);
 	else if (input.id === 'battery-saver') changeBatterySaver(input);
+	else if (input.id === 'perf-overlay') changePerfOverlay(input);
 	else if (input.closest('.lab')) changeLabChoice(input);
 });
 
@@ -61,6 +63,11 @@ function changeSetting(input) {
 
 function changeBatterySaver(input) {
 	setBatterySaver(input.checked);
+	audio.ui();
+}
+
+function changePerfOverlay(input) {
+	setPerfOverlay(input.checked);
 	audio.ui();
 }
 

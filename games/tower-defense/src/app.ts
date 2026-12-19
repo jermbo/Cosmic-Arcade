@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { allModelNames, loadModels } from './assets';
 import { sound } from './audio';
-import { onLife } from '@arcade/app-life';
+import { bindVersionDoor, onLife, perfOverlay, setPerfOverlay } from '@arcade/app-life';
+import { APP_VERSION } from './version.ts';
 import { ENEMIES } from './data/enemies';
 import { loadCustomMaps, addCustomMap } from './data/customMaps';
 import { MAPS, loadOfficialMaps, BALANCE, type MapDef } from './data/maps';
@@ -1085,9 +1086,14 @@ export class App {
 					<a class="btn" href="editor.html">Map editor</a>
 					<a class="btn ghost" href="../">Back to the arcade</a>
 				</div>
-				<p class="foot">3D models by Kenney (kenney.nl)</p>
+				<footer class="title-foot">
+					<p class="foot">3D models by Kenney (kenney.nl)</p>
+					<p class="arcade-version" role="status" aria-label="Game version"></p>
+				</footer>
 			</div>`,
 		);
+		const versionEl = this.screenEl.querySelector<HTMLElement>('.arcade-version');
+		if (versionEl) bindVersionDoor(versionEl, APP_VERSION);
 		this.on('[data-play]', () => this.showMaps());
 		this.on('[data-settings]', () => this.showSettings('title'));
 		this.on('[data-credits]', () => this.showCredits());
@@ -1230,6 +1236,8 @@ export class App {
 				<div class="field"><span>Screen shake</span><button class="btn small toggle" data-shake>${s.shake ? 'On' : 'Off'}</button></div>
 				${canFullscreen ? `<div class="field"><span>Full screen</span><button class="btn small toggle" data-full>${document.fullscreenElement ? 'On' : 'Off'}</button></div>` : ''}
 				<div class="field"><span>Progress</span><button class="btn small danger" data-reset>Reset</button></div>
+				<div class="field"><span>Performance overlay</span><button class="btn small toggle" data-perf>${perfOverlay() ? 'On' : 'Off'}</button></div>
+				<p class="muted">Fps, timers and CSS loops. Tap the meter or the version on the title to hide. For every game in the arcade.</p>
 				<div class="menu row"><button class="btn primary" data-back>Done</button></div>
 			</div>`,
 		);
@@ -1246,6 +1254,7 @@ export class App {
 			apply();
 			sound.play('pop');
 		});
+		this.on('[data-perf]', () => setPerfOverlay(!perfOverlay()));
 		this.on('[data-shake]', () => {
 			s.shake = !s.shake;
 			this.stage.shakeEnabled = s.shake;

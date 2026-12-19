@@ -2,6 +2,8 @@
 
 import { COMBOS, GAME_NAME, GOALS, GROUPS, ISLANDS, PIECE } from './content.ts';
 import type { ComboDef, GoalDef, GroupDef, PieceId } from './content.ts';
+import { bindVersionDoor, perfOverlay, setPerfOverlay } from '@arcade/app-life';
+import { APP_VERSION } from './version.ts';
 import { goalProgress, nextGoal, S, saveSettings } from './state.ts';
 import type { Quality } from './state.ts';
 
@@ -416,6 +418,7 @@ function panelHtml(p: Panel): { title: string; html: string; wide?: boolean } {
 					<label class="field"><span>Sounds</span><input type="range" id="set-sound" min="0" max="100" step="5" value="${Math.round(S.settings.sound * 100)}" /></label>
 					<div class="field"><span id="quality-label">Quality</span><div class="choices" role="group" aria-labelledby="quality-label">${q('low', 'Low')}${q('medium', 'Medium')}${q('high', 'High')}</div></div>
 					<p><small>Low quality turns shadows off. Try it if the game feels slow.</small></p>
+					<label class="field toggle"><span>Performance overlay<small>Fps, timers and CSS loops. Tap the meter or the version on the title to hide. For every game in the arcade.</small></span><input id="set-perf" type="checkbox" ${perfOverlay() ? 'checked' : ''} /></label>
 					<button class="btn" data-act="close" type="button">Done</button>
 				</div>`,
 			};
@@ -544,6 +547,7 @@ export function pressFocus(): void {
 
 export function initUI(): void {
 	document.title = GAME_NAME;
+	bindVersionDoor($('title-version'), APP_VERSION);
 
 	el.play.addEventListener('click', () => uiActions.play());
 	el.newGame.addEventListener('click', () => openPanel('confirm'));
@@ -629,7 +633,10 @@ export function initUI(): void {
 		const t = e.target as HTMLInputElement;
 		if (t.id === 'set-music') S.settings.music = Number(t.value) / 100;
 		else if (t.id === 'set-sound') S.settings.sound = Number(t.value) / 100;
-		else return;
+		else if (t.id === 'set-perf') {
+			setPerfOverlay(t.checked);
+			return;
+		} else return;
 		saveSettings();
 		uiActions.settingsChanged();
 	});

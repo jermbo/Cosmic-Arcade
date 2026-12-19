@@ -242,6 +242,8 @@ export const TEXT = {
 		calm: 'Calm motion',
 		batterySaver: 'Battery saver',
 		batterySaverNote: 'No steam, snow or blinks in the office. Bugs still crawl. For every game in the arcade.',
+		perfOverlay: 'Performance overlay',
+		perfOverlayNote: 'Fps, timers and CSS loops in the corner. Tap the meter or the version line to hide. For every game in the arcade.',
 		game: 'Game',
 		tutorial: 'Replay the tutorial',
 		title: 'Quit to title',

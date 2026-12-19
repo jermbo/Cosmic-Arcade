@@ -1,5 +1,5 @@
 // Help, settings and stats cards.
-import { batterySaver, setBatterySaver } from '@arcade/app-life';
+import { batterySaver, perfOverlay, setBatterySaver, setPerfOverlay } from '@arcade/app-life';
 import { sfx } from '../audio.ts';
 import { DIFFICULTY, LEVEL_NAMES } from '../core/tuning.ts';
 import type { ModeId } from '../core/types.ts';
@@ -64,6 +64,12 @@ export function openSettings(): void {
 		sfx.ui();
 	});
 	const saverSwitch = h('label', { class: 'switch' }, h('span', { class: 'switch__text' }, h('strong', {}, 'Battery saver'), h('small', {}, 'Kip sits still and stops blinking. For every game in the arcade.')), saver, h('span', { class: 'switch__knob', 'aria-hidden': 'true' }));
+	const perf = h('input', { type: 'checkbox', class: 'switch__input', checked: perfOverlay() });
+	perf.addEventListener('change', () => {
+		setPerfOverlay(perf.checked);
+		sfx.ui();
+	});
+	const perfSwitch = h('label', { class: 'switch' }, h('span', { class: 'switch__text' }, h('strong', {}, 'Performance overlay'), h('small', {}, 'Fps, timers and CSS loops in the corner. Tap the meter or the version line to hide. For every game in the arcade.')), perf, h('span', { class: 'switch__knob', 'aria-hidden': 'true' }));
 	const reset = h(
 		'button',
 		{
@@ -86,7 +92,7 @@ export function openSettings(): void {
 	);
 	openModal({
 		title: 'Settings',
-		body: [toggle('sound', 'Sound', 'Soft taps and chimes'), toggle('haptics', 'Buzz', 'Phone buzz on mistakes'), toggle('lessMotion', 'Less motion', 'Shorter, calmer animations'), styleSwitch, saverSwitch, reset],
+		body: [toggle('sound', 'Sound', 'Soft taps and chimes'), toggle('haptics', 'Buzz', 'Phone buzz on mistakes'), toggle('lessMotion', 'Less motion', 'Shorter, calmer animations'), styleSwitch, saverSwitch, perfSwitch, reset],
 	});
 }
 

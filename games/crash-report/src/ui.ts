@@ -4,6 +4,9 @@ import type { GoalDef, LevelDef } from './levels/types.ts';
 import type { Device } from './input.ts';
 import type { SaveData } from './save.ts';
 
+import { bindVersionDoor, perfOverlay, setPerfOverlay } from '@arcade/app-life';
+import { APP_VERSION } from './version.ts';
+
 /** The menus and the HUD. They are plain HTML on top of the game view. */
 
 export type ScreenId = 'none' | 'title' | 'select' | 'pause' | 'settings' | 'results' | 'tutorial';
@@ -183,6 +186,9 @@ export class Ui {
 		if (location.pathname.includes('/games/')) {
 			byId('title-note').innerHTML = '<a href="../">Back to the arcade</a>';
 		}
+		bindVersionDoor(byId('title-version'), APP_VERSION);
+		const perfInput = byId<HTMLInputElement>('set-perf');
+		perfInput.addEventListener('change', () => setPerfOverlay(perfInput.checked));
 	}
 
 	setSave(save: SaveData): void {
@@ -200,6 +206,7 @@ export class Ui {
 			for (const key of ['master', 'sfx', 'music', 'shake'] as const) {
 				byId<HTMLInputElement>(`set-${key}`).value = String(Math.round(this.save.settings[key] * 100));
 			}
+			byId<HTMLInputElement>('set-perf').checked = perfOverlay();
 		}
 		if (screen !== 'none') this.focusFirst();
 		else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();

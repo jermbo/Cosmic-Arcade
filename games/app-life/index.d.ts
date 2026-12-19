@@ -43,5 +43,26 @@ export function frameLoop(frame: (dt: number, now: number) => number, options?: 
 /** Suspends an AudioContext after a quiet spell. Call heard(seconds) each time a sound starts. */
 export function restWhenQuiet(ctx: BaseAudioContext, options?: { afterMs?: number }): { heard(seconds?: number): void; readonly resting: boolean };
 
-/** A short note for the ?perf meter: why the game wants frames now. Costs nothing without ?perf. */
+/** True when the fps / timers / loops overlay is on. */
+export function perfOverlay(): boolean;
+/** Turns the overlay on or off for every game. Reloads by default. */
+export function setPerfOverlay(on: boolean, options?: { reload?: boolean }): void;
+/** Runs when the overlay flag changes. Returns a stop function. */
+export function onPerfOverlay(fn: (on: boolean) => void): () => void;
+
+/** Taps in a row before a title-screen dev door opens. */
+export const DOOR_TAPS: number;
+/** Milliseconds after the last tap before the knock count resets. */
+export const DOOR_WINDOW_MS: number;
+/** Counts quick taps, then calls `open`. */
+export function secretKnock(open: () => void): () => void;
+
+/** Title-screen version text, including "· perf" when the overlay is on. */
+export function versionLabel(version: string): string;
+/** Wires an element for the version line and perf toggle. Returns cleanup. */
+export function bindVersionDoor(el: HTMLElement, version: string): () => void;
+/** Svelte `use:` action — `use:versionDoorAction={APP_VERSION}`. */
+export function versionDoorAction(version: string): (node: HTMLElement) => { destroy(): void };
+
+/** A short note for the perf meter: why the game wants frames now. Costs nothing without the overlay. */
 export function perfNote(text: string): void;

@@ -1,0 +1,133 @@
+/* Title-screen version line: shared look for every arcade game. Loaded by version-door.js. */
+
+.arcade-version,
+.version.arcade-version {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 100%;
+	margin: 0;
+	padding: 0.35rem 1rem calc(0.55rem + env(safe-area-inset-bottom, 0px));
+	border: 0;
+	background: none;
+	font: inherit;
+	font-size: 0.6875rem;
+	font-weight: 500;
+	letter-spacing: 0.08em;
+	text-align: center;
+	text-transform: lowercase;
+	color: inherit;
+	opacity: 0.5;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+	flex-shrink: 0;
+	align-self: stretch;
+}
+
+.arcade-version:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 3px;
+	opacity: 0.85;
+}
+
+/* Cozy kit tokens when present */
+.arcade-version {
+	font-family: var(--font-ui, inherit);
+	color: var(--muted, inherit);
+}
+
+.title-foot {
+	width: 100%;
+	margin-top: auto;
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 0.35rem;
+	flex-shrink: 0;
+}
+
+.title-foot .foot-row {
+	margin-top: 0;
+}
+
+/* Pin the version band to the bottom of full-height title layouts */
+.menu.title > .title-foot,
+.menu.title > .arcade-version,
+.title-screen > .title-foot,
+.title-screen > .arcade-version,
+.screen.title > .title-foot,
+.screen.title > .arcade-version,
+.screen--title > .arcade-version,
+#title > .arcade-version,
+.title__page > .title-foot,
+.title__page > .arcade-version {
+	margin-top: auto;
+	width: 100%;
+}
+
+/* Legacy: version not yet wrapped in .title-foot */
+.title > .arcade-version {
+	justify-self: stretch;
+	margin-top: 1.25rem;
+}
+
+/* Crystal Siege title column */
+.screen-title .center {
+	min-height: min(72vh, 100%);
+}
+
+.screen-title .center > .title-foot {
+	margin-top: auto;
+	align-self: stretch;
+	width: 100%;
+}
+
+.screen-title .center .arcade-version {
+	margin-top: 0.35rem;
+	opacity: 0.65;
+	color: var(--muted, inherit);
+}
+
+/* Idle Orbit / Petalwisp title overlay */
+#title .arcade-version,
+.title .arcade-version:last-child {
+	margin-top: auto;
+	padding-top: 0.75rem;
+}
+
+/* Left-column title screens (Crash Report, Planet Hop, Exit 0) */
+.screen--title .title,
+.layer.s-title .title {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-height: min(72vh, 100%);
+	width: 100%;
+	max-width: 30rem;
+}
+
+.screen--title .title > .title-foot,
+.layer.s-title .title > .title-foot {
+	margin-top: auto;
+	align-self: stretch;
+	width: 100%;
+}
+
+.screen--title .title .title-foot .arcade-version,
+.layer.s-title .title .title-foot .arcade-version {
+	margin-top: 0.35rem;
+}
+
+/* Kerplunk title band */
+.screen.screen--title > .title-foot {
+	margin-top: auto;
+	align-self: stretch;
+	width: 100%;
+}
+
+/* Solitary full-page menu */
+.title > .title-foot {
+	margin-top: auto;
+	width: 100%;
+	max-width: 1040px;
+}

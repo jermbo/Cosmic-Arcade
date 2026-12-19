@@ -8,6 +8,8 @@
 	import Icon from './art/Icon.svelte';
 	import Logo from './art/Logo.svelte';
 	import Person from './art/Person.svelte';
+	import { bindVersionDoor } from '@arcade/app-life';
+	import { APP_VERSION } from '../version.ts';
 	import { burst, splat } from './fx.ts';
 
 	const BUG_RETURN_MS = 3500;
@@ -16,6 +18,11 @@
 	const computer = $derived(COMPUTERS[game?.round ?? 0]);
 
 	let bugAlive = $state(true);
+	let versionEl = $state<HTMLElement | null>(null);
+	$effect(() => {
+		if (!versionEl) return;
+		return bindVersionDoor(versionEl, APP_VERSION);
+	});
 
 	function squash(event: MouseEvent): void {
 		const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
@@ -67,7 +74,10 @@
 		{#if pwa.showIosHint}
 			<p class="title__note">{TEXT.title.installHint}</p>
 		{/if}
-		<a class="title__back" href="../">{TEXT.title.back}</a>
+		<footer class="title-foot">
+			<a class="title__back" href="../">{TEXT.title.back}</a>
+			<p class="arcade-version" bind:this={versionEl} role="status"></p>
+		</footer>
 	</div>
 
 	<svg class="title__team" viewBox="0 0 400 76" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
@@ -91,12 +101,12 @@
 	}
 
 	.title__page {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
 		justify-items: center;
-		align-content: safe center;
 		gap: clamp(var(--space-2), 2cqh, var(--space-4));
-		min-height: 0;
+		min-height: 100%;
 		overflow: hidden auto;
 		padding: var(--space-3) var(--space-4);
 		/* The words sit on a window colour, so they read on each computer. */
@@ -191,6 +201,14 @@
 		align-items: center;
 		min-height: var(--tap-size);
 		font-size: var(--text-body);
+	}
+
+	.title-foot {
+		width: 100%;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.25rem;
 	}
 
 	/* A short screen keeps the menu, and drops the boot lines. */

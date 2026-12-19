@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { batterySaver, onBatterySaver, setBatterySaver } from '@arcade/app-life';
+	import { batterySaver, onBatterySaver, perfOverlay, setBatterySaver, setPerfOverlay } from '@arcade/app-life';
 	import { onMount } from 'svelte';
 	import type { Settings } from '../app/save.ts';
 	import Icon from './Icon.svelte';
@@ -19,6 +19,7 @@
 	let wipeAsk = $state(false);
 	// Battery saver is one setting for the whole arcade, kept by app-life (not in Hueway's save).
 	let saver = $state(batterySaver());
+	let perf = $state(perfOverlay());
 	onMount(() => onBatterySaver((on) => (saver = on)));
 	const set = <K extends keyof Settings>(k: K, v: Settings[K]) => onChange({ ...s, [k]: v });
 </script>
@@ -64,6 +65,7 @@
 			</select>
 		</label>
 		<Toggle label="Battery saver" hint="No blinks or bobs on a still board. For every game in the arcade." on={saver} onChange={setBatterySaver} />
+		<Toggle label="Performance overlay" hint="Fps, timers and CSS loops in the corner. Tap the meter or the version line to hide. For every game in the arcade." on={perf} onChange={setPerfOverlay} />
 		<div class="row wrap">
 			<button type="button" class="btn" onclick={onShop}>
 				<Icon name="shop" size={18} /> Shop
