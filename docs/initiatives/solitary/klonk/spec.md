@@ -1,0 +1,189 @@
+---
+name: Klonk spec
+description: "The agreed scope of Klonk: streak scoring, the draw budget, the cash out, the run, the shop of packs, bosses, saves, and the starter set of Charms, Tricks, upgrades and boss twists."
+altitude: initiative
+tags:
+  - solitary
+parent: README.md
+status: draft
+---
+
+[Wiki](../../../README.md) / [Klonk](README.md) / Spec
+
+# Klonk spec
+
+Version: Solitary 1.2.0. Stories go in `docs/features/solitary/v1.2.0/`.
+
+## The problem
+
+Classic Klondike is long, and it has no stakes. A deal takes many minutes, and a deal that cannot be won is a lost deal with nothing to show. There is no build, no risk, and no reason for one more game.
+
+## The solution
+
+Klonk: a short run of Klondike tables. Each table has a score target and a small budget of draws. Cards sent home between two draws make a streak, and a draw cashes it in. Between tables, a shop sells packs of Charms, Tricks and card upgrades. Every 3rd table is a boss with a twist.
+
+Example: table 2 has a target of 150 and 20 draws. The player sends 3♥, 4♥, 5♥ and 6♥ home with no draw, and clears a column in the middle. The streak is 18 points × mult 8 = 144. They draw, and the *klonk* sounds. Two streaks later they pass the target with 9 draws left. They push on for the pot, get 2 more streaks, and cash out with 6 draws left: base pay, 6 Coins for the draws, and the pot. In the shop they buy a Small Charm pack and take Red Letter.
+
+## In scope
+
+1. The mode (D1, D2)
+   - a. A Klonk entry on the title screen
+   - b. Each table is a Klondike deal with the classic table rules, Draw 1
+   - c. No hidden cheats, no hints, no undo (D12)
+2. Scoring (D3, D21)
+   - a. A streak is the cards sent home between two draws
+   - b. Each card home adds its rank as points (Ace 1 to King 13) and +1 mult
+   - c. A face-down card turned face up adds +2 points to the streak
+   - d. A column cleared in a streak doubles the mult of the streak
+   - e. A draw cashes in the streak: points × mult goes to the score. Cash out and the end of a table also cash in the streak
+   - f. Moves between columns do not end a streak
+   - g. The HUD shows the live streak: points × mult
+3. Draws (D4, D5)
+   - a. Each table gives a number of draws. Each draw deals one card from the stock to the waste
+   - b. An empty stock turns over at no cost. The waste goes back as the stock
+   - c. The HUD shows the draws left
+   - d. The draw budget may change after play-tests (D4)
+4. The end of a table (D6, D7)
+   - a. When the score reaches the target, a Cash out button shows
+   - b. Cash out pays: base pay + 1 Coin for each unused draw + the pot
+   - c. The pot is 1 Coin for each 10% of the target that the score is past it
+   - d. Out of draws, or no move and no draw left, ends the table
+   - e. If the table ends this way after the target, the pay is the base pay only
+   - f. If the table ends this way before the target, the run is over
+   - g. All 52 cards home ends the table with a cash out and a bonus
+5. The run (D8)
+   - a. 3 sets. Each set is 2 tables and a boss table
+   - b. Win the 9th table to win the run. Then the player can go on in endless mode
+   - c. In endless, the target grows each table and every 3rd table is a boss
+   - d. A run-over sheet shows the tables cleared, the best streak and the Coins earned
+6. Charms (D9, D13)
+   - a. Passive effects that change scores or rules
+   - b. 5 slots. A Charm sells for half its price, rounded down
+   - c. With 5 slots full, the player must sell a Charm to take a new one, or skip it
+   - d. Each Charm has a rarity: common, uncommon or rare
+7. Tricks (D14)
+   - a. One-use effects
+   - b. 2 slots. Use one at any time in a table. Tricks keep across tables
+   - c. With 2 slots full, the player must use or drop a Trick to take a new one, or skip it
+8. Card upgrades (D10)
+   - a. An upgrade goes on one of the 52 cards and stays for the run
+   - b. A card has one upgrade at most. A new upgrade replaces the old one
+   - c. An Upgrade pack shows upgraded cards, for example "Glass Q♠". The player picks one
+   - d. Upgraded cards land in random places each deal
+9. The shop (D15, D16, D17)
+   - a. A screen after each table, before the next
+   - b. It offers 3 packs from the pack list. No rerolls
+   - c. A pack has one kind (Charm, Trick or Upgrade) and one size (Small, Big or Foil)
+   - d. Small: see 3, keep 1. Big: see 5, keep 1. Foil: see 3 from the uncommon and rare tiers, keep 1
+   - e. The player can buy as many of the 3 as they can afford
+   - f. The shop shows the next target, and the boss twist when the next table is a boss
+   - g. Charms can be sold in the shop
+10. Bosses (D11)
+    - a. Every 3rd table is a boss with one twist from the boss list
+    - b. The twist shows before the table starts
+    - c. Twists that hit your build come only from set 2
+11. Save (D18)
+    - a. The run saves after every move
+    - b. One run at a time. A new run asks to end the old one
+    - c. The back button opens the pause sheet and stays in the game
+12. Look (D20)
+    - a. Solitary's deck and themes, with a plain HUD: score, target, draws, streak, Coins, Charm and Trick slots
+    - b. Upgraded cards show a simple mark on the card
+    - c. The cash-in plays a *klonk* sound
+13. Data (D22)
+    - a. Charms, Tricks, upgrades, boss twists, packs and numbers are data files
+    - b. The starter set below is a draft (not confirmed: tune after play-tests)
+
+## Starter set
+
+All of it is a draft for the owner to mark up.
+
+### Numbers
+
+| Number | Value |
+| --- | --- |
+| Draws a table | 20 |
+| Targets, set 1 | 100, 150, boss 220 |
+| Targets, set 2 | 300, 400, boss 550 |
+| Targets, set 3 | 700, 900, boss 1200 |
+| Endless target | ×1.4 each table |
+| Base pay | 4 Coins, boss 6 Coins |
+| Unused draw | 1 Coin each |
+| Pot | 1 Coin for each 10% past the target |
+| All 52 home | +5 Coins |
+| Coins at the start | 0 |
+| Pack prices | Small 4, Big 6, Foil 8 |
+| Charm slots | 5 |
+| Trick slots | 2 |
+
+### Charms
+
+| Charm | Rarity | Effect |
+| --- | --- | --- |
+| Red Letter | Common | Hearts and Diamonds add +3 points each |
+| Black Book | Common | Spades and Clubs add +3 points each |
+| Low Road | Common | Cards 2 to 5 add double points |
+| Court Favor | Common | Jacks, Queens and Kings add +2 mult each |
+| Deep Dig | Common | Each face-down card turned up adds +1 mult |
+| Spare Pocket | Common | +3 draws each table |
+| Penny Jar | Uncommon | +1 Coin each time a streak of 4 or more cashes in |
+| Clean Sweep | Uncommon | A column clear triples the mult, not doubles it |
+| Suit Run | Uncommon | 3 cards of one suit in a row in a streak: +4 mult |
+| Second Wind | Uncommon | The first draw of each table does not end the streak |
+| Kingmaker | Rare | Any card can go in an empty column |
+| Long Haul | Rare | A streak of 6 or more cards scores ×1.5 |
+
+### Tricks
+
+| Trick | Effect |
+| --- | --- |
+| Rewind | Undo your last 3 moves. Draws are not given back |
+| Peek | See the next 3 stock cards |
+| Pocket Draws | +4 draws this table |
+| Lift | Turn one face-down card face up |
+| Any Color | The next card you place ignores color |
+| Hold | Your next draw does not end the streak |
+
+### Upgrades
+
+| Upgrade | Effect |
+| --- | --- |
+| Gold | +3 Coins when the card goes home |
+| Glass | ×2 mult when the card goes home. 1 in 4 times it breaks and becomes a plain card |
+| Stone | +20 points when the card goes home, but it cannot move between columns |
+| Wild | It goes on either color, and either color goes on it |
+| Lucky | 1 in 5 times it adds +10 mult when it goes home |
+
+### Boss twists
+
+| Twist | From | Effect |
+| --- | --- | --- |
+| Threes | Set 1 | Each draw deals 3 cards. Only the top one plays |
+| Buried | Set 1 | Each column starts with one more face-down card |
+| Cold Hearts | Set 1 | Hearts add no points |
+| Locked Doors | Set 1 | Empty columns stay empty |
+| Tight Fist | Set 1 | 8 fewer draws |
+| Dull Clears | Set 1 | A column clear does not double the mult |
+| Muzzle | Set 2 | One random Charm is turned off for this table |
+| Blindfold | Set 2 | Upgraded cards are dealt face down |
+| Taxman | Set 2 | The pot pays nothing this table |
+
+## Out of scope
+
+- Spider and FreeCell tables.
+- New art for Klonk.
+- Cards beyond the 52.
+- The hidden cheats.
+- Rerolls in the shop.
+- Undo, other than the Rewind Trick.
+
+## Done when
+
+- [ ] A full run of 9 tables plays on a phone and with a mouse
+- [ ] A streak scores points × mult, and a draw cashes it in
+- [ ] Cash out pays the base pay, the draws and the pot. Running out after the target pays the base pay only
+- [ ] The shop sells 3 packs, and the player can buy as many as they can afford
+- [ ] Each Charm, Trick, upgrade and boss twist in the starter set works
+- [ ] Changing a number in the data files changes the game, with no other code change
+- [ ] A run picks up after the app closes, at the same move
+- [ ] `npm test` passes, and checks that a run loses no card
