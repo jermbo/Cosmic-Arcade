@@ -5,9 +5,11 @@ import ThemeToggle from '../components/ThemeToggle.astro';
 import Logo from '../components/Logo.astro';
 import { catalogCounts, loadGameCatalog } from '../games/catalog';
 import { AI_PATH, GAMES_PATH } from '../games/game-urls';
+import { loadSharedHomeIntro } from '../lib/home-intro';
 
 const games = await loadGameCatalog();
 const counts = catalogCounts(games);
+const sharedIntro = loadSharedHomeIntro();
 const description =
 	'My playground for making games with AI. Some polished, some silly prototypes, none with ads.';
 ---
@@ -17,16 +19,13 @@ const description =
 		<section class="home__hero" aria-labelledby="home-heading">
 			<Logo id="home-heading" />
 			<div class="home__intro">
+				{sharedIntro.map((paragraph) => (
+					<p>{paragraph}</p>
+				))}
 				<p>
-					I was looking at the games on my phone and wishing they were slightly different. What if
-					this game had power-ups? What if that game was mashed up with another genre? And what are
-					these apps doing with the data they collect from me?
-				</p>
-				<p>
-					As a professional developer who's forced to use AI all the time, I wondered: is it possible
-					to have fun with this technology? That's what this site turned into. My playground. A place
-					to get the silly ideas out of my head and into my hands. If you find them cool and they
-					replace an invasive, data-stealing, info-selling, ad-ridden app, I'm all for it.
+					And what are these apps doing with the data they collect from me? If you find something here
+					you like and it replaces an invasive, data-stealing, info-selling, ad-ridden app, I'm all
+					for it.
 				</p>
 				<p>
 					There are no ads and no sign-up, and everything you save stays on your device. Most games
@@ -40,8 +39,9 @@ const description =
 				<p>I hope you find something fun to play.</p>
 				<p>
 					I know there's a lot of controversy around AI and whether it's good or bad. I'm a
-					technologist by nature, and I'm torn. I see the negatives, but I also see the positives. This
-					site is my attempt at <a href={AI_PATH}>using it for good</a>. I'm still figuring out where the line is.
+					technologist by nature, and I'm torn. I see the negatives, but I also see the positives.
+					This site is my attempt at <a href={AI_PATH}>using it for good</a>. I'm still figuring out
+					where the line is.
 				</p>
 			</div>
 		</section>

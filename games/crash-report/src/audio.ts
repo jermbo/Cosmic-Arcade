@@ -230,6 +230,59 @@ export class Sound {
 		}
 	}
 
+	/** The horn of the train: two soft chords, far and then near. */
+	horn(): void {
+		if (!this.ctx) return;
+		const now = this.ctx.currentTime;
+		for (const [at, volume] of [[0, 0.1], [0.5, 0.16]]) for (const note of [62, 65, 69]) this.tone(now + at, 'triangle', midi(note), midi(note) * 0.985, at === 0 ? 0.36 : 0.9, volume);
+	}
+
+	/** Something big is on its way down. */
+	fall(): void {
+		if (!this.ctx) return;
+		this.tone(this.ctx.currentTime, 'sine', 900, 120, 1.2, 0.18);
+	}
+
+	/** A heavy thing starts to roll. */
+	rumble(): void {
+		if (!this.ctx) return;
+		this.burst(this.ctx.currentTime, 2.4, 160, 0.8, 'lowpass');
+	}
+
+	rocket(): void {
+		if (!this.ctx) return;
+		this.tone(this.ctx.currentTime, 'sine', 500, 1500, 0.6, 0.07);
+	}
+
+	/** The tune of the Evening News. */
+	newsTune(): void {
+		if (!this.ctx) return;
+		const now = this.ctx.currentTime;
+		[[0, 69], [0.13, 69], [0.26, 76], [0.52, 74], [0.65, 76], [0.91, 81]].forEach(([at, note]) => {
+			this.tone(now + at, 'triangle', midi(note), midi(note), 0.3, 0.16);
+			this.tone(now + at, 'sine', midi(note - 12), midi(note - 12), 0.34, 0.12);
+		});
+		for (const note of [57, 61, 64]) this.tone(now + 0.91, 'triangle', midi(note), midi(note), 1.1, 0.07);
+	}
+
+	newsWipe(): void {
+		if (!this.ctx) return;
+		this.burst(this.ctx.currentTime, 0.4, 1400, 0.16, 'bandpass');
+	}
+
+	/** Connie talks: soft round sounds, with no words. One sound for each two or three letters. */
+	mumble(text: string): void {
+		if (!this.ctx) return;
+		const now = this.ctx.currentTime;
+		const count = Math.min(18, Math.round(text.length / 2.6));
+		for (let i = 0; i < count; i++) {
+			const letter = text.charCodeAt((i * 3) % text.length);
+			if (letter === 32) continue;
+			const base = 190 + (letter % 9) * 14 - (i / count) * 30;
+			this.tone(now + i * 0.105, 'triangle', base, base * (letter % 2 === 0 ? 1.18 : 0.86), 0.1, 0.11);
+		}
+	}
+
 	private applyVolumes(): void {
 		if (!this.ctx) return;
 		this.master.gain.value = this.volumes.master;

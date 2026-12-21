@@ -4,7 +4,17 @@ import type { BuildingDef } from '../levels/types.ts';
 
 /** Moves the camera: behind the car to aim and drive, a swing at the first impact, a slow orbit after it. */
 
-export type CameraMode = 'menu' | 'aim' | 'chase' | 'impact' | 'crash';
+export type CameraMode = 'menu' | 'aim' | 'chase' | 'impact' | 'crash' | 'news';
+
+/** A camera of the news: on the street, or in the helicopter. */
+export type NewsShot = 'street' | 'zoom' | 'helicopter';
+
+/** Distance, height and turn speed of each news camera, and how fast it comes closer. */
+const SHOTS: Record<NewsShot, { radius: number; height: number; spin: number; closer: number }> = {
+	street: { radius: 17, height: 2.6, spin: 0.14, closer: 0.8 },
+	zoom: { radius: 25, height: 7, spin: -0.12, closer: 3.2 },
+	helicopter: { radius: 25, height: 19, spin: 0.3, closer: 0.6 },
+};
 
 const DEG = Math.PI / 180;
 
@@ -27,6 +37,7 @@ export class CameraRig {
 	private snap = true;
 	private swing = 1;
 	private pickSwing = false;
+	private shot = SHOTS.street;
 	private walls: { x: number; z: number; halfW: number; halfD: number; top: number; cos: number; sin: number }[] = [];
 
 	constructor(camera: THREE.PerspectiveCamera) {
@@ -81,6 +92,27 @@ export class CameraRig {
 			this.pickSwing = true;
 		}
 		this.mode = mode;
+	}
+
+	/** Cuts to a news camera. It picks the side with the clearest view of the place. */
+	cutToNews(kind: NewsShot, at: THREE.Vector3): void {
+		this.mode = 'news';
+		this.shot = SHOTS[kind];
+		this.radius = this.shot.radius;
+		this.height = this.shot.height;
+		let best = Infinity;
+		for (let i = 0; i < 16; i++) {
+			const angle = (i / 16) * Math.PI * 2;
+			const need = Math.max(this.shot.height, this.clearHeight(at.x + Math.sin(angle) * this.radius, at.z + Math.cos(angle) * this.radius, at));
+			// The camera also turns, so look a little further along its way.
+			const later = angle + this.shot.spin * 3;
+			const needLater = this.clearHeight(at.x + Math.sin(later) * this.radius, at.z + Math.cos(later) * this.radius, at);
+			const score = Math.max(need, needLater);
+			if (score >= best - 0.01) continue;
+			best = score;
+			this.angle = angle;
+		}
+		this.cut();
 	}
 
 	addShake(amount: number): void {
@@ -139,19 +171,25 @@ export class CameraRig {
 			this.wantPos.set(car.x + Math.sin(this.angle) * this.radius, car.y + this.height, car.z + Math.cos(this.angle) * this.radius);
 			follow = 9;
 			fov = c.fov + 4;
+		} else if (this.mode === 'news') {
+			this.angle += this.shot.spin * dt;
+			this.radius = Math.max(9, this.radius - this.shot.closer * dt);
+			this.wantLook.copy(focus);
+			this.wantPos.set(focus.x + Math.sin(this.angle) * this.radius, this.height, focus.z + Math.cos(this.angle) * this.radius);
+			follow = 8;
 		} else {
 			const menu = this.mode === 'menu';
-			const radius = menu ? 62 : Math.min(60, c.crashRadius + spread * 0.75) * tall;
-			const height = menu ? 30 : Math.min(40, c.crashHeight + spread * 0.42) * tall;
+			const radius = menu ? 62 : Math.min(c.crashRadiusMax, c.crashRadius + spread * 0.4) * tall;
+			const height = menu ? 30 : Math.min(c.crashHeightMax, c.crashHeight + spread * 0.25) * tall;
 			this.angle += (menu ? 0.07 : c.orbitSpeed * this.swing) * dt;
 			this.radius += (radius - this.radius) * Math.min(1, dt * 1.6);
 			this.height += (height - this.height) * Math.min(1, dt * 1.6);
 			this.wantLook.copy(focus);
 			this.wantPos.set(focus.x + Math.sin(this.angle) * this.radius, focus.y + this.height, focus.z + Math.cos(this.angle) * this.radius);
-			follow = menu ? 2 : 3.5;
+			follow = menu ? 2 : c.followSpeed;
 		}
 
-		if (this.mode === 'impact' || this.mode === 'crash' || this.mode === 'menu') {
+		if (this.mode === 'impact' || this.mode === 'crash' || this.mode === 'menu' || this.mode === 'news') {
 			this.wantPos.y = Math.max(this.wantPos.y, this.clearHeight(this.wantPos.x, this.wantPos.z, this.wantLook));
 		}
 		this.wantPos.y = Math.max(1.2, this.wantPos.y);
