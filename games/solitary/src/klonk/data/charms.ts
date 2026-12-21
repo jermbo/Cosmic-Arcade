@@ -11,16 +11,16 @@ export type CharmEffect =
 	| { kind: 'rankMult'; min: number; max: number; mult: number }
 	/** Each face-down card turned up adds mult. */
 	| { kind: 'flipMult'; mult: number }
-	/** More draws each table. */
-	| { kind: 'extraDraws'; draws: number }
+	/** More passes each table. */
+	| { kind: 'extraPasses'; passes: number }
 	/** Coins when a long streak cashes in. */
 	| { kind: 'streakCoins'; minCards: number; coins: number }
-	/** A column clear multiplies the mult by this, not by the normal factor. */
-	| { kind: 'clearFactor'; factor: number }
+	/** A column clear adds this mult, not the normal amount. */
+	| { kind: 'clearMult'; mult: number }
 	/** Cards of one suit in a row in a streak add mult, each time the row reaches this length. */
 	| { kind: 'suitRun'; length: number; mult: number }
-	/** The first draws of each table do not end the streak. */
-	| { kind: 'freeDraws'; count: number }
+	/** The first turnovers of each table keep the streak going. */
+	| { kind: 'carryStreak'; count: number }
 	/** Any card can go in an empty column. */
 	| { kind: 'anyCardEmpty' }
 	/** A long streak scores more. */
@@ -66,9 +66,9 @@ export const CHARMS: Record<string, CharmDef> = {
 	},
 	sparePocket: {
 		name: 'Spare Pocket',
-		rarity: 'common',
-		text: '+3 draws each table.',
-		effect: { kind: 'extraDraws', draws: 3 },
+		rarity: 'uncommon',
+		text: '+1 pass each table.',
+		effect: { kind: 'extraPasses', passes: 1 },
 	},
 	pennyJar: {
 		name: 'Penny Jar',
@@ -79,8 +79,8 @@ export const CHARMS: Record<string, CharmDef> = {
 	cleanSweep: {
 		name: 'Clean Sweep',
 		rarity: 'uncommon',
-		text: 'A column clear triples the mult, not doubles it.',
-		effect: { kind: 'clearFactor', factor: 3 },
+		text: 'A column clear adds +10 mult, not +5.',
+		effect: { kind: 'clearMult', mult: 10 },
 	},
 	suitRun: {
 		name: 'Suit Run',
@@ -91,8 +91,8 @@ export const CHARMS: Record<string, CharmDef> = {
 	secondWind: {
 		name: 'Second Wind',
 		rarity: 'uncommon',
-		text: 'The first draw of each table does not end the streak.',
-		effect: { kind: 'freeDraws', count: 1 },
+		text: 'Your first turnover each table keeps the streak going.',
+		effect: { kind: 'carryStreak', count: 1 },
 	},
 	kingmaker: {
 		name: 'Kingmaker',

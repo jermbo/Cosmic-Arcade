@@ -3,10 +3,12 @@ import { dialogOpen, openDialog, openSettings, type DialogHandle } from '../../u
 import { icon } from '../../ui/icons.ts';
 import { isStandalone } from '../../ui/pwa.ts';
 import { NUMBERS } from '../data/numbers.ts';
-import { afterClear, bossOf, goEndless, isBoss, newRun, tableName, targetFor, type RunState } from '../run.ts';
+import type { KlonkDevHost } from '../dev.ts';
+import { afterClear, bossOf, goEndless, isBoss, newRun, tableName, targetFor, toShop, type RunState } from '../run.ts';
 import { clearRun, getBests, loadRun, saveRun, updateBests } from '../save.ts';
 import { beginTable, KlonkTable, type EndHow, type TableResult } from '../table.ts';
 import { beginTutorial, TUTORIAL_SHOP, TUTORIAL_STEPS } from '../tutorial.ts';
+import { curtain, type CurtainCard } from './curtain.ts';
 import { KlonkView } from './klonk-view.ts';
 import { ShopView } from './shop-view.ts';
 
@@ -23,11 +25,11 @@ export function klonkHowTo(onClose?: () => void, onTutorial?: () => void): Dialo
 		className: 'dialog--how dialog--klonk',
 		onClose,
 		body: `
-			<p class="how__goal">Klondike with a score to beat. Clear ${NUMBERS.runTables} tables to win the run.</p>
+			<p class="how__goal">Klondike with a score to beat. Reach the target to clear a table: you do not need to finish the deal. Clear ${NUMBERS.runTables} tables to win the run.</p>
 			<ul class="how__list">
-				<li>Send cards home to build a <b>streak</b>. Each card adds its rank in points and +1 mult. Empty a column to double the mult.</li>
-				<li><b>Drawing</b> cashes the streak in: points × mult. Draws are few, so dig for long streaks first.</li>
-				<li>Reach the target, then <b>Cash out</b> for Coins. Or play on for a bigger payout, and lose it if you get stuck.</li>
+				<li>Send cards home to build a <b>streak</b>. Each card adds its rank in points and +1 mult. Empty a column for +5 mult.</li>
+				<li>Drawing is free. You get ${NUMBERS.passesPerTable} <b>passes</b> through the stock. Turning the stock over ends the pass and cashes the streak in: points × mult.</li>
+				<li>Reach the target, then <b>Cash out</b> for Coins. Each pass you do not use pays Coins. Or play on for a bigger payout, and lose it if you get stuck.</li>
 				<li>Spend Coins in the <b>shop</b> between tables. Every third table is a <b>boss</b> with a twist.</li>
 			</ul>
 			<div class="dialog__actions">
@@ -69,6 +71,43 @@ export class KlonkScreen {
 		return [this.view.el, this.shop.el];
 	}
 
+	/** For the play-test console commands (klonk/dev.ts). */
+	devHost(): KlonkDevHost {
+		const live = () => (this.table && !this.table.ended ? this.table : null);
+		return {
+			run: () => this.run,
+			table: live,
+			redraw: () => {
+				const run = this.run;
+				if (!run) return;
+				const table = live();
+				if (table) {
+					table.persist();
+					this.showTable('instant');
+				} else if (run.phase === 'shop' && run.shop) {
+					saveRun(run);
+					this.showShop();
+				} else saveRun(run);
+			},
+			deal: () => {
+				const run = this.run;
+				if (!run) return;
+				run.phase = 'table';
+				run.shop = null;
+				beginTable(run);
+				saveRun(run);
+				this.showTable('deal');
+			},
+			shop: () => {
+				const run = this.run;
+				if (!run) return;
+				toShop(run);
+				saveRun(run);
+				this.showShop();
+			},
+		};
+	}
+
 	/** A fresh run. The first time, offer the tutorial. */
 	startNew() {
 		if (!getBests().seenHow) {
@@ -78,7 +117,7 @@ export class KlonkScreen {
 				className: 'dialog--klonk',
 				dismissable: false,
 				body: `
-					<p class="dialog__lead">A short practice table shows how streaks, draws and cashing out work. It takes about a minute.</p>
+					<p class="dialog__lead">A short practice table shows how streaks, passes and cashing out work. It takes about a minute.</p>
 					<div class="dialog__actions">
 						<button class="btn" data-a="skip">Skip it</button>
 						<button class="btn btn--primary" data-a="tutorial" autofocus>Play the tutorial</button>
@@ -98,7 +137,7 @@ export class KlonkScreen {
 		this.run = run;
 		beginTable(run);
 		saveRun(run);
-		this.showTable('deal');
+		this.showTable('deal', { title: 'New run', sub: `${tableName(run)} · target ${targetFor(run.index)}`, tone: 'start' });
 	}
 
 	/** The tutorial: a rigged table with a coach, then a look at the shop. A real run stays saved. */
@@ -109,7 +148,7 @@ export class KlonkScreen {
 		this.run = run;
 		this.acked.clear();
 		this.coachAt = -1;
-		this.showTable('deal');
+		this.showTable('deal', { title: 'Tutorial', sub: 'A practice table', tone: 'start' });
 	}
 
 	// ---------- the tutorial coach ----------
@@ -147,14 +186,15 @@ export class KlonkScreen {
 		this.hooks.toTitle();
 	}
 
-	private finishTutorial() {
+	private async finishTutorial() {
 		const saved = loadRun();
+		await curtain({ title: 'Tutorial done', tone: 'end', hold: 600 }, () => this.showShopShell());
 		const dialog = openDialog({
 			title: 'That is Klonk',
 			className: 'dialog--klonk',
 			dismissable: false,
 			body: `
-				<p class="dialog__lead">Streak, draw, cash out, shop. A real run has ${NUMBERS.runTables} tables, the targets climb, and every third table is a boss.</p>
+				<p class="dialog__lead">Streak, pass, cash out, shop. A real run has ${NUMBERS.runTables} tables, the targets climb, and every third table is a boss.</p>
 				<div class="dialog__actions">
 					<button class="btn" data-a="menu">Main menu</button>
 					<button class="btn btn--primary" data-a="go" autofocus>${saved ? 'Back to my run' : 'Start a run'}</button>
@@ -175,16 +215,15 @@ export class KlonkScreen {
 		const run = loadRun();
 		if (!run) return false;
 		this.run = run;
+		const back: CurtainCard = { title: 'Welcome back', sub: `Klonk · ${tableName(run)}`, tone: 'start', hold: 550 };
 		if (run.phase === 'table') {
 			if (!run.table) beginTable(run);
-			this.showTable('instant');
-		} else if (run.phase === 'shop' && run.shop) this.showShop();
-		else if (run.phase === 'won') {
-			this.showShopShell();
-			this.showWon();
-		} else {
+			this.showTable(run.table!.moves ? 'instant' : 'deal', back);
+		} else if (run.phase === 'shop' && run.shop) void curtain(back, () => this.showShop());
+		else if (run.phase === 'won') void curtain(back, () => this.showShopShell()).then(() => this.showWon());
+		else {
 			beginTable(run);
-			this.showTable('deal');
+			this.showTable('deal', back);
 		}
 		return true;
 	}
@@ -209,7 +248,20 @@ export class KlonkScreen {
 
 	// ---------- screens ----------
 
-	private showTable(how: 'deal' | 'instant') {
+	/** Show the table. With a curtain card, the curtain drops first, and the cards deal once it lifts. */
+	private showTable(how: 'deal' | 'instant', card?: CurtainCard) {
+		if (card) {
+			const run = this.run;
+			void curtain(card, () => {
+				this.view.stop();
+				this.table = null;
+				this.view.el.hidden = true;
+				this.shop.el.hidden = true;
+			}).then(() => {
+				if (this.run === run) this.showTable(how);
+			});
+			return;
+		}
 		const run = this.run!;
 		const boss = bossOf(run);
 		const fresh = run.table!.moves === 0;
@@ -265,7 +317,12 @@ export class KlonkScreen {
 		}
 		beginTable(run);
 		saveRun(run);
-		this.showTable('deal');
+		const boss = bossOf(run);
+		this.showTable('deal', {
+			title: tableName(run),
+			sub: boss ? `Boss: ${esc(boss.name)}` : `Target ${targetFor(run.index)}`,
+			tone: boss ? 'end' : 'plain',
+		});
 	}
 
 	// ---------- the end of a table ----------
@@ -283,7 +340,11 @@ export class KlonkScreen {
 			window.setTimeout(() => this.showCleared(result), how === 'allHome' ? 700 : 350);
 		} else {
 			sfx.nope();
-			window.setTimeout(() => this.runOver(result), 350);
+			window.setTimeout(() => {
+				void curtain(
+					{ title: 'Run over', sub: `${tableName(run)} · ${result.score} of ${result.target}`, tone: 'end', hold: 1100 },
+				).then(() => this.runOver(result));
+			}, 350);
 		}
 	}
 
@@ -294,7 +355,7 @@ export class KlonkScreen {
 			`<li><span>${label}${note ? ` <small>${note}</small>` : ''}</span><b>+${coins}</b></li>`;
 		const lines = [
 			line(isBoss(run.index) ? 'Boss pay' : 'Base pay', pay.base),
-			pay.draws ? line('Unused draws', pay.draws, `${run.table!.drawsLeft} × ${NUMBERS.coinPerDraw}`) : '',
+			pay.passes ? line('Unused passes', pay.passes, `${run.table!.passes - run.table!.pass} × ${NUMBERS.coinPerPass}`) : '',
 			pay.pot ? line('Pot', pay.pot, 'past the target') : '',
 			pay.allHome ? line('All 52 home', pay.allHome) : '',
 		].join('');
@@ -317,9 +378,10 @@ export class KlonkScreen {
 			saveRun(run);
 			if (run.phase === 'won') {
 				updateBests((b) => ({ wins: b.wins + 1 }));
-				this.showShopShell();
-				this.showWon();
-			} else this.showShop();
+				void curtain({ title: 'Run won!', sub: `All ${NUMBERS.runTables} tables cleared`, tone: 'start', hold: 1100 }, () =>
+					this.showShopShell(),
+				).then(() => this.showWon());
+			} else void curtain({ title: 'Shop', sub: `${run.coins} Coins to spend`, hold: 550 }, () => this.showShop());
 		});
 	}
 
@@ -456,7 +518,7 @@ export class KlonkScreen {
 					this.table.ended = true;
 					this.table.session.won = true;
 				}
-				this.runOver(null);
+				void curtain({ title: 'Run over', sub: 'You ended the run', tone: 'end', hold: 900 }).then(() => this.runOver(null));
 			}
 		});
 	}

@@ -4,13 +4,13 @@ import type { CharmEffect } from './data/charms.ts';
 import { NUMBERS } from './data/numbers.ts';
 import type { UpgradeEffect } from './data/upgrades.ts';
 
-/** The cards sent home between two draws. A draw cashes it in: points × mult. */
+/** The cards sent home in one pass through the stock. Turning the stock over cashes it in: points × mult. */
 export interface Streak {
 	cards: number;
 	points: number;
 	/** Added mult: +1 for each card home, more from Charms. */
 	mult: number;
-	/** Multiplies the added mult: column clears and Glass. */
+	/** Multiplies the added mult: Glass. */
 	factor: number;
 	clears: number;
 	/** The suit run in a row, for Suit Run. */
@@ -31,6 +31,8 @@ export interface ScoreContext {
 
 /** Things that happen when a card goes home, for the HUD and sounds. */
 export interface HomeResult {
+	/** Points the card added. */
+	points: number;
 	coins: number;
 	glassBroke: boolean;
 	lucky: boolean;
@@ -56,7 +58,7 @@ export function streakCoins(streak: Streak, ctx: ScoreContext): number {
 
 /** A card goes home. Changes the streak, and returns what else happened. */
 export function cardHome(streak: Streak, card: CardDef, upgrade: UpgradeEffect | null, ctx: ScoreContext): HomeResult {
-	const result: HomeResult = { coins: 0, glassBroke: false, lucky: false };
+	const result: HomeResult = { points: 0, coins: 0, glassBroke: false, lucky: false };
 	const boss = ctx.boss;
 	let points = card.rank;
 	let mult = 1;
@@ -69,6 +71,7 @@ export function cardHome(streak: Streak, card: CardDef, upgrade: UpgradeEffect |
 	if (boss?.kind === 'suitNoPoints' && boss.suits.includes(card.suit)) points = 0;
 	streak.cards++;
 	streak.points += points;
+	result.points = points;
 	streak.mult += mult;
 
 	if (streak.suit === card.suit) streak.suitCount++;
@@ -102,7 +105,7 @@ export function cardFlipped(streak: Streak, ctx: ScoreContext) {
 export function columnCleared(streak: Streak, ctx: ScoreContext) {
 	streak.clears++;
 	if (ctx.boss?.kind === 'noClears') return;
-	let factor = NUMBERS.clearFactor;
-	for (const c of ctx.charms) if (c.kind === 'clearFactor') factor = Math.max(factor, c.factor);
-	streak.factor *= factor;
+	let mult = NUMBERS.clearMult;
+	for (const c of ctx.charms) if (c.kind === 'clearMult') mult = Math.max(mult, c.mult);
+	streak.mult += mult;
 }

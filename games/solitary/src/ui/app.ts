@@ -7,6 +7,7 @@ import { variantName } from '../rules/index.ts';
 import { formatTime, recordWin } from '../store/bests.ts';
 import { clearGame, loadGame } from '../store/savegame.ts';
 import { onSettings, settings, updateSettings } from '../store/settings.ts';
+import { installKlonkDev } from '../klonk/dev.ts';
 import { KlonkScreen } from '../klonk/ui/klonk-screen.ts';
 import { dialogOpen, howToPlay, openDialog, openSettings, type DialogHandle } from './dialogs.ts';
 import { GameView } from './game-view.ts';
@@ -55,6 +56,7 @@ export class App {
 			},
 		});
 		this.klonk = new KlonkScreen({ toTitle: () => this.toTitle() });
+		if (import.meta.env.DEV || new URLSearchParams(location.search).has('dev')) installKlonkDev(this.klonk.devHost());
 		this.view = new GameView({
 			pause: () => this.pause(),
 			newDeal: () => this.newDeal(),
@@ -102,7 +104,6 @@ export class App {
 		this.title.el.hidden = true;
 		this.view.el.hidden = true;
 		begin();
-		if (import.meta.env.DEV) Object.assign(window, { __klonk: this.klonk });
 		if (!this.historyPushed) {
 			history.pushState({ solitary: 'game' }, '');
 			this.historyPushed = true;

@@ -160,7 +160,7 @@ for (const draw of [1, 3] as const) {
 		for (let step = 0; step < 2000 && !table.ended && !table.session.won; step++) {
 			checkCards(table.rules, table.session.state);
 			assert(table.t.score >= lastScore, 'the score went down');
-			assert(table.t.drawsLeft >= 0, 'draws went below zero');
+			assert(table.t.pass <= table.t.passes, 'more passes than allowed');
 			lastScore = table.t.score;
 			const state = table.session.state;
 			const move = table.rules
@@ -172,7 +172,8 @@ for (const draw of [1, 3] as const) {
 				continue;
 			}
 			if (table.isStuck()) break;
-			if (table.draw() !== 'ok') break;
+			const drew = table.draw();
+			if (drew !== 'ok' && drew !== 'turned') break;
 		}
 		return table;
 	}
@@ -262,9 +263,9 @@ for (const draw of [1, 3] as const) {
 		}
 		beginTable(run);
 		run.table!.score = targetFor(0) * 2;
-		run.table!.drawsLeft = 5;
+		run.table!.pass = 1;
 		const pay = payFor(run, 'cashout');
-		assert.equal(pay.total, pay.base + pay.draws + pay.pot + pay.allHome, 'pay does not add up');
+		assert.equal(pay.total, pay.base + pay.passes + pay.pot + pay.allHome, 'pay does not add up');
 		assert.equal(payFor(run, 'stuck').total, pay.base, 'stuck after the target paid more than base');
 	}
 	console.log('Klonk: bosses, Tricks, packs and pay check out.');
@@ -278,10 +279,10 @@ for (const draw of [1, 3] as const) {
 		assert.equal(table.rules.hints(table.session.state).filter((h) => h.kind === 'move').length, 1, 'the tutorial deal offers stray moves');
 		for (const step of TUTORIAL_STEPS) {
 			if (step.read || !step.done) continue;
-			for (let guard = 0; guard < 6 && !step.done(table); guard++) {
+			for (let guard = 0; guard < 10 && !step.done(table); guard++) {
 				const hint = step.hint?.(table);
 				if (hint?.kind === 'move') assert(table.session.move(hint.move), `tutorial move refused: ${step.text.slice(0, 30)}`);
-				else if (hint?.kind === 'stock') assert.equal(table.draw(), 'ok', 'tutorial draw refused');
+				else if (hint?.kind === 'stock') assert(['ok', 'turned'].includes(table.draw()), 'tutorial draw refused');
 				else if (step.spot === 'cash') {
 					assert(table.canCashOut(), 'tutorial cannot cash out');
 					table.end('cashout');

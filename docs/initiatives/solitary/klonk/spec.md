@@ -1,6 +1,6 @@
 ---
 name: Klonk spec
-description: "The agreed scope of Klonk: streak scoring, the draw budget, the cash out, the run, the shop of packs, bosses, saves, and the starter set of Charms, Tricks, upgrades and boss twists."
+description: "The agreed scope of Klonk: streak scoring, passes through the stock, the cash out, the run, the shop of packs, bosses, saves, and the starter set of Charms, Tricks, upgrades and boss twists."
 altitude: initiative
 tags:
   - solitary
@@ -20,9 +20,9 @@ Classic Klondike is long, and it has no stakes. A deal takes many minutes, and a
 
 ## The solution
 
-Klonk: a short run of Klondike tables. Each table has a score target and a small budget of draws. Cards sent home between two draws make a streak, and a draw cashes it in. Between tables, a shop sells packs of Charms, Tricks and card upgrades. Every 3rd table is a boss with a twist.
+Klonk: a short run of Klondike tables. Each table has a score target and 3 passes through the stock. Drawing is free. Cards sent home in one pass make a streak, and turning the stock over cashes it in. The player only needs to reach the target, not finish the deal. Between tables, a shop sells packs of Charms, Tricks and card upgrades. Every 3rd table is a boss with a twist.
 
-Example: table 3 is a boss with a target of 120 and 24 draws. The player sends 3♥, 4♥, 5♥ and 6♥ home with no draw, and clears a column in the middle. The streak is 18 points × mult 8 = 144. They draw, and the *klonk* sounds. Two streaks later they pass the target with 9 draws left. They push on for the pot, get 2 more streaks, and cash out with 6 draws left: base pay, 6 Coins for the draws, and the pot. In the shop they buy a Small Charm pack and take Red Letter.
+Example: table 3 is a boss with a target of 700. In pass 1 the player sends 9 cards home and clears a column: 45 points × mult 14 = 630. They turn the stock over, and the *klonk* sounds. Pass 2 takes them past the target. They cash out with 1 pass unused: base pay, 2 Coins for the pass, and the pot. In the shop they buy a Small Charm pack and take Red Letter.
 
 ## In scope
 
@@ -31,25 +31,27 @@ Example: table 3 is a boss with a target of 120 and 24 draws. The player sends 3
    - b. Each table is a Klondike deal with the classic table rules, Draw 1
    - c. No hidden cheats, no hints, no undo (D12)
 2. Scoring (D3, D21)
-   - a. A streak is the cards sent home between two draws
+   - a. A streak is the cards sent home in one pass through the stock
    - b. Each card home adds its rank as points (Ace 1 to King 13) and +1 mult
    - c. A face-down card turned face up adds +2 points to the streak
-   - d. A column cleared in a streak doubles the mult of the streak
-   - e. A draw cashes in the streak: points × mult goes to the score. Cash out and the end of a table also cash in the streak
+   - d. A column cleared in a streak adds +5 mult (D26)
+   - e. Turning the stock over cashes in the streak: points × mult goes to the score. Cash out and the end of a table also cash in the streak
    - f. Moves between columns do not end a streak
    - g. A card scores once a table, even if it comes back down from a foundation
    - h. Each column counts a clear once a table: the first time it is empty
    - i. The HUD shows the live streak: points × mult
-3. Draws (D4, D5)
-   - a. Each table gives a number of draws. Each draw deals one card from the stock to the waste
-   - b. An empty stock turns over at no cost, and it does not end the streak. The waste goes back as the stock
-   - c. The HUD shows the draws left
-   - d. The draw budget may change after play-tests (D4)
+3. Passes (D25)
+   - a. Drawing is free. Each table gives 3 passes through the stock
+   - b. Tapping the empty stock turns the waste over. That ends the pass and cashes in the streak
+   - c. After the last pass, the empty stock shows "Last pass" and does not turn over
+   - d. The HUD shows the pass: "Pass 2/3". The empty stock shows "Turn over", the pass it ends, and what the streak will cash in for
+   - e. Each card home shows its points and the mult over the foundation
+   - f. A new table says once: reach the target, you do not need to finish the deal
 4. The end of a table (D6, D7)
    - a. When the score reaches the target, a Cash out button shows
-   - b. Cash out pays: base pay + 1 Coin for each unused draw + the pot
+   - b. Cash out pays: base pay + 2 Coins for each unused pass + the pot
    - c. The pot is 1 Coin for each 10% of the target that the score is past it
-   - d. Out of draws, or no move and no draw left, ends the table. The player sees a "No moves left" sheet first, and can use a Trick
+   - d. No move, no card to draw and no turnover left ends the table. The player sees a "No moves left" sheet first, and can use a Trick
    - e. If the table ends this way after the target, the pay is the base pay only
    - f. If the table ends this way before the target, the run is over
    - g. All 52 cards home ends the table with a cash out and a bonus
@@ -90,13 +92,13 @@ Example: table 3 is a boss with a target of 120 and 24 draws. The player sends 3
     - b. One run at a time. A new run asks to end the old one
     - c. The back button opens the pause sheet and stays in the game
 12. Look (D20)
-    - a. Solitary's deck and themes, with a plain HUD: score, target, draws, streak, Coins, Charm and Trick slots
+    - a. Solitary's deck and themes, with a plain HUD: score, target, pass, streak, Coins, Charm and Trick slots
     - b. Upgraded cards show a simple mark on the card
     - c. The cash-in plays a *klonk* sound
 13. Tutorial (D24)
-    - a. A rigged practice table: A♥ over 2♥, 4♥ over 5♥, 3♥ on top of the stock, 8 draws. Every other column shows a black card
+    - a. A rigged practice table: A♥ over 2♥, 4♥ over 5♥, a stock of 4 cards with 3♥ second, 2 passes, target 100. Every other column shows a black card
     - b. A coach bubble gives one step at a time and waits until the player does it. It lights up the card to move, the stock, or the part of the HUD it talks about
-    - c. The steps: the target, a card home, the streak, a column clear, a draw that cashes in, why draws matter, a longer streak, and the cash out
+    - c. The steps: the target, a card home, the streak, a column clear, drawing is free, a longer streak, turning the stock over to cash in, and the cash out
     - d. After the cash out, the shop shows a short note on packs. "Next table" ends the tutorial
     - e. A new player's first run offers the tutorial. The Klonk card and the How to play sheet have it too
     - f. The tutorial is never saved and sets no best. A real run in progress stays saved
@@ -112,13 +114,14 @@ All of it is a draft for the owner to mark up.
 
 | Number | Value |
 | --- | --- |
-| Draws a table | 24 (one full pass of the stock) |
-| Targets, set 1 | 50, 80, boss 120 |
-| Targets, set 2 | 200, 300, boss 420 |
-| Targets, set 3 | 600, 800, boss 1100 |
+| Passes a table | 3 (drawing is free) |
+| Targets, set 1 | 300, 450, boss 700 |
+| Targets, set 2 | 1000, 1500, boss 2200 |
+| Targets, set 3 | 3000, 4500, boss 6500 |
+| Column clear | +5 mult |
 | Endless target | ×1.4 each table |
 | Base pay | 4 Coins, boss 6 Coins |
-| Unused draw | 1 Coin each |
+| Unused pass | 2 Coins each |
 | Pot | 1 Coin for each 10% past the target |
 | All 52 home | +5 Coins |
 | Coins at the start | 0 |
@@ -135,11 +138,11 @@ All of it is a draft for the owner to mark up.
 | Low Road | Common | Cards 2 to 5 add double points |
 | Court Favor | Common | Jacks, Queens and Kings add +2 mult each |
 | Deep Dig | Common | Each face-down card turned up adds +1 mult |
-| Spare Pocket | Common | +3 draws each table |
+| Spare Pocket | Uncommon | +1 pass each table |
 | Penny Jar | Uncommon | +1 Coin each time a streak of 4 or more cashes in |
-| Clean Sweep | Uncommon | A column clear triples the mult, not doubles it |
+| Clean Sweep | Uncommon | A column clear adds +10 mult, not +5 |
 | Suit Run | Uncommon | 3 cards of one suit in a row in a streak: +4 mult |
-| Second Wind | Uncommon | The first draw of each table does not end the streak |
+| Second Wind | Uncommon | Your first turnover each table keeps the streak going |
 | Kingmaker | Rare | Any card can go in an empty column |
 | Long Haul | Rare | A streak of 6 or more cards scores ×1.5 |
 
@@ -147,12 +150,12 @@ All of it is a draft for the owner to mark up.
 
 | Trick | Effect |
 | --- | --- |
-| Rewind | Undo your last 3 moves. It stops at a draw |
+| Rewind | Undo your last 3 moves. It stops at a turnover |
 | Peek | See the next 3 stock cards |
-| Pocket Draws | +4 draws this table |
+| Extra Pass | +1 pass this table |
 | Lift | Turn up the deepest face-down card in the column that hides the most |
 | Any Color | The next card you place ignores color |
-| Hold | Your next draw does not end the streak |
+| Hold | Your next turnover keeps the streak going |
 
 ### Upgrades
 
@@ -168,12 +171,12 @@ All of it is a draft for the owner to mark up.
 
 | Twist | From | Effect |
 | --- | --- | --- |
-| Threes | Set 1 | Each draw deals 3 cards. Only the top one plays |
+| Threes | Set 1 | The stock deals 3 cards at a time. Only the top one plays |
 | Buried | Set 1 | Each column starts with one more face-down card |
 | Cold Hearts | Set 1 | Hearts add no points |
 | Locked Doors | Set 1 | Empty columns stay empty |
-| Tight Fist | Set 1 | 8 fewer draws |
-| Dull Clears | Set 1 | A column clear does not double the mult |
+| Tight Fist | Set 1 | One pass fewer |
+| Dull Clears | Set 1 | A column clear adds no mult |
 | Muzzle | Set 2 | One random Charm is turned off for this table |
 | Blindfold | Set 2 | Upgraded cards show no mark |
 | Taxman | Set 2 | The pot pays nothing this table |
@@ -190,8 +193,8 @@ All of it is a draft for the owner to mark up.
 ## Done when
 
 - [ ] A full run of 9 tables plays on a phone and with a mouse
-- [ ] A streak scores points × mult, and a draw cashes it in
-- [ ] Cash out pays the base pay, the draws and the pot. Running out after the target pays the base pay only
+- [ ] A streak scores points × mult, and turning the stock over cashes it in
+- [ ] Cash out pays the base pay, the unused passes and the pot. Running out after the target pays the base pay only
 - [ ] The shop sells 3 packs, and the player can buy as many as they can afford
 - [ ] Each Charm, Trick, upgrade and boss twist in the starter set works
 - [ ] Changing a number in the data files changes the game, with no other code change

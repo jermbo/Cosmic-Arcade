@@ -3,21 +3,21 @@
 export type Rarity = 'common' | 'uncommon' | 'rare';
 
 export const NUMBERS = {
-	/** Stock draws each table. Charms and bosses add or take some. 24 is one full pass of the stock. */
-	drawsPerTable: 24,
-	/** Score targets: one row for each set, the boss last. */
+	/** Passes through the stock each table. Drawing is free; turning the stock over ends a pass. */
+	passesPerTable: 3,
+	/** Score targets: one row for each set, the boss last. A bot with no Charms scores 450 or more on 3 tables in 4. */
 	targets: [
-		[50, 80, 120],
-		[200, 300, 420],
-		[600, 800, 1100],
+		[300, 450, 700],
+		[1000, 1500, 2200],
+		[3000, 4500, 6500],
 	],
 	/** In endless, each table's target is the last one times this. */
 	endlessGrowth: 1.4,
 	/** Coins for a cleared table. */
 	basePay: 4,
 	bossPay: 6,
-	/** Coins for each unused draw at cash out. */
-	coinPerDraw: 1,
+	/** Coins for each unused pass at cash out. */
+	coinPerPass: 2,
 	/** The pot pays 1 Coin for each step of the target past it (0.1 = each 10%). */
 	potStep: 0.1,
 	/** The pot pays at most this. */
@@ -30,8 +30,8 @@ export const NUMBERS = {
 	trickSlots: 2,
 	/** Points a face-down card adds to the streak when it turns up. */
 	flipPoints: 2,
-	/** A column clear multiplies the streak's mult by this. */
-	clearFactor: 2,
+	/** A column clear adds this to the streak's mult. (It doubled it once: with passes, that grew into millions.) */
+	clearMult: 5,
 	/** Packs on offer in each shop. */
 	packsInShop: 3,
 	/** A Charm sells for this share of its price, rounded down. */

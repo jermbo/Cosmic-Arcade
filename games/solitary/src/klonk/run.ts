@@ -11,9 +11,14 @@ import type { Streak } from './scoring.ts';
 export interface TableState {
 	seed: number;
 	state: State;
+	/** A target set by hand (the tutorial). Otherwise it comes from the run's index. */
+	target?: number;
 	moves: number;
 	score: number;
-	drawsLeft: number;
+	/** The pass through the stock now, from 1. */
+	pass: number;
+	/** Passes allowed this table. */
+	passes: number;
 	streak: Streak;
 	/** Cards that scored this table. A card scores once, even if it comes back down. */
 	scored: number[];
@@ -21,10 +26,10 @@ export interface TableState {
 	cleared: string[];
 	/** Trick: the next card on a column ignores color. */
 	anyColor: boolean;
-	/** Trick: the next draw keeps the streak. */
+	/** Trick: the next turnover keeps the streak. */
 	hold: boolean;
-	/** Draws left that keep the streak (Second Wind). */
-	freeDraws: number;
+	/** Turnovers left that keep the streak (Second Wind). */
+	carry: number;
 	/** The Charm a Muzzle boss turned off. */
 	muzzled: string | null;
 	bestStreak: number;
@@ -43,7 +48,7 @@ export interface ShopState {
 }
 
 export interface RunState {
-	v: 1;
+	v: 2;
 	/** The table being played, or next, from 0. */
 	index: number;
 	coins: number;
@@ -65,7 +70,7 @@ export interface RunState {
 
 export function newRun(): RunState {
 	return {
-		v: 1,
+		v: 2,
 		index: 0,
 		coins: NUMBERS.startCoins,
 		charms: [],
@@ -122,24 +127,25 @@ export function activeCharms(run: RunState): CharmEffect[] {
 
 export interface Pay {
 	base: number;
-	draws: number;
+	/** Coins for passes not used. */
+	passes: number;
 	pot: number;
 	allHome: number;
 	total: number;
 }
 
-/** What a cleared table pays. Out of draws after the target pays the base only. */
+/** What a cleared table pays. Out of moves after the target pays the base only. */
 export function payFor(run: RunState, how: 'cashout' | 'stuck' | 'allHome'): Pay {
 	const table = run.table!;
-	const target = targetFor(run.index);
+	const target = table.target ?? targetFor(run.index);
 	const base = isBoss(run.index) ? NUMBERS.bossPay : NUMBERS.basePay;
-	if (how === 'stuck') return { base, draws: 0, pot: 0, allHome: 0, total: base };
-	const draws = table.drawsLeft * NUMBERS.coinPerDraw;
+	if (how === 'stuck') return { base, passes: 0, pot: 0, allHome: 0, total: base };
+	const passes = Math.max(0, table.passes - table.pass) * NUMBERS.coinPerPass;
 	const over = Math.max(0, table.score - target);
 	const noPot = bossOf(run)?.effect.kind === 'noPot';
 	const pot = noPot ? 0 : Math.min(NUMBERS.potCap, Math.floor(over / (target * NUMBERS.potStep)));
 	const allHome = how === 'allHome' ? NUMBERS.allHomeBonus : 0;
-	return { base, draws, pot, allHome, total: base + draws + pot + allHome };
+	return { base, passes, pot, allHome, total: base + passes + pot + allHome };
 }
 
 // ---------- the shop ----------

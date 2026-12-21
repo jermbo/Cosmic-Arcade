@@ -298,3 +298,28 @@ parent: README.md
 **Choice:** A rigged practice table. A coach bubble gives one step at a time and waits for the player to do it, with the card or counter lit up. Then a short tour of the shop. The written rules stay, but short.
 
 **Reason:** The owner found that the written rules did not make sense. Doing each step once teaches the streak, the draw and the cash out faster.
+
+## D25. Passes, not draws
+
+**Date:** 2026-12-21
+
+**Question:** The first play-test felt cramped: it was not clear what the player could do, and the draws ran out before the table was done. What limits a table?
+
+**Options:** Passes through the stock, with free draws. Keep draws, but more of them and clearer. Hands the player plays on purpose.
+
+**Choice:** Passes. Drawing is free. Each table has 3 passes through the stock. Turning the stock over ends the pass and cashes in the streak. Each unused pass pays 2 Coins at cash out. The HUD shows the pass, the empty stock says what a tap will do, each card home shows its points and the mult, and a new table says the target is all that is needed. Spare Pocket, Second Wind, Hold, Rewind, Tight Fist and the old Pocket Draws (now Extra Pass) change to match. This replaces D4 and D5.
+
+**Reason:** Drawing is how Klondike is played, so charging for it felt like a penalty. With passes, the player plays the Klondike they know, a deal can be finished, and the choice is whether to send a card home now or save it for a bigger pass. Old saved runs are dropped (save v2).
+
+## D26. A column clear adds mult
+
+**Date:** 2026-12-21
+
+**Question:** With passes, streaks get long. Does a column clear still double the mult?
+
+**Options:** Keep doubling. Add a flat mult.
+
+**Choice:** A clear adds +5 mult. Clean Sweep makes it +10. Targets go to 300, 450, 700, then 1000, 1500, 2200, then 3000, 4500, 6500. The tutorial has its own target of 100.
+
+**Reason:** A bot test with doubling scored a median in the thousands and a top tenth near a million. Adding +5 keeps a clear exciting and the scores readable. With no Charms, a bot passes 450 on about 3 tables in 4. The owner tunes from here after play-tests.
+

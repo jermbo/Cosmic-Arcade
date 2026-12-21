@@ -9,6 +9,7 @@ import { TRICKS } from '../data/tricks.ts';
 import { UPGRADES } from '../data/upgrades.ts';
 import { bossOf, charmSellValue, isBoss, openPack, tableName, targetFor, type PackOption, type RunState } from '../run.ts';
 import { saveRun } from '../save.ts';
+import { openDeck } from './deck-view.ts';
 
 const DECK = makeDeck(['S', 'H', 'D', 'C']);
 const esc = (text: string) => text.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -45,6 +46,7 @@ export class ShopView {
 			unlockAudio();
 			const act = target.dataset.act;
 			if (act === 'pause') this.hooks.pause();
+			if (act === 'deck') openDeck(this.run, null);
 			if (act === 'next') this.hooks.next();
 			if (act === 'buy') this.buy(Number(target.dataset.i));
 			if (act === 'sell') this.confirmSell(target.dataset.id!);
@@ -121,7 +123,7 @@ export class ShopView {
 					<ul class="owned-list">${charms}</ul>
 					<h2 class="shop__h">Tricks <small>${run.tricks.length} / ${NUMBERS.trickSlots}</small></h2>
 					<ul class="owned-list">${tricks}</ul>
-					<h2 class="shop__h">Upgraded cards</h2>
+					<h2 class="shop__h">Upgraded cards <button class="btn btn--small shop__deck" data-act="deck">See deck</button></h2>
 					<ul class="up-list">${cards}</ul>
 					<button class="btn btn--primary btn--block shop__go" data-act="next">Next table</button>
 				</div>

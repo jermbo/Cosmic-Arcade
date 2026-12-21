@@ -1,13 +1,14 @@
 import { load, remove, save } from '../store/storage.ts';
 import type { RunState } from './run.ts';
 
-// v1: the first Klonk save. A change of shape bumps the key: old runs are dropped, not moved.
-const RUN_KEY = 'solitary.klonk.run.v1';
+// A change of shape bumps the key: old runs are dropped, not moved.
+// v2: passes, not draws.
+const RUN_KEY = 'solitary.klonk.run.v2';
 const BEST_KEY = 'solitary.klonk.bests.v1';
 
 export function loadRun(): RunState | null {
 	const run = load<Partial<RunState>>(RUN_KEY, {});
-	return run.v === 1 && run.stats ? (run as RunState) : null;
+	return run.v === 2 && run.stats ? (run as RunState) : null;
 }
 
 export function saveRun(run: RunState) {

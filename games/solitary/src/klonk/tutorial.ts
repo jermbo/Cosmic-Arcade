@@ -6,10 +6,13 @@ import { beginTable, type KlonkTable } from './table.ts';
 
 // The Klonk tutorial: one rigged table that teaches by doing, then a look at the shop.
 // The deal is set so each step works: A♥ over 2♥ (a flip and a clear), 4♥ over 5♥ (the same again),
-// and 3♥ on top of the stock. Every other column shows a black card, so nothing else plays at first.
+// and a short stock of 4 cards with the 3♥ second, so one pass is quick. The other columns hold the
+// rest of the deck face down, under black cards, so nothing else plays at first.
 
-/** Draws in the tutorial table: few, so the counter matters. */
-export const TUTORIAL_DRAWS = 8;
+/** Passes in the tutorial table. */
+export const TUTORIAL_PASSES = 2;
+/** The tutorial's target. Its one streak scores 285. */
+export const TUTORIAL_TARGET = 100;
 
 const cardId = (suit: Suit, rank: number) => 'SHDC'.indexOf(suit) * 13 + rank - 1;
 
@@ -23,12 +26,14 @@ export function tutorialState(seed = 7): State {
 	const tops: [string, number, number][] = [
 		// column, face-down count, face-up top
 		['t0', 1, cardId('S', 13)],
-		['t3', 3, cardId('S', 12)],
-		['t4', 4, cardId('C', 11)],
-		['t5', 5, cardId('S', 9)],
-		['t6', 6, cardId('C', 8)],
+		['t3', 10, cardId('S', 12)],
+		['t4', 10, cardId('C', 11)],
+		['t5', 9, cardId('S', 9)],
+		['t6', 9, cardId('C', 8)],
 	];
-	const fixed = new Set([AH, H2, H3, H4, H5, ...tops.map(([, , top]) => top)]);
+	// The stock, bottom first. Drawn from the top: 6♣, then 3♥, then 10♣, then 10♠. None of the black ones plays.
+	const stock = [cardId('S', 10), cardId('C', 10), H3, cardId('C', 6)];
+	const fixed = new Set([AH, H2, H4, H5, ...stock, ...tops.map(([, , top]) => top)]);
 	const rest = shuffle([...Array(52).keys()].filter((id) => !fixed.has(id)), seed);
 	const piles: State['piles'] = { stock: [], waste: [], f0: [], f1: [], f2: [], f3: [] };
 	for (let col = 0; col < 7; col++) piles[`t${col}`] = [];
@@ -38,8 +43,7 @@ export function tutorialState(seed = 7): State {
 		for (let i = 0; i < down; i++) piles[pile].push({ id: rest.pop()!, up: false });
 		piles[pile].push({ id: top, up: true });
 	}
-	piles.stock = rest.map((id) => ({ id, up: false }));
-	piles.stock.push({ id: H3, up: false }); // the first draw
+	piles.stock = stock.map((id) => ({ id, up: false }));
 	return { piles, noAuto: [], redeals: 0, wild: null, used: {} };
 }
 
@@ -49,10 +53,11 @@ export function beginTutorial(run: RunState) {
 	beginTable(run);
 	const table = run.table!;
 	table.state = tutorialState();
-	table.drawsLeft = TUTORIAL_DRAWS;
+	table.passes = TUTORIAL_PASSES;
+	table.target = TUTORIAL_TARGET;
 }
 
-export type CoachSpot = 'score' | 'streak' | 'draws' | 'cash' | null;
+export type CoachSpot = 'score' | 'streak' | 'passes' | 'cash' | null;
 
 export interface CoachStep {
 	text: string;
@@ -80,9 +85,11 @@ function homeHint(table: KlonkTable, id: number): Hint | null {
 
 const stockHint = (): Hint => ({ kind: 'stock', score: 0, text: 'Draw' });
 
+const wasteTop = (table: KlonkTable) => table.session.state.piles.waste.at(-1)?.id ?? null;
+
 export const TUTORIAL_STEPS: CoachStep[] = [
 	{
-		text: 'Klonk is Klondike with a score to beat. Get your score up to the target to clear the table.',
+		text: 'Klonk is Klondike with a score to beat. Get your score up to the target to clear the table. You do not need to finish the deal.',
 		spot: 'score',
 		read: true,
 	},
@@ -93,36 +100,36 @@ export const TUTORIAL_STEPS: CoachStep[] = [
 		done: (table) => isHome(table, AH),
 	},
 	{
-		text: 'Each card home adds its rank as points (Ace = 1) and +1 mult. The card under it turned up: +2 points. That is your streak, down here. Now send the 2♥ home.',
+		text: 'Each card home adds its rank in points (Ace = 1) and +1 mult. The card under it turned up: +2 points. That is your streak, down here. Now send the 2♥ home.',
 		spot: 'streak',
 		hint: (table) => homeHint(table, H2),
 		done: (table) => isHome(table, H2),
 	},
 	{
-		text: 'You emptied a column, so the mult doubled. Now tap the stock to draw. A draw cashes your streak in: points × mult.',
+		text: 'You emptied a column: +5 mult. Your streak keeps growing for this whole pass through the stock. Drawing is free.',
 		spot: 'streak',
+		read: true,
+	},
+	{
+		text: 'Tap the stock to draw until the 3♥ shows. Then send it home.',
+		spot: null,
+		hint: (table) => (wasteTop(table) === H3 ? homeHint(table, H3) : stockHint()),
+		done: (table) => isHome(table, H3),
+	},
+	{
+		text: 'Keep the streak going: send the 4♥ home, then the 5♥ under it.',
+		spot: 'streak',
+		hint: (table) => homeHint(table, isHome(table, H4) ? H5 : H4),
+		done: (table) => isHome(table, H5),
+	},
+	{
+		text: 'Another clear: +5 mult. You have 2 passes on this table (up top). Draw the rest of the stock, then tap the empty stock to turn it over. That ends the pass and cashes your streak in: points × mult.',
+		spot: 'passes',
 		hint: () => stockHint(),
 		done: (table) => table.t.score > 0,
 	},
 	{
-		text: 'Klonk! That went to your score. But you only get a few draws, and each draw ends the streak. So dig for a long streak before you draw.',
-		spot: 'draws',
-		read: true,
-	},
-	{
-		text: 'Build a longer streak: send the 3♥, then the 4♥, then the 5♥ home. Do not draw yet.',
-		spot: 'streak',
-		hint: (table) => homeHint(table, [H3, H4, H5].find((id) => !isHome(table, id)) ?? H5),
-		done: (table) => isHome(table, H5),
-	},
-	{
-		text: 'Look at that mult: another clear doubled it. Draw to cash it in.',
-		spot: 'streak',
-		hint: () => stockHint(),
-		done: (table) => table.t.score >= table.target,
-	},
-	{
-		text: 'You passed the target! Cash out now for Coins: base pay, +1 for each draw left, and a bonus for every point past the target. Or play on for a bigger bonus, but if you run out of moves, you lose it.',
+		text: 'Klonk! You passed the target. Cash out now for Coins: base pay, a bonus for each pass you did not use, and a bonus for points past the target. Or play on for more, but if you run out of moves, you lose the bonuses.',
 		spot: 'cash',
 		done: (table) => table.ended,
 	},

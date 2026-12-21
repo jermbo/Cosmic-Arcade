@@ -41,9 +41,11 @@ export interface TrickResult {
 	text: string;
 }
 
-/** The parts of a table that undo (Rewind) puts back. Draws never come back. */
+/** The parts of a table that undo (Rewind) puts back. Rewind never goes back past a turnover. */
 interface Snapshot {
 	kind: ChangeKind;
+	/** This step turned the stock over. */
+	turn: boolean;
 	streak: Streak;
 	score: number;
 	scored: number[];
@@ -81,13 +83,13 @@ export function beginTable(run: RunState, random = Math.random) {
 	const boss = bossOf(run)?.effect ?? null;
 	const muzzled = boss?.kind === 'muzzle' && run.charms.length ? run.charms[Math.floor(random() * run.charms.length)] : null;
 	const charms = charmsOf(run, muzzled);
-	let draws = NUMBERS.drawsPerTable;
-	let freeDraws = 0;
+	let passes = NUMBERS.passesPerTable;
+	let carry = 0;
 	for (const c of charms) {
-		if (c.kind === 'extraDraws') draws += c.draws;
-		if (c.kind === 'freeDraws') freeDraws += c.count;
+		if (c.kind === 'extraPasses') passes += c.passes;
+		if (c.kind === 'carryStreak') carry += c.count;
 	}
-	if (boss?.kind === 'draws') draws += boss.delta;
+	if (boss?.kind === 'passes') passes += boss.delta;
 	const seed = randomSeed();
 	const rules = buildRules(run, seed, muzzled, false);
 	run.table = {
@@ -95,13 +97,14 @@ export function beginTable(run: RunState, random = Math.random) {
 		state: rules.initial(),
 		moves: 0,
 		score: 0,
-		drawsLeft: Math.max(1, draws),
+		pass: 1,
+		passes: Math.max(1, passes),
 		streak: newStreak(),
 		scored: [],
 		cleared: [],
 		anyColor: false,
 		hold: false,
-		freeDraws,
+		carry,
 		muzzled,
 		bestStreak: 0,
 	};
@@ -109,7 +112,7 @@ export function beginTable(run: RunState, random = Math.random) {
 	run.shop = null;
 }
 
-/** One table in play: wraps a Klondike session and adds the draws, the streak and the score. No DOM. */
+/** One table in play: wraps a Klondike session and adds the passes, the streak and the score. No DOM. */
 export class KlonkTable {
 	readonly run: RunState;
 	readonly t: TableState;
@@ -127,7 +130,7 @@ export class KlonkTable {
 	constructor(run: RunState) {
 		this.run = run;
 		this.t = run.table!;
-		this.target = targetFor(run.index);
+		this.target = this.t.target ?? targetFor(run.index);
 		this.rules = buildRules(run, this.t.seed, this.t.muzzled, this.t.anyColor);
 		this.session = new Session('klondike', this.rules.opts, this.t.seed, undefined, { rules: this.rules, track: false });
 		this.session.state = this.t.state;
@@ -153,23 +156,37 @@ export class KlonkTable {
 		return !this.ended && this.t.score + this.streakValue() >= this.target;
 	}
 
-	/** Tap the stock. A draw costs one; turning the waste over is free. */
-	draw(): 'ok' | 'noDraws' | 'empty' {
+	/** Passes left after this one. */
+	get passesLeft(): number {
+		return Math.max(0, this.t.passes - this.t.pass);
+	}
+
+	/** The stock is empty and the waste can turn over: the next tap ends the pass. */
+	canTurnOver(): boolean {
+		const piles = this.session.state.piles;
+		return piles.stock.length === 0 && piles.waste.length > 0 && this.passesLeft > 0;
+	}
+
+	/** Tap the stock. Drawing is free; turning the waste over ends the pass, if one is left. */
+	draw(): 'ok' | 'turned' | 'lastPass' | 'empty' {
 		if (this.ended) return 'empty';
 		this.session.flush();
 		const piles = this.session.state.piles;
-		if (piles.stock.length > 0 && this.t.drawsLeft <= 0) return 'noDraws';
+		if (piles.stock.length === 0) {
+			if (piles.waste.length === 0) return 'empty';
+			if (this.passesLeft <= 0) return 'lastPass';
+			return this.session.stock() === true ? 'turned' : 'empty';
+		}
 		return this.session.stock() === true ? 'ok' : 'empty';
 	}
 
-	/** No useful move, and no draw that could help. */
+	/** No useful move, no card left to draw, and no turnover left. */
 	isStuck(): boolean {
 		if (this.ended || this.session.won) return false;
 		this.session.flush();
 		const state = this.session.state;
-		if (this.rules.hints(state).some((h) => h.kind === 'move')) return false;
-		const stockCards = state.piles.stock.length + state.piles.waste.length;
-		return this.t.drawsLeft <= 0 || stockCards === 0;
+		if (state.piles.stock.length > 0 || this.canTurnOver()) return false;
+		return !this.rules.hints(state).some((h) => h.kind === 'move');
 	}
 
 	/** End the table. The streak cashes in first. */
@@ -200,20 +217,20 @@ export class KlonkTable {
 		let text = `${trick.name}.`;
 		if (effect.kind === 'rewind') {
 			let steps = 0;
-			while (steps < effect.moves && this.session.canUndo() && this.snaps.length && this.snaps[this.snaps.length - 1].kind !== 'stock') {
+			while (steps < effect.moves && this.session.canUndo() && this.snaps.length && !this.snaps[this.snaps.length - 1].turn) {
 				this.session.undo();
 				steps++;
 			}
-			if (!steps) return { ok: false, text: 'Nothing to rewind since your last draw.' };
+			if (!steps) return { ok: false, text: 'Nothing to rewind since your last turnover.' };
 			text = `Rewind: ${steps} move${steps > 1 ? 's' : ''} back.`;
 		} else if (effect.kind === 'peek') {
 			const stock = this.session.state.piles.stock;
 			if (!stock.length) return { ok: false, text: 'The stock is empty. Nothing to peek at.' };
 			const next = stock.slice(-effect.cards).reverse().map((c) => this.rules.cardLabel(c.id));
 			text = `Next in the stock: ${next.join(' · ')}`;
-		} else if (effect.kind === 'draws') {
-			t.drawsLeft += effect.draws;
-			text = `+${effect.draws} draws.`;
+		} else if (effect.kind === 'passes') {
+			t.passes += effect.passes;
+			text = `+${effect.passes} pass${effect.passes > 1 ? 'es' : ''}.`;
 		} else if (effect.kind === 'lift') {
 			const next = this.lifted();
 			if (!next) return { ok: false, text: 'No face-down cards to lift.' };
@@ -226,7 +243,7 @@ export class KlonkTable {
 			text = 'Any Color: the next card on a column ignores color.';
 		} else if (effect.kind === 'hold') {
 			t.hold = true;
-			text = 'Hold: your next draw keeps the streak.';
+			text = 'Hold: your next turnover keeps the streak going.';
 		}
 		this.removeTrick(slot);
 		this.persist();
@@ -274,10 +291,11 @@ export class KlonkTable {
 
 	// ---------- scoring ----------
 
-	private snap(kind: ChangeKind): Snapshot {
+	private snap(kind: ChangeKind, turn: boolean): Snapshot {
 		const t = this.t;
 		return {
 			kind,
+			turn,
 			streak: { ...t.streak },
 			score: t.score,
 			scored: t.scored.slice(),
@@ -325,7 +343,8 @@ export class KlonkTable {
 			while (this.snaps.length > history) last = this.snaps.pop()!;
 			if (last) this.restore(last);
 		} else {
-			while (this.snaps.length < history) this.snaps.push(this.snap(change.kind));
+			const turn = change.kind === 'stock' && change.stock === 'redeal';
+			while (this.snaps.length < history) this.snaps.push(this.snap(change.kind, turn));
 			if (change.kind === 'stock') this.afterStock(change);
 			else this.score(before, after, change);
 		}
@@ -334,12 +353,13 @@ export class KlonkTable {
 		this.onChange(change);
 	}
 
+	/** Drawing is free. Turning the stock over ends the pass and cashes the streak in. */
 	private afterStock(change: Change) {
-		if (change.stock !== 'draw') return; // turning the waste over is free and keeps the streak
+		if (change.stock !== 'redeal') return;
 		const t = this.t;
-		t.drawsLeft = Math.max(0, t.drawsLeft - 1);
+		t.pass++;
 		if (t.hold) t.hold = false;
-		else if (t.freeDraws > 0) t.freeDraws--;
+		else if (t.carry > 0) t.carry--;
 		else this.cashIn();
 	}
 

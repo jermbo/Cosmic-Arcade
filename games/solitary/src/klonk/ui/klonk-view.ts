@@ -4,6 +4,7 @@ import type { Change, Session } from '../../game/session.ts';
 import { Board } from '../../ui/board.ts';
 import type { CardRef } from '../../ui/card-ref.ts';
 import { openDialog } from '../../ui/dialogs.ts';
+import { openDeck } from './deck-view.ts';
 import { GameKeyboard } from '../../ui/game-keyboard.ts';
 import type { GamePlaySurface } from '../../ui/game-play.ts';
 import { GamePointer } from '../../ui/game-pointer.ts';
@@ -40,6 +41,7 @@ export class KlonkView implements GamePlaySurface {
 	private stuckTimer = 0;
 	private toastTimer = 0;
 	private slotsKey = '';
+	private stockTag: HTMLElement;
 	/** Runs after each HUD refresh: the tutorial coach looks at the table here. */
 	onRefresh: () => void = () => {};
 	private coachHint: Hint | null = null;
@@ -48,9 +50,10 @@ export class KlonkView implements GamePlaySurface {
 		score: HTMLElement;
 		target: HTMLElement;
 		fill: HTMLElement;
-		draws: HTMLElement;
-		drawsBox: HTMLElement;
+		pass: HTMLElement;
+		passBox: HTMLElement;
 		coins: HTMLElement;
+		deck: HTMLElement;
 		points: HTMLElement;
 		mult: HTMLElement;
 		streak: HTMLElement;
@@ -82,8 +85,9 @@ export class KlonkView implements GamePlaySurface {
 					<b><span data-score>0</span><span class="kh-goal__of"> / <span data-target>0</span></span></b>
 					<i class="kh-goal__bar" aria-hidden="true"><i data-fill></i></i>
 				</div>
-				<div class="kh-stat" data-draws-box><small>Draws</small><b data-draws>0</b></div>
+				<div class="kh-stat" data-pass-box><small>Pass</small><b data-pass>1/3</b></div>
 				<div class="kh-stat kh-stat--coins"><small>Coins</small><b data-coins>0</b></div>
+				<button class="kh-stat kh-stat--deck" data-act="deck" aria-label="Your deck"><small>Deck</small><b data-deck>0</b></button>
 			</header>
 			<footer class="klonk-bar">
 				<div class="kb-streak" data-streak aria-live="off">
@@ -115,9 +119,10 @@ export class KlonkView implements GamePlaySurface {
 			score: query('[data-score]'),
 			target: query('[data-target]'),
 			fill: query('[data-fill]'),
-			draws: query('[data-draws]'),
-			drawsBox: query('[data-draws-box]'),
+			pass: query('[data-pass]'),
+			passBox: query('[data-pass-box]'),
 			coins: query('[data-coins]'),
+			deck: query('[data-deck]'),
 			points: query('[data-points]'),
 			mult: query('[data-mult]'),
 			streak: query('[data-streak]'),
@@ -135,6 +140,10 @@ export class KlonkView implements GamePlaySurface {
 			coachNext: query('[data-coach="next"]'),
 		};
 		this.board = new Board(query('.board'));
+		this.stockTag = document.createElement('div');
+		this.stockTag.className = 'stock-tag';
+		this.stockTag.setAttribute('aria-hidden', 'true');
+		this.stockTag.hidden = true;
 		this.el.addEventListener('click', (e) => {
 			const coach = (e.target as HTMLElement).closest<HTMLElement>('[data-coach]')?.dataset.coach;
 			if (coach === 'next' || coach === 'skip') {
@@ -146,6 +155,10 @@ export class KlonkView implements GamePlaySurface {
 			unlockAudio();
 			const act = target.dataset.act;
 			if (act === 'pause') this.hooks.pause();
+			if (act === 'deck') {
+				this.session.flush();
+				openDeck(this.table.run, this.session.state);
+			}
 			if (act === 'cash') this.cashOut();
 			if (act === 'finish') this.finish();
 			if (target.dataset.charm) this.showCharm(target.dataset.charm);
@@ -174,6 +187,7 @@ export class KlonkView implements GamePlaySurface {
 		table.onAllHome = () => this.hooks.end('allHome');
 		this.board.clearCelebration();
 		this.board.attach(table.session);
+		this.board.table.append(this.stockTag);
 		this.markUpgrades();
 		if (how === 'deal') {
 			this.board.dealIn();
@@ -182,6 +196,11 @@ export class KlonkView implements GamePlaySurface {
 		table.session.settingsChanged(how === 'deal' ? 1000 : 200);
 		this.slotsKey = '';
 		this.refresh();
+		if (table.t.moves === 0 && !table.run.tutorial) {
+			window.setTimeout(() => {
+				if (this.table === table) this.toast(`Reach ${table.target} to clear. You do not need to finish the deal.`, 4200);
+			}, how === 'deal' ? 1200 : 300);
+		}
 		const boss = bossOf(table.run);
 		this.say(`${tableName(table.run)}. Target ${table.target}.${boss ? ` Boss: ${boss.name}. ${boss.text}` : ''}`);
 		this.scheduleStuck();
@@ -212,18 +231,41 @@ export class KlonkView implements GamePlaySurface {
 		set(this.q.target, String(table.target));
 		this.q.fill.style.transform = `scaleX(${Math.min(1, t.score / table.target)})`;
 		this.q.fill.parentElement!.style.setProperty('--live', String(Math.min(1, (t.score + live) / table.target)));
-		set(this.q.draws, String(t.drawsLeft));
-		this.q.drawsBox.classList.toggle('is-low', t.drawsLeft <= 3);
+		set(this.q.pass, `${Math.min(t.pass, t.passes)}/${t.passes}`);
+		this.q.passBox.classList.toggle('is-low', table.passesLeft === 0);
 		set(this.q.coins, String(run.coins));
+		set(this.q.deck, `${Object.keys(run.upgrades).length}★`);
 		set(this.q.points, String(t.streak.points));
 		set(this.q.mult, String(streakMult(t.streak)));
 		this.q.streak.classList.toggle('is-live', t.streak.cards > 0);
-		const flags = [t.hold && 'Hold', t.freeDraws > 0 && 'Second Wind', t.anyColor && 'Any Color'].filter(Boolean).join(' · ');
+		const flags = [t.hold && 'Hold', t.carry > 0 && 'Second Wind', t.anyColor && 'Any Color'].filter(Boolean).join(' · ');
 		set(this.q.flags, flags ? `· ${flags}` : '');
 		this.q.cash.hidden = !table.canCashOut();
 		this.q.finish.hidden = !this.session.canFinish() || table.ended;
 		this.renderSlots();
+		this.placeStockTag();
 		this.onRefresh();
+	}
+
+	/** On the empty stock: what a tap does now. Turn over (and cash in), or nothing: the last pass. */
+	private placeStockTag() {
+		const table = this.table;
+		const tag = this.stockTag;
+		const piles = this.session.state.piles;
+		const layout = this.board.layout;
+		let html = '';
+		if (!table.ended && piles.stock.length === 0) {
+			if (table.canTurnOver()) {
+				const live = table.streakValue();
+				html = `<b>Turn over</b><small>ends pass ${table.t.pass}</small>${live ? `<small class="stock-tag__cash">+${live}</small>` : ''}`;
+			} else if (piles.waste.length || table.passesLeft === 0) html = `<b>Last pass</b><small>no turnover</small>`;
+		}
+		tag.hidden = !html;
+		if (!html || !layout) return;
+		if (tag.innerHTML !== html) tag.innerHTML = html;
+		const at = layout.piles.stock;
+		tag.style.transform = `translate(${at.x}px, ${at.y}px)`;
+		tag.classList.toggle('is-last', !table.canTurnOver());
 	}
 
 	/** The tutorial's bubble, its spotlight on part of the HUD, and the card or stock to light up. */
@@ -242,7 +284,7 @@ export class KlonkView implements GamePlaySurface {
 		const spots: Record<Exclude<CoachSpot, null>, HTMLElement> = {
 			score: this.q.score.closest('.kh-goal')!,
 			streak: this.q.streak,
-			draws: this.q.drawsBox,
+			passes: this.q.passBox,
 			cash: this.q.cash,
 		};
 		for (const [name, el] of Object.entries(spots)) el.classList.toggle('is-spot', Boolean(step) && name === spot);
@@ -334,6 +376,7 @@ export class KlonkView implements GamePlaySurface {
 			this.bump(this.q.streak);
 		} else if (event.type === 'home') {
 			this.bump(this.q.streak);
+			this.homePop(event.card, event.result.points);
 			const label = rules.cardLabel(event.card);
 			if (event.result.coins) {
 				this.pop(`+${event.result.coins} Coins`, 'coins');
@@ -346,6 +389,20 @@ export class KlonkView implements GamePlaySurface {
 				this.markUpgrades();
 			}
 		}
+	}
+
+	/** Over the foundation: the points a card added, and the streak's mult now. */
+	private homePop(card: number, points: number) {
+		const at = this.board.locate(card);
+		if (!at) return;
+		const rect = this.board.topRect(at.pile);
+		const el = document.createElement('span');
+		el.className = 'home-pop';
+		el.innerHTML = `<b>+${points}</b><i>×${streakMult(this.table.t.streak)}</i>`;
+		el.style.left = `${rect.x + rect.w / 2}px`;
+		el.style.top = `${rect.y}px`;
+		this.board.table.append(el);
+		window.setTimeout(() => el.remove(), 1100);
 	}
 
 	private luckyMult(): number {
@@ -493,14 +550,18 @@ export class KlonkView implements GamePlaySurface {
 
 	drawFromStock() {
 		const result = this.table.draw();
-		if (result === 'noDraws') {
+		if (result === 'lastPass') {
 			sfx.nope();
 			this.board.shake('stock');
-			this.toast(this.table.canCashOut() ? 'No draws left. Cash out, or keep playing the table.' : 'No draws left.');
+			this.toast(this.table.canCashOut() ? 'That was your last pass. Cash out, or play what is left.' : 'That was your last pass. Play what is left.');
 		} else if (result === 'empty') {
 			sfx.nope();
 			this.board.shake('stock');
-		} else this.say(`Drew from the stock. ${this.table.t.drawsLeft} draws left.`);
+		} else if (result === 'turned') {
+			const t = this.table.t;
+			this.toast(`Pass ${t.pass} of ${t.passes}.`);
+			this.say(`Turned the stock over. Pass ${t.pass} of ${t.passes}.`);
+		} else this.say('Drew from the stock.');
 	}
 
 	hold(card: CardRef) {

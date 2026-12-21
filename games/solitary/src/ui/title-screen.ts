@@ -77,7 +77,7 @@ function klonkCardHtml(): string {
 			<div class="klonk-card__text">
 				<p class="klonk-card__kicker">New · a run mode</p>
 				<h2 class="mode__name">Klonk</h2>
-				<p class="mode__blurb">Klondike with a score to beat and a short stack of draws. Send cards home in streaks, cash out, and spend Coins on Charms, Tricks and upgrades. ${NUMBERS.runTables} tables, with bosses.</p>
+				<p class="mode__blurb">Klondike with a score to beat and ${NUMBERS.passesPerTable} passes through the stock. Send cards home in streaks, cash out, and spend Coins on Charms, Tricks and upgrades. ${NUMBERS.runTables} tables, with bosses.</p>
 				<p class="mode__best">${best}</p>
 				<div class="klonk-card__actions">
 					${run ? `<button class="btn btn--primary" data-act="klonk-continue">Continue run <small>${where} · ${run.coins} Coins</small></button>` : ''}
