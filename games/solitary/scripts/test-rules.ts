@@ -74,6 +74,74 @@ function play(mode: ModeId, opts: DealOptions, seed: number): { won: boolean; st
 	console.log('Illegal moves refused.');
 }
 
+// The hidden Klondike cheats: each loses no card and keeps to its limit.
+for (const draw of [1, 3] as const) {
+	const rules = makeRules('klondike', { draw, suits: 1 }, 11);
+	let s = rules.initial();
+	for (let i = 0; i < 5; i++) s = (rules.stock(s) as { state: State }).state;
+
+	// Tuck: the waste top goes under the stock, and one card is dealt.
+	const top = s.piles.waste[s.piles.waste.length - 1].id;
+	assert(rules.canTuck(s, 'waste'), 'cannot tuck the waste top');
+	assert(!rules.canTuck(s, 't6'), 'tucked a card that is not alone');
+	const tucked = rules.tuck(s, 'waste')!;
+	checkCards(rules, tucked);
+	assert.equal(tucked.piles.stock[0].id, top, 'tucked card is not under the stock');
+	assert.equal(tucked.piles.waste.length, s.piles.waste.length, 'tuck did not deal one card');
+	assert(!rules.canTuck(tucked, 'waste'), 'tuck used past its limit');
+	assert(rules.canTuck(s, 'waste'), 'tuck changed the old state');
+
+	// Tuck from a column with one card.
+	const lone = rules.initial();
+	assert(rules.canTuck(lone, 't0'), 'cannot tuck a lone column card');
+	const fromCol = rules.tuck(lone, 't0')!;
+	checkCards(rules, fromCol);
+	assert.equal(fromCol.piles.t0.length, 0, 'the column did not empty');
+
+	// Wild: the card fits either color, both ways, until it goes home.
+	const w = rules.initial();
+	const wildId = w.piles.t1[1].id;
+	const wildCard = rules.card(wildId);
+	const made = rules.makeWild(w, 't1', 1)!;
+	assert.equal(made.wild, wildId);
+	assert(!rules.canWild(made, 't2', 2), 'a second wild card');
+	const sameColor = rules.deck.find((c) => c.rank === wildCard.rank + 1 && (c.suit === wildCard.suit))!;
+	made.piles.t3 = [{ id: sameColor.id, up: true }];
+	for (const t of ['t0', 't2', 't4', 't5', 't6']) made.piles[t] = made.piles[t].filter((c) => c.id !== sameColor.id);
+	made.piles.stock = made.piles.stock.filter((c) => c.id !== sameColor.id);
+	assert(rules.canMove(made, { from: 't1', index: 1, to: 't3' }), 'wild card cannot go on the same color');
+	const ace = rules.deck.find((c) => c.rank === 1)!;
+	const home: State = { ...rules.initial(), wild: ace.id };
+	for (const pile in home.piles) home.piles[pile] = home.piles[pile].filter((c) => c.id !== ace.id);
+	home.piles.waste = [{ id: ace.id, up: true }];
+	const gone = rules.apply(home, { from: 'waste', index: 0, to: 'f0' });
+	assert.equal(gone.wild, null, 'the wild card stayed wild at home');
+
+	// Reshuffle: the stock and waste only.
+	const r = rules.reshuffle(s, 99)!;
+	checkCards(rules, r);
+	assert.equal(r.piles.waste.length, 0, 'reshuffle left a waste');
+	assert.equal(r.piles.stock.length, s.piles.stock.length + s.piles.waste.length, 'reshuffle lost stock cards');
+	assert.deepEqual(r.piles.t6, s.piles.t6, 'reshuffle changed the tableau');
+	assert(!rules.canReshuffle(r), 'reshuffle used past its limit');
+}
+{
+	const spider = makeRules('spider', { draw: 1, suits: 1 }, 2);
+	assert(!spider.canReshuffle(spider.initial()), 'spider has cheats');
+	console.log('Cheats keep every card and their limits.');
+}
+
+// Stuck: a hint-bot game that ends with no way forward is stuck, and a fresh deal is not.
+{
+	let stuckSeen = 0;
+	for (let seed = 1; seed <= 20; seed++) {
+		const rules = makeRules('klondike', { draw: 3, suits: 1 }, seed);
+		assert(!rules.isStuck(rules.initial()) || rules.hints(rules.initial()).every((h) => h.kind === 'stock'), 'fresh deal stuck with moves');
+		if (rules.isStuck(rules.initial())) stuckSeen++;
+	}
+	console.log(`Stuck check ran. ${stuckSeen}/20 Draw 3 deals are stuck from the start.`);
+}
+
 const variants: [ModeId, DealOptions][] = [
 	['klondike', { draw: 1, suits: 1 }],
 	['klondike', { draw: 3, suits: 1 }],

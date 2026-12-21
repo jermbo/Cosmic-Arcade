@@ -1,10 +1,11 @@
-import { variantKey, type DealOptions, type Hint, type ModeId, type Move, type State } from '../core/types.ts';
+import { randomSeed } from '../core/rng.ts';
+import { variantKey, type CheatId, type DealOptions, type Hint, type ModeId, type Move, type State } from '../core/types.ts';
 import { makeRules, type Rules } from '../rules/index.ts';
 import { countPlayed } from '../store/bests.ts';
 import { clearGame, saveGame, type SavedGame } from '../store/savegame.ts';
 import { settings } from '../store/settings.ts';
 
-export type ChangeKind = 'move' | 'stock' | 'undo' | 'auto' | 'restore';
+export type ChangeKind = 'move' | 'stock' | 'undo' | 'auto' | 'restore' | 'cheat';
 
 export interface Change {
 	kind: ChangeKind;
@@ -16,6 +17,8 @@ export interface Change {
 	home: boolean;
 	/** Draw, redeal or deal, for the sound. */
 	stock?: 'draw' | 'redeal' | 'deal';
+	/** The hidden cheat that made this change. */
+	cheat?: CheatId;
 }
 
 const AUTO_DELAY = 120;
@@ -30,6 +33,8 @@ export class Session {
 	history: State[] = [];
 	moves = 0;
 	hintsUsed = false;
+	/** A hidden cheat was used this game. Stays true after an undo, like hints. */
+	cheated = false;
 	won = false;
 	started = false;
 	paused = false;
@@ -42,6 +47,8 @@ export class Session {
 	private hintList: Hint[] | null = null;
 	private hintIndex = 0;
 	private finishing = false;
+	private stuckFor: State | null = null;
+	private stuck = false;
 
 	constructor(mode: ModeId, opts: DealOptions, seed: number, saved?: SavedGame) {
 		this.mode = mode;
@@ -52,6 +59,7 @@ export class Session {
 			this.moves = saved.moves;
 			this.elapsedBefore = saved.elapsed;
 			this.hintsUsed = saved.hintsUsed;
+			this.cheated = saved.cheated ?? false;
 			this.started = saved.moves > 0;
 		}
 	}
@@ -128,6 +136,61 @@ export class Session {
 		this.emit('stock', before, result.kind);
 		this.afterPlayer();
 		return true;
+	}
+
+	// ---------- hidden cheats ----------
+
+	canTuck(pile: string): boolean {
+		return !this.won && this.rules.canTuck(this.state, pile);
+	}
+
+	tuck(pile: string): boolean {
+		this.flush();
+		if (!this.canTuck(pile)) return false;
+		return this.cheat('tuck', this.rules.tuck(this.state, pile));
+	}
+
+	canWild(pile: string, index: number): boolean {
+		return !this.won && this.rules.canWild(this.state, pile, index);
+	}
+
+	makeWild(pile: string, index: number): boolean {
+		this.flush();
+		if (!this.canWild(pile, index)) return false;
+		return this.cheat('wild', this.rules.makeWild(this.state, pile, index));
+	}
+
+	canReshuffle(): boolean {
+		return !this.won && this.rules.canReshuffle(this.state);
+	}
+
+	reshuffle(): boolean {
+		this.flush();
+		if (!this.canReshuffle()) return false;
+		return this.cheat('reshuffle', this.rules.reshuffle(this.state, randomSeed()));
+	}
+
+	private cheat(id: CheatId, next: State | null): boolean {
+		if (!next) return false;
+		const before = this.state;
+		this.push();
+		this.state = next;
+		this.moves++;
+		this.cheated = true;
+		this.begin();
+		this.emit('cheat', before, undefined, id);
+		this.afterPlayer();
+		return true;
+	}
+
+	/** No way forward without a cheat. Kept for the current board only. */
+	isStuck(): boolean {
+		if (this.won || !this.rules.hasCheats) return false;
+		if (this.stuckFor !== this.state) {
+			this.stuckFor = this.state;
+			this.stuck = this.rules.isStuck(this.state);
+		}
+		return this.stuck;
 	}
 
 	canUndo(): boolean {
@@ -239,7 +302,7 @@ export class Session {
 		this.hintList = null;
 	}
 
-	private emit(kind: ChangeKind, before: State, stock?: Change['stock']) {
+	private emit(kind: ChangeKind, before: State, stock?: Change['stock'], cheat?: CheatId) {
 		this.hintList = null;
 		const where = new Map<number, string>();
 		const upBefore = new Set<number>();
@@ -257,7 +320,7 @@ export class Session {
 			}
 			if (c.up && !upBefore.has(c.id) && this.rules.kind(pile) === 'tableau') flipped = true;
 		}
-		this.onChange({ kind, moved, flipped, home, stock });
+		this.onChange({ kind, moved, flipped, home, stock, cheat });
 		this.persist();
 	}
 
@@ -272,6 +335,7 @@ export class Session {
 			moves: this.moves,
 			elapsed: this.time(),
 			hintsUsed: this.hintsUsed,
+			cheated: this.cheated,
 		});
 	}
 

@@ -117,7 +117,7 @@ export class App {
 			className: 'dialog--pause',
 			onClose: () => this.resume(),
 			body: `
-				<p class="pause__line"><b>${variantName(session.mode, session.opts)}</b>${session.mode === 'freecell' ? ` · Deal #${session.seed}` : ''}<br>${formatTime(session.time())} · ${session.moves} moves${session.hintsUsed ? ' · hints used' : ''}</p>
+				<p class="pause__line"><b>${variantName(session.mode, session.opts)}</b>${session.mode === 'freecell' ? ` · Deal #${session.seed}` : ''}<br>${formatTime(session.time())} · ${session.moves} moves${session.hintsUsed ? ' · hints used' : ''}${session.cheated ? ' · cheats used' : ''}</p>
 				<div class="menu-list">
 					<button class="btn btn--primary" data-a="resume" autofocus>Resume</button>
 					<button class="btn" data-a="new">New deal</button>
@@ -185,7 +185,8 @@ export class App {
 	private async win() {
 		const session = this.session!;
 		const time = session.time();
-		const hintFree = !session.hintsUsed;
+		const hintFree = !session.hintsUsed && !session.cheated;
+		const helpUsed = [session.hintsUsed && 'Hints', session.cheated && 'Cheats'].filter(Boolean).join(' and ');
 		const result = recordWin(session.variant, time, session.moves, hintFree);
 		this.view.board.animateLayout();
 		this.view.refreshHud();
@@ -205,7 +206,7 @@ export class App {
 					<div class="win__stat"><small>Time</small><b>${formatTime(time)}</b>${stamp(result.newTime)}</div>
 					<div class="win__stat"><small>Moves</small><b>${session.moves}</b>${stamp(result.newMoves)}</div>
 				</div>
-				<p class="win__hint">${hintFree ? `<span class="stamp stamp--ok">Hint-free</span> This win can set a best.` : 'Hints used. The win counts, but sets no best.'}</p>
+				<p class="win__hint">${hintFree ? `<span class="stamp stamp--ok">Hint-free</span> This win can set a best.` : `${helpUsed} used. The win counts, but sets no best.`}</p>
 				<p class="win__record">${stats.won} of ${stats.played} won${stats.bestTime !== null ? ` · best ${formatTime(stats.bestTime)} · fewest ${stats.bestMoves} moves` : ''}</p>
 				${dialogVariantOptions(session.mode, 'w', session.opts, 'Next game')}
 				<div class="dialog__actions">

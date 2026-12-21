@@ -14,6 +14,11 @@ export interface GamePlaySurface {
 	sendHome(card: CardRef): boolean;
 	dropOn(pile: string): boolean;
 	drawFromStock(): void;
+	/** Hidden cheat: a lone card under the stock. */
+	tuck(card: CardRef): boolean;
+	/** Hidden cheats on a long press: Wild on a card, Reshuffle on the stock. */
+	longPress(card: CardRef | null, pile: string | null): boolean;
+	canLongPress(card: CardRef | null, pile: string | null): boolean;
 	clearHint(): void;
 	say(text: string): void;
 	topCardIndex(pile: string): number;

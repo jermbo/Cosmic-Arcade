@@ -11,6 +11,8 @@ export interface SavedGame {
 	moves: number;
 	elapsed: number;
 	hintsUsed: boolean;
+	/** A hidden cheat was used. Missing in saves from before 1.1. */
+	cheated?: boolean;
 }
 
 const KEY = 'solitary.game.v1';

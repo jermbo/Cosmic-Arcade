@@ -2,7 +2,9 @@ import { every } from '@arcade/app-life';
 import { sfx, unlockAudio } from '../audio/sfx.ts';
 import type { Move } from '../core/types.ts';
 import type { Change, Session } from '../game/session.ts';
+import { CHEATS } from '../rules/cheats.ts';
 import { variantName } from '../rules/index.ts';
+import { markFound, unfoundCheats } from '../store/cheats.ts';
 import { formatTime } from '../store/bests.ts';
 import { settings } from '../store/settings.ts';
 import { Board } from './board.ts';
@@ -17,6 +19,8 @@ import { icon } from './icons.ts';
  * counts from timestamps, so a slow tick loses no time; it only wakes the phone once a second.
  */
 const CLOCK_TICK_MS = 1000;
+/** How long the board rests before a stuck player sees a nudge. */
+const NUDGE_DELAY_MS = 1400;
 
 export interface GameViewHooks {
 	pause(): void;
@@ -32,6 +36,7 @@ export class GameView implements GamePlaySurface {
 	private hooks: GameViewHooks;
 	private hintTimer = 0;
 	private toastTimer = 0;
+	private nudgeTimer = 0;
 	/** Stops the clock tick. */
 	private stopClock = () => {};
 	/** The clock text last written, so the same text is not written again. */
@@ -125,10 +130,12 @@ export class GameView implements GamePlaySurface {
 		// `every` stops in the background; the next tick shows the right time from the session.
 		this.stopClock = every(CLOCK_TICK_MS, () => this.tickClock());
 		this.say(`${variantName(session.mode, session.opts)}. New deal.`);
+		this.scheduleNudge();
 	}
 
 	stop() {
 		this.stopClock();
+		clearTimeout(this.nudgeTimer);
 		this.session?.dispose();
 	}
 
@@ -176,13 +183,59 @@ export class GameView implements GamePlaySurface {
 			if (change.stock === 'deal') sfx.dealRow();
 			else if (change.stock === 'redeal') sfx.redeal();
 			else sfx.draw();
-		} else if (change.kind === 'undo') sfx.undo();
+		} else if (change.kind === 'cheat') this.onCheat(change);
+		else if (change.kind === 'undo') sfx.undo();
 		else if (change.home) {
 			let rank = 1;
 			for (const id of change.moved) rank = Math.max(rank, rules.card(id).rank);
 			sfx.home(rank);
 		} else if (change.moved.length) sfx.place();
 		if (change.flipped) sfx.flip();
+		this.scheduleNudge();
+	}
+
+	private onCheat(change: Change) {
+		const id = change.cheat!;
+		if (id === 'reshuffle') sfx.newDeal();
+		else if (id === 'tuck') sfx.draw();
+		else sfx.hint();
+		const cheat = CHEATS[id];
+		if (markFound(id)) this.toast(cheat.found);
+		const left = this.session.rules.cheatsLeft(this.session.state, id);
+		this.say(`${cheat.name}. ${left ? `${left} left this game.` : 'None left this game.'}`);
+	}
+
+	/** When the player is stuck, a cheat they have not found gives a quiet wiggle. */
+	private scheduleNudge() {
+		clearTimeout(this.nudgeTimer);
+		if (!this.session.rules.hasCheats || this.session.won) return;
+		this.nudgeTimer = window.setTimeout(() => this.nudge(), NUDGE_DELAY_MS);
+	}
+
+	private nudge() {
+		const session = this.session;
+		if (session.won || session.paused || this.board.held) return;
+		const unfound = unfoundCheats();
+		if (!unfound.length || !session.isStuck()) return;
+		const spot = session.rules.nudge(session.state, unfound);
+		if (spot) this.board.wiggle(spot.pile, spot.index);
+	}
+
+	tuck(card: CardRef): boolean {
+		return card.index === this.topCardIndex(card.pile) && this.session.tuck(card.pile);
+	}
+
+	canLongPress(card: CardRef | null, pile: string | null): boolean {
+		if (card && this.session.canWild(card.pile, card.index)) return true;
+		return pile === 'stock' && this.session.canReshuffle();
+	}
+
+	longPress(card: CardRef | null, pile: string | null): boolean {
+		this.cancelHold();
+		this.clearHint();
+		if (card && this.session.canWild(card.pile, card.index)) return this.session.makeWild(card.pile, card.index);
+		if (pile === 'stock') return this.session.reshuffle();
+		return false;
 	}
 
 	finish() {
@@ -260,6 +313,7 @@ export class GameView implements GamePlaySurface {
 
 	dropOn(pile: string): boolean {
 		const held = this.board.held!;
+		if (pile === 'stock' && this.tuck(held)) return true;
 		const ok = this.tryMove({ from: held.pile, index: held.index, to: pile });
 		if (!ok) {
 			sfx.nope();
@@ -274,6 +328,7 @@ export class GameView implements GamePlaySurface {
 		this.cancelHold();
 		const hint = this.session.hint();
 		this.clearHint();
+		if (this.session.isStuck()) this.nudge();
 		if (!hint) {
 			this.toast('No moves left. Try Undo or a new deal.');
 			return;

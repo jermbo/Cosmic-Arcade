@@ -2,6 +2,8 @@ import type { Slot } from './cards.ts';
 
 export type ModeId = 'klondike' | 'spider' | 'freecell';
 export type PileKind = 'stock' | 'waste' | 'foundation' | 'tableau' | 'cell';
+/** The hidden Klondike cheats. Their limits are data in `rules/cheats.ts`. */
+export type CheatId = 'tuck' | 'wild' | 'reshuffle';
 
 export interface DealOptions {
 	draw: 1 | 3; // Klondike
@@ -14,6 +16,10 @@ export interface State {
 	/** Cards the player took down from a foundation. Auto-move leaves them alone. */
 	noAuto: number[];
 	redeals: number;
+	/** Klondike: the wild card, until it reaches a foundation. */
+	wild?: number | null;
+	/** Klondike: how many times each cheat was used this game. */
+	used?: Partial<Record<CheatId, number>>;
 }
 
 export interface Move {
@@ -29,7 +35,10 @@ export type Hint =
 export function cloneState(state: State): State {
 	const piles: Record<string, Slot[]> = {};
 	for (const key in state.piles) piles[key] = state.piles[key].map((c) => ({ id: c.id, up: c.up }));
-	return { piles, noAuto: state.noAuto.slice(), redeals: state.redeals };
+	const next: State = { piles, noAuto: state.noAuto.slice(), redeals: state.redeals };
+	if (state.wild !== undefined) next.wild = state.wild;
+	if (state.used) next.used = { ...state.used };
+	return next;
 }
 
 /** A short key for a mode and its options: for bests and stats. */
