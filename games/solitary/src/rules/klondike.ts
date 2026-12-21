@@ -3,8 +3,8 @@ import { shuffle } from '../core/rng.ts';
 import { cloneState, type CheatId, type DealOptions, type Hint, type Move, type State } from '../core/types.ts';
 import { Rules, type StockResult } from './base.ts';
 
-const TABLEAU = ['t0', 't1', 't2', 't3', 't4', 't5', 't6'];
-const FOUNDATIONS = ['f0', 'f1', 'f2', 'f3'];
+export const TABLEAU = ['t0', 't1', 't2', 't3', 't4', 't5', 't6'];
+export const FOUNDATIONS = ['f0', 'f1', 'f2', 'f3'];
 
 export class Klondike extends Rules {
 	readonly mode = 'klondike' as const;

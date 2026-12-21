@@ -5,6 +5,7 @@ import { PACKS } from './data/packs.ts';
 import { TRICKS } from './data/tricks.ts';
 import { UPGRADES } from './data/upgrades.ts';
 import { isBoss, type RunState } from './run.ts';
+import { slotsFull } from './shop.ts';
 import type { KlonkTable } from './table.ts';
 
 // Play-test commands in the browser console: `klonk.help()`. On in dev, or with ?dev in the address.
@@ -87,7 +88,7 @@ export function installKlonkDev(host: KlonkDevHost) {
 			return pickFrom('charm', Object.keys(CHARMS), id, (charm) => {
 				const run = host.run()!;
 				if (run.charms.includes(charm)) return `You already have ${CHARMS[charm].name}.`;
-				if (run.charms.length >= NUMBERS.charmSlots) return `Charm slots are full (${NUMBERS.charmSlots}). klonk.drop("${run.charms[0]}") makes room.`;
+				if (slotsFull(run, 'charm')) return `Charm slots are full (${NUMBERS.charmSlots}). klonk.drop("${run.charms[0]}") makes room.`;
 				run.charms.push(charm);
 				host.redraw();
 				return `Added ${CHARMS[charm].name}. Pass and Second Wind Charms start next table.`;
@@ -96,7 +97,7 @@ export function installKlonkDev(host: KlonkDevHost) {
 		trick(id?: string) {
 			return pickFrom('trick', Object.keys(TRICKS), id, (trick) => {
 				const run = host.run()!;
-				if (run.tricks.length >= NUMBERS.trickSlots) return `Trick slots are full (${NUMBERS.trickSlots}). klonk.drop("${run.tricks[0]}") makes room.`;
+				if (slotsFull(run, 'trick')) return `Trick slots are full (${NUMBERS.trickSlots}). klonk.drop("${run.tricks[0]}") makes room.`;
 				run.tricks.push(trick);
 				host.redraw();
 				return `Added ${TRICKS[trick].name}.`;

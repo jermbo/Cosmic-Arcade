@@ -69,7 +69,7 @@ export interface CoachStep {
 	done?: (table: KlonkTable) => boolean;
 }
 
-const isHome = (table: KlonkTable, id: number) => table.t.scored.includes(id);
+const isHome = (table: KlonkTable, id: number) => table.progress.scored.includes(id);
 
 function homeHint(table: KlonkTable, id: number): Hint | null {
 	const state = table.session.state;
@@ -126,7 +126,7 @@ export const TUTORIAL_STEPS: CoachStep[] = [
 		text: 'Another clear: +5 mult. You have 2 passes on this table (up top). Draw the rest of the stock, then tap the empty stock to turn it over. That ends the pass and cashes your streak in: points × mult.',
 		spot: 'passes',
 		hint: () => stockHint(),
-		done: (table) => table.t.score > 0,
+		done: (table) => table.progress.score > 0,
 	},
 	{
 		text: 'Klonk! You passed the target. Cash out now for Coins: base pay, a bonus for each pass you did not use, and a bonus for points past the target. Or play on for more, but if you run out of moves, you lose the bonuses.',

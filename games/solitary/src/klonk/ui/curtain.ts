@@ -1,4 +1,5 @@
 import { settings } from '../../store/settings.ts';
+import { wait } from './html.ts';
 
 // A placeholder screen change for Klonk: a panel drops over the screen, shows a title, and lifts.
 // The screen behind changes while it is covered. Motion is transform and opacity only.
@@ -18,7 +19,6 @@ const LIFT_MS = 320;
 let el: HTMLElement | null = null;
 let busy: Promise<void> = Promise.resolve();
 
-const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
 function reduced(): boolean {
 	return settings.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches;

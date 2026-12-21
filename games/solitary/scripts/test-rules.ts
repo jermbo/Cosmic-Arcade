@@ -8,7 +8,8 @@ import { CHARMS } from '../src/klonk/data/charms.ts';
 import { PACKS } from '../src/klonk/data/packs.ts';
 import { TRICKS } from '../src/klonk/data/tricks.ts';
 import { UPGRADES } from '../src/klonk/data/upgrades.ts';
-import { afterClear, newRun, openPack, payFor, targetFor, type RunState } from '../src/klonk/run.ts';
+import { afterClear, newRun, payFor, targetFor, toShop, type RunState } from '../src/klonk/run.ts';
+import { buyPack, charmSellValue, openPack, sellCharm, swapInto, takeOption } from '../src/klonk/shop.ts';
 import { beginTable, KlonkTable } from '../src/klonk/table.ts';
 import { beginTutorial, TUTORIAL_STEPS } from '../src/klonk/tutorial.ts';
 
@@ -159,9 +160,9 @@ for (const draw of [1, 3] as const) {
 		let lastScore = 0;
 		for (let step = 0; step < 2000 && !table.ended && !table.session.won; step++) {
 			checkCards(table.rules, table.session.state);
-			assert(table.t.score >= lastScore, 'the score went down');
-			assert(table.t.pass <= table.t.passes, 'more passes than allowed');
-			lastScore = table.t.score;
+			assert(table.progress.score >= lastScore, 'the score went down');
+			assert(table.progress.pass <= table.progress.passes, 'more passes than allowed');
+			lastScore = table.progress.score;
 			const state = table.session.state;
 			const move = table.rules
 				.hints(state)
@@ -173,7 +174,7 @@ for (const draw of [1, 3] as const) {
 			}
 			if (table.isStuck()) break;
 			const drew = table.draw();
-			if (drew !== 'ok' && drew !== 'turned') break;
+			if (drew !== 'drew' && drew !== 'turned') break;
 		}
 		return table;
 	}
@@ -226,12 +227,12 @@ for (const draw of [1, 3] as const) {
 		const state = table.session.state;
 		const move = table.rules.hints(state).find((h) => h.kind === 'move');
 		if (move && move.kind === 'move') table.session.move(move.move);
-		const scoreState = JSON.stringify(table.t.streak);
+		const scoreState = JSON.stringify(table.progress.streak);
 		run.tricks = [trickId];
 		const result = table.useTrick(0);
 		checkCards(table.rules, table.session.state);
 		if (result.ok) assert.equal(run.tricks.length, 0, `${trickId} was not used up`);
-		if (trickId === 'rewind' && result.ok) assert.notEqual(JSON.stringify(table.t.streak), 'x', 'rewind broke the streak');
+		if (trickId === 'rewind' && result.ok) assert.notEqual(JSON.stringify(table.progress.streak), 'x', 'rewind broke the streak');
 		void scoreState;
 	}
 
@@ -247,11 +248,11 @@ for (const draw of [1, 3] as const) {
 		for (const pile in s.piles) s.piles[pile] = s.piles[pile].filter((c) => c.id !== ace.id);
 		s.piles.waste.push({ id: ace.id, up: true });
 		assert(table.session.move({ from: 'waste', index: s.piles.waste.length - 1, to: 'f0' }), 'ace did not go home');
-		assert.equal(table.t.streak.cards, 1, 'the ace did not join the streak');
+		assert.equal(table.progress.streak.cards, 1, 'the ace did not join the streak');
 		run.tricks = ['rewind'];
 		assert(table.useTrick(0).ok, 'rewind failed');
-		assert.equal(table.t.streak.cards, 0, 'rewind did not take the ace out of the streak');
-		assert.equal(table.t.scored.length, 0, 'rewind kept the ace as scored');
+		assert.equal(table.progress.streak.cards, 0, 'rewind did not take the ace out of the streak');
+		assert.equal(table.progress.scored.length, 0, 'rewind kept the ace as scored');
 	}
 
 	// Packs give the right count, and pay adds up.
@@ -268,7 +269,24 @@ for (const draw of [1, 3] as const) {
 		assert.equal(pay.total, pay.base + pay.passes + pay.pot + pay.allHome, 'pay does not add up');
 		assert.equal(payFor(run, 'stuck').total, pay.base, 'stuck after the target paid more than base');
 	}
-	console.log('Klonk: bosses, Tricks, packs and pay check out.');
+	// The shop: buying spends Coins once, full slots refuse, a swap sells the old Charm.
+	{
+		const run = newRun();
+		toShop(run);
+		run.coins = 100;
+		assert(buyPack(run, 0), 'could not buy a pack');
+		assert(!buyPack(run, 0), 'bought the same pack twice');
+		assert(!buyPack(run, 1), 'bought a pack with one still open');
+		run.charms = ['redLetter', 'blackBook', 'lowRoad', 'courtFavor', 'deepDig'];
+		assert.equal(takeOption(run, { kind: 'charm', id: 'pennyJar' }), 'full', 'took a Charm with full slots');
+		const coins = run.coins;
+		swapInto(run, 'charm', 0, 'pennyJar');
+		assert.equal(run.charms[0], 'pennyJar', 'the swap did not put the new Charm in');
+		assert.equal(run.coins, coins + charmSellValue('redLetter'), 'the swap did not sell the old Charm');
+		sellCharm(run, 'pennyJar');
+		assert(!run.charms.includes('pennyJar'), 'the sold Charm stayed');
+	}
+	console.log('Klonk: bosses, Tricks, packs, shop and pay check out.');
 
 	// The end-of-table sweep sends home only cards that can go straight home, and they score.
 	{
@@ -283,7 +301,7 @@ for (const draw of [1, 3] as const) {
 		}
 		// The tutorial deal: A♥, then 2♥ under it. 4♥ waits for 3♥ in the stock.
 		assert.equal(sent, 2, `the sweep sent ${sent} cards, not 2`);
-		assert(table.t.streak.cards === 2, 'the swept cards did not score');
+		assert(table.progress.streak.cards === 2, 'the swept cards did not score');
 		checkCards(table.rules, table.session.state);
 	}
 
@@ -299,7 +317,7 @@ for (const draw of [1, 3] as const) {
 			for (let guard = 0; guard < 10 && !step.done(table); guard++) {
 				const hint = step.hint?.(table);
 				if (hint?.kind === 'move') assert(table.session.move(hint.move), `tutorial move refused: ${step.text.slice(0, 30)}`);
-				else if (hint?.kind === 'stock') assert(['ok', 'turned'].includes(table.draw()), 'tutorial draw refused');
+				else if (hint?.kind === 'stock') assert(['drew', 'turned'].includes(table.draw()), 'tutorial draw refused');
 				else if (step.spot === 'cash') {
 					assert(table.canCashOut(), 'tutorial cannot cash out');
 					table.end('cashout');
@@ -307,8 +325,8 @@ for (const draw of [1, 3] as const) {
 			}
 			assert(step.done(table), `tutorial step stuck: ${step.text.slice(0, 40)}`);
 		}
-		assert(table.t.score >= table.target, 'the tutorial missed its target');
-		console.log(`Klonk tutorial: plays through, score ${table.t.score} of ${table.target}.`);
+		assert(table.progress.score >= table.target, 'the tutorial missed its target');
+		console.log(`Klonk tutorial: plays through, score ${table.progress.score} of ${table.target}.`);
 	}
 }
 
