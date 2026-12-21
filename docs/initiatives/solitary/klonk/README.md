@@ -24,7 +24,7 @@ Solitary (`games/solitary`) plays Klondike, Spider and FreeCell with the standar
 
 | Step | What happens |
 | --- | --- |
-| Table | A fresh Klondike deal, with a target and 20 draws |
+| Table | A fresh Klondike deal, with a target and 24 draws |
 | Streak | Cards sent home between two draws make one streak. A draw cashes it in: points × mult |
 | Target | Reach the target, then cash out or push on for more Coins |
 | Shop | 3 packs. Buy as many as you can afford |
@@ -38,6 +38,7 @@ Solitary (`games/solitary`) plays Klondike, Spider and FreeCell with the standar
 - A shop screen with packs of Charms, Tricks and upgrades.
 - Boss tables, with twists that hit your build from set 2.
 - A save after every move.
+- A tutorial: a rigged practice table with a coach, then a look at the shop.
 - The starter set of content in the [spec](spec.md).
 
 ## Not in this version

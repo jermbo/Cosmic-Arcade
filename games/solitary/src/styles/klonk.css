@@ -1,0 +1,1030 @@
+/* Klonk: the run mode. The table HUD, the streak bar, card upgrades, the shop and its dialogs.
+   Layout follows the space it has (container queries), not the screen. */
+
+:root {
+	--up-gold: var(--mustard);
+	--up-glass: #8fdcff;
+	--up-stone: #a59fb0;
+	--up-wild: var(--orange);
+	--up-lucky: #3fbf6f;
+	--rare-common: var(--paper-2);
+	--rare-uncommon: #9fd6e4;
+	--rare-rare: #f3b4d8;
+}
+
+/* ---------- the table HUD ---------- */
+
+.klonk-hud {
+	container-type: inline-size;
+}
+
+.kh-goal {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-width: 0;
+	gap: 3px;
+	line-height: 1;
+}
+
+.kh-goal small {
+	font: 500 13px/1.1 var(--font-display);
+	color: var(--muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.kh-goal b {
+	font: 700 24px/1 var(--font-display);
+	font-variant-numeric: tabular-nums;
+}
+
+.kh-goal__of {
+	font-size: 0.72em;
+	color: var(--muted);
+}
+
+/* Score toward the target. The pale part is what the live streak would add. */
+.kh-goal__bar {
+	--live: 0;
+	position: relative;
+	display: block;
+	height: 8px;
+	max-width: 260px;
+	border: 2px solid var(--ink);
+	background: var(--paper-2);
+	overflow: hidden;
+}
+
+.kh-goal__bar::before,
+.kh-goal__bar > i {
+	content: '';
+	position: absolute;
+	inset: 0;
+	transform-origin: left;
+}
+
+.kh-goal__bar::before {
+	background: color-mix(in srgb, var(--teal) 35%, var(--paper));
+	transform: scaleX(var(--live));
+	transition: transform 200ms var(--ease);
+}
+
+.kh-goal__bar > i {
+	background: var(--teal);
+	transform: scaleX(0);
+	transition: transform 320ms var(--ease);
+}
+
+.kh-stat {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	min-width: 62px;
+	padding: 2px 8px 3px;
+	border: 3px solid var(--ink);
+	background: var(--ink);
+	color: var(--paper);
+}
+
+.kh-stat small {
+	font: 500 10px/1.1 var(--font-display);
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--mustard);
+}
+
+.kh-stat b {
+	font: 700 21px/1.05 var(--font-display);
+	font-variant-numeric: tabular-nums;
+}
+
+.kh-stat.is-low {
+	background: var(--red);
+}
+
+.kh-stat--coins b::before {
+	content: '';
+	display: inline-block;
+	width: 0.55em;
+	height: 0.55em;
+	margin-right: 0.2em;
+	border: 2px solid var(--ink-2);
+	border-radius: 50%;
+	background: var(--mustard);
+	vertical-align: 0.05em;
+}
+
+@container (max-width: 420px) {
+	.kh-goal b {
+		font-size: 20px;
+	}
+
+	.kh-stat {
+		min-width: 50px;
+		padding: 2px 5px 3px;
+	}
+
+	.kh-stat b {
+		font-size: 18px;
+	}
+}
+
+/* ---------- the streak bar ---------- */
+
+.klonk-bar {
+	position: relative;
+	z-index: 10;
+	container-type: inline-size;
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	grid-template-areas: 'streak slots actions';
+	align-items: center;
+	gap: 8px 12px;
+	padding: 8px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+	background: var(--hud);
+	color: var(--hud-ink);
+	border-top: 3px solid var(--ink);
+	box-shadow: 0 -4px 0 rgb(0 0 0 / 0.18);
+}
+
+.kb-streak {
+	grid-area: streak;
+	display: flex;
+	flex-direction: column;
+	min-width: 112px;
+	padding: 3px 10px 5px;
+	border: 3px solid var(--ink);
+	background: var(--ink);
+	color: var(--paper);
+}
+
+.kb-streak small {
+	font: 500 10px/1.2 var(--font-display);
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--mustard);
+	white-space: nowrap;
+}
+
+.kb-flags {
+	color: var(--up-glass);
+	letter-spacing: 0.04em;
+}
+
+.kb-streak b {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+	font: 700 26px/1 var(--font-display);
+	font-variant-numeric: tabular-nums;
+}
+
+.kb-streak b i {
+	font-style: normal;
+	font-size: 0.7em;
+	color: var(--mustard);
+}
+
+.kb-streak [data-mult] {
+	color: var(--up-glass);
+}
+
+.kb-streak:not(.is-live) b {
+	opacity: 0.55;
+}
+
+.is-bump {
+	animation: klonk-bump 260ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes klonk-bump {
+	40% {
+		transform: scale(1.08);
+	}
+}
+
+.kb-slots {
+	grid-area: slots;
+	display: flex;
+	gap: 8px;
+	min-width: 0;
+	overflow-x: auto;
+	scrollbar-width: none;
+	padding: 3px 4px 5px 0;
+}
+
+.kb-charms,
+.kb-tricks {
+	display: flex;
+	gap: 6px;
+	flex: none;
+}
+
+.kb-tricks {
+	padding-left: 8px;
+	border-left: 3px dotted color-mix(in srgb, var(--ink) 40%, transparent);
+}
+
+.kb-chip,
+.kb-trick {
+	flex: none;
+	min-width: 44px;
+	height: 40px;
+	padding: 0 10px;
+	border: 3px solid var(--ink);
+	background: var(--rare-common);
+	color: var(--ink);
+	font: 700 14px/1 var(--font-display);
+	white-space: nowrap;
+	cursor: pointer;
+	box-shadow: 2px 2px 0 var(--shadow);
+}
+
+.kb-chip--uncommon {
+	background: var(--rare-uncommon);
+}
+
+.kb-chip--rare {
+	background: var(--rare-rare);
+}
+
+.kb-chip.is-muzzled {
+	text-decoration: line-through;
+	opacity: 0.5;
+}
+
+.kb-chip--empty,
+.kb-trick--empty {
+	min-width: 36px;
+	border-style: dashed;
+	border-color: color-mix(in srgb, var(--ink) 35%, transparent);
+	background: transparent;
+	box-shadow: none;
+	cursor: default;
+}
+
+.kb-trick {
+	background: var(--teal);
+	color: var(--paper);
+}
+
+.kb-trick--empty {
+	display: grid;
+	place-items: center;
+	color: color-mix(in srgb, var(--ink) 40%, transparent);
+	font-size: 12px;
+}
+
+.kb-chip:active,
+.kb-trick:not(.kb-trick--empty):active {
+	transform: translate(2px, 2px);
+	box-shadow: none;
+}
+
+.kb-actions {
+	grid-area: actions;
+	display: flex;
+	gap: 8px;
+}
+
+.kb-cash {
+	position: relative;
+	min-height: 48px;
+	font-size: 19px;
+}
+
+/* The same mustard ring as Finish: comes and goes, with opacity only. */
+.kb-cash::after {
+	content: '';
+	position: absolute;
+	inset: -3px;
+	box-shadow: 0 0 0 3px var(--paper);
+	opacity: 0;
+	pointer-events: none;
+	animation: glow-pulse 1.4s ease-in-out infinite;
+}
+
+[data-battery-saver] .kb-cash::after {
+	animation: none;
+}
+
+.kb-finish {
+	min-height: 48px;
+	background: var(--teal);
+	color: var(--paper);
+}
+
+@container (max-width: 640px) {
+	.klonk-bar {
+		grid-template-columns: auto minmax(0, 1fr);
+		grid-template-areas:
+			'streak actions'
+			'slots slots';
+	}
+
+	.kb-actions {
+		justify-self: end;
+	}
+}
+
+@container (max-width: 380px) {
+	.kb-streak b {
+		font-size: 22px;
+	}
+
+	.kb-chip,
+	.kb-trick {
+		height: 36px;
+		font-size: 13px;
+		padding: 0 8px;
+	}
+}
+
+/* The toast sits under the HUD, clear of the streak bar. */
+.klonk-game .toast {
+	top: 78px;
+	bottom: auto;
+	transform: translate(-50%, -16px);
+}
+
+.klonk-game .toast.is-on {
+	transform: translate(-50%, 0);
+}
+
+/* ---------- pops: numbers that float up from the streak bar ---------- */
+
+.klonk-pops {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 120px;
+	z-index: 30;
+	display: grid;
+	justify-items: center;
+	pointer-events: none;
+}
+
+.klonk-pop {
+	grid-area: 1 / 1;
+	padding: 4px 12px;
+	border: 3px solid var(--ink);
+	background: var(--mustard);
+	color: var(--ink);
+	font: 700 30px/1 var(--font-display);
+	box-shadow: 4px 4px 0 var(--shadow);
+	animation: klonk-pop 1.25s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+.klonk-pop--coins {
+	background: var(--paper);
+	font-size: 22px;
+	animation-delay: 120ms;
+	opacity: 0;
+}
+
+.klonk-pop--clear {
+	background: var(--up-glass);
+	font-size: 24px;
+}
+
+@keyframes klonk-pop {
+	0% {
+		opacity: 0;
+		transform: translateY(16px) scale(0.6);
+	}
+	18% {
+		opacity: 1;
+		transform: translateY(0) scale(1.12);
+	}
+	30% {
+		transform: scale(1);
+	}
+	75% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+		transform: translateY(-70px);
+	}
+}
+
+/* ---------- card upgrades: a ring and a corner badge, on face-up cards only ---------- */
+
+.card[data-upgrade] {
+	--up: var(--paper);
+	--up-ink: var(--ink);
+}
+
+.card[data-upgrade='gold'] {
+	--up: var(--up-gold);
+	--up-mark: '$';
+}
+
+.card[data-upgrade='glass'] {
+	--up: var(--up-glass);
+	--up-mark: '◇';
+}
+
+.card[data-upgrade='stone'] {
+	--up: var(--up-stone);
+	--up-mark: '■';
+}
+
+.card[data-upgrade='wild'] {
+	--up: var(--up-wild);
+	--up-mark: '✦';
+}
+
+.card[data-upgrade='lucky'] {
+	--up: var(--up-lucky);
+	--up-mark: '♣';
+}
+
+.card.is-up[data-upgrade]:not(.is-held, .is-dragging, .is-hint) .card__front {
+	box-shadow:
+		0 0 0 calc(var(--ap) * 1.25 + 1px) var(--up),
+		0 0 0 calc(var(--ap) * 1.25 + 3px) var(--ink);
+}
+
+.card.is-up[data-upgrade] .card__lift::after {
+	content: var(--up-mark);
+	position: absolute;
+	z-index: 2;
+	top: calc(var(--cw) * -0.1);
+	right: calc(var(--cw) * -0.1);
+	width: calc(var(--cw) * 0.3);
+	height: calc(var(--cw) * 0.3);
+	display: grid;
+	place-items: center;
+	border-radius: 50%;
+	background: var(--up);
+	border: 2px solid var(--ink);
+	color: var(--up-ink);
+	font: 700 calc(var(--cw) * 0.17) / 1 var(--font-ui);
+	pointer-events: none;
+}
+
+/* Glass: a pale sheen across the face. */
+.card.is-up[data-upgrade='glass'] .card__front::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	background: linear-gradient(130deg, rgb(255 255 255 / 0) 30%, rgb(200 240 255 / 0.45) 45%, rgb(255 255 255 / 0) 60%);
+	pointer-events: none;
+}
+
+/* Stone: a grey wash, to say it only goes home. */
+.card.is-up[data-upgrade='stone'] .card__front::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	background: rgb(90 84 100 / 0.22);
+	pointer-events: none;
+}
+
+/* ---------- the shop ---------- */
+
+.klonk-shop {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	color: var(--paper);
+}
+
+.shop__scroll {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+.shop__body {
+	container-type: inline-size;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	width: 100%;
+	max-width: 880px;
+	margin: 0 auto;
+	padding: 18px max(14px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+}
+
+.shop__next {
+	padding: 12px 16px;
+	border: 3px solid var(--ink);
+	background: var(--panel);
+	color: var(--panel-ink);
+	box-shadow: 5px 5px 0 var(--shadow);
+}
+
+.shop__next p {
+	margin: 0;
+	font: 500 17px/1.35 var(--font-display);
+}
+
+.shop__next small {
+	margin-right: 8px;
+	font-size: 12px;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+
+.shop__next.is-boss {
+	background: color-mix(in srgb, var(--red) 14%, var(--panel));
+}
+
+.shop__boss {
+	margin-top: 6px !important;
+	font-family: var(--font-ui) !important;
+	font-size: 16px !important;
+}
+
+.shop__h {
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
+	margin: 12px 0 0;
+	font: 700 24px/1 var(--font-display);
+	color: var(--paper);
+	text-shadow: 2px 2px 0 var(--ink-2);
+}
+
+.shop__h small {
+	font-size: 15px;
+	color: color-mix(in srgb, var(--paper) 70%, transparent);
+	text-shadow: none;
+}
+
+.packs {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+	gap: 14px;
+}
+
+.pack {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 12px 14px 14px;
+	border: 3px solid var(--ink);
+	background: var(--panel);
+	color: var(--panel-ink);
+	box-shadow: 6px 6px 0 var(--shadow);
+}
+
+.pack__face {
+	display: grid;
+	place-items: center;
+	height: 76px;
+	border: 3px solid var(--ink);
+	background: var(--pack, var(--teal));
+	color: var(--paper);
+	font: 700 42px/1 var(--font-display);
+	text-shadow: 3px 3px 0 var(--ink-2);
+}
+
+.pack--charm {
+	--pack: #7a4fa0;
+}
+
+.pack--trick {
+	--pack: var(--teal);
+}
+
+.pack--upgrade {
+	--pack: #b8772c;
+}
+
+.pack--foil .pack__face {
+	background: linear-gradient(135deg, var(--pack) 0%, #f3b4d8 35%, #9fd6e4 55%, var(--mustard) 75%, var(--pack) 100%);
+}
+
+.pack__name {
+	margin: 0;
+	font: 700 21px/1.05 var(--font-display);
+}
+
+.pack__what {
+	margin: 0;
+	color: var(--muted);
+	font-size: 15px;
+	line-height: 1.35;
+	flex: 1;
+}
+
+.pack.is-sold {
+	opacity: 0.55;
+}
+
+.owned-list,
+.up-list {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.up-list {
+	flex-direction: row;
+	flex-wrap: wrap;
+}
+
+.owned {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 10px;
+	border: 3px solid var(--ink);
+	background: var(--panel);
+	color: var(--panel-ink);
+	box-shadow: 4px 4px 0 var(--shadow);
+}
+
+.owned--uncommon {
+	background: color-mix(in srgb, var(--rare-uncommon) 45%, var(--panel));
+}
+
+.owned--rare {
+	background: color-mix(in srgb, var(--rare-rare) 45%, var(--panel));
+}
+
+.owned--none {
+	color: var(--muted);
+	font-size: 15px;
+}
+
+.owned__main {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	flex: 1;
+	min-width: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	text-align: left;
+	font: inherit;
+	cursor: pointer;
+}
+
+div.owned__main {
+	cursor: default;
+}
+
+.owned__main b {
+	font: 700 18px/1.1 var(--font-display);
+}
+
+.owned__main small {
+	font-size: 14px;
+	line-height: 1.3;
+	color: var(--muted);
+}
+
+.dialog .owned {
+	box-shadow: none;
+}
+
+.up-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 5px 10px 5px 6px;
+	border: 3px solid var(--ink);
+	background: var(--up, var(--panel));
+	color: var(--ink);
+	font: 700 15px/1 var(--font-display);
+	box-shadow: 3px 3px 0 var(--shadow);
+}
+
+.up-chip--gold {
+	--up: var(--up-gold);
+}
+
+.up-chip--glass {
+	--up: var(--up-glass);
+}
+
+.up-chip--stone {
+	--up: var(--up-stone);
+}
+
+.up-chip--wild {
+	--up: var(--up-wild);
+}
+
+.up-chip--lucky {
+	--up: var(--up-lucky);
+}
+
+.shop__go {
+	margin-top: 14px;
+	min-height: 56px;
+	font-size: 21px;
+}
+
+/* A card label with its suit shape. */
+.ctag {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	padding: 2px 5px;
+	border: 2px solid var(--ink);
+	background: var(--paper);
+	color: var(--black);
+	font: 700 15px/1 var(--font-display);
+	vertical-align: middle;
+}
+
+.ctag--red {
+	color: var(--red);
+}
+
+.ctag__pip {
+	width: 13px;
+	height: 13px;
+	fill: currentColor;
+}
+
+/* ---------- dialogs ---------- */
+
+.item__tag {
+	display: inline-block;
+	margin: 0 0 12px;
+	padding: 4px 8px;
+	border: 2px solid var(--ink);
+	background: var(--rare-common);
+	font: 700 13px/1 var(--font-display);
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.item__tag--uncommon {
+	background: var(--rare-uncommon);
+}
+
+.item__tag--rare {
+	background: var(--rare-rare);
+}
+
+.picks {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+	gap: 10px;
+}
+
+.pick {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+	padding: 10px 12px 12px;
+	border: 3px solid var(--ink);
+	background: var(--rare-common);
+	color: var(--ink);
+	text-align: left;
+	font: 500 15px/1.3 var(--font-ui);
+	cursor: pointer;
+	box-shadow: 4px 4px 0 var(--shadow);
+	transition: transform 70ms ease;
+}
+
+.pick--uncommon {
+	background: var(--rare-uncommon);
+}
+
+.pick--rare {
+	background: var(--rare-rare);
+}
+
+.pick small {
+	font: 700 12px/1 var(--font-display);
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+
+.pick b {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font: 700 21px/1.1 var(--font-display);
+}
+
+.pick--up {
+	border-left: 12px solid var(--up, var(--ink));
+}
+
+.pick:hover {
+	transform: translate(-1px, -2px);
+}
+
+.pick:active {
+	transform: translate(2px, 2px);
+	box-shadow: 1px 1px 0 var(--shadow);
+}
+
+.cleared__score {
+	margin: 0 0 12px;
+	font: 500 22px/1 var(--font-display);
+	color: var(--muted);
+}
+
+.cleared__score b {
+	font-size: 46px;
+	color: var(--ink);
+}
+
+.pay {
+	margin: 0 0 6px;
+	padding: 0;
+	list-style: none;
+	border: 3px solid var(--ink);
+}
+
+.pay li {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: 12px;
+	padding: 8px 12px;
+	font: 500 17px/1.2 var(--font-display);
+}
+
+.pay li + li {
+	border-top: 2px dotted color-mix(in srgb, var(--ink) 35%, transparent);
+}
+
+.pay small {
+	color: var(--muted);
+	font-size: 14px;
+}
+
+.pay b {
+	font-size: 20px;
+	font-variant-numeric: tabular-nums;
+}
+
+.pay__total {
+	background: var(--mustard);
+}
+
+.pay__total b {
+	font-size: 26px;
+}
+
+.boss__table {
+	margin: 0 0 8px;
+	font: 500 17px/1.2 var(--font-display);
+	color: var(--muted);
+}
+
+.dialog--boss .dialog__panel {
+	border-top: 10px solid var(--red);
+}
+
+.boss__text {
+	font: 700 22px/1.3 var(--font-display);
+}
+
+.dialog--klonk .win__stats {
+	margin-bottom: 6px;
+}
+
+/* ---------- the Klonk card on the title screen ---------- */
+
+.modes--klonk {
+	container-type: inline-size;
+	grid-template-columns: 1fr;
+}
+
+.mode--klonk {
+	background: color-mix(in srgb, var(--mustard) 22%, var(--panel));
+}
+
+.mode--klonk .mode__blurb {
+	min-height: 0;
+}
+
+.klonk-card__text {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.klonk-card__kicker {
+	margin: 0;
+	font: 700 13px/1 var(--font-display);
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--red);
+}
+
+.klonk-card__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	margin-top: 4px;
+}
+
+.klonk-card__actions .btn {
+	min-height: 52px;
+	font-size: 19px;
+}
+
+.klonk-card__actions .btn small {
+	margin-left: 6px;
+	font: 500 13px/1 var(--font-ui);
+	opacity: 0.8;
+}
+
+@container (min-width: 640px) {
+	.mode--klonk {
+		display: grid;
+		grid-template-columns: minmax(200px, 300px) 1fr;
+		gap: 20px;
+		align-items: center;
+	}
+
+	.mode--klonk .mode__art {
+		height: 150px;
+		margin: 0;
+	}
+}
+
+/* ---------- the tutorial coach ---------- */
+
+.coach {
+	position: absolute;
+	left: 50%;
+	z-index: 40;
+	width: min(520px, calc(100% - 24px));
+	padding: 12px 14px;
+	border: 3px solid var(--ink);
+	background: var(--paper);
+	color: var(--ink);
+	box-shadow: 6px 6px 0 var(--shadow);
+	transform: translateX(-50%);
+	/* Taps go through to the cards under it. Only its buttons catch them. */
+	pointer-events: none;
+}
+
+.coach.is-bump {
+	animation: coach-in 280ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+@keyframes coach-in {
+	from {
+		opacity: 0;
+		transform: translate(-50%, 12px);
+	}
+}
+
+.coach__text {
+	margin: 0;
+	font: 500 16px/1.4 var(--font-ui);
+}
+
+.coach__actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+	margin-top: 10px;
+	pointer-events: auto;
+}
+
+.coach__actions .btn {
+	min-height: 40px;
+	font-size: 15px;
+}
+
+.coach__actions .btn--ghost {
+	color: var(--muted);
+	border-color: transparent;
+}
+
+.coach__actions [hidden] {
+	display: none;
+}
+
+/* The tutorial's spotlight on part of the HUD. Still: a still table does no work. */
+.is-spot {
+	outline: 4px solid var(--mustard);
+	outline-offset: 3px;
+}
+
+.coach--shop {
+	position: static;
+	width: auto;
+	transform: none;
+	pointer-events: auto;
+}

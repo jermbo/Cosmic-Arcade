@@ -9,7 +9,7 @@ const FOUNDATIONS = ['f0', 'f1', 'f2', 'f3'];
 export class Klondike extends Rules {
 	readonly mode = 'klondike' as const;
 	readonly pileIds = ['stock', 'waste', ...FOUNDATIONS, ...TABLEAU];
-	override readonly hasCheats = true;
+	override readonly hasCheats: boolean = true;
 
 	constructor(opts: DealOptions, seed: number) {
 		super(makeDeck(['S', 'H', 'D', 'C']), opts, seed);
@@ -35,12 +35,16 @@ export class Klondike extends Rules {
 		return this.isRun(state, pile, index, this.fits(state));
 	}
 
-	/** One rank down and the other color. The wild card fits either color, both ways. */
-	private fits(state: State) {
-		const wild = state.wild ?? null;
+	/** One rank down and the other color. A wild card fits either color, both ways. */
+	protected fits(state: State) {
 		return (lower: CardDef, upper: CardDef) =>
 			lower.rank === upper.rank + 1 &&
-			(isRed(lower.suit) !== isRed(upper.suit) || lower.id === wild || upper.id === wild);
+			(isRed(lower.suit) !== isRed(upper.suit) || this.isWild(state, lower.id) || this.isWild(state, upper.id));
+	}
+
+	/** The cheat's wild card. Klonk adds its Wild upgrades. */
+	protected isWild(state: State, id: number): boolean {
+		return id === (state.wild ?? null);
 	}
 
 	protected canPlace(state: State, move: Move): boolean {

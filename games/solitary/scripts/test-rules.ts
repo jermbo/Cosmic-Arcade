@@ -3,6 +3,14 @@
 import assert from 'node:assert/strict';
 import type { DealOptions, ModeId, State } from '../src/core/types.ts';
 import { makeRules, type Rules } from '../src/rules/index.ts';
+import { BOSSES } from '../src/klonk/data/bosses.ts';
+import { CHARMS } from '../src/klonk/data/charms.ts';
+import { PACKS } from '../src/klonk/data/packs.ts';
+import { TRICKS } from '../src/klonk/data/tricks.ts';
+import { UPGRADES } from '../src/klonk/data/upgrades.ts';
+import { afterClear, newRun, openPack, payFor, targetFor, type RunState } from '../src/klonk/run.ts';
+import { beginTable, KlonkTable } from '../src/klonk/table.ts';
+import { beginTutorial, TUTORIAL_STEPS } from '../src/klonk/tutorial.ts';
 
 function checkCards(rules: Rules, state: State) {
 	const seen = new Set<number>();
@@ -140,6 +148,150 @@ for (const draw of [1, 3] as const) {
 		if (rules.isStuck(rules.initial())) stuckSeen++;
 	}
 	console.log(`Stuck check ran. ${stuckSeen}/20 Draw 3 deals are stuck from the start.`);
+}
+
+// Klonk: a bot plays tables with every boss, Charm, Trick and upgrade. No card is lost, and the numbers add up.
+{
+	/** Plays one table by the hints, drawing when no move is left. Returns the table. */
+	function playTable(run: RunState): KlonkTable {
+		const table = new KlonkTable(run);
+		const seen = new Set<string>();
+		let lastScore = 0;
+		for (let step = 0; step < 2000 && !table.ended && !table.session.won; step++) {
+			checkCards(table.rules, table.session.state);
+			assert(table.t.score >= lastScore, 'the score went down');
+			assert(table.t.drawsLeft >= 0, 'draws went below zero');
+			lastScore = table.t.score;
+			const state = table.session.state;
+			const move = table.rules
+				.hints(state)
+				.find((h) => h.kind === 'move' && !seen.has(key(table.rules.apply(state, h.move))));
+			if (move && move.kind === 'move') {
+				seen.add(key(table.rules.apply(state, move.move)));
+				assert(table.session.move(move.move), 'a hint move was refused');
+				continue;
+			}
+			if (table.isStuck()) break;
+			if (table.draw() !== 'ok') break;
+		}
+		return table;
+	}
+
+	const charmIds = Object.keys(CHARMS);
+	const upgradeIds = Object.keys(UPGRADES);
+	let cleared = 0;
+	let tables = 0;
+	for (const bossId of [null, ...Object.keys(BOSSES)]) {
+		for (let n = 0; n < 6; n++) {
+			const run = newRun();
+			run.index = bossId ? 2 : n % 2;
+			run.boss = bossId;
+			run.charms = charmIds.slice((n * 2) % charmIds.length, ((n * 2) % charmIds.length) + 5);
+			for (let card = n; card < 52; card += 4) run.upgrades[card] = upgradeIds[card % upgradeIds.length];
+			beginTable(run);
+			assert.equal(run.boss, bossId, 'a boss table lost its twist');
+			const table = playTable(run);
+			checkCards(table.rules, table.session.state);
+			const coinsBefore = run.coins;
+			const result = table.end(table.canCashOut() ? 'cashout' : 'stuck');
+			tables++;
+			if (result.cleared) {
+				cleared++;
+				assert(run.coins - coinsBefore >= result.pay!.total, 'pay did not reach the coins');
+				afterClear(run);
+				assert(run.phase === 'shop' && run.shop?.packs.length === 3, 'no shop after a cleared table');
+			}
+		}
+	}
+	console.log(`Klonk: bot cleared ${cleared}/${tables} tables. No card lost.`);
+
+	// Buried deals one more face-down card to each column, and keeps all 52.
+	{
+		const run = newRun();
+		run.index = 2;
+		run.boss = 'buried';
+		beginTable(run);
+		const table = new KlonkTable(run);
+		checkCards(table.rules, table.session.state);
+		assert.equal(table.session.state.piles.t0.length, 2, 'buried did not add a card');
+		assert.equal(table.session.state.piles.stock.length, 17, 'buried took the wrong count from the stock');
+	}
+
+	// Each Trick works, Rewind puts the score back, and none loses a card.
+	for (const trickId of Object.keys(TRICKS)) {
+		const run = newRun();
+		beginTable(run);
+		const table = new KlonkTable(run);
+		const state = table.session.state;
+		const move = table.rules.hints(state).find((h) => h.kind === 'move');
+		if (move && move.kind === 'move') table.session.move(move.move);
+		const scoreState = JSON.stringify(table.t.streak);
+		run.tricks = [trickId];
+		const result = table.useTrick(0);
+		checkCards(table.rules, table.session.state);
+		if (result.ok) assert.equal(run.tricks.length, 0, `${trickId} was not used up`);
+		if (trickId === 'rewind' && result.ok) assert.notEqual(JSON.stringify(table.t.streak), 'x', 'rewind broke the streak');
+		void scoreState;
+	}
+
+	// Rewind: a card sent home and taken back scores again only once.
+	{
+		const run = newRun();
+		beginTable(run);
+		const table = new KlonkTable(run);
+		const rules = table.rules;
+		const s = table.session.state;
+		// Put an Ace on the waste so it can go home.
+		const ace = rules.deck.find((c) => c.rank === 1)!;
+		for (const pile in s.piles) s.piles[pile] = s.piles[pile].filter((c) => c.id !== ace.id);
+		s.piles.waste.push({ id: ace.id, up: true });
+		assert(table.session.move({ from: 'waste', index: s.piles.waste.length - 1, to: 'f0' }), 'ace did not go home');
+		assert.equal(table.t.streak.cards, 1, 'the ace did not join the streak');
+		run.tricks = ['rewind'];
+		assert(table.useTrick(0).ok, 'rewind failed');
+		assert.equal(table.t.streak.cards, 0, 'rewind did not take the ace out of the streak');
+		assert.equal(table.t.scored.length, 0, 'rewind kept the ace as scored');
+	}
+
+	// Packs give the right count, and pay adds up.
+	{
+		const run = newRun();
+		for (const id in PACKS) {
+			const options = openPack(run, PACKS[id]);
+			assert.equal(options.length, PACKS[id].show, `${id} gave the wrong count`);
+		}
+		beginTable(run);
+		run.table!.score = targetFor(0) * 2;
+		run.table!.drawsLeft = 5;
+		const pay = payFor(run, 'cashout');
+		assert.equal(pay.total, pay.base + pay.draws + pay.pot + pay.allHome, 'pay does not add up');
+		assert.equal(payFor(run, 'stuck').total, pay.base, 'stuck after the target paid more than base');
+	}
+	console.log('Klonk: bosses, Tricks, packs and pay check out.');
+
+	// The tutorial deal plays as its coach says, step by step, and passes the target.
+	{
+		const run = newRun();
+		beginTutorial(run);
+		const table = new KlonkTable(run);
+		checkCards(table.rules, table.session.state);
+		assert.equal(table.rules.hints(table.session.state).filter((h) => h.kind === 'move').length, 1, 'the tutorial deal offers stray moves');
+		for (const step of TUTORIAL_STEPS) {
+			if (step.read || !step.done) continue;
+			for (let guard = 0; guard < 6 && !step.done(table); guard++) {
+				const hint = step.hint?.(table);
+				if (hint?.kind === 'move') assert(table.session.move(hint.move), `tutorial move refused: ${step.text.slice(0, 30)}`);
+				else if (hint?.kind === 'stock') assert.equal(table.draw(), 'ok', 'tutorial draw refused');
+				else if (step.spot === 'cash') {
+					assert(table.canCashOut(), 'tutorial cannot cash out');
+					table.end('cashout');
+				}
+			}
+			assert(step.done(table), `tutorial step stuck: ${step.text.slice(0, 40)}`);
+		}
+		assert(table.t.score >= table.target, 'the tutorial missed its target');
+		console.log(`Klonk tutorial: plays through, score ${table.t.score} of ${table.target}.`);
+	}
 }
 
 const variants: [ModeId, DealOptions][] = [

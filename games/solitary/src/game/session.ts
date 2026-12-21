@@ -5,7 +5,14 @@ import { countPlayed } from '../store/bests.ts';
 import { clearGame, saveGame, type SavedGame } from '../store/savegame.ts';
 import { settings } from '../store/settings.ts';
 
-export type ChangeKind = 'move' | 'stock' | 'undo' | 'auto' | 'restore' | 'cheat';
+export type ChangeKind = 'move' | 'stock' | 'undo' | 'auto' | 'restore' | 'cheat' | 'trick';
+
+/** For a mode that is not a classic game (Klonk): its own rules, and no classic save or stats. */
+export interface SessionSetup {
+	rules?: Rules;
+	/** Count plays and keep the classic save. Default true. */
+	track?: boolean;
+}
 
 export interface Change {
 	kind: ChangeKind;
@@ -50,10 +57,14 @@ export class Session {
 	private stuckFor: State | null = null;
 	private stuck = false;
 
-	constructor(mode: ModeId, opts: DealOptions, seed: number, saved?: SavedGame) {
+	/** Counts plays and keeps the classic save. Off for Klonk. */
+	readonly track: boolean;
+
+	constructor(mode: ModeId, opts: DealOptions, seed: number, saved?: SavedGame, setup: SessionSetup = {}) {
 		this.mode = mode;
 		this.opts = { ...opts };
-		this.rules = makeRules(mode, this.opts, seed);
+		this.rules = setup.rules ?? makeRules(mode, this.opts, seed);
+		this.track = setup.track ?? true;
 		this.state = saved ? saved.state : this.rules.initial();
 		if (saved) {
 			this.moves = saved.moves;
@@ -99,7 +110,7 @@ export class Session {
 	private begin() {
 		if (!this.started) {
 			this.started = true;
-			countPlayed(this.variant);
+			if (this.track) countPlayed(this.variant);
 		}
 		this.syncClock();
 	}
@@ -181,6 +192,19 @@ export class Session {
 		this.emit('cheat', before, undefined, id);
 		this.afterPlayer();
 		return true;
+	}
+
+	/** A new board from outside the rules (a Klonk Trick). One step of undo. */
+	applyState(next: State) {
+		this.flush();
+		if (this.won) return;
+		const before = this.state;
+		this.push();
+		this.state = next;
+		this.moves++;
+		this.begin();
+		this.emit('trick', before);
+		this.afterPlayer();
 	}
 
 	/** No way forward without a cheat. Kept for the current board only. */
@@ -292,7 +316,7 @@ export class Session {
 		if (this.won || !this.rules.isWon(this.state)) return false;
 		this.won = true;
 		this.syncClock();
-		clearGame();
+		if (this.track) clearGame();
 		this.onWin();
 		return true;
 	}
@@ -325,7 +349,7 @@ export class Session {
 	}
 
 	persist() {
-		if (this.won || !this.started) return;
+		if (!this.track || this.won || !this.started) return;
 		saveGame({
 			v: 1,
 			mode: this.mode,

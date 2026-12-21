@@ -274,3 +274,27 @@ parent: README.md
 **Choice:** A drafted starter set in the spec. The owner marks it up.
 
 **Reason:** It is fast to react to a full draft, and it all goes into data files for play-tests.
+
+## D23. More draws, lower early targets
+
+**Date:** 2026-12-21
+
+**Question:** Are 20 draws and a first target of 100 fair?
+
+**Options:** Keep the draft. Raise the draws and lower the early targets.
+
+**Choice:** 24 draws (one full pass of the stock). Targets 50, 80, 120, then 200, 300, 420, then 600, 800, 1100.
+
+**Reason:** A bot test scored a median near 40 on a plain table with 20 draws. Most runs would end on table 1. The owner tunes from here after play-tests.
+
+## D24. A tutorial that shows, not tells
+
+**Date:** 2026-12-21
+
+**Question:** How does a new player learn Klonk?
+
+**Options:** A page of written rules. A rigged practice table with a coach.
+
+**Choice:** A rigged practice table. A coach bubble gives one step at a time and waits for the player to do it, with the card or counter lit up. Then a short tour of the shop. The written rules stay, but short.
+
+**Reason:** The owner found that the written rules did not make sense. Doing each step once teaches the streak, the draw and the cash out faster.

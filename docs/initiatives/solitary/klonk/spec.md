@@ -22,7 +22,7 @@ Classic Klondike is long, and it has no stakes. A deal takes many minutes, and a
 
 Klonk: a short run of Klondike tables. Each table has a score target and a small budget of draws. Cards sent home between two draws make a streak, and a draw cashes it in. Between tables, a shop sells packs of Charms, Tricks and card upgrades. Every 3rd table is a boss with a twist.
 
-Example: table 2 has a target of 150 and 20 draws. The player sends 3♥, 4♥, 5♥ and 6♥ home with no draw, and clears a column in the middle. The streak is 18 points × mult 8 = 144. They draw, and the *klonk* sounds. Two streaks later they pass the target with 9 draws left. They push on for the pot, get 2 more streaks, and cash out with 6 draws left: base pay, 6 Coins for the draws, and the pot. In the shop they buy a Small Charm pack and take Red Letter.
+Example: table 3 is a boss with a target of 120 and 24 draws. The player sends 3♥, 4♥, 5♥ and 6♥ home with no draw, and clears a column in the middle. The streak is 18 points × mult 8 = 144. They draw, and the *klonk* sounds. Two streaks later they pass the target with 9 draws left. They push on for the pot, get 2 more streaks, and cash out with 6 draws left: base pay, 6 Coins for the draws, and the pot. In the shop they buy a Small Charm pack and take Red Letter.
 
 ## In scope
 
@@ -37,17 +37,19 @@ Example: table 2 has a target of 150 and 20 draws. The player sends 3♥, 4♥, 
    - d. A column cleared in a streak doubles the mult of the streak
    - e. A draw cashes in the streak: points × mult goes to the score. Cash out and the end of a table also cash in the streak
    - f. Moves between columns do not end a streak
-   - g. The HUD shows the live streak: points × mult
+   - g. A card scores once a table, even if it comes back down from a foundation
+   - h. Each column counts a clear once a table: the first time it is empty
+   - i. The HUD shows the live streak: points × mult
 3. Draws (D4, D5)
    - a. Each table gives a number of draws. Each draw deals one card from the stock to the waste
-   - b. An empty stock turns over at no cost. The waste goes back as the stock
+   - b. An empty stock turns over at no cost, and it does not end the streak. The waste goes back as the stock
    - c. The HUD shows the draws left
    - d. The draw budget may change after play-tests (D4)
 4. The end of a table (D6, D7)
    - a. When the score reaches the target, a Cash out button shows
    - b. Cash out pays: base pay + 1 Coin for each unused draw + the pot
    - c. The pot is 1 Coin for each 10% of the target that the score is past it
-   - d. Out of draws, or no move and no draw left, ends the table
+   - d. Out of draws, or no move and no draw left, ends the table. The player sees a "No moves left" sheet first, and can use a Trick
    - e. If the table ends this way after the target, the pay is the base pay only
    - f. If the table ends this way before the target, the run is over
    - g. All 52 cards home ends the table with a cash out and a bonus
@@ -82,6 +84,7 @@ Example: table 2 has a target of 150 and 20 draws. The player sends 3♥, 4♥, 
     - a. Every 3rd table is a boss with one twist from the boss list
     - b. The twist shows before the table starts
     - c. Twists that hit your build come only from set 2
+    - d. The shop shows the next boss twist, so the player can plan for it
 11. Save (D18)
     - a. The run saves after every move
     - b. One run at a time. A new run asks to end the old one
@@ -90,7 +93,14 @@ Example: table 2 has a target of 150 and 20 draws. The player sends 3♥, 4♥, 
     - a. Solitary's deck and themes, with a plain HUD: score, target, draws, streak, Coins, Charm and Trick slots
     - b. Upgraded cards show a simple mark on the card
     - c. The cash-in plays a *klonk* sound
-13. Data (D22)
+13. Tutorial (D24)
+    - a. A rigged practice table: A♥ over 2♥, 4♥ over 5♥, 3♥ on top of the stock, 8 draws. Every other column shows a black card
+    - b. A coach bubble gives one step at a time and waits until the player does it. It lights up the card to move, the stock, or the part of the HUD it talks about
+    - c. The steps: the target, a card home, the streak, a column clear, a draw that cashes in, why draws matter, a longer streak, and the cash out
+    - d. After the cash out, the shop shows a short note on packs. "Next table" ends the tutorial
+    - e. A new player's first run offers the tutorial. The Klonk card and the How to play sheet have it too
+    - f. The tutorial is never saved and sets no best. A real run in progress stays saved
+14. Data (D22)
     - a. Charms, Tricks, upgrades, boss twists, packs and numbers are data files
     - b. The starter set below is a draft (not confirmed: tune after play-tests)
 
@@ -102,10 +112,10 @@ All of it is a draft for the owner to mark up.
 
 | Number | Value |
 | --- | --- |
-| Draws a table | 20 |
-| Targets, set 1 | 100, 150, boss 220 |
-| Targets, set 2 | 300, 400, boss 550 |
-| Targets, set 3 | 700, 900, boss 1200 |
+| Draws a table | 24 (one full pass of the stock) |
+| Targets, set 1 | 50, 80, boss 120 |
+| Targets, set 2 | 200, 300, boss 420 |
+| Targets, set 3 | 600, 800, boss 1100 |
 | Endless target | ×1.4 each table |
 | Base pay | 4 Coins, boss 6 Coins |
 | Unused draw | 1 Coin each |
@@ -137,10 +147,10 @@ All of it is a draft for the owner to mark up.
 
 | Trick | Effect |
 | --- | --- |
-| Rewind | Undo your last 3 moves. Draws are not given back |
+| Rewind | Undo your last 3 moves. It stops at a draw |
 | Peek | See the next 3 stock cards |
 | Pocket Draws | +4 draws this table |
-| Lift | Turn one face-down card face up |
+| Lift | Turn up the deepest face-down card in the column that hides the most |
 | Any Color | The next card you place ignores color |
 | Hold | Your next draw does not end the streak |
 
@@ -165,7 +175,7 @@ All of it is a draft for the owner to mark up.
 | Tight Fist | Set 1 | 8 fewer draws |
 | Dull Clears | Set 1 | A column clear does not double the mult |
 | Muzzle | Set 2 | One random Charm is turned off for this table |
-| Blindfold | Set 2 | Upgraded cards are dealt face down |
+| Blindfold | Set 2 | Upgraded cards show no mark |
 | Taxman | Set 2 | The pot pays nothing this table |
 
 ## Out of scope
@@ -186,4 +196,5 @@ All of it is a draft for the owner to mark up.
 - [ ] Each Charm, Trick, upgrade and boss twist in the starter set works
 - [ ] Changing a number in the data files changes the game, with no other code change
 - [ ] A run picks up after the app closes, at the same move
+- [ ] The tutorial plays through on a phone, and a new player can explain a streak after it
 - [ ] `npm test` passes, and checks that a run loses no card
