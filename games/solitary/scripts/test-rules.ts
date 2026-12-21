@@ -270,6 +270,23 @@ for (const draw of [1, 3] as const) {
 	}
 	console.log('Klonk: bosses, Tricks, packs and pay check out.');
 
+	// The end-of-table sweep sends home only cards that can go straight home, and they score.
+	{
+		const run = newRun();
+		beginTutorial(run);
+		const table = new KlonkTable(run);
+		let sent = 0;
+		for (let move = table.homeMove(); move; move = table.homeMove()) {
+			assert.equal(table.rules.kind(move.to), 'foundation', 'the sweep moved a card off home');
+			assert(table.session.move(move), 'the sweep move was refused');
+			sent++;
+		}
+		// The tutorial deal: A♥, then 2♥ under it. 4♥ waits for 3♥ in the stock.
+		assert.equal(sent, 2, `the sweep sent ${sent} cards, not 2`);
+		assert(table.t.streak.cards === 2, 'the swept cards did not score');
+		checkCards(table.rules, table.session.state);
+	}
+
 	// The tutorial deal plays as its coach says, step by step, and passes the target.
 	{
 		const run = newRun();

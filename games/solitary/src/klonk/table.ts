@@ -1,5 +1,5 @@
 import { randomSeed } from '../core/rng.ts';
-import { cloneState, type State } from '../core/types.ts';
+import { cloneState, type Move, type State } from '../core/types.ts';
 import { Session, type Change, type ChangeKind } from '../game/session.ts';
 import { CHARMS, type CharmEffect } from './data/charms.ts';
 import { NUMBERS } from './data/numbers.ts';
@@ -190,6 +190,25 @@ export class KlonkTable {
 	}
 
 	/** End the table. The streak cashes in first. */
+	/** A card that can go straight home now: the top of a column, or the waste top. No draws, no column moves. */
+	homeMove(): Move | null {
+		if (this.ended) return null;
+		this.session.flush();
+		const state = this.session.state;
+		for (const from of this.rules.pileIds) {
+			const kind = this.rules.kind(from);
+			if (kind !== 'tableau' && kind !== 'waste') continue;
+			const index = state.piles[from].length - 1;
+			if (index < 0 || !state.piles[from][index].up) continue;
+			for (const to of this.rules.pileIds) {
+				if (this.rules.kind(to) !== 'foundation') continue;
+				const move = { from, index, to };
+				if (this.rules.canMove(state, move)) return move;
+			}
+		}
+		return null;
+	}
+
 	end(how: EndHow): TableResult {
 		this.session.flush();
 		this.ended = true;

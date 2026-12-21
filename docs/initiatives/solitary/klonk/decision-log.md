@@ -323,3 +323,15 @@ parent: README.md
 
 **Reason:** A bot test with doubling scored a median in the thousands and a top tenth near a million. Adding +5 keeps a clear exciting and the scores readable. With no Charms, a bot passes 450 on about 3 tables in 4. The owner tunes from here after play-tests.
 
+## D27. The last cards go home when a table ends
+
+**Date:** 2026-12-21
+
+**Question:** A player can end a table with cards that could still go home, and not know it. Do we play those out for them?
+
+**Options:** Leave the table as it is. Send home the cards that can go straight home. Play the table out as far as it goes, with draws and column moves.
+
+**Choice:** Send home the cards that can go straight home: column tops and the waste top, again and again until none can. They score into the streak before the cash in. There are no draws and no column moves. If this puts all 52 home, the table pays the All 52 bonus.
+
+**Reason:** Players miss easy points because they are not sure a move is left. Playing the whole table out would take away the risk of playing on for the pot, so the sweep only takes what is in plain sight.
+

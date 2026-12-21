@@ -55,6 +55,7 @@ Example: table 3 is a boss with a target of 700. In pass 1 the player sends 9 ca
    - e. If the table ends this way after the target, the pay is the base pay only
    - f. If the table ends this way before the target, the run is over
    - g. All 52 cards home ends the table with a cash out and a bonus
+   - h. When a table ends in any way, each card that can go straight home goes home first, one at a time, and scores. That is a column top or the waste top. It does not draw or move cards between columns (D27)
 5. The run (D8)
    - a. 3 sets. Each set is 2 tables and a boss table
    - b. Win the 9th table to win the run. Then the player can go on in endless mode

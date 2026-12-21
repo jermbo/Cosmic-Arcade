@@ -55,6 +55,8 @@ export class KlonkScreen {
 	/** Tutorial steps the player read and tapped "Got it" on. */
 	private acked = new Set<number>();
 	private coachAt = -1;
+	/** The last cards are going home at the end of a table. */
+	private sweeping = false;
 
 	constructor(hooks: KlonkScreenHooks) {
 		this.hooks = hooks;
@@ -327,11 +329,15 @@ export class KlonkScreen {
 
 	// ---------- the end of a table ----------
 
-	private endTable(how: EndHow) {
+	/** The table ends: first send home every card that can go straight home, then cash in and pay. */
+	private async endTable(how: EndHow) {
 		const table = this.table;
 		const run = this.run;
-		if (!table || !run || table.ended) return;
+		if (!table || !run || table.ended || this.sweeping) return;
 		this.view.cancelHold();
+		const swept = await this.sweepHome(table);
+		if (this.table !== table || table.ended) return;
+		if (swept && table.rules.isWon(table.session.state)) how = 'allHome';
 		const result = table.end(how);
 		this.view.refresh();
 		if (!run.tutorial) updateBests((b) => ({ bestStreak: Math.max(b.bestStreak, run.stats.bestStreak) }));
@@ -346,6 +352,28 @@ export class KlonkScreen {
 				).then(() => this.runOver(result));
 			}, 350);
 		}
+	}
+
+	/** Play the last cards home, one at a time, with no input. Returns how many went. */
+	private async sweepHome(table: KlonkTable): Promise<number> {
+		if (!table.homeMove()) return 0;
+		this.sweeping = true;
+		this.view.el.inert = true;
+		this.view.toast('Sending the last cards home');
+		let count = 0;
+		try {
+			for (let move = table.homeMove(); move && count < 52; move = table.homeMove()) {
+				if (!table.session.move(move)) break;
+				count++;
+				await new Promise((resolve) => window.setTimeout(resolve, 230));
+				if (this.table !== table) break;
+			}
+			await new Promise((resolve) => window.setTimeout(resolve, 250));
+		} finally {
+			this.sweeping = false;
+			this.view.el.inert = false;
+		}
+		return count;
 	}
 
 	private showCleared(result: TableResult) {
