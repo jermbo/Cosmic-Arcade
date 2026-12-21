@@ -309,7 +309,7 @@ parent: README.md
 
 **Choice:** Passes. Drawing is free. Each table has 3 passes through the stock. Turning the stock over ends the pass and cashes in the streak. Each unused pass pays 2 Coins at cash out. The HUD shows the pass, the empty stock says what a tap will do, each card home shows its points and the mult, and a new table says the target is all that is needed. Spare Pocket, Second Wind, Hold, Rewind, Tight Fist and the old Pocket Draws (now Extra Pass) change to match. This replaces D4 and D5.
 
-**Reason:** Drawing is how Klondike is played, so charging for it felt like a penalty. With passes, the player plays the Klondike they know, a deal can be finished, and the choice is whether to send a card home now or save it for a bigger pass. Old saved runs are dropped (save v2).
+**Reason:** Drawing is how Klondike is played, so charging for it felt like a penalty. With passes, the player plays the Klondike they know, a deal can be finished, and the choice is whether to send a card home now or save it for a bigger pass. A saved run from before is dropped on load. The save key stays v1 until the rules are locked.
 
 ## D26. A column clear adds mult
 

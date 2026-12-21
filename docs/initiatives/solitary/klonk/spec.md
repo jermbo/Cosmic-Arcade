@@ -1,6 +1,6 @@
 ---
 name: Klonk spec
-description: "The agreed scope of Klonk: streak scoring, passes through the stock, the cash out, the run, the shop of packs, bosses, saves, and the starter set of Charms, Tricks, upgrades and boss twists."
+description: "The agreed scope of Klonk: streak scoring, passes through the stock, the cash out, the run, the shop of packs, bosses, saves, and the starter numbers. The content is in the catalog."
 altitude: initiative
 tags:
   - solitary
@@ -104,7 +104,7 @@ Example: table 3 is a boss with a target of 700. In pass 1 the player sends 9 ca
     - f. The tutorial is never saved and sets no best. A real run in progress stays saved
 14. Data (D22)
     - a. Charms, Tricks, upgrades, boss twists, packs and numbers are data files
-    - b. The starter set below is a draft (not confirmed: tune after play-tests)
+    - b. The numbers below and the content in the [catalog](catalog.md) are a draft (not confirmed: tune after play-tests)
 
 ## Starter set
 
@@ -129,57 +129,9 @@ All of it is a draft for the owner to mark up.
 | Charm slots | 5 |
 | Trick slots | 2 |
 
-### Charms
+### Charms, Tricks, upgrades and boss twists
 
-| Charm | Rarity | Effect |
-| --- | --- | --- |
-| Red Letter | Common | Hearts and Diamonds add +3 points each |
-| Black Book | Common | Spades and Clubs add +3 points each |
-| Low Road | Common | Cards 2 to 5 add double points |
-| Court Favor | Common | Jacks, Queens and Kings add +2 mult each |
-| Deep Dig | Common | Each face-down card turned up adds +1 mult |
-| Spare Pocket | Uncommon | +1 pass each table |
-| Penny Jar | Uncommon | +1 Coin each time a streak of 4 or more cashes in |
-| Clean Sweep | Uncommon | A column clear adds +10 mult, not +5 |
-| Suit Run | Uncommon | 3 cards of one suit in a row in a streak: +4 mult |
-| Second Wind | Uncommon | Your first turnover each table keeps the streak going |
-| Kingmaker | Rare | Any card can go in an empty column |
-| Long Haul | Rare | A streak of 6 or more cards scores ×1.5 |
-
-### Tricks
-
-| Trick | Effect |
-| --- | --- |
-| Rewind | Undo your last 3 moves. It stops at a turnover |
-| Peek | See the next 3 stock cards |
-| Extra Pass | +1 pass this table |
-| Lift | Turn up the deepest face-down card in the column that hides the most |
-| Any Color | The next card you place ignores color |
-| Hold | Your next turnover keeps the streak going |
-
-### Upgrades
-
-| Upgrade | Effect |
-| --- | --- |
-| Gold | +3 Coins when the card goes home |
-| Glass | ×2 mult when the card goes home. 1 in 4 times it breaks and becomes a plain card |
-| Stone | +20 points when the card goes home, but it cannot move between columns |
-| Wild | It goes on either color, and either color goes on it |
-| Lucky | 1 in 5 times it adds +10 mult when it goes home |
-
-### Boss twists
-
-| Twist | From | Effect |
-| --- | --- | --- |
-| Threes | Set 1 | The stock deals 3 cards at a time. Only the top one plays |
-| Buried | Set 1 | Each column starts with one more face-down card |
-| Cold Hearts | Set 1 | Hearts add no points |
-| Locked Doors | Set 1 | Empty columns stay empty |
-| Tight Fist | Set 1 | One pass fewer |
-| Dull Clears | Set 1 | A column clear adds no mult |
-| Muzzle | Set 2 | One random Charm is turned off for this table |
-| Blindfold | Set 2 | Upgraded cards show no mark |
-| Taxman | Set 2 | The pot pays nothing this table |
+The [catalog](catalog.md) lists each one, with its effect, its id, its build and why it is there.
 
 ## Out of scope
 
@@ -196,7 +148,7 @@ All of it is a draft for the owner to mark up.
 - [ ] A streak scores points × mult, and turning the stock over cashes it in
 - [ ] Cash out pays the base pay, the unused passes and the pot. Running out after the target pays the base pay only
 - [ ] The shop sells 3 packs, and the player can buy as many as they can afford
-- [ ] Each Charm, Trick, upgrade and boss twist in the starter set works
+- [ ] Each Charm, Trick, upgrade and boss twist in the [catalog](catalog.md) works
 - [ ] Changing a number in the data files changes the game, with no other code change
 - [ ] A run picks up after the app closes, at the same move
 - [ ] The tutorial plays through on a phone, and a new player can explain a streak after it

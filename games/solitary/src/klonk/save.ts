@@ -1,14 +1,24 @@
 import { load, remove, save } from '../store/storage.ts';
 import type { RunState } from './run.ts';
 
-// A change of shape bumps the key: old runs are dropped, not moved.
-// v2: passes, not draws.
-const RUN_KEY = 'solitary.klonk.run.v2';
+// The key stays v1 while Klonk is in play-tests. When the shape changes, a saved run that does not fit
+// is dropped on load, not moved. Bump the key once the rules are locked.
+const RUN_KEY = 'solitary.klonk.run.v1';
 const BEST_KEY = 'solitary.klonk.bests.v1';
+
+/** A saved run has the shape this build expects. Add a check here when the shape changes. */
+function fits(run: Partial<RunState>): run is RunState {
+	if (run.v !== 1 || !run.stats || !Array.isArray(run.charms) || !run.upgrades) return false;
+	const table = run.table;
+	if (table && (typeof table.pass !== 'number' || typeof table.passes !== 'number')) return false;
+	return true;
+}
 
 export function loadRun(): RunState | null {
 	const run = load<Partial<RunState>>(RUN_KEY, {});
-	return run.v === 2 && run.stats ? (run as RunState) : null;
+	if (fits(run)) return run;
+	if (run.v !== undefined) remove(RUN_KEY);
+	return null;
 }
 
 export function saveRun(run: RunState) {

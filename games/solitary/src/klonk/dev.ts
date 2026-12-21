@@ -8,6 +8,7 @@ import { isBoss, type RunState } from './run.ts';
 import type { KlonkTable } from './table.ts';
 
 // Play-test commands in the browser console: `klonk.help()`. On in dev, or with ?dev in the address.
+// Documented in docs/initiatives/solitary/klonk/play-test-commands.md: change both together.
 
 /** What the commands need from the Klonk screen. */
 export interface KlonkDevHost {

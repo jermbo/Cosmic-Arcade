@@ -48,7 +48,7 @@ export interface ShopState {
 }
 
 export interface RunState {
-	v: 2;
+	v: 1;
 	/** The table being played, or next, from 0. */
 	index: number;
 	coins: number;
@@ -70,7 +70,7 @@ export interface RunState {
 
 export function newRun(): RunState {
 	return {
-		v: 2,
+		v: 1,
 		index: 0,
 		coins: NUMBERS.startCoins,
 		charms: [],

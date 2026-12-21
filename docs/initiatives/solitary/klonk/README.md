@@ -10,7 +10,7 @@ tags:
 
 # Klonk
 
-Solitary (`games/solitary`) plays Klondike, Spider and FreeCell with the standard rules. Klonk is a new mode on the title screen. It takes plain Klondike and makes it a short run: each table has a score target, 3 passes through the stock, and a shop between tables where Coins buy packs of Charms, Tricks and card upgrades. The [decision log](decision-log.md) records each choice, and the [spec](spec.md) holds the agreed scope and the starter set.
+Solitary (`games/solitary`) plays Klondike, Spider and FreeCell with the standard rules. Klonk is a new mode on the title screen. It takes plain Klondike and makes it a short run: each table has a score target, 3 passes through the stock, and a shop between tables where Coins buy packs of Charms, Tricks and card upgrades. The [decision log](decision-log.md) records each choice, the [spec](spec.md) holds the agreed scope and the numbers, the [catalog](catalog.md) lists every Charm, Trick, upgrade and boss, and the play each one is there to push, and the [play-test commands](play-test-commands.md) page lists the console commands for testing.
 
 ## Goals
 
@@ -39,7 +39,7 @@ Solitary (`games/solitary`) plays Klondike, Spider and FreeCell with the standar
 - Boss tables, with twists that hit your build from set 2.
 - A save after every move.
 - A tutorial: a rigged practice table with a coach, then a look at the shop.
-- The starter set of content in the [spec](spec.md).
+- The starter set of content in the [catalog](catalog.md).
 
 ## Not in this version
 
