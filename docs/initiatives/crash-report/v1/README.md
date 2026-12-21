@@ -14,15 +14,15 @@ Crash Report (`games/crash-report`) is a chain-reaction game: launch one car int
 
 ## Build order
 
-Build one part, play-test it, then start the next.
+The parts were built in one go ([D2](decision-log.md#d2-build-everything-before-the-play-test)). The owner play-tests them together.
 
 | Step | Part | Status |
 | ---- | ---- | ------ |
-| 1 | [Evening News](#1-evening-news) | Not started |
-| 2 | [Odd jobs](#2-odd-jobs) | Not started |
-| 3 | [Big surprises](#3-big-surprises) | Not started |
-| 4 | [Daily crash](#4-daily-crash) | Not started |
-| 5 | [Release checks](#5-release-checks) | Not started |
+| 1 | [Evening News](#1-evening-news) | Built, needs a play test |
+| 2 | [Odd jobs](#2-odd-jobs) | Built, needs a play test |
+| 3 | [Big surprises](#3-big-surprises) | Built, needs a play test |
+| 4 | [Daily crash](#4-daily-crash) | Built, needs a play test |
+| 5 | [Release checks](#5-release-checks) | Built, needs a play test |
 
 ## 1. Evening News
 
@@ -37,10 +37,10 @@ After a run, a short TV news show reports the crash.
 
 **What is new:** code that picks the moments, the news cameras, the banner, and a data file of headlines. A replay can only run from the start, so the game must run the sim quickly, with no picture, to reach each moment.
 
-**To decide:**
+**Decided:**
 
-- Does the show play after each run, or only after a good one?
-- Does it have a news reader on the screen, or only a voice-like sound and text?
+- The show plays by itself only after a good run. A button on the results shows it after any other run ([D3](decision-log.md#d3-the-news-plays-by-itself-only-after-a-good-run)).
+- The news reader is Connie, a traffic cone in a tie ([D4](decision-log.md#d4-the-news-reader-is-a-traffic-cone)).
 
 **Done when:** a run ends with a show that matches what happened, and a retry is still one tap away.
 
@@ -55,10 +55,9 @@ Small, funny tasks for each junction. They give a reason to replay a junction an
 
 **What is new:** rules such as "without" and "with this car", a list of jobs for each junction, and a reward.
 
-**To decide:**
+**Decided:**
 
-- How many jobs does each junction have, and how many show at once?
-- Is the reward money, or something that money can't buy?
+- Each junction has three jobs, and all three show at once. Each pays money once, and all three together win a roof topper ([D5](decision-log.md#d5-three-jobs-for-each-junction-and-a-roof-topper)).
 
 **Done when:** each junction has jobs, the results screen shows which ones are done, and the save keeps them.
 
@@ -73,9 +72,9 @@ Each junction gets one big thing that the player can set off. Each place then ha
 
 **What is new:** a new kind of object in the sim, with its model, sound and score. The Evening News gets a headline for each one, and some odd jobs can use them.
 
-**To decide:**
+**Decided:**
 
-- Which surprise goes in which junction? Build one first, play-test it, then pick the others.
+- Sleepy Tee has a train, Four Corners a crane, Tanker Alley a gas station, Market Cross a fireworks stall, The Whirl a giant globe, and Gridlock Grand the news blimp ([D6](decision-log.md#d6-one-surprise-for-each-junction-set-off-by-the-player)).
 
 **Done when:** all six junctions have a surprise, and in the bot test (`npm run bot`) the `idle` player still scores low.
 
@@ -90,17 +89,16 @@ Each day, all players get the same junction, the same traffic and the same car.
 
 **What is new:** the pick from the date, a screen for today, a best score for the day, and the share button.
 
-**To decide:**
+**Decided:**
 
-- Does the player get one try each day, or many tries with the best one kept?
-- Is there a streak?
+- The player can try as often as they like, and the best run counts. Days in a row make a streak ([D7](decision-log.md#d7-the-daily-crash-has-no-limit-of-tries)).
 
 **Done when:** two devices on the same date and the same version get the same junction, traffic and car.
 
 ## 5. Release checks
 
-- Set `garage.testMode` to `false` in `src/config.ts`. While it is on, each car is free and money has no use.
-- Check the goals and the prices of the cars again, because the new parts change how much money a player earns.
+- Done: `garage.testMode` is `false` in `src/config.ts`. An old save keeps its own value ([D8](decision-log.md#d8-test-mode-is-off-and-hidden)).
+- Check the goals and the prices of the cars in the play test. The bot now scores higher when it uses the surprise: in the middle run about $255K in Sleepy Tee, $890K in Four Corners, $1.1M in Tanker Alley, $2M in Market Cross and $1M in The Whirl. The goals and prices did not change.
 
 ## Not in this version
 

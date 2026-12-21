@@ -7,20 +7,22 @@
  * - random pushes one way and uses the Crashbreaker at a random time.
  * - keen steers at traffic on the way in, then pushes to the nearest vehicle and uses the Crashbreaker when vehicles are close.
  *
+ * A fourth player, showman, pushes to the trigger of the big surprise first, and then plays like keen.
+ *
  * After that, keen plays the other cars, to compare them.
  *
  * Run: npm run bot [runs] [junction id]
  */
 import { CONFIG } from '../src/config.ts';
 import type { CarId } from '../src/config.ts';
-import { LEVELS } from '../src/levels/index.ts';
+import { jobDone, LEVELS } from '../src/levels/index.ts';
 import type { LevelDef } from '../src/levels/types.ts';
 import { quantize } from '../src/sim/replay.ts';
 import { makeRng } from '../src/sim/rng.ts';
 import { initPhysics, Sim } from '../src/sim/sim.ts';
 import type { StepInput } from '../src/sim/sim.ts';
 
-type Player = 'idle' | 'random' | 'keen';
+type Player = 'idle' | 'random' | 'keen' | 'showman';
 
 interface Plan {
 	seed: number;
@@ -89,14 +91,23 @@ function play(level: LevelDef, plan: Plan, player: Player, car: CarId) {
 		const crash = sim.phase === 'crash';
 		input.aim = plan.aim;
 		input.launch = sim.phase === 'aim' && steps >= plan.aimSteps;
-		input.steer = sim.phase !== 'approach' ? 0 : player === 'keen' ? steerAt(sim) : player === 'idle' ? 0 : plan.steer;
+		input.steer = sim.phase !== 'approach' ? 0 : player === 'keen' || player === 'showman' ? steerAt(sim) : player === 'idle' ? 0 : plan.steer;
 		input.nx = 0;
 		input.nz = 0;
 		input.breaker = false;
 		input.power = false;
 		if (crash) {
 			crashSteps++;
-			if (player === 'keen') chase(sim, input);
+			if (player === 'keen' || player === 'showman') chase(sim, input);
+			if (player === 'showman' && sim.surprise.state === 'armed') {
+				const t = sim.surprise.trigger.pos;
+				const dx = t[0] - sim.player.pos[0];
+				const dz = t[2] - sim.player.pos[2];
+				const d = Math.hypot(dx, dz) || 1;
+				input.nx = dx / d;
+				input.nz = dz / d;
+				input.breaker = d < CONFIG.breaker.radius;
+			}
 			input.power = player === 'keen' && crashSteps % 45 === 40;
 			if (player === 'random') {
 				input.nx = plan.pushX;
@@ -127,7 +138,8 @@ function play(level: LevelDef, plan: Plan, player: Player, car: CarId) {
 	}
 	const { money, bestChain: chain, wrecks, bonus, breakerCount: breakers } = sim;
 	power = sim.powerCount;
-	const result = { money, chain, wrecks, time: real, bonus: { ...bonus }, breakers, power, blasts, firstHit, steps, px: sim.player.pos[0], pz: sim.player.pos[2] };
+	const facts = sim.facts();
+	const result = { facts, money, chain, wrecks, time: real, bonus: { ...bonus }, breakers, power, blasts, firstHit, steps, px: sim.player.pos[0], pz: sim.player.pos[2] };
 	sim.free();
 	return result;
 }
@@ -138,7 +150,7 @@ const only = process.argv[3];
 for (const level of LEVELS) {
 	if (only && level.id !== only) continue;
 	console.log(level.id);
-	for (const [player, car] of [['idle', 'boomer'], ['random', 'boomer'], ['keen', 'boomer'], ['keen', 'trickster'], ['keen', 'hopper'], ['keen', 'bruiser']] as const) {
+	for (const [player, car] of [['idle', 'boomer'], ['random', 'boomer'], ['keen', 'boomer'], ['showman', 'boomer'], ['keen', 'trickster'], ['keen', 'hopper'], ['keen', 'bruiser']] as const) {
 		const rng = makeRng(7);
 		const results = [];
 		let ms = 0;
@@ -168,9 +180,13 @@ for (const level of LEVELS) {
 			return [0.1, 0.5, 0.9].map((f) => sorted[Math.min(runs - 1, Math.floor(f * runs))].toFixed(digits)).join('/');
 		};
 		const mean = (key: 'bus' | 'tanker' | 'barrel'): string => (results.reduce((sum, r) => sum + r.bonus[key], 0) / runs).toFixed(1);
+		const fact = (id: 'surpriseHits' | 'height'): string => {
+			const sorted = results.map((r) => r.facts[id]).sort((x, y) => x - y);
+			return [0.1, 0.5, 0.9].map((f) => sorted[Math.min(runs - 1, Math.floor(f * runs))]).join('/');
+		};
 		const hits = results.filter((r) => r.firstHit).length;
 		console.log(
-			`  ${player.padEnd(6)} ${car.padEnd(9)} p10/p50/p90: money ${spread('money')} | chain ${spread('chain')} | wrecks ${spread('wrecks')} | real seconds ${spread('time', 1)} | breakers ${spread('breakers')} | power ${spread('power')} | car blasts ${spread('blasts')} | mean bus ${mean('bus')} tanker ${mean('tanker')} barrel ${mean('barrel')} | hit ${hits}/${runs} | ${(ms / steps).toFixed(2)} ms/step`,
+			`  ${player.padEnd(6)} ${car.padEnd(9)} p10/p50/p90: money ${spread('money')} | chain ${spread('chain')} | wrecks ${spread('wrecks')} | real seconds ${spread('time', 1)} | breakers ${spread('breakers')} | power ${spread('power')} | car blasts ${spread('blasts')} | mean bus ${mean('bus')} tanker ${mean('tanker')} barrel ${mean('barrel')} | hit ${hits}/${runs} | surprise ${results.filter((r) => r.facts.surprise > 0).length}/${runs} wrecks ${fact('surpriseHits')} | height ${fact('height')} | jobs ${level.jobs.map((job) => results.filter((r) => jobDone(job, r.facts, car)).length).join(' ')} | ${(ms / steps).toFixed(2)} ms/step`,
 		);
 	}
 }

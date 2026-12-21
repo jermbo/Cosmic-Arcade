@@ -26,6 +26,9 @@ Run each command in this folder.
 | Sound             | `src/audio.ts`. All sound is made in code.                     |
 | Menus and HUD     | `index.html`, `src/style.css`, `src/ui.ts`.                    |
 | Input             | `src/input.ts`. Keyboard, mouse, touch, gamepad.               |
+| Big surprises     | `src/sim/surprise.ts` (rules), `src/render/surprises.ts` (picture and roof toppers). |
+| Evening News      | `src/news/`. `headlines.ts` has the words, `story.ts` picks the moments, `desk.ts` shows the studio. |
+| Daily crash       | `src/daily.ts`. What the date picks, the streak and the text to share. |
 | The loop          | `src/game.ts`.                                                 |
 
 ## Add a junction
@@ -33,6 +36,20 @@ Run each command in this folder.
 1. Copy a file in `src/levels/` and change the data. `types.ts` tells what each field means.
 2. Add it to the list in `src/levels/index.ts`.
 3. Run `npm run bot` to see what scores are possible, then set the goals.
+
+## Big surprises and odd jobs
+
+`surprise` in a junction file says which big thing it has, where it is and where its trigger is. Keep the trigger away from the straight line of the launch, or `idle` sets it off.
+
+`jobs` in a junction file holds the odd jobs. A job is a list of rules: at least, at most, or with one car. All rules must hold at the end of the run. `FactId` in `types.ts` lists what a rule can count. The reward for all the jobs of a junction is its `topper`.
+
+## Evening News
+
+The game notes the first hit, the surprise or the biggest blast, and the last wreck, with the frame of the replay. The show plays the replay again and runs it with no picture between the moments. To add a joke, add a line to `src/news/headlines.ts`: when it fits, the headline and the quote.
+
+## Daily crash
+
+The date on the device picks the junction, the traffic and the car. Two players on the same version get the same run. A new junction or car changes the picks of all days.
 
 ## Cars
 
@@ -50,4 +67,4 @@ The sim uses a fixed time step and gives the same run for the same traffic seed 
 
 ## The bot
 
-`npm run bot 60` plays each junction 60 times, each time with other traffic. Add a junction id to play only that one: `npm run bot 60 sleepy-tee`. Three players take turns: `idle` does nothing after the launch, `random` pushes one way, and `keen` goes for the nearest vehicle. The scores must go up in that order. Then `keen` plays the other cars. Their scores must stay close, so no car is the only good one. The bot warns when the same inputs give two different runs.
+`npm run bot 60` plays each junction 60 times, each time with other traffic. Add a junction id to play only that one: `npm run bot 60 sleepy-tee`. The players take turns: `idle` does nothing after the launch, `random` pushes one way, and `keen` goes for the nearest vehicle. The scores must go up in that order. `showman` goes for the big surprise first, and shows how often it can be set off and what it hits. Then `keen` plays the other cars. Their scores must stay close, so no car is the only good one. The bot warns when the same inputs give two different runs.

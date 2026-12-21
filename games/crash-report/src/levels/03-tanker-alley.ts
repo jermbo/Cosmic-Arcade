@@ -36,4 +36,11 @@ export const tankerAlley: LevelDef = {
 		{ kind: 'chain', target: 35 },
 		{ kind: 'bonus', what: 'tanker', target: 3 },
 	],
+	surprise: { kind: 'station', name: 'The gas station', hint: 'Hit the front pump to light the gas station.', trigger: [10, 15], at: [18, 17.4], heading: 90 },
+	jobs: [
+		{ text: 'Light the gas station before any wreck, then reach $300,000', pay: 300_000, rules: [{ atLeast: 300_000, of: 'money' }, { atLeast: 1, of: 'surprise' }, { atMost: 0, of: 'beforeSurprise' }] },
+		{ text: 'Send a wreck 15 m into the air', pay: 300_000, rules: [{ atLeast: 15, of: 'height' }] },
+		{ text: 'Take the Bruiser and ram 6 vehicles', pay: 500_000, rules: [{ car: 'bruiser' }, { atLeast: 6, of: 'rammed' }] },
+	],
+	topper: 'duck',
 };

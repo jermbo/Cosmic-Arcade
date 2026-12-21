@@ -1,4 +1,4 @@
-import type { VehicleKind } from '../config.ts';
+import type { CarId, VehicleKind } from '../config.ts';
 
 /** A point on the ground: x, then z. North is -z, east is +x. */
 export type Point = [number, number];
@@ -43,6 +43,8 @@ export interface ParkedDef {
 	at: Point;
 	/** Heading in degrees. 0 points to +z, 90 points to +x. */
 	heading: number;
+	/** The ice cream van. Some odd jobs ask the player to spare it. */
+	vip?: boolean;
 }
 
 export interface BuildingDef {
@@ -57,6 +59,58 @@ export type GoalDef =
 	| { kind: 'chain'; target: number }
 	| { kind: 'wrecks'; target: number }
 	| { kind: 'bonus'; what: 'bus' | 'tanker' | 'barrel'; target: number };
+
+/** What a run counts, for the odd jobs. */
+export type FactId =
+	| 'money'
+	| 'chain'
+	| 'wrecks'
+	| 'bus'
+	| 'tanker'
+	| 'barrel'
+	| 'breakers'
+	/** 1 when the player set off the big surprise. */
+	| 'surprise'
+	/** Vehicles that the surprise itself hit, wrecked before or not. */
+	| 'surpriseHits'
+	/** Vehicles that were wrecked before the surprise went off. */
+	| 'beforeSurprise'
+	/** 1 when the ice cream van is wrecked. */
+	| 'vip'
+	| 'hopBus'
+	| 'rammed'
+	| 'slipped'
+	/** The highest that a vehicle flew, in metres. */
+	| 'height';
+
+/** One rule of an odd job: a count to reach, a count to stay under, or the car to drive. */
+export type JobRule = { atLeast: number; of: FactId } | { atMost: number; of: FactId } | { car: CarId };
+
+/** A small, funny task. All of its rules must be true at the end of one run. */
+export interface JobDef {
+	text: string;
+	/** Money, paid once. */
+	pay: number;
+	rules: JobRule[];
+}
+
+/** A thing for the roof of the car. The player gets it for all the odd jobs of a junction. */
+export type TopperId = 'cone' | 'lights' | 'duck' | 'party' | 'globe' | 'crown';
+
+export type SurpriseKind = 'train' | 'crane' | 'station' | 'fireworks' | 'globe' | 'blimp';
+
+export interface SurpriseDef {
+	kind: SurpriseKind;
+	/** What the banner calls it, and what the player must hit. */
+	name: string;
+	hint: string;
+	/** The thing to hit. Keep it off the lanes, or traffic hits it. */
+	trigger: Point;
+	/** The middle of the surprise: the crossing, the mast of the crane, the pumps, the stall, the plinth, the middle of the circle. */
+	at: Point;
+	/** The line of the track, the arm of the crane or the row of pumps, in degrees. */
+	heading: number;
+}
 
 export interface LevelDef {
 	id: string;
@@ -84,4 +138,8 @@ export interface LevelDef {
 		speed: number;
 	};
 	goals: GoalDef[];
+	surprise: SurpriseDef;
+	jobs: JobDef[];
+	/** The reward for all the odd jobs. */
+	topper: TopperId;
 }

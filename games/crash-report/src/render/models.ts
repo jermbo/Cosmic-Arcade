@@ -1,10 +1,12 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import muscleCarUrl from '../../3d-assets/muscle-car.glb?url';
 import { CONFIG } from '../config.ts';
 import type { CarId } from '../config.ts';
-import type { EntityKind } from '../sim/sim.ts';
+import type { SurpriseKind, TopperId } from '../levels/types.ts';
+import type { Entity } from '../sim/sim.ts';
+import { box, paintGeometry } from './shapes.ts';
+import { iceCreamVan, makeProp, makeTopper, meshOf } from './surprises.ts';
 
 /**
  * Low-poly models made from boxes and cylinders, with one flat colour for each part.
@@ -20,23 +22,6 @@ const TYRE = 0x1f2128;
 const LAMP = 0xfff3b0;
 const TAIL = 0xe5383b;
 const STEEL = 0xcfd6dd;
-
-const colour = new THREE.Color();
-
-function paintGeometry(geometry: THREE.BufferGeometry, hex: number): THREE.BufferGeometry {
-	const flat = geometry.index ? geometry.toNonIndexed() : geometry;
-	const count = flat.getAttribute('position').count;
-	const colours = new Float32Array(count * 3);
-	colour.setHex(hex);
-	for (let i = 0; i < count; i++) colours.set([colour.r, colour.g, colour.b], i * 3);
-	flat.setAttribute('color', new THREE.BufferAttribute(colours, 3));
-	flat.deleteAttribute('uv');
-	return flat;
-}
-
-function box(w: number, h: number, l: number, x: number, y: number, z: number, hex: number): THREE.BufferGeometry {
-	return paintGeometry(new THREE.BoxGeometry(w, h, l).translate(x, y, z), hex);
-}
 
 function wheel(radius: number, x: number, y: number, z: number): THREE.BufferGeometry {
 	return paintGeometry(new THREE.CylinderGeometry(radius, radius, 0.32, 8).rotateZ(Math.PI / 2).translate(x, y, z), TYRE);
@@ -242,6 +227,8 @@ function barrelParts(): THREE.BufferGeometry[] {
 }
 
 let playerTemplate: THREE.Group | null = null;
+/** Height of the roof of the loaded car over the middle of its box. */
+let playerRoof = 0;
 
 /**
  * Loads the player car from the .glb file. Call it once before the first level.
@@ -251,6 +238,7 @@ export async function loadModels(): Promise<void> {
 	try {
 		const gltf = await new GLTFLoader().loadAsync(muscleCarUrl);
 		playerTemplate = fitPlayer(gltf.scene);
+		playerRoof = new THREE.Box3().setFromObject(playerTemplate).max.y;
 	} catch (error) {
 		console.warn('The player car model did not load. The box car is used.', error);
 	}
@@ -302,28 +290,29 @@ function clonePlayer(template: THREE.Group): THREE.Group {
 	return car;
 }
 
-/** Makes the model of one entity. Each model has its own materials, so a wreck can turn dark. */
-export function makeModel(kind: EntityKind, paint: number, car: CarId): THREE.Object3D {
-	if (kind === 'player' && car === 'boomer' && playerTemplate) return clonePlayer(playerTemplate);
-	let parts: THREE.BufferGeometry[];
-	if (kind === 'barrel') {
-		parts = barrelParts();
-	} else if (kind === 'player') {
-		const [w, h, l] = CONFIG.cars[car].size;
-		const builders = { boomer: playerParts, trickster: tricksterParts, hopper: hopperParts, bruiser: bruiserParts };
-		parts = builders[car](w, h, l);
-	} else if (kind === 'oil') {
-		parts = oilParts();
-	} else {
-		const [w, h, l] = CONFIG.vehicles[kind].size;
-		const builders = { car: carParts, van: vanParts, bus: busParts, tanker: tankerParts };
-		parts = builders[kind](w, h, l, paint);
+/** The car of the player, with its topper on the roof. */
+export function makePlayer(car: CarId, topper: TopperId | undefined): THREE.Object3D {
+	const [w, h, l] = CONFIG.cars[car].size;
+	const builders = { boomer: playerParts, trickster: tricksterParts, hopper: hopperParts, bruiser: bruiserParts };
+	const loaded = car === 'boomer' && playerTemplate !== null;
+	const model = loaded && playerTemplate ? clonePlayer(playerTemplate) : meshOf(builders[car](w, h, l));
+	if (topper) {
+		const hat = makeTopper(topper);
+		hat.position.set(0, loaded ? playerRoof : h / 2 - (car === 'bruiser' ? 0.05 : 0.02), -l * 0.04);
+		model.add(hat);
 	}
-	const geometry = mergeGeometries(parts);
-	for (const part of parts) part.dispose();
-	const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-	const mesh = new THREE.Mesh(geometry, material);
-	mesh.castShadow = true;
-	mesh.receiveShadow = true;
-	return mesh;
+	return model;
+}
+
+/** Makes the model of one entity. Each model has its own materials, so a wreck can turn dark. */
+export function makeModel(entity: Entity, car: CarId, topper: TopperId | undefined, surprise: SurpriseKind): THREE.Object3D {
+	const { kind, paint } = entity;
+	if (kind === 'player') return makePlayer(car, topper);
+	if (kind === 'prop') return makeProp(entity.prop ?? 'trigger', surprise);
+	if (kind === 'barrel') return meshOf(barrelParts());
+	if (kind === 'oil') return meshOf(oilParts());
+	const [w, h, l] = CONFIG.vehicles[kind].size;
+	if (entity.vip) return meshOf(iceCreamVan(w, h, l));
+	const builders = { car: carParts, van: vanParts, bus: busParts, tanker: tankerParts };
+	return meshOf(builders[kind](w, h, l, paint));
 }

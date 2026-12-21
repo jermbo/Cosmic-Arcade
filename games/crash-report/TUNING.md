@@ -25,6 +25,7 @@ These are the only things that add time or hold the clock. Set one to 0 to turn 
 | The chain reaches 10, 20, 30... | +1 s | `clock.add.chain`, `clock.chainStep` |
 | The Crashbreaker goes off | +1.5 s | `clock.add.breaker` |
 | Most time that one run can add | 10 s | `clock.maxAdded` |
+| The big surprise goes off | +2.5 s | `clock.add.surprise` |
 | The first hit | Clock holds for 0.8 s | `clock.holdAtFirstHit` |
 | The clock is at 0 and a wreck still burns | Run waits up to 2 s | `clock.waitForFire` |
 
@@ -83,7 +84,29 @@ Only the Boomer charges its Crashbreaker again (`breakerRecharges`). The others 
 
 Each finished run puts all of its money in the bank. A run that the player leaves or restarts pays nothing.
 
-**Test mode** makes each car free to drive. The switch is in the garage. `garage.testMode` in `src/config.ts` sets it for new saves. It is on now: **set it to `false` before the release**, or no player has a reason to buy a car.
+**Test mode** makes each car free to drive. It is off for new saves (`garage.testMode` in `src/config.ts`), and the switch is hidden. Tap the game name on the title seven times to show it in the garage. An old save keeps its own value.
+
+## The big surprises
+
+All in `surprise` in `src/config.ts`. Each surprise has its own block there for speed, size and blast. The place of the trigger is in the junction file.
+
+| What | Setting |
+| --- | --- |
+| Money for setting it off | `surprise.value` |
+| Size and weight of the trigger | `surprise.triggerSize`, `surprise.triggerMass` |
+| How fast another wreck must hit the trigger | `surprise.wreckSpeed` |
+
+The pay and the numbers of the odd jobs are in `jobs` in the junction files.
+
+## The Evening News
+
+All in `news` in `src/config.ts`.
+
+| Feeling | Change | Value now |
+| --- | --- | --- |
+| The studio stays too long | Lower `news.studio` | 3 s |
+| The slow part is too slow or too fast | `news.slow` | 0.32 |
+| A moment lasts too long | Lower `news.longest` | 4 s |
 
 ## If the game feels...
 

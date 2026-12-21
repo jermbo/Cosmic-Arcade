@@ -30,7 +30,7 @@ export const marketCross: LevelDef = {
 		{ kind: 'car', at: [14, 9.2], heading: 270 },
 		{ kind: 'car', at: [9.2, 16], heading: 180 },
 	],
-	barrels: [[-9, 9.6], [-10.2, 10.6], [-9.2, -9.4], [-10.4, -10.4], [9.4, 9.4], [10.6, 10.4], [-9.6, 11.8], [11.8, 9.6]],
+	barrels: [[-9, 9.6], [-10.2, 10.6], [9.4, 9.4], [10.6, 10.4], [-9.6, 11.8], [11.8, 9.6]],
 	buildings: [
 		{ at: [40, -14], size: [30, 10, 9] },
 		{ at: [14, -40], size: [9, 14, 30] },
@@ -50,4 +50,11 @@ export const marketCross: LevelDef = {
 		{ kind: 'chain', target: 40 },
 		{ kind: 'bonus', what: 'barrel', target: 6 },
 	],
+	surprise: { kind: 'fireworks', name: 'The fireworks stall', hint: 'Hit the fireworks stall on the far corner.', trigger: [-10.2, -10.2], at: [-10.2, -10.2], heading: 45 },
+	jobs: [
+		{ text: 'Set off the fireworks and chain 30 hits', pay: 400_000, rules: [{ atLeast: 1, of: 'surprise' }, { atLeast: 30, of: 'chain' }] },
+		{ text: 'Reach $300,000 and wreck no bus', pay: 400_000, rules: [{ atLeast: 300_000, of: 'money' }, { atMost: 0, of: 'bus' }] },
+		{ text: 'Take the Trickster and spin out 3 vehicles on oil', pay: 500_000, rules: [{ car: 'trickster' }, { atLeast: 3, of: 'slipped' }] },
+	],
+	topper: 'party',
 };

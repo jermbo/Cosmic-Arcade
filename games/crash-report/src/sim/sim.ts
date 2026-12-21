@@ -1,10 +1,12 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { CONFIG } from '../config.ts';
-import type { CarId, CarSpec, VehicleKind } from '../config.ts';
-import type { LevelDef } from '../levels/types.ts';
+import type { BlastSpec, CarId, CarSpec, VehicleKind } from '../config.ts';
+import type { FactId, LevelDef } from '../levels/types.ts';
 import { lanePlace, makeLanePath } from './lanes.ts';
 import type { LanePath, LanePlace } from './lanes.ts';
 import { hashText, makeRng } from './rng.ts';
+import { Surprise, surpriseWalls } from './surprise.ts';
+import type { PropId } from './surprise.ts';
 import { rollTraffic } from './traffic.ts';
 import type { RolledTraffic, RolledVehicle } from './traffic.ts';
 
@@ -14,11 +16,11 @@ import type { RolledTraffic, RolledVehicle } from './traffic.ts';
  * so a replay is only the list of inputs.
  */
 
-export type EntityKind = 'player' | VehicleKind | 'barrel' | 'oil';
-/** `laid` is only for an oil slick on the road. */
+export type EntityKind = 'player' | VehicleKind | 'barrel' | 'oil' | 'prop';
+/** `laid` is for an oil slick on the road, and for the parts of the big surprise. */
 export type EntityState = 'driving' | 'parked' | 'wrecked' | 'laid' | 'gone';
 export type Phase = 'aim' | 'approach' | 'crash' | 'done';
-export type BlastSource = 'barrel' | 'car' | 'tanker' | 'breaker';
+export type BlastSource = 'barrel' | 'car' | 'tanker' | 'breaker' | 'surprise' | 'firework';
 export type LightColor = 'green' | 'amber' | 'red';
 
 export interface Entity {
@@ -52,6 +54,10 @@ export interface Entity {
 	exploded: boolean;
 	/** A number from 0 to 1 that picks the paint of the vehicle. */
 	paint: number;
+	/** Which part of the big surprise this is. Only for the kind `prop`. */
+	prop?: PropId;
+	/** The ice cream van. */
+	vip: boolean;
 }
 
 export interface StepInput {
@@ -82,6 +88,9 @@ export type SimEvent =
 	| { type: 'trap'; kind: 'barrel' | 'oil' }
 	| { type: 'hop'; label: string }
 	| { type: 'ram' }
+	/** The player set off the surprise, and later: it reached the traffic. */
+	| { type: 'surprise'; name: string; x: number; z: number; money: number }
+	| { type: 'surpriseLands'; x: number; z: number }
 	| { type: 'chainBreak'; chain: number }
 	| { type: 'end' };
 
@@ -95,6 +104,8 @@ const GROUPS_DRIVE_WILD = (GROUP_DRIVE << 16) | 0xffff;
 const GROUPS_FREE = (GROUP_FREE << 16) | 0xffff;
 
 const DEG = Math.PI / 180;
+/** Parts of a surprise that drivers see and brake for. Nobody expects a train. */
+const STOPS_TRAFFIC = new Set<PropId>(['load', 'canopy', 'blimp']);
 const FORCE_EVENT_FLOOR = 6;
 
 interface Contact {
@@ -149,6 +160,13 @@ export class Sim {
 	/** Real seconds until the run ends for lack of hits, or -1 when no countdown runs. */
 	settleLeft = -1;
 
+	readonly surprise: Surprise;
+	/** Counts for the odd jobs. */
+	private struck = new Set<number>();
+	private tally = { beforeSurprise: 0, vip: 0, hopBus: 0, rammed: 0, slipped: 0, height: 0 };
+	/** True during a blast of the surprise. */
+	private bySurprise = false;
+
 	private world: RAPIER.World;
 	private queue: RAPIER.EventQueue;
 	private byCollider = new Map<number, Entity>();
@@ -197,7 +215,7 @@ export class Sim {
 		);
 		this.groundHandle = ground.handle;
 
-		for (const b of level.buildings) {
+		for (const b of [...level.buildings, ...surpriseWalls(level.surprise)]) {
 			this.world.createCollider(
 				RAPIER.ColliderDesc.cuboid(b.size[0] / 2, b.size[1] / 2, b.size[2] / 2)
 					.setTranslation(b.at[0], b.size[1] / 2, b.at[1])
@@ -217,7 +235,7 @@ export class Sim {
 			this.waiting.push({ line: [], reserve, wait: 0, gap });
 		});
 
-		for (const p of level.parked ?? []) this.addVehicle(p.kind, p.at[0], p.at[1], p.heading * DEG, 'parked');
+		for (const p of level.parked ?? []) this.addVehicle(p.kind, p.at[0], p.at[1], p.heading * DEG, 'parked').vip = p.vip === true;
 		for (const b of level.barrels ?? []) this.addBarrel(b[0], b[1]);
 
 		if (this.car.power === 'traps') {
@@ -228,6 +246,55 @@ export class Sim {
 		const [w, h, l] = this.car.size;
 		this.player = this.addBody('player', [w, h, l], this.car.mass, level.launch.at[0], level.launch.at[1], this.heading * DEG, 'parked');
 		this.player.body.setEnabledRotations(false, false, false, true);
+		this.surprise = this.addSurprise();
+	}
+
+	private addSurprise(): Surprise {
+		return new Surprise(this.level.surprise, {
+			entities: this.entities,
+			player: () => this.player,
+			rng: () => this.rng(),
+			addProp: (prop, size, mass, at, round = false) => {
+				const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(at.x, at.y, at.z).setRotation(yawQuat(at.yaw)));
+				const shape = round ? RAPIER.ColliderDesc.ball(size[0] / 2) : RAPIER.ColliderDesc.cuboid(size[0] / 2, size[1] / 2, size[2] / 2);
+				const collider = this.world.createCollider(shape.setMass(mass).setFriction(0.6).setCollisionGroups(GROUPS_FREE), body);
+				const e = this.register('prop', 'laid', body, collider, size, mass, at.yaw);
+				e.prop = prop;
+				return e;
+			},
+			hide: (e) => this.remove(e),
+			reveal: (e, at) => {
+				e.state = 'laid';
+				e.body.setEnabled(true);
+				e.body.setTranslation({ x: at.x, y: at.y, z: at.z }, true);
+				e.body.setRotation(yawQuat(at.yaw), true);
+				e.prevPos[0] = Number.NaN;
+			},
+			blast: (x, y, z, spec, source, origin) => {
+				this.bySurprise = true;
+				this.link = 1;
+				this.blast(x, y, z, spec, source, origin);
+				this.link = 0;
+				this.bySurprise = false;
+			},
+			touching: (e, visit) => this.touching(e, visit),
+			smash: (e, vx, vy, vz) => this.smash(e, vx, vy, vz),
+			fired: () => {
+				this.tally.beforeSurprise = this.wrecks;
+				this.lastHitTime = this.time;
+				this.addTime(CONFIG.clock.add.surprise);
+				const money = roundMoney(CONFIG.surprise.value * this.multiplier());
+				this.money += money;
+				const { name, trigger } = this.level.surprise;
+				this.events.push({ type: 'surprise', name, x: trigger[0], z: trigger[1], money });
+			},
+			landed: (x, z) => this.events.push({ type: 'surpriseLands', x, z }),
+		});
+	}
+
+	/** What the run counted, for the odd jobs. */
+	facts(): Record<FactId, number> {
+		return { ...this.tally, ...this.bonus, surpriseHits: this.struck.size, money: this.money, chain: this.bestChain, wrecks: this.wrecks, breakers: this.breakerCount, surprise: this.surprise.state === 'armed' ? 0 : 1, height: Math.floor(this.tally.height) };
 	}
 
 	free(): void {
@@ -272,6 +339,7 @@ export class Sim {
 		if (this.phase !== 'aim' && this.phase !== 'done') this.usePower(input, dt);
 		this.driveTraffic(dt);
 		this.slipOnOil(dt);
+		this.surprise.move(dt, this.clock * dt);
 
 		for (const e of this.entities) {
 			if (e.state === 'gone') continue;
@@ -280,6 +348,7 @@ export class Sim {
 		}
 
 		this.world.step(this.queue);
+		this.surprise.touch(this.phase === 'approach' || this.phase === 'crash');
 		this.readTouches();
 		this.readContacts();
 		this.burnFuses(dt);
@@ -373,6 +442,7 @@ export class Sim {
 			link: 0,
 			exploded: false,
 			paint: this.rng(),
+			vip: false,
 		};
 		this.entities.push(e);
 		this.byCollider.set(collider.handle, e);
@@ -596,6 +666,7 @@ export class Sim {
 				const fx = Math.sin(e.yaw);
 				const fz = Math.cos(e.yaw);
 				this.wreck(e);
+				this.tally.slipped++;
 				e.body.setLinvel({ x: fx * e.speed + fz * side * tuning.oilSlide, y: 0, z: fz * e.speed - fx * side * tuning.oilSlide }, true);
 				e.body.setAngvel({ x: 0, y: side * tuning.oilSpin, z: 0 }, true);
 			}
@@ -624,7 +695,8 @@ export class Sim {
 		this.aimZ = 0;
 		this.driveStart = this.time;
 		this.phase = 'approach';
-		const label = target.kind === 'player' || target.kind === 'barrel' || target.kind === 'oil' ? '' : CONFIG.vehicles[target.kind].label;
+		const label = isVehicle(target.kind) ? CONFIG.vehicles[target.kind].label : '';
+		if (target.kind === 'bus') this.tally.hopBus++;
 		this.events.push({ type: 'hop', label });
 
 		old.state = 'wrecked';
@@ -645,6 +717,9 @@ export class Sim {
 	/** What a ram hits flies out of the way, and the car goes on. */
 	private ramInto(e: Entity): void {
 		if (this.time - e.lastFx < 0.25) return;
+		// Nothing moves a train. The trigger of the surprise is light, so it flies like a car.
+		if (e.kind === 'prop' && e.prop !== 'trigger') return;
+		if (e.state === 'driving' || e.state === 'parked') this.tally.rammed++;
 		const tuning = CONFIG.powers.ram;
 		const [x, z] = this.powerWay();
 		const dx = e.pos[0] - this.player.pos[0];
@@ -660,10 +735,44 @@ export class Sim {
 		this.events.push({ type: 'impact', x: e.pos[0], y: e.pos[1], z: e.pos[2], force: 900, big: true, money: 0 });
 	}
 
+	/** Calls `visit` for each entity that touches `e` now. */
+	private touching(e: Entity, visit: (other: Entity) => void): void {
+		const found: Entity[] = [];
+		this.world.contactPairsWith(e.collider, (collider) => {
+			const other = this.byCollider.get(collider.handle);
+			if (!other || other.state === 'gone') return;
+			let close = false;
+			this.world.contactPair(e.collider, collider, (manifold) => {
+				for (let i = 0; i < manifold.numContacts(); i++) if (manifold.contactDist(i) < 0.02) close = true;
+			});
+			if (close) found.push(other);
+		});
+		for (const other of found) visit(other);
+	}
+
+	/** A heavy part of the surprise drives into something and throws it out of the way. */
+	private smash(e: Entity, vx: number, vy: number, vz: number): void {
+		if (e.kind === 'prop' || e.kind === 'oil') return;
+		if (e.kind === 'barrel') {
+			if (!e.exploded && e.fuse < 0) e.fuse = 0;
+			return;
+		}
+		if (this.phase === 'aim' || this.phase === 'done' || this.time - e.lastFx < 0.35) return;
+		if (e === this.player && this.phase === 'approach') this.startCrash(true);
+		if (isVehicle(e.kind)) this.struck.add(e.id);
+		this.wreck(e);
+		e.lastFx = this.time;
+		this.lastHitTime = this.time;
+		const share = Math.min(1, 2 / e.mass + 0.4);
+		e.body.setLinvel({ x: vx * share, y: vy * share, z: vz * share }, true);
+		e.body.setAngvel({ x: (this.rng() - 0.5) * 8, y: (this.rng() - 0.5) * 8, z: (this.rng() - 0.5) * 8 }, true);
+		this.events.push({ type: 'impact', x: e.pos[0], y: e.pos[1], z: e.pos[2], force: 900, big: true, money: 0 });
+	}
+
 	private driveTraffic(dt: number): void {
 		const tuning = CONFIG.traffic;
 		const crashed = this.wrecks > 0;
-		const wrecks = crashed ? this.entities.filter((e) => e.state === 'wrecked' || (e.state === 'parked' && e.kind !== 'barrel' && (e !== this.player || this.phase !== 'approach'))) : [];
+		const wrecks = crashed ? this.entities.filter((e) => e.state === 'wrecked' || (e.state === 'laid' && e.prop !== undefined && STOPS_TRAFFIC.has(e.prop)) || (e.state === 'parked' && e.kind !== 'barrel' && (e !== this.player || this.phase !== 'approach'))) : [];
 		this.sendTraffic(dt, crashed);
 		for (const e of this.entities) {
 			if (e.state !== 'driving') continue;
@@ -883,7 +992,7 @@ export class Sim {
 			}
 			return 0;
 		}
-		if (e.kind === 'player' || e.kind === 'oil') return 0;
+		if (!isVehicle(e.kind)) return 0;
 
 		if (e.state === 'driving') {
 			if (other && !this.softTouch(e, other)) this.wreck(e);
@@ -949,8 +1058,9 @@ export class Sim {
 
 	private wreck(e: Entity): void {
 		if (e.state !== 'driving' && e.state !== 'parked') return;
-		if (e.kind === 'player' || e.kind === 'barrel' || e.kind === 'oil') return;
+		if (!isVehicle(e.kind)) return;
 		e.state = 'wrecked';
+		if (e.vip) this.tally.vip = 1;
 		e.link = this.link;
 		e.lastPaid = this.time;
 		e.collider.setCollisionGroups(GROUPS_FREE);
@@ -998,13 +1108,14 @@ export class Sim {
 		}
 	}
 
-	private blast(x: number, y: number, z: number, full: { radius: number; impulse: number; lift: number }, source: BlastSource, origin: Entity): void {
+	private blast(x: number, y: number, z: number, full: BlastSpec, source: BlastSource, origin: Entity): void {
 		// The first blast of a chain is at full size. A blast that another blast set off is weaker.
 		const size = Math.max(CONFIG.links.smallest, CONFIG.links.fade ** Math.max(0, this.link - 1));
 		const spec = { radius: full.radius * size, impulse: full.impulse * size, lift: full.lift };
 		let thrown = 0;
 		for (const e of this.entities) {
 			if (e === origin || e.state === 'gone' || e.kind === 'oil') continue;
+			if (e.kind === 'prop' && e.prop !== 'trigger') continue;
 			// A blast does not stop a car that the player drives.
 			if (e === this.player && this.phase === 'approach') continue;
 			const p = e.body.translation();
@@ -1013,13 +1124,16 @@ export class Sim {
 			const flat = Math.hypot(dx, dz);
 			const d = Math.hypot(flat, p.y - y);
 			if (d > spec.radius + e.size[2] / 2) continue;
+			// Only the blast of the player sets off the surprise. Barrels go off all the time.
+			if (e.kind === 'prop' && source === 'breaker') this.surprise.fire();
 
 			if (e.kind === 'barrel') {
 				if (!e.exploded && e.fuse < 0) {
 					e.fuse = CONFIG.barrel.fuseBase + d * CONFIG.barrel.fusePerMetre;
 					e.link = this.link;
 				}
-			} else if (e.kind !== 'player') {
+			} else if (isVehicle(e.kind)) {
+				if (this.bySurprise) this.struck.add(e.id);
 				if (e.state !== 'wrecked') this.wreck(e);
 				if (CONFIG.vehicles[e.kind].explodes && !e.exploded) e.fuse = e.fuse < 0 ? CONFIG.tanker.fuse * 0.6 : Math.min(e.fuse, CONFIG.tanker.fuse * 0.6);
 				thrown++;
@@ -1051,6 +1165,8 @@ export class Sim {
 			money = roundMoney(CONFIG.score.breakerBonus * thrown * this.multiplier());
 		} else {
 			if (source === 'tanker') label = 'Tanker blast';
+			else if (source === 'surprise') label = this.level.surprise.name;
+			else if (source === 'firework') label = 'Rocket';
 			else label = 'Car blast';
 			if (source === 'car' && thrown > 0) this.chainTimer = CONFIG.score.chainWindow;
 			money = roundMoney(CONFIG.score.breakerBonus * thrown * this.multiplier());
@@ -1086,6 +1202,7 @@ export class Sim {
 				e.prevPos.set(e.pos);
 				e.prevQuat.set(e.quat);
 			}
+			if (t.y > this.tally.height && e.state === 'wrecked') this.tally.height = t.y;
 			if (t.y < CONFIG.run.killY && e !== this.player) this.remove(e);
 		}
 	}
@@ -1141,8 +1258,9 @@ export class Sim {
 		}
 	}
 
+	/** True while something is on its way to blow up, so the run must not end yet. */
 	private fuseBurning(): boolean {
-		return this.entities.some((e) => e.fuse >= 0 && !e.exploded && e.state !== 'gone');
+		return this.surprise.state === 'running' || this.entities.some((e) => e.fuse >= 0 && !e.exploded && e.state !== 'gone');
 	}
 
 	/** True when a driver who does not brake has a wreck on the lane, close ahead. */
@@ -1162,6 +1280,10 @@ export class Sim {
 		}
 		return false;
 	}
+}
+
+function isVehicle(kind: EntityKind): kind is VehicleKind {
+	return kind in CONFIG.vehicles;
 }
 
 function yawQuat(yaw: number): { x: number; y: number; z: number; w: number } {

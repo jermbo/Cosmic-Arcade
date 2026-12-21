@@ -42,4 +42,11 @@ export const fourCorners: LevelDef = {
 		{ kind: 'chain', target: 18 },
 		{ kind: 'bonus', what: 'bus', target: 2 },
 	],
+	surprise: { kind: 'crane', name: 'The crane', hint: 'Hit the winch to drop the load of the crane.', trigger: [-10.8, 10.6], at: [15, -18], heading: -39.8 },
+	jobs: [
+		{ text: 'Wreck 2 buses without the Crashbreaker', pay: 200_000, rules: [{ atLeast: 2, of: 'bus' }, { atMost: 0, of: 'breakers' }] },
+		{ text: 'Drop the load on 4 vehicles', pay: 200_000, rules: [{ atLeast: 4, of: 'surpriseHits' }] },
+		{ text: 'Take the Hopper and hop into a bus', pay: 300_000, rules: [{ car: 'hopper' }, { atLeast: 1, of: 'hopBus' }] },
+	],
+	topper: 'lights',
 };

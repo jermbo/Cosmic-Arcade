@@ -57,4 +57,11 @@ export const gridlockGrand: LevelDef = {
 		{ kind: 'chain', target: 50 },
 		{ kind: 'bonus', what: 'tanker', target: 3 },
 	],
+	surprise: { kind: 'blimp', name: 'The news blimp', hint: 'Hit the searchlight to bring down the news blimp.', trigger: [-13.6, -14.4], at: [0, 0], heading: 0 },
+	jobs: [
+		{ text: 'Land the blimp on 8 vehicles', pay: 700_000, rules: [{ atLeast: 8, of: 'surpriseHits' }] },
+		{ text: 'Take the Boomer and use the Crashbreaker 3 times', pay: 700_000, rules: [{ car: 'boomer' }, { atLeast: 3, of: 'breakers' }] },
+		{ text: 'Send a wreck 20 m into the air', pay: 700_000, rules: [{ atLeast: 20, of: 'height' }] },
+	],
+	topper: 'crown',
 };

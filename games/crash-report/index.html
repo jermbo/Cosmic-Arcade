@@ -15,6 +15,8 @@
 			<div class="hud__corner hud__corner--top-left">
 				<p class="hud__level" id="hud-level"></p>
 				<ul class="hud__goals" id="hud-goals"></ul>
+				<ul class="hud__goals hud__jobs" id="hud-jobs" aria-label="Odd jobs"></ul>
+				<p class="hud__secret" id="hud-secret"></p>
 			</div>
 
 			<div class="hud__corner hud__corner--top">
@@ -66,6 +68,7 @@
 				<p class="title__tagline">One car. One junction. The biggest pile-up you can cause.</p>
 				<nav class="menu" aria-label="Main menu">
 					<button class="button button--main" id="title-play" type="button">Play</button>
+					<button class="button button--daily" id="title-daily" type="button">Daily crash<small id="title-daily-note"></small></button>
 					<button class="button" id="title-select" type="button">Junctions</button>
 					<button class="button" id="title-garage" type="button">Garage</button>
 					<button class="button" id="title-help" type="button">How to play</button>
@@ -99,7 +102,35 @@
 					<button class="button button--small" id="garage-back" type="button">Done</button>
 				</header>
 				<ol class="cars" id="garage-cars"></ol>
-				<label class="garage__test"><input id="garage-test" type="checkbox" /><span>Test mode: drive each car for free</span></label>
+				<section class="toppers" aria-labelledby="toppers-title">
+					<h3 class="toppers__title" id="toppers-title">Roof toppers</h3>
+					<p class="toppers__note">Do all the odd jobs of a junction to get its topper.</p>
+					<ul class="toppers__list" id="garage-toppers"></ul>
+				</section>
+				<label class="garage__test" id="garage-test-row" hidden><input id="garage-test" type="checkbox" /><span>Test mode: drive each car for free</span></label>
+			</div>
+		</section>
+
+		<section id="screen-daily" class="screen screen--dim" hidden>
+			<div class="panel panel--report daily">
+				<p class="report__tape" id="daily-day"></p>
+				<h2 class="panel__title">Daily crash</h2>
+				<div class="daily__pick">
+					<img class="daily__picture" id="daily-picture" alt="" width="360" height="180" />
+					<div>
+						<p class="daily__junction" id="daily-junction"></p>
+						<p id="daily-car"></p>
+						<p class="daily__streak" id="daily-streak"></p>
+					</div>
+				</div>
+				<p class="daily__note">Same junction, same traffic and same car for everyone today. Try as often as you like. Your best run counts.</p>
+				<p class="daily__best" id="daily-best"></p>
+				<p class="report__headline" id="daily-headline"></p>
+				<nav class="menu menu--row" aria-label="Daily crash menu">
+					<button class="button button--main" id="daily-play" type="button">Play</button>
+					<button class="button" id="daily-share" type="button">Share</button>
+					<button class="button" id="daily-back" type="button">Back</button>
+				</nav>
 			</div>
 		</section>
 
@@ -137,6 +168,7 @@
 			<div class="panel panel--report">
 				<p class="report__tape" id="results-tape">Crash report</p>
 				<h2 class="panel__title" id="results-level"></h2>
+				<p class="report__headline" id="results-headline"></p>
 				<p class="report__total" id="results-money">$0</p>
 				<p class="report__best" id="results-best"></p>
 				<p class="report__bank" id="results-bank"></p>
@@ -146,10 +178,17 @@
 					<div><dt>Bonus hits</dt><dd id="results-bonus">0</dd></div>
 				</dl>
 				<ul class="report__goals" id="results-goals"></ul>
+				<section id="results-jobs-part" aria-labelledby="results-jobs-title">
+					<h3 class="report__subtitle" id="results-jobs-title">Odd jobs</h3>
+					<ul class="report__goals" id="results-jobs"></ul>
+				</section>
+				<p class="report__topper" id="results-topper" hidden></p>
 				<nav class="menu menu--row" aria-label="Results menu">
 					<button class="button button--main" id="results-retry" type="button">Retry same traffic</button>
 					<button class="button" id="results-reroll" type="button">New traffic</button>
 					<button class="button" id="results-next" type="button">Next junction</button>
+					<button class="button" id="results-share" type="button" hidden>Share</button>
+					<button class="button" id="results-news" type="button">Watch the news</button>
 					<button class="button" id="results-garage" type="button">Garage</button>
 					<button class="button" id="results-replay" type="button">Watch best run</button>
 					<button class="button" id="results-select" type="button">Junctions</button>
@@ -169,6 +208,40 @@
 				</nav>
 			</div>
 		</section>
+
+		<div id="news" class="news" hidden>
+			<div class="news__bug"><span class="news__live">Live</span><span class="news__channel">News 9</span></div>
+			<button class="news__skip" type="button">Skip</button>
+			<div class="news__lower">
+				<p class="news__place" id="news-place"></p>
+				<p class="news__strap" id="news-strap"></p>
+				<p class="news__caption" id="news-caption"></p>
+			</div>
+			<div class="news__studio" id="news-studio">
+				<svg class="news__connie" viewBox="0 0 200 220" aria-hidden="true">
+					<path d="M100 12c7 0 11 4 13 11l36 139H51L87 23c2-7 6-11 13-11z" fill="#ff5a1f" stroke="#15161c" stroke-width="5" stroke-linejoin="round" />
+					<path d="M80 50h40l8 31H72z" fill="#fff6e5" />
+					<circle cx="86" cy="98" r="11" fill="#fff6e5" stroke="#15161c" stroke-width="4" />
+					<circle cx="114" cy="98" r="11" fill="#fff6e5" stroke="#15161c" stroke-width="4" />
+					<circle cx="88" cy="99" r="4.5" fill="#15161c" />
+					<circle cx="116" cy="99" r="4.5" fill="#15161c" />
+					<path d="M76 84q10-7 20-2M104 82q10-5 20 2" fill="none" stroke="#15161c" stroke-width="4.5" stroke-linecap="round" />
+					<ellipse class="news__mouth" cx="100" cy="124" rx="12" ry="8" fill="#7a1c1c" stroke="#15161c" stroke-width="4" />
+					<path d="M60 140h80l8 30H52z" fill="#23407a" stroke="#15161c" stroke-width="5" stroke-linejoin="round" />
+					<path d="M86 140h28l-14 14z" fill="#fff6e5" />
+					<path d="M95 152h10l5 18H90z" fill="#e5383b" stroke="#15161c" stroke-width="3" stroke-linejoin="round" />
+					<path d="M8 170h184v48H8z" fill="#ffd23f" stroke="#15161c" stroke-width="5" stroke-linejoin="round" />
+					<path d="M20 218l28-48h26l-28 48zM76 218l28-48h26l-28 48zM132 218l28-48h26l-28 48z" fill="#15161c" />
+				</svg>
+				<div class="news__words">
+					<p class="news__show">Evening News with Connie Cone</p>
+					<h2 class="news__headline" id="news-headline"></h2>
+					<p class="news__quote" id="news-quote"></p>
+				</div>
+			</div>
+			<div class="news__wipe" id="news-wipe" data-state="off"></div>
+			<p class="news__ticker"><span id="news-ticker"></span></p>
+		</div>
 
 		<div id="rotate" class="rotate" hidden>
 			<p>Turn your phone on its side to play.</p>

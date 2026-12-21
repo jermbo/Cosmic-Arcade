@@ -37,7 +37,7 @@ const FLAG_BREAKER = 1;
 const FLAG_POWER = 2;
 
 export function replayVersion(level: LevelDef): number {
-	return hashText(JSON.stringify(CONFIG) + JSON.stringify(level) + 'r5');
+	return hashText(JSON.stringify(CONFIG) + JSON.stringify(level) + 'r6');
 }
 
 export function newReplay(level: LevelDef, seed: number, car: CarId): Replay {

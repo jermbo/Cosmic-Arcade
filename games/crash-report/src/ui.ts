@@ -1,17 +1,17 @@
-import { formatMoney, goalDone, goalText, goalValue, LEVELS } from './levels/index.ts';
+import { formatMoney, goalDone, goalText, goalValue, jobCount, jobDone, jobLost, LEVELS, TOPPERS } from './levels/index.ts';
 import type { RunStats } from './levels/index.ts';
-import type { GoalDef, LevelDef } from './levels/types.ts';
+import type { GoalDef, LevelDef, TopperId } from './levels/types.ts';
 import { CONFIG } from './config.ts';
 import type { CarId, CarSpec } from './config.ts';
 import type { Device } from './input.ts';
 import type { SaveData } from './save.ts';
 
-import { bindVersionDoor, perfOverlay, setPerfOverlay } from '@arcade/app-life';
+import { bindVersionDoor, perfOverlay, secretKnock, setPerfOverlay } from '@arcade/app-life';
 import { APP_VERSION } from './version.ts';
 
 /** The menus and the HUD. They are plain HTML on top of the game view. */
 
-export type ScreenId = 'none' | 'title' | 'select' | 'pause' | 'settings' | 'results' | 'tutorial' | 'garage';
+export type ScreenId = 'none' | 'title' | 'select' | 'pause' | 'settings' | 'results' | 'tutorial' | 'garage' | 'daily';
 
 export interface GarageCar {
 	id: CarId;
@@ -34,6 +34,13 @@ export interface UiHandlers {
 	pickCar(car: CarId): void;
 	buyCar(car: CarId): void;
 	setTestMode(on: boolean): void;
+	/** Puts a topper on the roof, or takes it off. */
+	pickTopper(topper: TopperId | undefined): void;
+	openDaily(): void;
+	playDaily(): void;
+	/** Shares the best run of the day. Resolves to the new text of the button. */
+	shareDaily(): Promise<string>;
+	watchNews(): void;
 	/** Leaves the garage for the screen that it was opened from. */
 	closeGarage(back: ScreenId): void;
 	power(): void;
@@ -76,6 +83,21 @@ export interface HudState {
 	powerText: string;
 	breakerHint: string;
 	stats: RunStats;
+	/** Before the launch, on the way in, or after the hit. */
+	phase: 'aim' | 'approach' | 'crash';
+	/** What to hit for the big surprise. Empty after it went off. */
+	secret: string;
+}
+
+export interface DailyView {
+	day: string;
+	junction: string;
+	car: string;
+	picture: string;
+	streak: number;
+	best: number;
+	tries: number;
+	headline: string;
 }
 
 export interface ResultsData {
@@ -94,6 +116,15 @@ export interface ResultsData {
 	newGoals: boolean[];
 	/** One flag for each goal: reached in this run or before. */
 	doneGoals: boolean[];
+	/** The same two lists for the odd jobs. */
+	newJobs: boolean[];
+	doneJobs: boolean[];
+	/** The topper that this run won, or an empty text. */
+	newTopper: string;
+	headline: string;
+	hasNews: boolean;
+	/** Set for a run of the daily crash: its score of today. */
+	daily: { best: number; tries: number; streak: number } | undefined;
 	nextOpen: boolean;
 	hasReplay: boolean;
 	wasReplay: boolean;
@@ -143,6 +174,11 @@ const TUTORIAL: TutorialPage[] = [
 		},
 	},
 	{
+		title: 'Big surprises',
+		text: 'Each junction hides one big surprise. Look for the pink marker, and push your wreck into what stands under it. It works once in each run, so pick your moment.',
+		keys: { keyboard: [], gamepad: [], touch: [] },
+	},
+	{
 		title: 'Chains and bonus',
 		text: 'Each wreck pays money. Wrecks in quick succession raise the multiplier, and it resets when the chain breaks. Some wrecks burn and then blow up. Drivers stop behind a crash, and that queue is your next target. Buses and tankers pay the most.',
 		keys: { keyboard: [], gamepad: [], touch: [] },
@@ -164,7 +200,7 @@ export class Ui {
 	private settingsReturn: ScreenId = 'title';
 	private tutorialPage = 0;
 	private device: Device = 'keyboard';
-	private shown = { money: -1, moneyValue: 0, mult: 0, time: -1, prompt: '', goals: '', breakerText: '', power: '', car: '' };
+	private shown = { money: -1, moneyValue: 0, mult: 0, time: -1, prompt: '', goals: '', breakerText: '', power: '', car: '', jobs: '', secret: '' };
 	private money = byId('hud-money');
 	private mult = byId('hud-mult');
 	private chain = byId('hud-chain');
@@ -199,6 +235,7 @@ export class Ui {
 			results: byId('screen-results'),
 			tutorial: byId('screen-tutorial'),
 			garage: byId('screen-garage'),
+			daily: byId('screen-daily'),
 		};
 
 		const click = (id: string, action: () => void, sound: 'select' | 'back' = 'select'): void => {
@@ -210,6 +247,22 @@ export class Ui {
 		click('title-play', () => handlers.continueGame());
 		click('title-select', () => handlers.toSelect());
 		click('title-garage', () => handlers.openGarage());
+		click('title-daily', () => handlers.openDaily());
+		click('daily-play', () => handlers.playDaily());
+		click('daily-back', () => handlers.toTitle(), 'back');
+		click('results-news', () => handlers.watchNews());
+		for (const id of ['daily-share', 'results-share']) {
+			click(id, () => {
+				void handlers.shareDaily().then((text) => {
+					byId(id).textContent = text;
+				});
+			});
+		}
+		// Seven quick taps on the game name show the switch of the test mode in the garage.
+		document.querySelector('.title__logo')?.addEventListener('click', secretKnock(() => {
+			byId('garage-test-row').hidden = false;
+			handlers.openGarage();
+		}));
 		click('select-garage', () => handlers.openGarage());
 		click('results-garage', () => handlers.openGarage());
 		click('hud-car', () => handlers.openGarage());
@@ -294,7 +347,65 @@ export class Ui {
 		this.show('garage');
 	}
 
+	openDaily(view: DailyView): void {
+		byId('daily-day').textContent = view.day;
+		byId('daily-junction').textContent = view.junction;
+		byId('daily-car').textContent = `You drive the ${view.car}`;
+		byId<HTMLImageElement>('daily-picture').src = view.picture;
+		byId('daily-streak').textContent = view.streak > 0 ? `${view.streak} ${view.streak === 1 ? 'day' : 'days'} in a row` : '';
+		byId('daily-best').textContent = view.tries > 0 ? `Best today: ${formatMoney(view.best)} in ${view.tries} ${view.tries === 1 ? 'try' : 'tries'}` : 'Not played yet today.';
+		byId('daily-headline').textContent = view.headline;
+		byId('daily-play').textContent = view.tries > 0 ? 'Try again' : 'Play';
+		const share = byId('daily-share');
+		share.hidden = view.best === 0;
+		share.textContent = 'Share';
+		this.show('daily');
+	}
+
+	/** The note on the daily button of the title. */
+	setDailyNote(text: string): void {
+		byId('title-daily-note').textContent = text;
+	}
+
+	private buildToppers(): void {
+		const list = byId('garage-toppers');
+		const focused = list.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.topper : undefined;
+		list.replaceChildren();
+		const add = (id: TopperId | undefined, name: string, open: boolean, note: string): void => {
+			const item = document.createElement('li');
+			const button = document.createElement('button');
+			const picked = this.save.topper === id;
+			button.type = 'button';
+			button.className = 'button button--small' + (picked && open ? ' button--main' : '');
+			button.dataset.topper = id ?? 'none';
+			button.disabled = !open;
+			button.setAttribute('aria-pressed', String(picked));
+			button.textContent = name;
+			if (note) {
+				const small = document.createElement('small');
+				small.textContent = note;
+				button.append(small);
+			}
+			button.addEventListener('click', () => {
+				this.handlers.sound('select');
+				this.handlers.pickTopper(id);
+			});
+			item.append(button);
+			list.append(item);
+			if (focused === button.dataset.topper) button.focus();
+		};
+		add(undefined, 'None', true, '');
+		for (const level of LEVELS) {
+			const jobs = this.save.levels[level.id]?.jobs ?? [];
+			const done = level.jobs.filter((_, i) => jobs[i]).length;
+			const open = done === level.jobs.length;
+			add(level.topper, TOPPERS[level.topper], open, open ? '' : `${level.name}: ${done} of ${level.jobs.length}`);
+		}
+	}
+
 	buildGarage(cars: GarageCar[], bank: number, testMode: boolean): void {
+		this.buildToppers();
+		if (testMode || import.meta.env.DEV) byId('garage-test-row').hidden = false;
 		byId('garage-bank').textContent = formatMoney(bank);
 		byId<HTMLInputElement>('garage-test').checked = testMode;
 		const list = byId('garage-cars');
@@ -390,6 +501,7 @@ export class Ui {
 	back(): void {
 		switch (this.screen) {
 			case 'select':
+			case 'daily':
 				this.handlers.sound('back');
 				this.handlers.toTitle();
 				break;
@@ -435,6 +547,7 @@ export class Ui {
 					<span class="card__pips" aria-label="${done.filter(Boolean).length} of ${done.length} goals">${pips}</span>
 				</div>
 				<p class="card__facts">${facts}${open ? carBests(data?.carBest) : ''}</p>
+				${open ? `<ul class="card__jobs" aria-label="Odd jobs">${level.jobs.map((job, i) => `<li class="goal${data?.jobs?.[i] ? ' goal--done' : ''}"><span>${job.text}</span></li>`).join('')}</ul>` : ''}
 				<div class="card__buttons"></div>`;
 			const buttons = item.querySelector('.card__buttons') as HTMLElement;
 			const play = document.createElement('button');
@@ -463,27 +576,54 @@ export class Ui {
 	}
 
 	showResults(data: ResultsData): void {
-		byId('results-tape').textContent = data.wasReplay ? 'Replay' : `Crash report no. ${String(data.index + 1).padStart(3, '0')}`;
+		byId('results-tape').textContent = data.daily ? 'Daily crash' : data.wasReplay ? 'Replay' : `Crash report no. ${String(data.index + 1).padStart(3, '0')}`;
 		byId('results-level').textContent = data.level.name;
 		byId('results-money').textContent = formatMoney(data.stats.money);
+		byId('results-headline').textContent = data.headline;
+		byId('results-news').hidden = !data.hasNews;
+		const daily = data.daily !== undefined;
+		byId('results-jobs-part').hidden = daily;
+		byId('results-goals').hidden = daily;
+		byId('results-reroll').hidden = daily;
+		byId('results-garage').hidden = daily;
+		const share = byId('results-share');
+		share.hidden = !daily || (data.daily?.best ?? 0) === 0;
+		share.textContent = 'Share';
+		byId('results-select').textContent = daily ? 'Daily page' : 'Junctions';
+		const jobs = byId('results-jobs');
+		jobs.replaceChildren();
+		data.level.jobs.forEach((job, i) => {
+			const item = document.createElement('li');
+			item.className = 'goal' + (data.doneJobs[i] ? ' goal--done' : '') + (data.newJobs[i] ? ' goal--new' : '');
+			const text = document.createElement('span');
+			text.textContent = job.text;
+			const value = document.createElement('span');
+			value.className = 'goal__value';
+			value.textContent = data.newJobs[i] ? `+${formatMoney(job.pay)}` : data.doneJobs[i] ? '' : jobCount(job, data.stats.facts);
+			item.append(text, value);
+			jobs.append(item);
+		});
+		const topper = byId('results-topper');
+		topper.hidden = data.newTopper === '';
+		topper.textContent = `All odd jobs done! New roof topper: ${data.newTopper}. Put it on in the garage.`;
 		const best = byId('results-best');
 		const sameTraffic = data.wasReplay || data.seedBest >= data.best ? '' : ` · on this traffic: ${formatMoney(data.seedBest)}`;
-		best.textContent = data.newBest ? 'New best score!' : `Your best: ${formatMoney(data.best)}${sameTraffic}`;
+		best.textContent = data.daily ? `${data.newBest ? 'New best today!' : `Best today: ${formatMoney(data.daily.best)}`} · ${data.daily.tries} ${data.daily.tries === 1 ? 'try' : 'tries'} · ${data.daily.streak} ${data.daily.streak === 1 ? 'day' : 'days'} in a row` : data.newBest ? 'New best score!' : `Your best: ${formatMoney(data.best)}${sameTraffic}`;
 		best.classList.toggle('report__best--new', data.newBest);
 		const bank = byId('results-bank');
 		bank.hidden = data.wasReplay;
-		bank.textContent = `${formatMoney(data.stats.money)} goes to the bank: ${formatMoney(data.bank)} · Best with the ${data.carName}: ${formatMoney(data.carBest)}`;
+		bank.textContent = `${formatMoney(data.stats.money)} goes to the bank: ${formatMoney(data.bank)}${data.daily ? '' : ` · Best with the ${data.carName}: ${formatMoney(data.carBest)}`}`;
 		byId('results-chain').textContent = String(data.stats.bestChain);
 		byId('results-wrecks').textContent = String(data.stats.wrecks);
 		byId('results-bonus').textContent = String(data.stats.bonus.bus + data.stats.bonus.tanker + data.stats.bonus.barrel);
 		this.fillGoals(byId('results-goals'), data.level.goals, data.stats, data.doneGoals, data.newGoals);
 
 		const next = byId<HTMLButtonElement>('results-next');
-		next.hidden = data.index >= LEVELS.length - 1;
+		next.hidden = daily || data.index >= LEVELS.length - 1;
 		next.disabled = !data.nextOpen;
 		next.textContent = data.nextOpen ? 'Next junction' : 'Next: reach a goal';
 		const replay = byId<HTMLButtonElement>('results-replay');
-		replay.hidden = !data.hasReplay;
+		replay.hidden = daily || !data.hasReplay;
 		replay.onclick = () => {
 			this.handlers.sound('select');
 			this.handlers.watch(data.index);
@@ -492,13 +632,18 @@ export class Ui {
 		if (data.nextOpen && data.newGoals.some(Boolean) && !next.hidden) next.focus();
 	}
 
-	setHud(visible: boolean, level?: LevelDef, replay = false): void {
+	setHud(visible: boolean, level?: LevelDef, replay = false, daily = false): void {
 		this.hud.hidden = !visible;
+		byId('pause-reroll').hidden = daily;
+		byId('hud-jobs').hidden = replay || daily;
+		// The goals belong to the junction. The daily crash has none.
+		this.goals.hidden = daily;
 		byId('hud-replay').hidden = !replay;
 		if (level) {
 			this.hudLevel = level;
 			byId('hud-level').textContent = level.name;
 			this.shown.goals = '';
+			this.shown.jobs = '';
 			this.shown.money = -1;
 			this.shown.moneyValue = 0;
 			this.pops.replaceChildren();
@@ -570,6 +715,12 @@ export class Ui {
 			this.powerButton.classList.toggle('hud__action--charging', !state.powerReady);
 		}
 
+		if (this.hud.dataset.phase !== state.phase) this.hud.dataset.phase = state.phase;
+		if (state.secret !== shown.secret) {
+			shown.secret = state.secret;
+			byId('hud-secret').textContent = state.secret;
+		}
+		if (this.hudLevel) this.fillHudJobs(this.hudLevel, state.stats);
 		if (this.hudLevel) {
 			const key = this.hudLevel.goals.map((goal) => (goalDone(goal, state.stats) ? '1' : '0')).join('');
 			if (key !== shown.goals) {
@@ -578,6 +729,32 @@ export class Ui {
 				this.fillGoals(this.goals, this.hudLevel.goals, state.stats, done, done.map(() => false));
 			}
 		}
+	}
+
+	/** The odd jobs that the player has not done yet, with how far this run is. */
+	private fillHudJobs(level: LevelDef, stats: RunStats): void {
+		const saved = this.save.levels[level.id]?.jobs ?? [];
+		const open = level.jobs.filter((_, i) => !saved[i]);
+		const rows = open.map((job) => {
+			const lost = jobLost(job, stats.facts, stats.car);
+			return { text: job.text, count: lost ? '' : jobCount(job, stats.facts), state: lost ? ' goal--lost' : jobDone(job, stats.facts, stats.car) ? ' goal--done' : '' };
+		});
+		const key = rows.map((row) => `${row.count}${row.state}`).join('|') + level.id;
+		if (key === this.shown.jobs) return;
+		this.shown.jobs = key;
+		byId('hud-jobs').replaceChildren(
+			...rows.map((row) => {
+				const item = document.createElement('li');
+				item.className = `goal${row.state}`;
+				const text = document.createElement('span');
+				text.textContent = row.text;
+				const count = document.createElement('span');
+				count.className = 'goal__value';
+				count.textContent = row.count;
+				item.append(text, count);
+				return item;
+			}),
+		);
 	}
 
 	/** Moves the "You" tag, with the angle of its arrow in degrees. */

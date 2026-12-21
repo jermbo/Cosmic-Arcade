@@ -24,6 +24,10 @@ Watch the traffic, aim, and launch into the junction. After the first hit, time 
 - **Four cars.** The Boomer recharges, the Trickster throws traps, the Hopper jumps into moving cars, and the Bruiser rams through traffic. Each run puts money in the bank to buy them.
 - **Bonus.** Buses and tankers pay the most. Tankers, red barrels and some burning wrecks explode.
 - **Retry or new traffic.** Retry keeps the same traffic. New traffic changes every car.
+- **Big surprises.** Each junction hides one, such as a train or a crane. Push your wreck into the thing under the pink marker to set it off.
+- **Odd jobs.** Each junction has three small tasks. Each one pays, and all three win a silly topper for your roof.
+- **Evening News.** After a good run, Connie Cone reports your crash on television.
+- **Daily crash.** One junction, one car and the same traffic for everyone, new each day. Share your headline and your score.
 - Six junctions, each with its own goals. Reach one goal to open the next junction.
 
 ## Controls

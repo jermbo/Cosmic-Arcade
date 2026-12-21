@@ -47,7 +47,6 @@ export const theWhirl: LevelDef = {
 	],
 	barrels: [[0, 8.6], [8.6, 0], [0, -8.6], [-8.6, 0], [6.2, 6.2], [-6.2, -6.2], [22.5, 22.5], [-22.5, 22.5]],
 	buildings: [
-		{ at: [0, 0], size: [8, 7, 8], heading: 45 },
 		{ at: [-34, -34], size: [28, 10, 28] },
 		{ at: [35, -35], size: [28, 14, 28] },
 		{ at: [-36, 36], size: [28, 8, 28] },
@@ -61,4 +60,11 @@ export const theWhirl: LevelDef = {
 		{ kind: 'chain', target: 24 },
 		{ kind: 'wrecks', target: 20 },
 	],
+	surprise: { kind: 'globe', name: 'The giant globe', hint: 'Hit the lever in the middle to set the world rolling.', trigger: [0, 4.6], at: [0, 0], heading: 0 },
+	jobs: [
+		{ text: 'Let the globe hit 6 vehicles', pay: 500_000, rules: [{ atLeast: 6, of: 'surpriseHits' }] },
+		{ text: 'Wreck 2 buses without the Crashbreaker', pay: 500_000, rules: [{ atLeast: 2, of: 'bus' }, { atMost: 0, of: 'breakers' }] },
+		{ text: 'Wreck 12 vehicles and blow up no more than 2 barrels', pay: 500_000, rules: [{ atLeast: 12, of: 'wrecks' }, { atMost: 2, of: 'barrel' }] },
+	],
+	topper: 'globe',
 };

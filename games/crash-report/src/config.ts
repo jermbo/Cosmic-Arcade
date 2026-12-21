@@ -19,6 +19,13 @@ export interface VehicleSpec {
 	label: string;
 }
 
+/** A blast: how far it reaches, how hard it pushes, and how much of that goes up. */
+export interface BlastSpec {
+	radius: number;
+	impulse: number;
+	lift: number;
+}
+
 export type CarId = 'boomer' | 'trickster' | 'hopper' | 'bruiser';
 /** What the power button of a car does. The Boomer has none: its Crashbreaker charges again. */
 export type PowerId = 'none' | 'traps' | 'hop' | 'ram';
@@ -152,8 +159,8 @@ export const CONFIG = {
 
 	/** Money and the garage. */
 	garage: {
-		/** While this is on in the garage, each car is free to drive. New saves start with this value. */
-		testMode: true,
+		/** While this is on, each car is free to drive. New saves start with this value. Seven taps on the game name show the switch in the garage. */
+		testMode: false,
 	},
 
 	aim: {
@@ -307,6 +314,8 @@ export const CONFIG = {
 			chain: 1,
 			/** The player sets off the Crashbreaker. */
 			breaker: 1.5,
+			/** The player sets off the big surprise. */
+			surprise: 2.5,
 		},
 		chainStep: 10,
 		/** The most seconds that one run can add in total. */
@@ -315,6 +324,101 @@ export const CONFIG = {
 		holdAtFirstHit: 0.8,
 		/** At zero, the run waits up to this long for a burning wreck to blow up. */
 		waitForFire: 2,
+	},
+
+	/** The big surprise of each junction. The player sets it off, once in each run. */
+	surprise: {
+		/** Money for setting it off, before the multiplier. */
+		value: 10_000,
+		triggerSize: [1.5, 2.2, 1.5] as [number, number, number],
+		triggerMass: 1.4,
+		/** A wreck that flies into the trigger faster than this, in m/s, sets it off too. */
+		wreckSpeed: 6,
+		/** It is over after this time, whatever happens. */
+		longest: 14,
+		train: {
+			/** Seconds between the horn and the first wagon. */
+			horn: 0.5,
+			speed: 40,
+			wagons: 3,
+			size: [3, 3.6, 13] as [number, number, number],
+			spacing: 14,
+			/** Distance from the crossing to each tunnel, and the size of a tunnel. */
+			tunnelAt: 74,
+			tunnelSize: [9, 7.5, 18] as [number, number, number],
+			throwUp: 9,
+		},
+		crane: {
+			height: 20,
+			size: [3, 3, 9] as [number, number, number],
+			/** The load goes to and fro between these distances from the mast, at this pace. */
+			reach: [12, 36] as [number, number],
+			swing: 0.55,
+			delay: 0.3,
+			/** Speed at which the load starts to fall. */
+			fall: 12,
+			blast: { radius: 15, impulse: 26, lift: 0.8 },
+		},
+		station: {
+			canopy: [8, 0.5, 14] as [number, number, number],
+			canopyY: 4.8,
+			/** The blasts, one after the other: the time, the place along the pumps, and the size. */
+			steps: [
+				{ at: 0.35, along: -5, blast: { radius: 11, impulse: 18, lift: 0.6 } },
+				{ at: 0.8, along: 5, blast: { radius: 13, impulse: 21, lift: 0.6 } },
+				{ at: 1.45, along: 0, blast: { radius: 21, impulse: 32, lift: 0.7 } },
+			],
+		},
+		fireworks: {
+			count: 12,
+			delay: 0.4,
+			gap: 0.2,
+			flight: 0.85,
+			/** Height of the flight, and how far a rocket looks for a vehicle. */
+			arc: 7,
+			range: 48,
+			blast: { radius: 6.5, impulse: 13, lift: 0.7 },
+		},
+		globe: {
+			radius: 3,
+			plinth: [5, 2.2, 5] as [number, number, number],
+			wobble: 0.5,
+			speed: 19,
+			/** Radius of the lap, and how far down the road it goes after that. */
+			ring: 16,
+			out: 58,
+			throwUp: 7,
+		},
+		blimp: {
+			size: [6, 6, 19] as [number, number, number],
+			height: 25,
+			circle: 14,
+			speed: 5,
+			fall: 1.6,
+			/** Three blasts along its length, this far apart. */
+			spread: 7,
+			blast: { radius: 15, impulse: 25, lift: 0.7 },
+		},
+	},
+
+	/** The Evening News. Times are in real seconds, frames are steps of the sim. */
+	news: {
+		/** How long the studio shows, at least, and when Connie starts to talk. */
+		studio: 3,
+		voiceAt: 0.9,
+		/** How long the stripes need to cover the picture. */
+		cover: 0.32,
+		/** Work in each frame, in milliseconds, to bring the replay to the next moment. */
+		workMs: 9,
+		/** Speed of a moment, and its slow part around the key frame. */
+		pace: 0.9,
+		slow: 0.32,
+		slowBefore: 8,
+		slowAfter: 22,
+		/** A moment never plays longer than this. */
+		longest: 4,
+		/** In a run, the camera leans to the surprise for this long. */
+		surpriseLook: 1.6,
 	},
 
 	run: {
