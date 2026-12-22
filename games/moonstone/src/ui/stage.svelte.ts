@@ -8,7 +8,8 @@ import { SIZE } from '../core/tuning.ts';
 import type { Board, Piece, Step, Tally } from '../core/types.ts';
 import { motionNumbers } from '../feel/feel.svelte.ts';
 import type { Spot } from '../core/rooms.ts';
-import { flood, flyTo, tremble } from '../feel/temple.svelte.ts';
+import { phaseAt } from '../core/rooms.ts';
+import { flood, flyTo, stepTo, temple, tremble } from '../feel/temple.svelte.ts';
 import { BREAK_AFTER } from '../fx/breaking.ts';
 import type { StoneLight } from '../fx/pull.ts';
 import type { Sparks } from '../fx/sparks.ts';
@@ -20,6 +21,8 @@ const MOON_GLOW_MS = 2600;
 const POPUP_MS = 1100;
 /** Before a flight the stones give their light away, and after it they drop in, row by row from the bottom. */
 const GIVE_LIGHT_MS = 420;
+/** At a new phase of the moon, a ring of light passes under the stones and lifts each one for a moment. */
+const LIFT = { ms: 420, msPerCell: 42, blocksMs: 650 };
 const DROP_IN = { ms: 420, rowGapMs: 38, columnGapMs: 9 };
 /** The points get bigger with each wave of a chain, up to this wave. */
 const BIGGEST_CHAIN = 7;
@@ -101,6 +104,10 @@ export class Stage {
 			else if (step.type === 'fall') await this.showFall(step);
 			else await this.showShuffle(step.board);
 		}
+		// A full moon opens the next floor instead (flyOn).
+		const isFull = steps.some((step) => step.type === 'fall' && step.moonDrop);
+		const phase = phaseAt(this.moonlight);
+		if (!isFull && phase > temple.phase) await this.stepAhead(phase);
 		this.busy = false;
 	}
 
@@ -262,10 +269,35 @@ export class Stage {
 		this.moonTimer = window.setTimeout(() => (this.moonGlows = false), MOON_GLOW_MS);
 	}
 
-	/** Flies to the next room. The stones come along. */
+	private moonOnPage(): DOMRect | undefined {
+		return this.boardElement?.closest('.play-layout, .lab-stage')?.querySelector('.moon')?.getBoundingClientRect();
+	}
+
+	/** The small step: the moon reaches a new phase, and you go a bit deeper into the room. */
+	async stepAhead(phase: number) {
+		const board = this.boardElement;
+		const moon = this.moonOnPage();
+		if (!board || !moon) return;
+		const from = { x: moon.x + moon.width / 2, y: moon.y + moon.height / 2 };
+		stepTo(phase, from);
+		audio.buzz(20);
+		if (this.sparks?.calm ?? true) return;
+		const area = board.getBoundingClientRect();
+		const cell = area.width / SIZE;
+		const frames = [{ transform: 'none' }, { transform: 'translateY(-9%) scale(1.13)', offset: 0.4 }, { transform: 'none' }];
+		// The sprites are in the same order as the pieces on the page.
+		[...board.querySelectorAll('.piece-in')].forEach((stone, index) => {
+			const { row, column } = this.sprites[index];
+			const distance = Math.hypot(area.x + (column + 0.5) * cell - from.x, area.y + (row + 0.5) * cell - from.y) / cell;
+			stone.animate(frames, { duration: LIFT.ms, delay: distance * LIFT.msPerCell, easing: 'ease-in-out' });
+		});
+		await wait(LIFT.blocksMs);
+	}
+
+	/** The big step: flies to the next floor. The stones come along. */
 	async flyOn(to: Spot) {
 		const board = this.boardElement;
-		const moon = board?.closest('.play-layout, .lab-stage')?.querySelector('.moon')?.getBoundingClientRect();
+		const moon = this.moonOnPage();
 		if (!board || !moon) return;
 		this.busy = true;
 		clearTimeout(this.moonTimer);

@@ -4,11 +4,11 @@ import type { MotionValues } from './motion-sets.ts';
 import { INSTRUMENTS } from './instruments.ts';
 import type { BackdropId, Place } from './places.ts';
 import { BACKDROPS, PLACES } from './places.ts';
-import { CHAIN_STYLES, HITS, MATCH_STYLES, MOODS, MUSIC_STYLES, ROOMS, TOUCH_STYLES } from './sound-styles.ts';
+import { CHAIN_STYLES, HITS, MATCH_STYLES, MOODS, ROOMS, TOUCH_STYLES } from './sound-styles.ts';
 import type { SoundValues } from './sound-sets.ts';
 
 /** The options of each value, also used by the lab to draw its buttons. */
-export const SOUND_OPTIONS = { hits: HITS, music: MUSIC_STYLES, instrument: INSTRUMENTS, match: MATCH_STYLES, chain: CHAIN_STYLES, mood: MOODS, touch: TOUCH_STYLES, room: ROOMS };
+export const SOUND_OPTIONS = { hits: HITS, instrument: INSTRUMENTS, match: MATCH_STYLES, chain: CHAIN_STYLES, mood: MOODS, touch: TOUCH_STYLES, room: ROOMS };
 export const MOTION_OPTIONS = { swap: SWAPS, clear: CLEARS, fall: FALLS, light: LIGHTS, shake: SHAKES, pace: PACES };
 
 interface SavedFeel {
@@ -68,6 +68,9 @@ export function setMotion(values: Partial<MotionValues>) {
 	Object.assign(feel.motion, values);
 	save();
 }
+
+/** In the temple the room picks the music, whatever the sound set is. Without it, the old slow chords play. */
+export const playsRoomMusic = () => feel.backdrop === 'temple';
 
 export function setBackdrop(backdrop: BackdropId) {
 	feel.backdrop = backdrop;

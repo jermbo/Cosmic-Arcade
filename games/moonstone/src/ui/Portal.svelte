@@ -1,13 +1,12 @@
-<!-- The flight to the next room, over everything. A tap makes it faster. It is not on the page when there is no flight. -->
+<!-- What goes over everything: the ring of light at a new phase of the moon, and the flight to the next floor. A tap makes it faster. It is not on the page when there is no flight. -->
 <script lang="ts">
 	import { frameLoop } from '@arcade/app-life';
 	import { onMount, untrack } from 'svelte';
 	import { audio } from '../app/audio.ts';
 	import type { Spot } from '../core/rooms.ts';
-	import { ROOMS_PER_LEVEL } from '../core/rooms.ts';
 	import { ROOMS } from '../feel/rooms.ts';
 	import type { Trip } from '../feel/temple.svelte.ts';
-	import { flight, temple } from '../feel/temple.svelte.ts';
+	import { flight, steps, temple } from '../feel/temple.svelte.ts';
 	import { CALM_FLIGHT, FLIGHT, viewAt } from '../fx/flight.ts';
 	import { LightCanvas } from '../fx/light-canvas.ts';
 	import { PortalGl } from '../fx/portal-gl.ts';
@@ -91,10 +90,12 @@
 		<canvas bind:this={sky}></canvas>
 	</div>
 {/if}
+{#if steps.last && !calm}
+	{#key steps.last.id}<div class="step-ring" style:left="{steps.last.x}px" style:top="{steps.last.y}px"></div>{/key}
+{/if}
 {#if arrived}
-	{@const isNewLevel = arrived.room === 0}
 	<div class="room-name" role="status">
-		<b>{isNewLevel ? `Level ${arrived.level}` : ROOMS[arrived.room].name}</b>
-		<span>{isNewLevel ? ROOMS[0].name : `Room ${arrived.room + 1} of ${ROOMS_PER_LEVEL}`}</span>
+		<b>{ROOMS[arrived.room].name}</b>
+		<span>Floor {arrived.floor}</span>
 	</div>
 {/if}

@@ -8,10 +8,11 @@
 	import { MOTION_SETS } from '../feel/motion-sets.ts';
 	import type { BackdropId, Place } from '../feel/places.ts';
 	import { BACKDROPS, PLACES } from '../feel/places.ts';
+	import { PHASE_COUNT } from '../core/rooms.ts';
 	import { ROOMS } from '../feel/rooms.ts';
 	import type { SoundValues } from '../feel/sound-sets.ts';
 	import { SOUND_SETS } from '../feel/sound-sets.ts';
-	import { setMoonlight, temple } from '../feel/temple.svelte.ts';
+	import { enterRoom, setMoonlight, temple } from '../feel/temple.svelte.ts';
 	import Screen from '../ui/Screen.svelte';
 	import Choices from './Choices.svelte';
 	import LabStage from './LabStage.svelte';
@@ -22,8 +23,8 @@
 	let { calm, looks, muted, onBack }: { calm: boolean; looks: string; muted: boolean; onBack: () => void } = $props();
 
 	/** With real stones, the parts that only shape notes do nothing, so they are not shown. */
-	const STONE_LABELS = { hits: 'What you hear', music: 'Background', instrument: 'What the moon sings with', mood: 'Mood', room: 'Echo' };
-	const NOTE_LABELS: Record<keyof SoundValues, string> = { hits: 'What you hear', music: 'Background', instrument: 'Instrument', match: 'A match', chain: 'A chain', mood: 'Mood', touch: 'Taps and landings', room: 'Echo' };
+	const STONE_LABELS = { hits: 'What you hear', instrument: 'What the moon sings with', mood: 'Mood', room: 'Echo' };
+	const NOTE_LABELS: Record<keyof SoundValues, string> = { hits: 'What you hear', instrument: 'Instrument', match: 'A match', chain: 'A chain', mood: 'Mood', touch: 'Taps and landings', room: 'Echo' };
 	const soundLabels = $derived(feel.sound.hits === 'stones' ? STONE_LABELS : NOTE_LABELS);
 	const MOTION_LABELS: Record<keyof MotionValues, string> = { swap: 'A swap', clear: 'Stones leave', fall: 'Stones fall', light: 'Light', shake: 'Shake', pace: 'Speed' };
 	const SINGLE_SOUNDS: { name: Sfx; label: string }[] = [
@@ -61,6 +62,18 @@
 	function usePlace(place: Place) {
 		goToPlace(place);
 		void stage.play();
+	}
+
+	function fly(room: number) {
+		setBackdrop('temple');
+		void stage.visit(room);
+	}
+
+	/** Goes to a room at once, with every layer of its music. */
+	function listen(room: number) {
+		setBackdrop('temple');
+		enterRoom({ floor: room + 1, room }, PHASE_COUNT - 1);
+		setMoonlight(1);
 	}
 
 	function useSound(values: Partial<SoundValues>) {
@@ -125,13 +138,23 @@
 			{#if calm}<p class="lab-note">Motion is set to Calm, so most of the motion will not show.</p>{/if}
 			{#if tab === 'place'}
 				<SetList items={PLACES} isOn={isInPlace} onUse={usePlace} />
+				<h2>Listen to a room</h2>
+				<p class="muted lab-now">Music now: <b>{feel.backdrop === 'temple' ? ROOMS[temple.room].name : 'the old slow chords'}</b></p>
+				<div class="lab-options">
+					{#each ROOMS as room, index (room.id)}
+						<button type="button" aria-pressed={temple.room === index && feel.backdrop === 'temple'} onclick={() => listen(index)}>{room.name}</button>
+					{/each}
+				</div>
 				<h2>Fly to a room</h2>
 				<div class="lab-options">
 					{#each ROOMS as room, index (room.id)}
-						<button type="button" aria-pressed={temple.room === index} onclick={() => void stage.visit(index)}>{room.name}</button>
+						<button type="button" aria-pressed={temple.room === index} onclick={() => fly(index)}>{room.name}</button>
 					{/each}
 				</div>
-				<h2>Wake the temple</h2>
+				<h2>Moon phases</h2>
+				<div class="lab-options">
+					<button type="button" onclick={() => void stage.goAhead()}>Next phase</button>
+				</div>
 				<label class="lab-wake">
 					<span>Slide to fill the moon</span>
 					<input type="range" min={0} max={1} step={0.01} value={temple.light} oninput={(event) => setMoonlight(Number(event.currentTarget.value))} />

@@ -90,8 +90,8 @@
 
 .temple-block { fill: var(--door); stroke: var(--wall-line); stroke-width: 3; }
 .temple-block.dim { fill: var(--door-dim); }
-.temple-sign-ring { fill: none; stroke: var(--door-sign); stroke-opacity: 0.3; stroke-width: 2.5; }
-.temple-sign { fill: var(--door-sign); fill-opacity: 0.42; }
+.temple-sign-ring { fill: none; stroke: var(--sign-lit); stroke-opacity: 0.9; stroke-width: 2.5; }
+.temple-sign { fill: var(--sign-lit); }
 [data-place='temple'] .moon-setting { fill: #5f687a; }
 
 /* The awake wall is the same wall, with light in its joints. It is strongest near the door. */
@@ -99,16 +99,9 @@
 	--wall-line: var(--joint);
 	--wall-light: transparent;
 	mask: radial-gradient(ellipse 85% 70% at 50% 22%, #000, transparent);
-	transition: opacity 1.2s ease;
 }
 
-.temple-moon .temple-sign,
-.temple-moon .temple-sign-ring,
-.temple-sign-glow { transition: opacity 1s ease, fill 1s ease, fill-opacity 1s ease, stroke-opacity 1s ease; }
-.temple-sign-glow { opacity: 0; }
-.temple-moon.lit .temple-sign-glow { opacity: 1; }
-.temple-moon.lit .temple-sign { fill: var(--sign-lit); fill-opacity: 1; }
-.temple-moon.lit .temple-sign-ring { stroke: var(--sign-lit); stroke-opacity: 0.9; }
+.scene .temple-wall.awake { transition: opacity 1.2s ease, scale 1.5s cubic-bezier(0.45, 0, 0.2, 1); }
 
 .temple-shade {
 	inset: 0;

@@ -12,10 +12,10 @@ export const POINTS = {
 };
 
 export const MOON = {
-	/** Pieces to clear in the first room. A full moon drops a free moonstone and opens the next room. */
-	firstGoal: 60,
-	/** Each room asks for this many more. */
-	goalStep: 20,
+	/** Pieces to clear on the first floor: five phases of the moon. A full moon drops a free moonstone and opens the next floor. */
+	firstGoal: 75,
+	/** Each floor asks for this many more. */
+	goalStep: 10,
 };
 
 export const CLOCK = {

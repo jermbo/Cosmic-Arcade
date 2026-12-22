@@ -3,7 +3,7 @@
  *
  * Every note plays on the instrument, and in the mood, of the sound set in use (src/feel).
  * With "real stones", only the moon and the moonstone play notes: all the rest is stone on stone
- * (stone-synth.ts), and the music is the air of the place.
+ * (stone-synth.ts), and each room has its own music (scores.ts).
  *
  * The effects are written as steps of the mood's scale, not as fixed notes, so they always
  * fit the music.
@@ -13,12 +13,13 @@
  */
 
 import { isAsleep, onLife, restWhenQuiet, resumeContext, suspendContext } from '@arcade/app-life';
-import { feel } from '../feel/feel.svelte.ts';
+import { feel, playsRoomMusic } from '../feel/feel.svelte.ts';
 import type { Instrument } from '../feel/instruments.ts';
 import { INSTRUMENTS } from '../feel/instruments.ts';
 import { StonePlayer } from '../feel/stone-player.ts';
-import { TempleAir } from '../feel/temple-air.ts';
-import type { Mood } from '../feel/sound-styles.ts';
+import type { ScoreId } from '../feel/scores.ts';
+import { SCORES } from '../feel/scores.ts';
+import { noteOf, TempleMusic } from '../feel/temple-music.ts';
 import { CHAIN_STYLES, MATCH_STYLES, MOODS, ROOMS, TOUCH_STYLES } from '../feel/sound-styles.ts';
 import { SIZE } from '../core/tuning.ts';
 import type { Touch } from '../feel/touch-sounds.ts';
@@ -123,9 +124,6 @@ const TEMPLE_SONGS: Record<'moonstone' | 'moon' | 'end', Note[]> = {
 	],
 };
 
-/** A far-off chime in the temple air: how long between two, in seconds, and the steps it can play. */
-const CHIME = { soonest: 13, latest: 32, steps: [0, 2, 3, 5, 7], velocity: 0.03, length: 3 };
-
 /** You are in the next room. */
 const ARRIVE_SONG: Note[] = [
 	[-5, 0, 0.1, 3],
@@ -133,7 +131,14 @@ const ARRIVE_SONG: Note[] = [
 	[3, 0.34, 0.07, 2.8],
 	[5, 0.62, 0.06, 3],
 ];
-const BELL_VELOCITY = 0.05;
+/** The moon reaches a new phase: this figure, a step higher each time. */
+const STEP_SONG: Note[] = [
+	[0, 0.05, 0.08, 2.6],
+	[2, 0.2, 0.065, 2.4],
+	[4, 0.38, 0.055, 2.6],
+];
+/** How much more of the hall is in the temple music than in the other sounds. */
+const HALL = 2;
 /** The wind of a flight: how loud, and how its pitch goes up and comes down, in Hz. */
 const FLIGHT_WIND = { level: 0.22, low: 160, high: 1500, end: 380, seconds: 3.1 };
 
@@ -167,13 +172,6 @@ const MATCH_LIMITS = { notesAdded: 5, step: 13, louder: 1.8 };
 /** Instruments may ring longer than the written note. The sound engine stays awake for them. */
 const LONGEST_RING = 2.4;
 
-/** The MIDI note of a step in a mood. Steps below 0 go down from the root. */
-function noteOf(mood: Mood, step: number): number {
-	const count = mood.scale.length;
-	const octave = Math.floor(step / count);
-	return mood.root + mood.scale[step - octave * count] + octave * 12;
-}
-
 const delayUntil = (context: AudioContext, time: number) => Math.max(0, time - context.currentTime);
 
 class Engine {
@@ -194,11 +192,12 @@ class Engine {
 	private bar = 0;
 	/** Lets the sound engine rest after a quiet spell. Made with the context. */
 	private stones: StonePlayer | null = null;
-	private air: TempleAir | null = null;
-	private nextChime = 0;
-	private moonlight = 0;
-	/** Each room of the temple has its own pitch, in semitones from the first room. */
-	private roomShift = 0;
+	/** The music of the room, while it plays. */
+	private temple: TempleMusic | null = null;
+	private score: ScoreId = 'gate';
+	private phase = 0;
+	/** Extra echo for the temple music. */
+	private hall!: GainNode;
 	private quiet: ReturnType<typeof restWhenQuiet> | null = null;
 
 	constructor() {
@@ -254,6 +253,9 @@ class Engine {
 			this.musicGain.connect(sway);
 			this.sfxIn = this.sfxGain;
 			this.musicIn = this.musicGain;
+			this.hall = ctx.createGain();
+			this.hall.gain.value = 0;
+			this.musicGain.connect(this.hall).connect(room);
 			this.applyLevels();
 			this.stones = new StonePlayer(ctx, this.sfxGain);
 			this.quiet = restWhenQuiet(ctx);
@@ -372,21 +374,26 @@ class Engine {
 		this.quiet?.heard(3);
 	}
 
-	/** The temple air follows the moon: 0 is empty, 1 is full. */
-	setMoonlight(light: number) {
-		this.moonlight = light;
-		this.air?.setLight(light);
+	/** The room picks the music, and the notes of the bells. */
+	setRoom(score: ScoreId, phase: number) {
+		this.score = score;
+		this.phase = phase;
+		if (this.timer) this.followMusic();
+		this.temple?.setPhase(phase);
 	}
 
-	/** Rings while the moon fills, each time a step higher. */
-	ringBell(index: number) {
-		if (!this.ctx || this.sfxLevel <= 0 || feel.sound.music !== 'air') return;
-		this.playNotes([[index - 2, 0, BELL_VELOCITY, 2.4]], this.ctx.currentTime + 0.25);
+	/** The music grows with the moon. */
+	setPhase(phase: number) {
+		this.phase = phase;
+		this.temple?.setPhase(phase);
 	}
 
-	setRoomShift(semitones: number) {
-		this.roomShift = semitones;
-		this.air?.setShift(semitones);
+	/** The moon reaches this phase: a stone turns in the wall, and bells ring. */
+	step(phase: number) {
+		if (!this.ctx || this.sfxLevel <= 0) return;
+		const time = this.ctx.currentTime + 0.01;
+		this.stones!.play('grind', time, { level: 0.6, size: 0.8 });
+		this.playNotes(STEP_SONG.map(([step, ...rest]): Note => [step + phase - 1, ...rest]), time);
 	}
 
 	/** A door of stone opens, and the wind takes you. `inside` is when you are in the tunnel, in seconds from now. */
@@ -426,9 +433,9 @@ class Engine {
 		if (this.ctx && this.sfxLevel > 0) this.playNotes(ARRIVE_SONG, this.ctx.currentTime + 0.02);
 	}
 
-	/** The air drops away before something big. */
+	/** The music drops away before something big. */
 	hush(seconds: number) {
-		this.air?.hush(seconds);
+		this.temple?.hush(seconds);
 	}
 
 	/** Stones land, each at its own moment. */
@@ -444,10 +451,9 @@ class Engine {
 	}
 
 	private playNotes(notes: Note[], time: number) {
-		const mood = MOODS[feel.sound.mood];
-		// The piano has its own chords, so only the temple follows the room.
-		const shift = feel.sound.hits === 'stones' ? this.roomShift : 0;
-		for (const [step, at, velocity, length] of notes) this.note(noteOf(mood, step) + shift, time + at, velocity, length, this.sfxIn);
+		// In the temple the bells are in tune with the music of the room.
+		const key = playsRoomMusic() ? SCORES[this.score] : MOODS[feel.sound.mood];
+		for (const [step, at, velocity, length] of notes) this.note(noteOf(key, step), time + at, velocity, length, this.sfxIn);
 	}
 
 	private touch(touch: Touch, time: number) {
@@ -495,20 +501,15 @@ class Engine {
 		}
 	}
 
-	/** Starts or stops the temple air, to fit the music in use. */
+	/** Starts or stops the temple music, to fit the place and the room. */
 	private followMusic() {
-		const wantsAir = this.musicOn && feel.sound.music === 'air';
-		if (wantsAir && !this.air) {
-			this.air = new TempleAir(this.ctx!, this.musicIn);
-			this.air.setLight(this.moonlight);
-			this.air.setShift(this.roomShift);
-			this.nextChime = this.ctx!.currentTime + CHIME.soonest / 2;
-		} else if (!wantsAir && this.air) {
-			this.air.stop();
-			this.air = null;
-			// The chords were not counted while the air played.
-			this.nextBar = this.ctx!.currentTime + 0.5;
-		}
+		const wanted = this.musicOn && playsRoomMusic() ? SCORES[this.score] : null;
+		if (this.temple?.score === wanted || (!this.temple && !wanted)) return;
+		this.temple?.stop();
+		this.temple = wanted && new TempleMusic(this.ctx!, this.musicIn, wanted, this.phase);
+		this.hall.gain.setTargetAtTime(wanted ? HALL : 0, this.ctx!.currentTime, 0.3);
+		// The chords were not counted while the temple played.
+		if (!wanted) this.nextBar = this.ctx!.currentTime + 0.5;
 	}
 
 	private startMusic() {
@@ -518,20 +519,13 @@ class Engine {
 		this.timer = window.setInterval(() => this.schedule(), 400);
 	}
 
-	/** The hum and the wind run by themselves. Now and then something chimes, far away. */
-	private scheduleAir() {
-		const { currentTime } = this.ctx!;
-		this.quiet?.heard(2);
-		if (currentTime < this.nextChime) return;
-		const step = CHIME.steps[Math.floor(Math.random() * CHIME.steps.length)];
-		this.note(noteOf(MOODS[feel.sound.mood], step) + this.roomShift, currentTime + 0.05, CHIME.velocity, CHIME.length, this.musicIn);
-		this.nextChime = currentTime + CHIME.soonest + Math.random() * (CHIME.latest - CHIME.soonest);
-	}
-
 	/** Plays ahead a little: each chord is a low bass note and a slow roll of the rest. */
 	private schedule() {
 		if (!this.ctx || this.musicLevel <= 0) return;
-		if (this.air) return this.scheduleAir();
+		if (this.temple) {
+			this.quiet?.heard(2);
+			return this.temple.schedule(this.ctx.currentTime + 1.5);
+		}
 		const beat = 60 / MUSIC.bpm;
 		const barLen = beat * 4;
 		while (this.nextBar < this.ctx.currentTime + 1.5) {

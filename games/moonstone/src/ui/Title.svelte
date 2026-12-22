@@ -45,8 +45,8 @@
 	$effect(() => bindVersionDoor(version, APP_VERSION));
 	// The title has a full moon, so the temple is awake.
 	onMount(() => {
-		enterRoom({ level: 1, room: 0 });
-		setMoonlight(1, true);
+		enterRoom({ floor: 1, room: 0 });
+		setMoonlight(1);
 	});
 	let logo: HTMLElement;
 	onMount(() => logo.addEventListener('click', secretKnock(() => onLab())));

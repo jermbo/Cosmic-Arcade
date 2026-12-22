@@ -20,8 +20,10 @@ export interface Trip {
 }
 
 export const temple = $state({
-	level: 1,
+	floor: 1,
 	room: 0,
+	/** Of the moon, from 0. You go a bit deeper into the room with each one. */
+	phase: 0,
 	/** 0 is asleep, 1 is a full moon. */
 	light: 0,
 	/** Goes up with each full moon: the door floods with light. */
@@ -30,20 +32,23 @@ export const temple = $state({
 	tremors: 0,
 });
 
+/** The last step to a next phase. */
+export const steps = $state<{ last: { id: number; x: number; y: number } | null }>({ last: null });
+
 /** The flight on now, or null. */
 export const flight = $state<{ trip: Trip | null }>({ trip: null });
 
-/** While the moon fills, a bell rings this many times, each one a step higher. */
-const BELLS = 6;
-let bellsBefore = 0;
-
-/** Follows the moon. `silent` rings no bells. */
-export function setMoonlight(light: number, silent = false) {
-	const bells = Math.floor(light * BELLS + 0.001);
-	if (!silent && bells > bellsBefore && bells < BELLS) audio.ringBell(bells - 1);
-	bellsBefore = bells;
+/** Follows the moon. */
+export function setMoonlight(light: number) {
 	temple.light = light;
-	audio.setMoonlight(light);
+}
+
+/** The moon reaches its next phase: a ring of light goes out from it. The place is in pixels of the page. */
+export function stepTo(phase: number, moon: { x: number; y: number }) {
+	temple.phase = phase;
+	audio.setPhase(phase);
+	audio.step(phase);
+	steps.last = { id: (steps.last?.id ?? 0) + 1, ...moon };
 }
 
 export function flood() {
@@ -54,18 +59,19 @@ export function tremble() {
 	temple.tremors++;
 }
 
-function setRoom({ level, room }: Spot) {
-	temple.level = level;
+function setRoom({ floor, room }: Spot, phase = 0) {
+	temple.floor = floor;
 	temple.room = room;
-	audio.setRoomShift(ROOMS[room].shift);
+	temple.phase = phase;
+	audio.setRoom(ROOMS[room].score, phase);
 }
 
 /** Be in a room at once. A flight that is on stops. */
-export function enterRoom(spot: Spot) {
+export function enterRoom(spot: Spot, phase = 0) {
 	const { trip } = flight;
 	flight.trip = null;
 	trip?.onEnd();
-	setRoom(spot);
+	setRoom(spot, phase);
 }
 
 /** Fly to a room. Ends when the player can move again. */

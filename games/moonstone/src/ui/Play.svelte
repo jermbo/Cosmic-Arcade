@@ -8,7 +8,7 @@
 	import type { Game } from '../core/game.ts';
 	import { addSeconds, playSwap } from '../core/game.ts';
 	import { findMoves } from '../core/matches.ts';
-	import { spotAfter } from '../core/rooms.ts';
+	import { phaseAt, spotAfter } from '../core/rooms.ts';
 	import type { Step } from '../core/types.ts';
 	import { ROOMS } from '../feel/rooms.ts';
 	import { enterRoom, setMoonlight, temple } from '../feel/temple.svelte.ts';
@@ -68,8 +68,8 @@
 
 	// A saved game starts in its own room, with the light it had.
 	untrack(() => {
-		enterRoom(spotAfter(game.moonsFilled));
-		setMoonlight(stage.moonlight, true);
+		enterRoom(spotAfter(game.moonsFilled), phaseAt(stage.moonlight));
+		setMoonlight(stage.moonlight);
 	});
 	$effect(() => setMoonlight(stage.moonlight));
 
@@ -150,7 +150,7 @@
 <main class="play">
 	<header class="bar">
 		<button type="button" class="icon-btn" onclick={props.onHome} aria-label="Save and go home"><Icon name="back" /></button>
-		<Phases room={temple.room} level={temple.level} note={isTimed && !started ? 'The clock starts at your first swap' : `Level ${temple.level} · ${ROOMS[temple.room].name}`} />
+		<Phases phase={temple.phase} note={isTimed && !started ? 'The clock starts at your first swap' : `Floor ${temple.floor} · ${ROOMS[temple.room].name}`} />
 		<button type="button" class="icon-btn" onclick={() => props.onPause(true)} disabled={ended} aria-label="Pause"><Icon name="pause" /></button>
 	</header>
 	<div class="play-area">

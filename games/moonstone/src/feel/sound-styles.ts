@@ -48,12 +48,6 @@ export const HITS = {
 	notes: { label: 'Notes' },
 } satisfies Record<string, { label: string }>;
 
-/** What plays in the background. */
-export const MUSIC_STYLES = {
-	air: { label: 'Temple air' },
-	chords: { label: 'Slow chords' },
-} satisfies Record<string, { label: string }>;
-
 /** How a match plays: steps up from the chain's own note, and the seconds between them. */
 export const MATCH_STYLES = {
 	rise: { label: 'Rise', steps: [0, 2, 4], gap: 0.055 },
@@ -89,7 +83,6 @@ export const ROOMS = {
 } satisfies Record<string, { label: string; echo: number }>;
 
 export type HitsId = keyof typeof HITS;
-export type MusicId = keyof typeof MUSIC_STYLES;
 export type MoodId = keyof typeof MOODS;
 export type MatchId = keyof typeof MATCH_STYLES;
 export type ChainId = keyof typeof CHAIN_STYLES;

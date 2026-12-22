@@ -26,8 +26,8 @@ export const PLACES: Place[] = [
 	{
 		id: 'moon-temple',
 		name: 'Moon temple',
-		text: 'Heavy stones, a low hum and wind. Only the moon and the moonstone sing.',
-		sound: { hits: 'stones', music: 'air', instrument: 'singingBowl', match: 'single', chain: 'climb', mood: 'mystic', touch: 'stone', room: 'temple' },
+		text: 'Heavy stones, and music that grows with the moon. Each room has its own.',
+		sound: { hits: 'stones', instrument: 'singingBowl', match: 'single', chain: 'climb', mood: 'mystic', touch: 'stone', room: 'temple' },
 		motion: { swap: 'heavy', clear: 'crumble', fall: 'stack', light: 'none', shake: 'deep', pace: 'normal' },
 		backdrop: 'temple',
 	},

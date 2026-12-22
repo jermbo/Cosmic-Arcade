@@ -49,3 +49,23 @@
 	72% { opacity: 1; transform: none; }
 	100% { opacity: 0; transform: scale(1.06); }
 }
+
+/* A new phase of the moon: one ring of light runs out over the page. */
+.step-ring {
+	--size: 160vmax;
+	position: fixed;
+	z-index: 20;
+	width: var(--size);
+	height: var(--size);
+	margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+	border-radius: 50%;
+	pointer-events: none;
+	background: radial-gradient(closest-side, transparent 62%, color-mix(in srgb, var(--sign-glow, #ffdf9a) 16%, transparent) 84%, var(--sign-glow, #ffdf9a) 95%, #fff 96%, transparent 98%);
+	animation: step-ring 1.15s cubic-bezier(0.2, 0.5, 0.5, 1) both;
+}
+
+@keyframes step-ring {
+	0% { opacity: 0; transform: scale(0.03); }
+	12% { opacity: 0.9; }
+	100% { opacity: 0; transform: scale(1.1); }
+}

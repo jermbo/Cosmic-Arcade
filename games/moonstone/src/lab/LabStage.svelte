@@ -4,7 +4,7 @@
 	import type { Game } from '../core/game.ts';
 	import { newGame, playSwap } from '../core/game.ts';
 	import { enterRoom, setMoonlight, temple } from '../feel/temple.svelte.ts';
-	import { ROOMS_PER_LEVEL } from '../core/rooms.ts';
+	import { PHASE_COUNT, ROOM_COUNT } from '../core/rooms.ts';
 	import Board from '../ui/Board.svelte';
 	import { Stage } from '../ui/stage.svelte.ts';
 	import Moon from '../ui/Moon.svelte';
@@ -47,15 +47,23 @@
 		playing = false;
 	}
 
-	/** Flies to a room of this level. */
-	export async function visit(room: number) {
-		if (!playing && !stage.busy) await stage.flyOn({ level: temple.level, room });
+	/** Goes to the next phase of the moon, or to the next floor after the last one. */
+	export async function goAhead() {
+		if (playing || stage.busy) return;
+		const phase = temple.phase + 1;
+		if (phase === PHASE_COUNT) return flyOn();
+		stage.tally.moon = (stage.tally.moonGoal * phase) / PHASE_COUNT;
+		await stage.stepAhead(phase);
 	}
 
-	/** The room after this one. After the last room comes the next level. */
-	function flyOn() {
-		const isLast = temple.room === ROOMS_PER_LEVEL - 1;
-		return stage.flyOn({ level: temple.level + (isLast ? 1 : 0), room: isLast ? 0 : temple.room + 1 });
+	/** Flies to a room. */
+	export async function visit(room: number) {
+		if (!playing && !stage.busy) await stage.flyOn({ floor: room + 1, room });
+	}
+
+	async function flyOn() {
+		await stage.flyOn({ floor: temple.floor + 1, room: (temple.room + 1) % ROOM_COUNT });
+		stage.tally.moon = 0;
 	}
 
 	async function playOnce() {
@@ -82,7 +90,7 @@
 
 	$effect(() => setMoonlight(stage.moonlight));
 	onMount(() => {
-		enterRoom({ level: 1, room: 0 });
+		enterRoom({ floor: 1, room: 0 });
 		return () => (gone = true);
 	});
 </script>

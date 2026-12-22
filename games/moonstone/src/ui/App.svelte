@@ -71,7 +71,7 @@
 
 	$effect(() => {
 		void feel.sound.room;
-		void feel.sound.music;
+		void feel.backdrop;
 		audio.followSet();
 	});
 
@@ -164,7 +164,7 @@
 
 <StoneDefs />
 <PowerDefs />
-{#if feel.backdrop === 'temple'}<Temple {calm} showsRooms={screen !== 'play'} />{/if}
+{#if feel.backdrop === 'temple'}<Temple {calm} showsMoons={screen !== 'play'} />{/if}
 <Portal {calm} />
 <div class="app">
 	{#key screen === 'play' ? playCount : screen}
