@@ -1,7 +1,6 @@
 ---
 title: Bobble
 tagline: Hide five toy boats. Find theirs by reading the ripples.
-status: playable
 date: 2026-11-29
 palette:
   base: "#1A3A4A"
@@ -11,7 +10,7 @@ kind: video
 build: "bobble"
 platforms: [desktop, mobile]
 inputs: [mouse, keyboard, touch]
-tags: [strategy, board, deduction, pwa]
+categories: [Cozy, Classic, Strategy]
 ---
 
 Sink-the-fleet with toy boats and lanterns, and no ads between rounds. Hide five boats on your harbor, then take turns with the computer casting lanterns at each other's water. A hit lights a lantern and lets you shoot again. Sink the whole fleet first to win.

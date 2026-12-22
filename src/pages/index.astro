@@ -4,7 +4,7 @@ import StripsRow from '../components/StripsRow.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
 import Logo from '../components/Logo.astro';
 import { catalogCounts, loadGameCatalog } from '../games/catalog';
-import { AI_PATH, GAMES_PATH } from '../games/game-urls';
+import { AI_PATH, GAMES_PATH, INSTALL_PATH } from '../games/game-urls';
 import { loadSharedHomeIntro } from '../lib/home-intro';
 
 const games = await loadGameCatalog();
@@ -34,7 +34,7 @@ const description =
 				</p>
 				<p>
 					Right now there are <strong>{counts.total} games</strong>, some fully done, others still
-					prototypes. If you like one, add it to your home screen and have fun.
+					prototypes. If you like one, <a href={INSTALL_PATH}>add it to your home screen</a> and have fun.
 				</p>
 				<p>I hope you find something fun to play.</p>
 				<p>
@@ -49,11 +49,25 @@ const description =
 		<section class="home__strips" aria-label="Games">
 			<StripsRow games={games} ariaLabel="Game strips" initialOpenSlug={games[0]?.slug}>
 				<a slot="controls" class="btn btn--ghost btn--chip" href={GAMES_PATH}>All games</a>
+				<button slot="controls" type="button" class="btn btn--ghost btn--chip" data-surprise hidden>
+					Surprise me
+				</button>
 				<ThemeToggle slot="controls" />
 			</StripsRow>
 		</section>
 	</div>
 </Base>
+
+<script>
+	import { initSurprise } from '../scripts/surprise';
+
+	const button = document.querySelector<HTMLButtonElement>('[data-surprise]');
+	if (button) {
+		initSurprise(button, () =>
+			[...document.querySelectorAll<HTMLElement>('[data-strip]')].map((strip) => strip.dataset.slug ?? ''),
+		);
+	}
+</script>
 
 <style>
 	.home {

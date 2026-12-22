@@ -1,32 +1,98 @@
 ---
 import Base from '../../layouts/base.astro';
 import GameListItem from '../../components/GameListItem.astro';
-import { catalogCounts, loadGameCatalog } from '../../games/catalog';
+import { catalogCounts, loadGameCatalog, sortPlaces } from '../../games/catalog';
+import { CATEGORIES, categorySlug } from '../../games/game-fields';
 
 const games = await loadGameCatalog();
 const counts = catalogCounts(games);
+const places = sortPlaces(games);
+const categoryTotals = new Map(
+	CATEGORIES.map((category) => [category, games.filter((game) => game.categories.includes(category)).length]),
+);
+const toggles = [
+	{ name: 'ready', label: 'Ready' },
+	{ name: 'mobile', label: 'Mobile ready' },
+	{ name: 'installable', label: 'Installable' },
+];
 ---
 
 <Base
 	title="All games"
-	description="Every game I've made so far, A to Z. Some are done, some are still prototypes."
+	description="Every game I've made so far. Some are done, some are still prototypes."
 	compactHeader
 	fullBleed
 >
-	<div class="games-index">
+	<div class="games-index" data-games-index>
 		<header class="games-index__head">
 			<h1>All games</h1>
 			<p class="games-index__lede">
-				Everything I've made so far, A to Z. <strong>{counts.total} games</strong>:{' '}
-				{counts.playable} done, {counts.prototype} still prototypes.
+				Everything I've made so far. <strong>{counts.total} games</strong>:{' '}
+				{counts.ready} done, {counts.prototype} still prototypes.
 			</p>
 		</header>
 
-		<ol class="games-index__list">
-			{games.map((game) => <GameListItem game={game} />)}
+		{/* Shown by src/scripts/game-list.ts. With no script, the list stays A to Z. */}
+		<div class="game-finder" data-finder hidden>
+			<div class="game-finder__row" role="group" aria-label="Show only">
+				{
+					toggles.map((toggle) => (
+						<button type="button" class="game-finder__toggle" data-toggle={toggle.name} aria-pressed="false">
+							{toggle.label}
+						</button>
+					))
+				}
+			</div>
+			<div class="game-finder__chips-frame">
+				<div class="game-finder__chips" role="group" aria-label="Category">
+					{
+						CATEGORIES.map((category) => (
+							<button
+								type="button"
+								class="game-finder__chip"
+								data-category={categorySlug(category)}
+								aria-pressed="false"
+							>
+								{category}
+								<span class="game-finder__count" data-count>
+									{categoryTotals.get(category)}
+								</span>
+							</button>
+						))
+					}
+				</div>
+			</div>
+			<div class="game-finder__row game-finder__row--sort">
+				<label class="game-finder__sort">
+					<span class="label">Sort</span>
+					<select data-sort>
+						<option value="az">A to Z</option>
+						<option value="newest">Newest</option>
+						<option value="most-ready">Most ready</option>
+					</select>
+				</label>
+				<button type="button" class="btn btn--ghost btn--chip" data-surprise hidden>Surprise me</button>
+			</div>
+			<p class="visually-hidden" data-status aria-live="polite"></p>
+		</div>
+
+		<div class="games-index__empty" data-empty hidden>
+			<p>No game fits all of that. Yet.</p>
+			<button type="button" class="btn btn--ghost" data-clear>Clear filters</button>
+		</div>
+
+		<ol class="games-index__list" data-game-list>
+			{games.map((game) => <GameListItem game={game} places={places.get(game.slug)} />)}
 		</ol>
 	</div>
 </Base>
+
+<script>
+	import { initGameList } from '../../scripts/game-list';
+
+	const root = document.querySelector<HTMLElement>('[data-games-index]');
+	if (root) initGameList(root);
+</script>
 
 <style>
 	.games-index {
@@ -54,6 +120,122 @@ const counts = catalogCounts(games);
 
 	.games-index__lede strong {
 		color: var(--text);
+	}
+
+	.game-finder {
+		display: grid;
+		gap: var(--space-2);
+		margin-block-end: var(--space-3);
+		container-type: inline-size;
+	}
+
+	.game-finder__row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-1);
+	}
+
+	.game-finder__row--sort {
+		justify-content: space-between;
+	}
+
+	.game-finder__toggle,
+	.game-finder__chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		min-height: 44px;
+		padding: 0 var(--space-2);
+		border: none;
+		border-radius: 999px;
+		box-shadow: inset 0 0 0 1px var(--border);
+		background: var(--surface);
+		color: var(--text);
+		font: inherit;
+		font-size: 0.9375rem;
+		font-weight: 600;
+		white-space: nowrap;
+		cursor: pointer;
+	}
+
+	.game-finder__toggle[aria-pressed='true'],
+	.game-finder__chip[aria-pressed='true'] {
+		background: var(--accent);
+		box-shadow: none;
+		color: var(--on-accent);
+	}
+
+	.game-finder__chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1);
+	}
+
+	.game-finder__chip {
+		min-height: 40px;
+		padding-inline: 0.85rem;
+		font-weight: 500;
+	}
+
+	.game-finder__chip--none:not([aria-pressed='true']) {
+		color: var(--muted);
+	}
+
+	.game-finder__count {
+		font-family: var(--font-mono);
+		font-size: var(--text-label);
+		opacity: 0.75;
+	}
+
+	/* A narrow list: the chips scroll inside their own row, so the page never scrolls sideways. */
+	@container (max-width: 30rem) {
+		.game-finder__chips-frame {
+			margin-inline: calc(var(--space-3) * -1);
+			overflow-x: auto;
+			scrollbar-width: none;
+		}
+
+		.game-finder__chips-frame::-webkit-scrollbar {
+			display: none;
+		}
+
+		.game-finder__chips {
+			flex-wrap: nowrap;
+			width: max-content;
+			padding-inline: var(--space-3);
+		}
+	}
+
+	.game-finder__sort {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-1);
+		color: var(--muted);
+	}
+
+	.game-finder__sort select {
+		min-height: 44px;
+		padding: 0 var(--space-2);
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--surface);
+		color: var(--text);
+		font: inherit;
+	}
+
+	.games-index__empty {
+		display: grid;
+		justify-items: start;
+		gap: var(--space-2);
+		padding: var(--space-3);
+		border: 1px dashed var(--border);
+		border-radius: var(--radius);
+	}
+
+	.games-index__empty p {
+		margin: 0;
+		color: var(--muted);
 	}
 
 	.games-index__list {

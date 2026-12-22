@@ -1,7 +1,6 @@
 ---
 title: Kerplunk
 tagline: Push pieces up into the well. Chain colors to clear them.
-status: playable
 date: 2026-11-27
 palette:
   base: "#FF6F59"
@@ -11,7 +10,7 @@ kind: video
 build: "kerplunk"
 platforms: [desktop, mobile]
 inputs: [mouse, keyboard, touch]
-tags: [puzzle, pwa]
+categories: [Cozy, Puzzle]
 ---
 
 Drag pieces from the tray up into the well, where they stick to the ceiling. Pieces never turn, so the fit is the puzzle. Link three or more blocks of one color (side by side, bends are fine, diagonals don't count) and they clear. Chain clears together to earn power-ups: Prism, Blast and Remix.

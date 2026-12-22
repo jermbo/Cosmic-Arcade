@@ -1,7 +1,6 @@
 ---
 title: Moonstone
 tagline: Swap carved stones, line up three and fill the moon with light.
-status: prototype
 date: 2026-12-21
 palette:
   base: "#27304A"
@@ -11,7 +10,7 @@ kind: video
 build: "moonstone"
 platforms: [desktop, mobile]
 inputs: [mouse, keyboard, touch]
-tags: [match-3, puzzle, cozy, pwa]
+categories: [Cozy, Puzzle]
 ---
 
 I wanted the match-3 game everybody knows, with no ads and no energy meter telling me to come back in 20 minutes. Swap two stones, line up three, and they pop.

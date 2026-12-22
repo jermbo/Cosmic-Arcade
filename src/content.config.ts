@@ -2,7 +2,7 @@ import { defineCollection, reference } from "astro:content";
 import { glob } from "astro/loaders";
 import { z } from "astro/zod";
 import { readGameProjects } from "../scripts/game-projects.js";
-import { GAME_STATUSES, INPUTS, PLATFORMS } from "./games/game-fields";
+import { CATEGORIES, INPUTS, PLATFORMS } from "./games/game-fields";
 
 const gameProjects = readGameProjects();
 const gameProjectIds = new Set(gameProjects.map((project) => project.id));
@@ -30,6 +30,12 @@ const builds = defineCollection({
 		engine: z.string(),
 		outDir: z.string(),
 		folder: z.string(),
+		/** The version of the game project. It decides readiness: below 1.0.0 is a prototype. */
+		version: z.string(),
+		/** The build ships a manifest and a service worker, so it installs to a home screen. */
+		installable: z.boolean(),
+		/** The day of the last release worth calling out. The game shows "Updated" for 21 days. */
+		updated: z.iso.date().optional(),
 	}),
 });
 
@@ -45,11 +51,15 @@ const builtSchema = z
 const sharedFields = {
 	title: z.string(),
 	tagline: z.string(),
-	status: z.enum(GAME_STATUSES),
+	/** Only for an entry with no build. An entry with a build takes its readiness from its version. */
+	status: z.literal("idea").optional(),
+	/** The day the game joined the arcade. It decides the cabinet number, Newest and the New badge. */
 	date: z.coerce.date(),
 	palette: paletteSchema,
 	art: artSchema,
-	tags: z.array(z.string()).default([]),
+	categories: z
+		.array(z.enum(CATEGORIES, { error: (issue) => `"${issue.input}" is not a category. Use one of: ${CATEGORIES.join(", ")}.` }))
+		.min(1, "Give the game one or more categories."),
 	built: builtSchema,
 };
 
@@ -78,7 +88,23 @@ const tabletopGame = z.strictObject({
 const gameEntry = z
 	.discriminatedUnion("kind", [videoGame, tabletopGame])
 	.superRefine((game, context) => {
-		if (!game.build) return;
+		if (!game.build) {
+			if (game.status !== "idea") {
+				context.addIssue({
+					code: "custom",
+					message: 'An entry with no build is an idea: give it "status: idea".',
+					path: ["status"],
+				});
+			}
+			return;
+		}
+		if (game.status) {
+			context.addIssue({
+				code: "custom",
+				message: "An entry with a build takes its readiness from the version of its game project. Remove status.",
+				path: ["status"],
+			});
+		}
 		if (!gameProjectIds.has(game.build.id)) {
 			context.addIssue({
 				code: "custom",

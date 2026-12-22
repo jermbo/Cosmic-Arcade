@@ -1,7 +1,6 @@
 ---
 title: Hueway
 tagline: Join each pair of dots. Fill every square. Never cross.
-status: playable
 date: 2026-11-27
 palette:
   base: "#2D2640"
@@ -11,7 +10,7 @@ kind: video
 build: "hueway"
 platforms: [desktop, mobile]
 inputs: [mouse, keyboard, touch]
-tags: [logic, puzzle, daily, pwa]
+categories: [Cozy, Puzzle, Daily]
 ---
 
 Connect the colors, with a new puzzle every day and no ads. Each color has two dots. Draw a line to join them. Lines can't cross, and every square on the board must be filled. Tint, a little drop of paint, keeps you company and takes on the color you draw.

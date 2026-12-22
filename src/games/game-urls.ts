@@ -1,6 +1,7 @@
 export const HOME_PATH = "/";
 export const GAMES_PATH = "/games/";
 export const AI_PATH = "/how-i-use-ai/";
+export const INSTALL_PATH = "/install/";
 
 export function gamePath(slug: string): string {
 	return `${GAMES_PATH}${slug}/`;

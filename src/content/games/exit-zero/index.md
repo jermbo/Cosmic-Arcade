@@ -1,7 +1,6 @@
 ---
 title: Exit 0
 tagline: You fell through a step on the stairs. Find the one exit down here that really opens.
-status: prototype
 date: 2026-11-25
 palette:
   base: "#15181D"
@@ -11,7 +10,7 @@ kind: video
 build: "exit-zero"
 platforms: [desktop]
 inputs: [keyboard, mouse, gamepad]
-tags: [exploration, horror, 3d, first-person]
+categories: [Adventure, Creepy]
 ---
 
 Tuesday, 4:52 PM. One step too many on the stairs, and you fall through the floor of the world. You land in the maintenance level: yellow halls that hum, a dead office, a breaker corridor, a flooded utility room. Somewhere down here is a door marked EXIT 0. Zero means clean. Zero means it worked.

@@ -1,7 +1,6 @@
 ---
 title: Mozzi
 tagline: A daily 4×4 mosaic, with a little four-tile creature giving hints.
-status: playable
 date: 2026-11-27
 palette:
   base: "#F6D1E1"
@@ -11,7 +10,7 @@ kind: video
 build: "mozzi"
 platforms: [desktop, mobile]
 inputs: [mouse, keyboard, touch, gamepad]
-tags: [logic, puzzle, daily, pwa]
+categories: [Cozy, Puzzle, Daily]
 ---
 
 A small logic puzzle with a new mosaic window every day. Each window is a 4×4 grid of tiles. Give every tile a number and a color. Mozzi, a creature made of four tiles, watches you play and gives the hints.

@@ -1,7 +1,6 @@
 ---
 title: Idle Orbit
 tagline: Idle space factory. Mine six planets, lay belts and fly the cargo home.
-status: playable
 date: 2026-11-09
 palette:
   base: "#0E2A47"
@@ -11,7 +10,7 @@ kind: video
 build: "idle-orbit"
 platforms: [desktop, mobile]
 inputs: [mouse, keyboard, touch]
-tags: [idle, factory, pwa]
+categories: [Idle, Incremental, Resource Management]
 ---
 
 Tap a planet to mine by hand. Then open it and build a small factory: drills on ore, belts to move it, a smelter to make bars, and a launch pad. Cargo ships fly it home and sell it, even while you are away.

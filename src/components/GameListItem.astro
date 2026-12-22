@@ -1,18 +1,32 @@
 ---
 import PaletteArt from './PaletteArt.astro';
-import type { CatalogGame } from '../games/catalog';
+import GameBadges from './GameBadges.astro';
+import type { CatalogGame, SortName } from '../games/catalog';
 import { gamePath, playPath } from '../games/game-urls';
 
 interface Props {
 	game: CatalogGame;
 	compact?: boolean;
+	/** The place of the card in each sort. Only the list of games gives it, for its filter script. */
+	places?: Record<SortName, number>;
 }
 
-const { game, compact = false } = Astro.props;
-const statusPlayable = game.statusRaw === 'playable' || game.statusRaw === 'released';
+const { game, compact = false, places } = Astro.props;
+const ready = game.readiness === 'ready';
+// Read by src/scripts/game-list.ts.
+const listData = places && {
+	'data-game': game.slug,
+	'data-ready': ready ? '' : undefined,
+	'data-mobile': game.mobileReady ? '' : undefined,
+	'data-installable': game.installable ? '' : undefined,
+	'data-categories': game.categorySlugs.join(' '),
+	'data-place-az': places.az,
+	'data-place-newest': places.newest,
+	'data-place-most-ready': places['most-ready'],
+};
 ---
 
-<li class:list={['game-list-item', compact && 'game-list-item--compact']}>
+<li class:list={['game-list-item', compact && 'game-list-item--compact']} {...listData}>
 	<a class="game-list-item__art" href={gamePath(game.slug)} tabindex="-1" aria-hidden="true">
 		<PaletteArt palette={game.palette} art={game.art} variant="strip" alt="" />
 	</a>
@@ -22,11 +36,11 @@ const statusPlayable = game.statusRaw === 'playable' || game.statusRaw === 'rele
 			<span
 				class:list={[
 					'game-list-item__dot',
-					statusPlayable ? 'game-list-item__dot--full' : 'game-list-item__dot--half',
+					ready ? 'game-list-item__dot--full' : 'game-list-item__dot--half',
 				]}
 				aria-hidden="true"
 			></span>
-			<span>{game.status}</span>
+			<span class:list={[ready && 'version']}>{game.readinessLabel}</span>
 			<span aria-hidden="true">·</span>
 			<span>{game.kind}</span>
 			{game.engine && (
@@ -40,6 +54,17 @@ const statusPlayable = game.statusRaw === 'playable' || game.statusRaw === 'rele
 			<a href={gamePath(game.slug)}>{game.title}</a>
 		</h2>
 		<p class="game-list-item__tagline">{game.tagline}</p>
+		{
+			!compact && (
+				<div class="game-list-item__facts">
+					<GameBadges game={game} />
+					<p class="game-list-item__categories">
+						<span class="visually-hidden">Categories: </span>
+						{game.categories.join(' · ')}
+					</p>
+				</div>
+			)
+		}
 		{
 			!compact && (
 				<div class="game-list-item__actions">
@@ -85,6 +110,10 @@ const statusPlayable = game.statusRaw === 'playable' || game.statusRaw === 'rele
 
 	.game-list-item--compact .game-list-item__art {
 		height: 5.5rem;
+	}
+
+	.game-list-item__body {
+		min-width: 0;
 	}
 
 	.game-list-item__meta {
@@ -133,6 +162,18 @@ const statusPlayable = game.statusRaw === 'playable' || game.statusRaw === 'rele
 
 	.game-list-item__tagline {
 		margin: var(--space-1) 0 0;
+		color: var(--muted);
+	}
+
+	.game-list-item__facts {
+		display: grid;
+		gap: var(--space-1);
+		margin-top: var(--space-2);
+	}
+
+	.game-list-item__categories {
+		margin: 0;
+		font-size: 0.875rem;
 		color: var(--muted);
 	}
 

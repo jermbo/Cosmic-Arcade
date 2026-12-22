@@ -1,7 +1,6 @@
 ---
 title: Wordkin
 tagline: Three word puzzles in one. Crack locked words, find a secret word, name the hidden link.
-status: prototype
 date: 2026-11-27
 palette:
   base: "#F4EBDC"
@@ -11,7 +10,7 @@ kind: video
 build: "wordkin"
 platforms: [desktop, mobile]
 inputs: [mouse, keyboard, touch]
-tags: [words, puzzle, daily, pwa]
+categories: [Cozy, Puzzle, Daily]
 ---
 
 Three small word puzzles. Each has a new daily puzzle and an endless practice mode.

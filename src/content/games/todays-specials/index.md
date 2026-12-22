@@ -1,7 +1,6 @@
 ---
 title: Today's Specials
 tagline: Your diner travels between worlds. Flip cards, draw dinner and see what the client says.
-status: playable
 date: 2026-11-29
 palette:
   base: "#24443A"
@@ -12,7 +11,7 @@ build: "todays-specials"
 printable: "print.html"
 platforms: [desktop, mobile]
 inputs: [mouse, keyboard, touch]
-tags: [ttrpg, cooking, drawing, pwa]
+categories: [Cozy, TTRPG, GM-less]
 ---
 
 A tabletop RPG with no game master. Your diner lands somewhere new, and someone there needs a meal. You flip cards to find out who, why and where. You go looking for ingredients. Then everyone draws one dish together, 30 seconds at a time, and you pitch it with a straight face.

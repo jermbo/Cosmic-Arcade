@@ -14,7 +14,8 @@
 	},
 	"arcade": {
 		"engine": "none",
-		"outDir": "dist"
+		"outDir": "dist",
+		"installable": true
 	},
 	"devDependencies": {
 		"@arcade/app-life": "1.0.0",
