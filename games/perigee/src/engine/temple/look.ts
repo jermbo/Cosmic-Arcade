@@ -24,15 +24,15 @@ export const tints = createTints(looks[0]);
 
 const HEADER = 'uniform vec3 uStone, uDark, uStain, uGlyph;';
 const weathered = (base: 'uStone' | 'uDark') => /* glsl */ `
-	float grain = cloudy(vPlace.xz * 1.7 + vPlace.y * 1.3);
-	float stain = cloudy(vPlace.xz * 0.23 + vPlace.y * 0.31 + 7.0);
+	float grain = steadyCloudy(vPlace.xz * 1.7 + vPlace.y * 1.3);
+	float stain = steadyCloudy(vPlace.xz * 0.23 + vPlace.y * 0.31 + 7.0);
 	diffuseColor.rgb = ${base} * (0.55 + grain * 0.6 + stain * 0.35);
 	diffuseColor.rgb = mix(diffuseColor.rgb, uStain, smoothstep(0.55, 0.8, stain) * 0.5);
 `;
 /** A pulse of light that runs along the path. */
 const RUNNING_LIGHT = 'totalEmissiveRadiance = uGlyph * (0.75 + 2.2 * pow(0.5 + 0.5 * sin((vPlace.z + vPlace.x) * 0.22 + uTime * 5.0), 6.0));';
 const MOLTEN = /* glsl */ `
-	float flow = cloudy(vec2((vPlace.x + vPlace.z) * 0.9, vPlace.y * 0.35 + uTime * 1.6));
+	float flow = steadyCloudy(vec2((vPlace.x + vPlace.z) * 0.9, vPlace.y * 0.35 + uTime * 1.6));
 	totalEmissiveRadiance = mix(vec3(0.75, 0.07, 0.01), vec3(2.2, 0.95, 0.2), smoothstep(0.35, 0.7, flow));
 `;
 
@@ -43,7 +43,7 @@ export const materials = {
 	stone: templeSurface('stone', { roughness: 0.88, flatShading: true }, { color: weathered('uStone') }),
 	stoneDark: templeSurface('stoneDark', { roughness: 0.92, flatShading: true }, { color: weathered('uDark') }),
 	blade: templeSurface('blade', { color: '#c9b06a', roughness: 0.3, metalness: 0.85, flatShading: true }),
-	leaf: templeSurface('leaf', { color: '#4f8f3c', roughness: 0.9, flatShading: true }, { color: 'diffuseColor.rgb *= 0.55 + noise(vPlace.xz * 1.4 + vPlace.y) * 0.95;' }),
+	leaf: templeSurface('leaf', { color: '#4f8f3c', roughness: 0.9, flatShading: true }, { color: 'diffuseColor.rgb *= 0.55 + steadyNoise(vPlace.xz * 1.4 + vPlace.y) * 0.95;' }),
 	glowGlyph: templeSurface('glowGlyph', { color: '#021', emissive: '#fff' }, { glow: RUNNING_LIGHT }),
 	glowGate: templeSurface('glowGate', { color: '#021', emissive: '#62ffd0', emissiveIntensity: 2.4 }),
 	glowDanger: templeSurface('glowDanger', { color: '#200', emissive: '#ff3418', emissiveIntensity: 2.7 }),

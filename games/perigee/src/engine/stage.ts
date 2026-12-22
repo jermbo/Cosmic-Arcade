@@ -45,7 +45,7 @@ const VIEWS: Record<ViewName, { tall: Framing; wide: Framing }> = {
 };
 
 export class Stage {
-	readonly camera = new THREE.PerspectiveCamera(62, 1, 0.1, 6000);
+	readonly camera = new THREE.PerspectiveCamera(62, 1, 0.4, 5000);
 	/** Off for players who want less motion. */
 	allowsShake = true;
 	private readonly renderer: THREE.WebGLRenderer;
@@ -58,7 +58,10 @@ export class Stage {
 	private shake = 0;
 	private cameraAcross = 0;
 	private frames = 0;
-	private slowFrames = 0;
+	private watched = 0;
+	/** The speed and sharpness before the last change, to see if the change helped. */
+	private before: { average: number; sharpness: number } | null = null;
+	private isSettled = false;
 
 	constructor(canvas: HTMLCanvasElement) {
 		this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -78,7 +81,9 @@ export class Stage {
 		this.quality = quality;
 		this.sharpness = Math.min(window.devicePixelRatio || 1, SHARPNESS[quality]);
 		this.frames = 0;
-		this.slowFrames = 0;
+		this.watched = 0;
+		this.before = null;
+		this.isSettled = false;
 		this.fit();
 	}
 
@@ -118,6 +123,18 @@ export class Stage {
 		const isReady = this.renderer.compileAsync(world.scene, this.camera);
 		this.renderer.setRenderTarget(null);
 		await isReady;
+		this.rehearse(world);
+	}
+
+	/** Draws everything once where nobody sees it. That sends all shapes to the graphics chip before the run. */
+	private rehearse(world: World) {
+		const hidden: THREE.Object3D[] = [];
+		world.scene.traverse((object) => { if (!object.visible) hidden.push(object); });
+		for (const object of hidden) object.visible = true;
+		this.renderer.setRenderTarget(this.composer.readBuffer);
+		this.renderer.render(world.scene, this.camera);
+		this.renderer.setRenderTarget(null);
+		for (const object of hidden) object.visible = false;
 	}
 
 	jolt(power: number) {
@@ -143,15 +160,31 @@ export class Stage {
 
 	/** A slow phone gets a softer picture instead of a stutter. */
 	watchSpeed(seconds: number) {
-		if (this.quality !== 'auto' || seconds > 0.2) return;
+		if (this.quality !== 'auto' || this.isSettled || seconds > 0.2) return;
 		this.frames += 1;
-		if (seconds > SLOW_FRAME) this.slowFrames += 1;
+		this.watched += seconds;
 		if (this.frames < FRAMES_TO_JUDGE) return;
-		const isSlow = this.slowFrames > FRAMES_TO_JUDGE / 2;
+		const average = this.watched / this.frames;
 		this.frames = 0;
-		this.slowFrames = 0;
-		if (!isSlow || this.sharpness <= SHARPNESS.least) return;
-		this.sharpness = Math.max(SHARPNESS.least, this.sharpness * 0.82);
+		this.watched = 0;
+		this.judge(average);
+	}
+
+	private judge(average: number) {
+		const { before } = this;
+		// A softer picture did not help, so something else holds the speed (like a phone that saves power).
+		if (before && average > before.average * 0.93) {
+			this.isSettled = true;
+			return this.setSharpness(before.sharpness);
+		}
+		this.before = null;
+		if (average < SLOW_FRAME || this.sharpness <= SHARPNESS.least) return;
+		this.before = { average, sharpness: this.sharpness };
+		this.setSharpness(Math.max(SHARPNESS.least, this.sharpness * 0.8));
+	}
+
+	private setSharpness(sharpness: number) {
+		this.sharpness = sharpness;
 		this.fit();
 	}
 

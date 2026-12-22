@@ -21,10 +21,10 @@
 		<div><dt>Close calls</dt><dd>{stats.closeCalls}</dd></div>
 		<div><dt>Shards</dt><dd><Icon name="shard" />{stats.shards}{#if result.reward}<span class="facts__extra">+{result.reward} for goals</span>{/if}</dd></div>
 	</dl>
-	<GoalList goals={result.goals} />
 	<button type="button" class="button button--main" onclick={onAgain}>Run again</button>
 	<div class="button-row">
 		<button type="button" class="button" onclick={onLocker}>Locker</button>
 		<button type="button" class="button" onclick={onHome}>Menu</button>
 	</div>
+	<GoalList goals={result.goals} />
 </Sheet>

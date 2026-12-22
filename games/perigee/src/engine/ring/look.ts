@@ -41,32 +41,34 @@ function sunlitSurface(name: string, settings: THREE.MeshStandardMaterialParamet
 export const materials = {
 	path: sunlitSurface('path', { color: '#fff', roughness: 0.5, metalness: 0.05 }, {
 		color: /* glsl */ `
-			float streaks = noise(vec2(vPlace.x * 5.0, vPlace.z * 0.12)) * 0.6 + noise(vec2(vPlace.x * 17.0, vPlace.z * 0.3)) * 0.4;
+			float streaks = steadyNoise(vec2(vPlace.x * 5.0, vPlace.z * 0.12)) * 0.6 + steadyNoise(vec2(vPlace.x * 17.0, vPlace.z * 0.3)) * 0.4;
 			diffuseColor.rgb = mix(uDeep, uPale, streaks * 0.8);
 		`,
 		glow: /* glsl */ `
-			float laneLine = smoothstep(0.05, 0.02, abs(abs(vPlace.x) - 1.25)) * step(0.42, fract(vPlace.z * 0.16));
-			float rim = smoothstep(0.16, 0.05, abs(abs(vPlace.x) - ${(PATH_HALF - 0.15).toFixed(2)}));
+			float dash = fract(vPlace.z * 0.16), dashEdge = fwidth(vPlace.z * 0.16);
+			float dashes = mix(smoothstep(0.42 - dashEdge, 0.42 + dashEdge, dash), 0.58, smoothstep(0.2, 0.6, dashEdge));
+			float laneLine = steadyLine(abs(vPlace.x) - 1.25, 0.05) * dashes;
+			float rim = steadyLine(abs(vPlace.x) - ${(PATH_HALF - 0.15).toFixed(2)}, 0.15);
 			totalEmissiveRadiance += vec3(0.17, 0.83, 1.0) * (laneLine * 0.5 + rim * 1.4) * step(-0.05, vPlace.y);
 		`,
 	}),
 	field: sunlitSurface('field', { color: '#fff', roughness: 0.85 }, {
 		color: /* glsl */ `
-			float bandAt = vPlace.x + (noise(vPlace.xz * 0.02) - 0.5) * 3.0;
-			float bands = noise(vec2(bandAt * 0.11, 3.0)) * 0.55 + noise(vec2(bandAt * 0.41, 9.0)) * 0.3 + noise(vec2(bandAt * 1.7, 5.0)) * 0.15;
-			float grain = noise(vPlace.xz * vec2(0.9, 0.35));
+			float bandAt = vPlace.x + (steadyNoise(vPlace.xz * 0.02) - 0.5) * 3.0;
+			float bands = steadyNoise(vec2(bandAt * 0.11, 3.0)) * 0.55 + steadyNoise(vec2(bandAt * 0.41, 9.0)) * 0.3 + steadyNoise(vec2(bandAt * 1.7, 5.0)) * 0.15;
+			float grain = steadyNoise(vPlace.xz * vec2(0.9, 0.35));
 			diffuseColor.rgb = mix(uFieldDark, uFieldPale, smoothstep(0.28, 0.78, bands) * (0.55 + grain * 0.6));
 		`,
 		glow: /* glsl */ `
 			vec2 speck = vPlace.xz * 3.0;
-			float glint = step(0.97, hash(floor(speck))) * smoothstep(0.3, 0.05, length(fract(speck) - 0.5)) * smoothstep(0.45, 0.8, noise(vPlace.xz * 0.7 + uTime * 2.0));
-			totalEmissiveRadiance += uPale * glint * 1.8;
+			float glint = step(0.97, hash(floor(speck))) * smoothstep(0.3, 0.05, length(fract(speck) - 0.5)) * smoothstep(0.45, 0.8, steadyNoise(vPlace.xz * 0.7 + uTime * 2.0));
+			totalEmissiveRadiance += uPale * glint * 1.8 * (1.0 - smoothstep(0.1, 0.4, max(fwidth(speck.x), fwidth(speck.y))));
 		`,
 	}),
 	ice: sunlitSurface('ice', { color: '#fff', roughness: 0.32, metalness: 0.05, flatShading: true }, { color: 'diffuseColor.rgb = mix(uFieldPale, uPale, 0.55);' }),
 	crystal: sunlitSurface('crystal', { color: '#d9f4ff', roughness: 0.12, metalness: 0.1, flatShading: true, emissive: '#2f86a8', emissiveIntensity: 0.35 }),
 	hull: sunlitSurface('hull', { color: '#8d98a3', roughness: 0.45, metalness: 0.4, flatShading: true }, {
-		color: 'diffuseColor.rgb *= 0.5 + cloudy(vPlace.xy * 1.3 + vPlace.z * 0.7) * 0.95;',
+		color: 'diffuseColor.rgb *= 0.5 + steadyCloudy(vPlace.xy * 1.3 + vPlace.z * 0.7) * 0.95;',
 	}),
 	hullDark: sunlitSurface('hullDark', { color: '#39434e', roughness: 0.6, metalness: 0.4, flatShading: true }),
 	glowWarn: sunlitSurface('glowWarn', { color: '#200', emissive: '#ff5a1f', emissiveIntensity: 2.6 }),

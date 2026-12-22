@@ -87,7 +87,7 @@
 		session.setQuality(settings.quality);
 		goHome();
 		const other = WORLD_IDS.find((id) => id !== data.world)!;
-		setTimeout(() => void session?.prepare(other), 900);
+		void session.prepare(other);
 	}
 
 	// Each effect follows only its own values, not every save.

@@ -16,7 +16,8 @@ import type { World } from '../engine/world.ts';
 import { sound } from '../sound/sound.ts';
 import { hud } from './hud.svelte.ts';
 
-const STEP = 1 / 120;
+/** The longest step of the rules. Each frame is cut into equal steps, so the hero moves exactly as far as the time that passed. */
+const STEP = 1 / 100;
 const LONGEST_FRAME = 0.05;
 /** The world keeps moving for a moment after the run ends, so the player sees what happened. */
 const ENDING_SECONDS = 1.35;
@@ -52,14 +53,15 @@ export class Session {
 	private readonly worlds: Partial<Record<WorldId, World>> = {};
 	/** Worlds with all shaders ready. */
 	private readonly ready = new Set<World>();
+	private isPreparing = false;
 	private hasDrawn = false;
 	private world!: World;
 	private worldId: WorldId = 'ring';
 	private outfit: Outfit;
 	private run!: Run;
 	private mode: Mode = 'demo';
-	private leftover = 0;
 	private modeSeconds = 0;
+	private pace = 1;
 	private learned: LessonId[] = [];
 	private teaching: { lesson: LessonId; at: number } | null = null;
 	private goals: readonly GoalState[] = [];
@@ -150,9 +152,15 @@ export class Session {
 		return true;
 	}
 
-	/** Builds the other world while the menu is open, so the switch is quick. */
+	/** Builds the other world too, before the first picture. Later it would make the game stutter. */
 	async prepare(world: WorldId) {
-		await this.warmUp(this.worldOf(world));
+		this.isPreparing = true;
+		try {
+			await this.warmUp(this.worldOf(world));
+		} finally {
+			this.isPreparing = false;
+			this.loop.wake();
+		}
 	}
 
 	/** Moves the demo ahead at once. For screenshots and checks. */
@@ -173,8 +181,8 @@ export class Session {
 		this.world.wear(this.outfit);
 		this.stage.show(this.world);
 		this.run = run;
-		this.leftover = 0;
 		this.teaching = null;
+		this.pace = 1;
 		sound.setWorld(id);
 		this.setMode(mode);
 		// One quiet step puts everything in place before the first picture.
@@ -204,7 +212,7 @@ export class Session {
 
 	private frame(seconds: number): number {
 		// The last picture stays until the shaders of a new world are ready.
-		if (!this.run || !this.ready.has(this.world)) return 0;
+		if (!this.run || this.isPreparing || !this.ready.has(this.world)) return 0;
 		this.modeSeconds += seconds;
 		if (this.mode === 'counting') this.countDown();
 		if (this.isMoving) this.advance(Math.min(LONGEST_FRAME, seconds));
@@ -231,16 +239,22 @@ export class Session {
 
 	private advance(seconds: number) {
 		const isPlayed = this.mode === 'running';
-		this.leftover += seconds * (isPlayed ? this.teach() : 1);
-		while (this.leftover >= STEP) {
-			this.leftover -= STEP;
+		const time = seconds * (isPlayed ? this.ease(this.teach(), seconds) : 1);
+		const steps = Math.ceil(time / STEP);
+		for (let step = 0; step < steps; step++) {
 			if (this.mode === 'demo') steerByItself(this.run);
-			stepRun(this.run, STEP);
+			stepRun(this.run, time / steps);
 		}
 		for (const event of this.run.events.splice(0)) this.react(event);
 		this.world.update(this.run, seconds);
 		this.stage.follow(this.run, seconds);
 		if (isPlayed) this.showNumbers();
+	}
+
+	/** Slows down and speeds up softly, so a lesson does not jerk the picture. */
+	private ease(pace: number, seconds: number): number {
+		this.pace += (pace - this.pace) * (1 - Math.exp(-7 * seconds));
+		return this.pace;
 	}
 
 	private react(event: RunEvent) {

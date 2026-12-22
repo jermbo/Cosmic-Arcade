@@ -13,7 +13,7 @@ export function steerByItself(run: Run) {
 	const isSettled = Math.abs(run.across - run.lane * LANE_WIDTH) < 0.4;
 	const lane = pickLane(run);
 	if (!corner && lane !== run.lane && isSettled) act(run, lane > run.lane ? 'right' : 'left');
-	if (run.isGrounded) dodge(run);
+	dodge(run);
 }
 
 const secondsTo = (run: Run, at: number) => (at - run.at) / run.speed;
@@ -36,9 +36,10 @@ function dodge(run: Run) {
 	const next = run.hazards.find((hazard) => hazard.leg === run.leg && hazard.side === run.side && hazard.end > run.at
 		&& (hazard.kind === 'low' || hazard.kind === 'high') && isInLane(run, hazard.lane));
 	if (next && secondsTo(run, next.at) < REACTION.hazard) {
-		if (next.kind === 'low') act(run, 'jump');
-		else if (run.slideLeft <= 0) act(run, 'slide');
+		if (next.kind === 'low' && run.isGrounded) act(run, 'jump');
+		if (next.kind === 'high' && run.slideLeft <= 0) act(run, 'slide');
 	}
+	if (!run.isGrounded) return;
 	const span = run.spans.find((candidate) => candidate.side === run.side && candidate.at <= run.at && candidate.end > run.at);
 	if (!span) return;
 	// A path that ends at a gate or a corner goes on in another direction.

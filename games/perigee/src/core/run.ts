@@ -29,7 +29,7 @@ export function createRun(world: WorldId, seed: number, levels: PowerLevels = { 
 		lastLaneAt: -9, lastLane: 0, lastJumpAt: -9, lastSlideAt: -9,
 		legs: [leg], hazards: [], pickups: [], gates: [], corners: [], slots: [],
 		spans: [{ id: 1, leg, side: 0, at: -60, end: Infinity }],
-		plan: { leg, side: 0, nextRowAt: TRACK.firstRowAt, nextSlotAt: -TRACK.slotMeters[world] / 2, nextPowerAt: 190, rows: 0, specials: 0, nextId: 2 },
+		plan: { leg, side: 0, nextRowAt: TRACK.firstRowAt, nextSlotAt: -TRACK.slotMeters[world] / 2, nextPowerAt: 190, checkAt: 0, rows: 0, specials: 0, nextId: 2 },
 		events: [],
 	};
 	planAhead(run);
@@ -111,7 +111,7 @@ export function stepRun(run: Run, seconds: number) {
 	meetHazards(run);
 	pickUp(run, wasAt, seconds);
 	keepScore(run, wasAt, seconds);
-	planAhead(run);
+	if (run.at > run.plan.checkAt) planAhead(run);
 	if (run.danger >= 1) endRun(run, 'caught');
 }
 

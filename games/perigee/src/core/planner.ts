@@ -4,6 +4,9 @@ import { legAfter, zoneAt } from './track.ts';
 import { LANE_WIDTH, PATH_HALF, POWER, RAIL, RAMP, SPEED, TRACK } from './tuning.ts';
 import type { HazardKind, Lane, Pickup, PowerId, Run, Side, Turn, WorldId } from './types.ts';
 
+/** Meters between two looks ahead. */
+const CHECK_EVERY = 6;
+
 type RowKind = 'wall' | 'low' | 'high' | 'mixed' | 'gap' | 'ramp' | 'rail' | 'flip' | 'corner';
 
 const LANES: readonly Lane[] = [-1, 0, 1];
@@ -23,6 +26,7 @@ export const speedAt = (at: number) => Math.min(SPEED.top, SPEED.start + at * SP
 
 export function planAhead(run: Run) {
 	const { plan } = run;
+	plan.checkAt = run.at + CHECK_EVERY;
 	while (plan.nextRowAt < run.at + TRACK.viewAhead) addRow(run);
 	addSlots(run, Math.min(plan.nextRowAt, run.at + TRACK.viewAhead));
 	const isBehind = (end: number) => end < run.at - TRACK.keepBehind;

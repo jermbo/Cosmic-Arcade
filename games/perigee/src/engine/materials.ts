@@ -34,6 +34,21 @@ const BENT_PLACE = /* glsl */ `
 	vPlace = (modelMatrix * place).xyz;
 `;
 
+/** Detail that is smaller than a pixel sparkles when it moves. These versions fade to plain before that. */
+const STEADY = /* glsl */ `
+	float steadyNoise(vec2 p) { vec2 wide = fwidth(p); return mix(noise(p), 0.5, smoothstep(0.35, 1.1, max(wide.x, wide.y))); }
+	float steadyCloudy(vec2 p) {
+		float total = 0.0, size = 0.5;
+		for (int layer = 0; layer < 3; layer++) { total += steadyNoise(p) * size; p = p * 2.03 + 17.1; size *= 0.5; }
+		return total * 1.14;
+	}
+	/** A line of light around 0. It keeps at least the width of a pixel, and gets dimmer instead of thinner. */
+	float steadyLine(float away, float width) {
+		float wide = max(width, fwidth(away) * 1.2);
+		return smoothstep(wide, wide * 0.4, abs(away)) * width / wide;
+	}
+`;
+
 export interface SurfaceCode {
 	/** May change diffuseColor. */
 	color?: string;
@@ -53,7 +68,7 @@ export function surface(name: string, settings: THREE.MeshStandardMaterialParame
 			.replace('#include <common>', '#include <common>\nuniform vec2 uBend; varying vec3 vPlace;')
 			.replace('#include <project_vertex>', BENT_PLACE);
 		shader.fragmentShader = shader.fragmentShader
-			.replace('#include <common>', `#include <common>\nuniform float uTime; varying vec3 vPlace;\n${NOISE}\n${code.header ?? ''}`)
+			.replace('#include <common>', `#include <common>\nuniform float uTime; varying vec3 vPlace;\n${NOISE}\n${STEADY}\n${code.header ?? ''}`)
 			.replace('#include <color_fragment>', `#include <color_fragment>\n${code.color ?? ''}`)
 			.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${code.glow ?? ''}`);
 	};

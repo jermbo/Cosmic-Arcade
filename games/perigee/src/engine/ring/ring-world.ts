@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Outfit } from '../../core/gear.ts';
 import { hasPower } from '../../core/powers.ts';
-import { PATH_HALF } from '../../core/tuning.ts';
+import { PATH_HALF, TRACK } from '../../core/tuning.ts';
 import type { Hazard, Run, RunEvent, Span } from '../../core/types.ts';
 import { Figure, type Pose } from '../figure.ts';
 import { shared } from '../materials.ts';
@@ -26,6 +26,7 @@ export class RingWorld implements World {
 		looks, tints, buildScenery,
 		sky: createRingSky(),
 		fogAmount: 0.0046,
+		slotMeters: TRACK.slotMeters.ring,
 		key: { color: '#fff', power: 2.5, from: [-13, 17, -26], castsShadow: true },
 		fill: { color: '#c9e2ee', power: 1.6, from: [4, 9, 14] },
 		aroundPower: 1.25,
@@ -48,7 +49,7 @@ export class RingWorld implements World {
 			slab.scale.z = Math.max(0.1, Math.min(span.end, run.at + FAR_END) - span.at);
 		});
 		this.hazards = new Views(scene, buildHazard, hazardKind, placeHazard);
-		this.hazards.prepare(RING_HAZARDS, 4);
+		this.hazards.prepare(RING_HAZARDS, 8);
 		this.figure.root.scale.setScalar(1.12);
 		this.figure.root.position.y = 0.25;
 		this.rider.add(this.figure.root, this.board.root);

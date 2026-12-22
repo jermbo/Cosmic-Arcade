@@ -2,9 +2,10 @@
 import * as THREE from 'three';
 import type { Outfit } from '../core/gear.ts';
 import type { PowerId, Run, RunEvent, Slot } from '../core/types.ts';
+import { TRACK } from '../core/tuning.ts';
 import { Auras, createPowerView, placePower, Shards, Sparks, Streaks } from './effects.ts';
 import { shared } from './materials.ts';
-import { addLight, type LightPlan, Rig } from './rig.ts';
+import { addLight, type LightPlan, Rig, SteadyShadow } from './rig.ts';
 import { placeAt, Views } from './views.ts';
 import { type TintUniforms, type ZoneLook, ZoneMixer } from './zone-look.ts';
 
@@ -25,6 +26,8 @@ export interface WorldPlan<Tint extends string> {
 	tints: TintUniforms<Tint>;
 	sky: THREE.Object3D;
 	fogAmount: number;
+	/** Meters of scenery in one slot. */
+	slotMeters: number;
 	key: LightPlan;
 	/** A soft light from the camera, so the near side of things is never black. */
 	fill: LightPlan;
@@ -43,6 +46,7 @@ export class WorldParts<Tint extends string> {
 	readonly sparks: Sparks;
 	private readonly sky: THREE.Object3D;
 	private readonly mixer: ZoneMixer<Tint>;
+	private readonly shadow: SteadyShadow;
 	private readonly shards: Shards;
 	private readonly streaks: Streaks;
 	private readonly auras: Auras;
@@ -57,6 +61,7 @@ export class WorldParts<Tint extends string> {
 		const around = new THREE.HemisphereLight('#fff', '#fff', plan.aroundPower);
 		this.scene.add(this.sky, around);
 		const key = addLight(this.rig, plan.key);
+		this.shadow = new SteadyShadow(key);
 		addLight(this.rig, plan.fill);
 		this.mixer = new ZoneMixer(plan.looks, { fog, key, around, tints: plan.tints });
 		this.shards = new Shards(this.scene, plan.shardColor);
@@ -65,8 +70,8 @@ export class WorldParts<Tint extends string> {
 		this.auras = new Auras(this.rig);
 		this.scenery = new Views(this.scene, plan.buildScenery, (slot) => `${slot.zone}-${slot.variant}` as SceneryKind, (view, slot) => placeAt(view, slot.leg, slot.at));
 		this.powers = new Views(this.scene, createPowerView, (pickup) => pickup.kind as PowerId, placePower);
-		this.scenery.prepare(SCENERY, 1);
-		this.powers.prepare(POWER_IDS, 1);
+		this.scenery.prepare(SCENERY, Math.ceil((TRACK.viewAhead + TRACK.keepBehind) / plan.slotMeters / 2) + 1);
+		this.powers.prepare(POWER_IDS, 2);
 	}
 
 	reset() {
@@ -77,6 +82,7 @@ export class WorldParts<Tint extends string> {
 	update(run: Run, seconds: number) {
 		shared.uTime.value = run.seconds;
 		this.rig.follow(run);
+		this.shadow.follow(this.rig.root);
 		this.sky.position.copy(this.rig.root.position);
 		this.mixer.show(run.at);
 		this.shards.show(run);

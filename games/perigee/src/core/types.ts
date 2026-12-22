@@ -154,6 +154,8 @@ export interface Plan {
 	nextRowAt: number;
 	nextSlotAt: number;
 	nextPowerAt: number;
+	/** The next place where the planner looks ahead again. */
+	checkAt: number;
 	rows: number;
 	specials: number;
 	nextId: number;

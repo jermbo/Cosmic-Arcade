@@ -17,6 +17,8 @@ interface Item {
 export class Views<Thing extends Item, Kind extends string> {
 	private readonly shown = new Map<number, { view: THREE.Object3D; kind: Kind }>();
 	private readonly spare = new Map<Kind, THREE.Object3D[]>();
+	/** One model of each kind. All views are copies that share its shapes. */
+	private readonly models = new Map<Kind, THREE.Object3D>();
 	private readonly parent: THREE.Object3D;
 	private readonly make: (kind: Kind) => THREE.Object3D;
 	private readonly kindOf: (thing: Thing) => Kind;
@@ -34,7 +36,7 @@ export class Views<Thing extends Item, Kind extends string> {
 		this.place = place;
 	}
 
-	/** Builds objects before the run, so the first one does not cost a frame in the middle of play. */
+	/** Builds objects before the run, so nothing has to be built in the middle of play. */
 	prepare(kinds: readonly Kind[], count: number) {
 		for (const kind of kinds) for (let index = 0; index < count; index++) this.putAway(kind, this.build(kind));
 	}
@@ -66,9 +68,17 @@ export class Views<Thing extends Item, Kind extends string> {
 	}
 
 	private build(kind: Kind) {
-		const view = this.make(kind);
+		const view = this.modelOf(kind).clone();
 		this.parent.add(view);
 		return view;
+	}
+
+	private modelOf(kind: Kind): THREE.Object3D {
+		const known = this.models.get(kind);
+		if (known) return known;
+		const model = this.make(kind);
+		this.models.set(kind, model);
+		return model;
 	}
 
 	private putAway(kind: Kind, view: THREE.Object3D) {

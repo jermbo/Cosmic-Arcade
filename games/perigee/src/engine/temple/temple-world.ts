@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { Outfit, Relic } from '../../core/gear.ts';
 import { hasPower } from '../../core/powers.ts';
+import { TRACK } from '../../core/tuning.ts';
 import type { Corner, Gate, Hazard, Run, RunEvent, Turn } from '../../core/types.ts';
 import { Figure, type Pose } from '../figure.ts';
 import { shared } from '../materials.ts';
@@ -24,6 +25,7 @@ export class TempleWorld implements World {
 		looks, tints, buildScenery,
 		sky: createTempleSky(),
 		fogAmount: 0.0078,
+		slotMeters: TRACK.slotMeters.temple,
 		key: { color: '#fff', power: 2.9, from: [11, 20, -16], castsShadow: true },
 		fill: { color: '#cfe6da', power: 1.2, from: [-5, 8, 14] },
 		aroundPower: 1.35,
@@ -46,9 +48,9 @@ export class TempleWorld implements World {
 		this.hazards = new Views(scene, buildHazard, (hazard) => hazard.kind as TempleHazard, placeHazard);
 		this.gates = new Views(scene, createGate, () => 'gate', (view, gate) => placeAt(view, gate.leg, gate.at, 0, 0, gate.side));
 		this.corners = new Views(scene, createCorner, (corner) => corner.turn, (view, corner) => placeAt(view, corner.leg, corner.at));
-		this.hazards.prepare(TEMPLE_HAZARDS, 4);
-		this.gates.prepare(['gate'], 1);
-		this.corners.prepare(['left', 'right'], 1);
+		this.hazards.prepare(TEMPLE_HAZARDS, 12);
+		this.gates.prepare(['gate'], 2);
+		this.corners.prepare(['left', 'right'], 2);
 		this.figure.root.scale.setScalar(1.16);
 		this.relic.position.set(0, 0.38, 0.36);
 		this.figure.joints.spine.add(this.relic);
