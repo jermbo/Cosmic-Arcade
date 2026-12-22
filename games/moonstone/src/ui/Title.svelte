@@ -7,7 +7,7 @@
 	import { APP_VERSION } from '../app/version.ts';
 	import type { Mode } from '../core/game.ts';
 	import { MODES } from '../core/game.ts';
-	import { setMoonlight } from '../feel/temple.svelte.ts';
+	import { enterRoom, setMoonlight } from '../feel/temple.svelte.ts';
 	import type { Stone } from '../core/types.ts';
 	import CoinChip from './CoinChip.svelte';
 	import Icon from './Icon.svelte';
@@ -44,7 +44,10 @@
 	let version: HTMLElement;
 	$effect(() => bindVersionDoor(version, APP_VERSION));
 	// The title has a full moon, so the temple is awake.
-	onMount(() => setMoonlight(1, true));
+	onMount(() => {
+		enterRoom({ level: 1, room: 0 });
+		setMoonlight(1, true);
+	});
 	let logo: HTMLElement;
 	onMount(() => logo.addEventListener('click', secretKnock(() => onLab())));
 

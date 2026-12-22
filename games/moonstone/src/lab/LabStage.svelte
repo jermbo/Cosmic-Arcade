@@ -3,7 +3,8 @@
 	import { onMount } from 'svelte';
 	import type { Game } from '../core/game.ts';
 	import { newGame, playSwap } from '../core/game.ts';
-	import { setMoonlight, temple } from '../feel/temple.svelte.ts';
+	import { enterRoom, setMoonlight, temple } from '../feel/temple.svelte.ts';
+	import { ROOMS_PER_LEVEL } from '../core/rooms.ts';
 	import Board from '../ui/Board.svelte';
 	import { Stage } from '../ui/stage.svelte.ts';
 	import Moon from '../ui/Moon.svelte';
@@ -46,6 +47,17 @@
 		playing = false;
 	}
 
+	/** Flies to a room of this level. */
+	export async function visit(room: number) {
+		if (!playing && !stage.busy) await stage.flyOn({ level: temple.level, room });
+	}
+
+	/** The room after this one. After the last room comes the next level. */
+	function flyOn() {
+		const isLast = temple.room === ROOMS_PER_LEVEL - 1;
+		return stage.flyOn({ level: temple.level + (isLast ? 1 : 0), room: isLast ? 0 : temple.room + 1 });
+	}
+
 	async function playOnce() {
 		const moment = findMoment(scene, Math.floor(Math.random() * 2 ** 31));
 		if (!moment) return;
@@ -55,18 +67,24 @@
 		if (gone) return;
 		game = moment.played.game;
 		await stage.show(moment.from, moment.to, moment.played.steps);
+		if (!gone && game.moonsFilled > moment.game.moonsFilled) await flyOn();
 	}
 
 	async function swap(from: number, to: number) {
 		if (playing || stage.busy) return;
 		const played = playSwap(game, from, to);
+		const moonsBefore = game.moonsFilled;
 		if (played) game = played.game;
 		await (played ? stage.show(from, to, played.steps) : stage.refuse(from, to));
+		if (!gone && game.moonsFilled > moonsBefore) await flyOn();
 		if (asked && !gone) void play();
 	}
 
 	$effect(() => setMoonlight(stage.moonlight));
-	onMount(() => () => (gone = true));
+	onMount(() => {
+		enterRoom({ level: 1, room: 0 });
+		return () => (gone = true);
+	});
 </script>
 
 <div class="lab-stage">

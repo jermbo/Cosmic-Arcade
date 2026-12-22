@@ -13,7 +13,7 @@ export const FALLS = {
 	bounce: { label: 'Bounce', curve: 'linear(0, 0.031 10%, 0.123 20%, 0.277 30%, 0.492 40%, 0.77 50%, 1 57%, 0.957 64%, 0.942 71%, 0.957 78%, 1 87%, 0.99 93%, 1)', landsAt: 0.57, stackMs: 0 },
 } satisfies Record<string, { label: string; curve: string; landsAt: number; stackMs: number }>;
 
-/** How a cleared stone leaves. style.css draws the stone (.leave-*), sparks.ts draws the bits. */
+/** How a cleared stone leaves. style.css draws the stone (.leave-*), fx draws the bits. */
 export const CLEARS = {
 	crumble: { label: 'Crumble' },
 	fade: { label: 'Fade' },
@@ -41,7 +41,7 @@ export const SWAPS = {
 
 /** How hard the board shakes, in pixels, when stones land and when a special goes off. `holdMs` is a held breath before it. */
 export const SHAKES = {
-	deep: { label: 'Deep', land: 1.5, blast: 9, holdMs: 170 },
+	deep: { label: 'Deep', land: 1.5, blast: 9, holdMs: 300 },
 	none: { label: 'None', land: 0, blast: 0, holdMs: 0 },
 	soft: { label: 'Soft', land: 1, blast: 3, holdMs: 0 },
 	strong: { label: 'Strong', land: 3, blast: 7, holdMs: 0 },

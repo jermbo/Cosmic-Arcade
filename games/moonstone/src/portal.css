@@ -1,0 +1,51 @@
+/* The flight to the next room, and the name of the room when you get there. */
+
+.portal {
+	position: fixed;
+	inset: 0;
+	z-index: 30;
+	touch-action: none;
+}
+
+.portal canvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+/* No flight: the screen goes dark, and then the new room is there. */
+.portal.calm { background: var(--bg); opacity: 0; }
+
+.room-name {
+	position: fixed;
+	inset: 0;
+	z-index: 31;
+	display: grid;
+	place-content: center;
+	justify-items: center;
+	gap: 4px;
+	padding: 0 20px;
+	pointer-events: none;
+	text-align: center;
+	color: #fff6dc;
+	text-shadow: 0 2px 3px rgb(0 0 0 / 0.85), 0 0 26px rgb(0 0 0 / 0.9), 0 0 60px rgb(0 0 0 / 0.8);
+	animation: room-name 2.4s ease both;
+}
+
+.room-name b {
+	font-family: var(--font-display);
+	font-weight: var(--display-weight);
+	font-size: clamp(2.1rem, 9vw, 3.8rem);
+	line-height: 1.05;
+	color: var(--gold);
+}
+
+.room-name span { font-size: 1.05rem; font-weight: 700; }
+
+@keyframes room-name {
+	0% { opacity: 0; transform: scale(0.72); }
+	18% { opacity: 1; transform: none; }
+	72% { opacity: 1; transform: none; }
+	100% { opacity: 0; transform: scale(1.06); }
+}

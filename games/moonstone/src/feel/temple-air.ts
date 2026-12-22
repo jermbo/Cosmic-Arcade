@@ -41,6 +41,8 @@ export class TempleAir {
 	private readonly context: AudioContext;
 	private readonly out: GainNode;
 	private readonly sources: AudioScheduledSourceNode[] = [];
+	/** Every tone and its pitch in the first room. */
+	private readonly tones: { frequency: AudioParam; pitch: number }[] = [];
 	private readonly voices: { gain: AudioParam; joinsAt: number }[] = [];
 
 	constructor(context: AudioContext, out: AudioNode) {
@@ -57,6 +59,11 @@ export class TempleAir {
 	/** Follows the moon: 0 is empty, 1 is full. */
 	setLight(light: number) {
 		for (const { gain, joinsAt } of this.voices) gain.setTargetAtTime(Math.max(0, Math.min(1, (light - joinsAt) / JOINS_OVER)), this.context.currentTime, 0.9);
+	}
+
+	/** Glides to the pitch of another room, in semitones from the first one. */
+	setShift(semitones: number) {
+		for (const { frequency, pitch } of this.tones) frequency.setTargetAtTime(pitch * 2 ** (semitones / 12), this.context.currentTime, 0.5);
 	}
 
 	/** The air stops for a moment, and then comes back slowly. */
@@ -90,10 +97,15 @@ export class TempleAir {
 		this.start(wave);
 	}
 
+	private tune({ frequency }: OscillatorNode, pitch: number) {
+		frequency.value = pitch;
+		this.tones.push({ frequency, pitch });
+	}
+
 	private hum(pitch: number, level: number, swellSeconds: number) {
 		const tone = this.context.createOscillator();
 		const gain = this.context.createGain();
-		tone.frequency.value = pitch;
+		this.tune(tone, pitch);
 		gain.gain.value = level * 0.6;
 		this.swing(gain.gain, level * 0.4, swellSeconds);
 		tone.connect(gain).connect(this.out);
@@ -111,7 +123,7 @@ export class TempleAir {
 		swell.connect(presence);
 		for (const detune of [-5, 6]) {
 			const tone = this.context.createOscillator();
-			tone.frequency.value = pitch;
+			this.tune(tone, pitch);
 			tone.detune.value = detune;
 			tone.connect(swell);
 			this.start(tone);

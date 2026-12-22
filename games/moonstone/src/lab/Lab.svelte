@@ -8,6 +8,7 @@
 	import { MOTION_SETS } from '../feel/motion-sets.ts';
 	import type { BackdropId, Place } from '../feel/places.ts';
 	import { BACKDROPS, PLACES } from '../feel/places.ts';
+	import { ROOMS } from '../feel/rooms.ts';
 	import type { SoundValues } from '../feel/sound-sets.ts';
 	import { SOUND_SETS } from '../feel/sound-sets.ts';
 	import { setMoonlight, temple } from '../feel/temple.svelte.ts';
@@ -124,6 +125,12 @@
 			{#if calm}<p class="lab-note">Motion is set to Calm, so most of the motion will not show.</p>{/if}
 			{#if tab === 'place'}
 				<SetList items={PLACES} isOn={isInPlace} onUse={usePlace} />
+				<h2>Fly to a room</h2>
+				<div class="lab-options">
+					{#each ROOMS as room, index (room.id)}
+						<button type="button" aria-pressed={temple.room === index} onclick={() => void stage.visit(index)}>{room.name}</button>
+					{/each}
+				</div>
 				<h2>Wake the temple</h2>
 				<label class="lab-wake">
 					<span>Slide to fill the moon</span>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { CLOCK, COINS } from '../core/tuning.ts';
+	import { ROOMS_PER_LEVEL } from '../core/rooms.ts';
 	import type { Stone, Special } from '../core/types.ts';
 	import PieceArt from './PieceArt.svelte';
 	import Screen from './Screen.svelte';
@@ -28,7 +29,8 @@
 		</ul>
 		<p>Swap two specials with each other for a bigger blast.</p>
 		<h2>The moon</h2>
-		<p>Every stone you clear fills the moon. It is one big moonstone. When it is full, it drops a free moonstone on the board. Each moon takes a little longer than the last.</p>
+		<p>Every stone you clear fills the moon. It is one big moonstone. When it is full, it drops a free moonstone on the board and opens a door to the next room. Each moon takes a little longer than the last.</p>
+		<p>A level has {ROOMS_PER_LEVEL} rooms. The row of moons at the top shows which one you are in. After the last room, the next level starts. Tap during a flight to go faster.</p>
 		<h2>Modes</h2>
 		<ul>
 			<li><b>Classic:</b> play until there are no moves left.</li>

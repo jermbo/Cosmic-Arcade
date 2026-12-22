@@ -8,6 +8,8 @@
 /* ============================================================ base */
 
 #root {
+	/* The light of the board flies past the edges of the page. */
+	overflow: clip;
 	min-height: 100dvh;
 }
 
@@ -301,9 +303,13 @@
 
 /* ============================================================ the board */
 
-.board {
+.board-frame {
 	--frame: 8px;
+	position: relative;
 	flex: none;
+}
+
+.board {
 	width: var(--board-size);
 	aspect-ratio: 1;
 	padding: var(--frame) var(--frame) calc(var(--frame) + 3px);
@@ -416,13 +422,24 @@
 .cell-mark.picked { box-shadow: inset 0 0 0 2px var(--gold-ink); }
 .cell-mark.cursor { box-shadow: inset 0 0 0 3px var(--accent); }
 
-.sparks {
+.sparks,
+.popups {
+	--inside: calc(100% - var(--frame) * 2);
 	position: absolute;
-	inset: 0;
-	width: 100%;
-	height: 100%;
+	inset: var(--frame) var(--frame) calc(var(--frame) + 3px);
 	pointer-events: none;
+	z-index: 4;
+}
+
+/* Some cells larger than the board on every side (MARGIN in fx/sparks.ts). */
+.sparks {
+	--reach: calc(var(--margin) / 8);
 	z-index: 3;
+	inset: auto;
+	left: calc(var(--frame) - var(--inside) * var(--reach));
+	top: calc(var(--frame) - (var(--inside) - 3px) * var(--reach));
+	width: calc(var(--inside) * (1 + var(--reach) * 2));
+	height: calc((var(--inside) - 3px) * (1 + var(--reach) * 2));
 }
 
 .popup {

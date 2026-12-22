@@ -1,0 +1,63 @@
+/*
+ * The colors of each room, on <html data-room="...">. A room is a tint of the temple:
+ * --tint goes into the stone, --joint is the light in the walls.
+ */
+
+[data-place='temple'][data-room='well'] { --tint: #0b6169; --joint: rgb(105 240 222 / 0.62); --moonlight: rgb(110 240 226 / 0.34); }
+[data-place='temple'][data-room='garden'] { --tint: #3b6a1f; --joint: rgb(188 240 118 / 0.55); --moonlight: rgb(200 240 140 / 0.3); }
+[data-place='temple'][data-room='stars'] { --tint: #4a24a0; --joint: rgb(200 158 255 / 0.68); --moonlight: rgb(190 150 255 / 0.4); }
+[data-place='temple'][data-room='shrine'] { --tint: #8a4f10; --joint: rgb(255 204 112 / 0.66); --moonlight: rgb(255 214 140 / 0.38); }
+
+[data-place='temple'][data-tone='dark']:is([data-room='well'], [data-room='garden'], [data-room='stars'], [data-room='shrine']) {
+	--bg: color-mix(in oklab, #12151c 82%, var(--tint));
+	--glow: color-mix(in oklab, #232b3a 62%, var(--tint));
+	--surface: color-mix(in oklab, #2c323e 74%, var(--tint));
+	--surface-2: color-mix(in oklab, #373e4c 74%, var(--tint));
+	--board: color-mix(in oklab, #3b4250 68%, var(--tint));
+	--well: color-mix(in oklab, #191d26 84%, var(--tint));
+	--line: color-mix(in oklab, #454d5d 74%, var(--tint));
+	--sky-top: color-mix(in oklab, #1a2233 66%, var(--tint));
+	--sky-low: color-mix(in oklab, #2e3a50 52%, var(--tint));
+	--door: color-mix(in oklab, #232936 68%, var(--tint));
+	--door-dim: color-mix(in oklab, #1e232f 70%, var(--tint));
+}
+
+[data-place='temple'][data-tone='light']:is([data-room='well'], [data-room='garden'], [data-room='stars'], [data-room='shrine']) {
+	--bg: color-mix(in oklab, #dcd9d0 88%, var(--tint));
+	--glow: color-mix(in oklab, #f1eee4 90%, var(--tint));
+	--surface: color-mix(in oklab, #f1eee6 95%, var(--tint));
+	--surface-2: color-mix(in oklab, #dfdbd0 90%, var(--tint));
+	--board: color-mix(in oklab, #b9b3a5 80%, var(--tint));
+	--well: color-mix(in oklab, #e2ded3 91%, var(--tint));
+	--sky-top: color-mix(in oklab, #33405a 52%, var(--tint));
+	--sky-low: color-mix(in oklab, #5d6c88 52%, var(--tint));
+	--door: color-mix(in oklab, #cbc6b9 84%, var(--tint));
+	--door-dim: color-mix(in oklab, #c3bdaf 82%, var(--tint));
+	--joint: color-mix(in srgb, var(--tint) 65%, transparent);
+	--moonlight: rgb(255 255 255 / 0.8);
+}
+
+/* The carving of the room: cut in the wall, and filled with light as the moon fills. */
+.room-carving { transition: opacity 1.2s ease; }
+.room-carving :is(path, circle, ellipse) { fill: none; stroke: var(--wall-line); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.room-carving .dot { fill: var(--wall-line); stroke: none; }
+.room-carving.awake :is(path, circle, ellipse) { stroke: var(--joint); stroke-width: 3.5; }
+.room-carving.awake .dot { fill: var(--joint); stroke: none; }
+
+/* The row of moons at the top of the game: one for each room of the level. */
+.phases {
+	display: grid;
+	flex: 1;
+	justify-items: center;
+	gap: 3px;
+	min-width: 0;
+}
+
+.phases svg { width: min(100%, 220px); height: 34px; overflow: visible; }
+.phases p { margin: 0; font-size: 0.85rem; font-weight: 700; line-height: 1.2; text-align: center; color: var(--muted); }
+.phase-ring { fill: color-mix(in oklab, var(--bg) 70%, transparent); stroke: var(--door-sign, var(--gold-ink)); stroke-opacity: 0.55; stroke-width: 1.6; }
+.phase-moon { fill: var(--door-sign, var(--gold-ink)); fill-opacity: 0.32; transition: fill-opacity 0.8s ease; }
+.phase.done .phase-moon { fill: var(--sign-lit, var(--gold-ink)); fill-opacity: 1; }
+.phase.here .phase-moon { fill: var(--sign-lit, var(--gold-ink)); fill-opacity: 1; }
+.phase.here .phase-ring { stroke-opacity: 1; stroke-width: 2.4; }
+.phase-here { fill: none; stroke: var(--gold-ink); stroke-width: 1.8; stroke-dasharray: 3 4.4; }

@@ -11,7 +11,11 @@
 	import { newGame } from '../core/game.ts';
 	import { feel } from '../feel/feel.svelte.ts';
 	import Lab from '../lab/Lab.svelte';
+	import { ROOMS } from '../feel/rooms.ts';
+	import { temple } from '../feel/temple.svelte.ts';
 	import Play from './Play.svelte';
+	import Portal from './Portal.svelte';
+	import PowerDefs from './PowerDefs.svelte';
 	import Rules from './Rules.svelte';
 	import SettingsSheet from './SettingsSheet.svelte';
 	import StoneDefs from './StoneDefs.svelte';
@@ -53,6 +57,9 @@
 		applyLooks(theme, style);
 		document.documentElement.dataset.place = feel.backdrop;
 		document.documentElement.classList.toggle('calm', calm);
+	});
+	$effect.pre(() => {
+		document.documentElement.dataset.room = ROOMS[temple.room].id;
 	});
 	$effect(() => {
 		audio.haptics = haptics;
@@ -156,7 +163,9 @@
 </script>
 
 <StoneDefs />
-{#if feel.backdrop === 'temple'}<Temple {calm} />{/if}
+<PowerDefs />
+{#if feel.backdrop === 'temple'}<Temple {calm} showsRooms={screen !== 'play'} />{/if}
+<Portal {calm} />
 <div class="app">
 	{#key screen === 'play' ? playCount : screen}
 		<div class="screen-fade">

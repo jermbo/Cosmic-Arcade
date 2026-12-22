@@ -7,14 +7,20 @@ import { cellAt, columnOf, rowOf } from '../core/grid.ts';
 import { SIZE } from '../core/tuning.ts';
 import type { Board, Piece, Step, Tally } from '../core/types.ts';
 import { motionNumbers } from '../feel/feel.svelte.ts';
-import { flood, tremble } from '../feel/temple.svelte.ts';
-import type { Sparks } from './sparks.ts';
+import type { Spot } from '../core/rooms.ts';
+import { flood, flyTo, tremble } from '../feel/temple.svelte.ts';
+import { BREAK_AFTER } from '../fx/breaking.ts';
+import type { StoneLight } from '../fx/pull.ts';
+import type { Sparks } from '../fx/sparks.ts';
 
-/** Where in a clear the stone breaks, in ms. style.css (leave-crack) and sparks.ts wait as long. */
-const BREAK_MS = 90;
+/** Where in a clear the stone breaks, in ms. style.css (leave-crack) waits as long. */
+const BREAK_MS = BREAK_AFTER * 1000;
 const SHUFFLE_MS = 650;
 const MOON_GLOW_MS = 2600;
 const POPUP_MS = 1100;
+/** Before a flight the stones give their light away, and after it they drop in, row by row from the bottom. */
+const GIVE_LIGHT_MS = 420;
+const DROP_IN = { ms: 420, rowGapMs: 38, columnGapMs: 9 };
 /** The points get bigger with each wave of a chain, up to this wave. */
 const BIGGEST_CHAIN = 7;
 /** From this wave on, a chain shakes dust from the walls. */
@@ -130,25 +136,33 @@ export class Stage {
 	private async showClear(step: ClearStep) {
 		const { times, clear, clearMs, twinkles, blastShake, holdMs } = motionNumbers();
 		const isBig = step.blasts.length > 0;
-		if (isBig && holdMs) await this.holdBreath(holdMs);
+		if (this.sparks) this.sparks.slowness = times;
+		if (isBig && holdMs) {
+			this.sparks?.charge(step.blasts, holdMs / times);
+			await this.holdBreath(holdMs);
+		}
 		if (isBig || step.chain >= DUST_FROM_WAVE) tremble();
 		this.tally = step.tally;
 		this.playClearSounds(step, times);
-		if (this.sparks) this.sparks.slowness = times;
 		for (const blast of step.blasts) this.sparks?.blast(blast);
 		if (isBig) this.shake(blastShake);
 
 		const leavers = new Map(step.gone.map((gone) => [gone.piece.id, gone]));
-		const light = leavers.size > BIG_CLEAR ? Math.ceil(twinkles / 2) : twinkles;
+		const burst = step.blasts.find((blast) => blast.shape === 'burst');
+		const isMany = leavers.size > BIG_CLEAR;
+		const light = isMany ? Math.ceil(twinkles / 2) : twinkles;
 		for (const sprite of this.sprites) {
 			const gone = leavers.get(sprite.id);
 			if (!gone) continue;
 			sprite.leaving = gone.into === null ? 'pop' : 'gather';
 			if (gone.into !== null) this.slideTo(sprite, gone.into, clearMs);
-			else this.sparks?.clear(gone.at, gone.piece.stone, gone.delay, clear, light);
+			else this.sparks?.clear(gone.at, gone.piece.stone, gone.delay, clear, light, { few: isMany, from: burst?.at ?? null });
 			sprite.delay = gone.delay * times;
 		}
-		for (const { piece, at } of step.made) this.sprites.push({ ...spriteFor(piece, rowOf(at), columnOf(at)), born: true });
+		for (const { piece, at } of step.made) {
+			this.sprites.push({ ...spriteFor(piece, rowOf(at), columnOf(at)), born: true });
+			this.sparks?.made(at, piece.stone);
+		}
 		this.addPopup(step);
 		if (step.bonusSeconds) this.onBonusSeconds(step.bonusSeconds);
 
@@ -246,6 +260,62 @@ export class Stage {
 		flood();
 		clearTimeout(this.moonTimer);
 		this.moonTimer = window.setTimeout(() => (this.moonGlows = false), MOON_GLOW_MS);
+	}
+
+	/** Flies to the next room. The stones come along. */
+	async flyOn(to: Spot) {
+		const board = this.boardElement;
+		const moon = board?.closest('.play-layout, .lab-stage')?.querySelector('.moon')?.getBoundingClientRect();
+		if (!board || !moon) return;
+		this.busy = true;
+		clearTimeout(this.moonTimer);
+		this.moonGlows = true;
+		const isCalm = this.sparks?.calm ?? true;
+		const area = board.getBoundingClientRect();
+		const stoneSize = area.width / SIZE;
+		const hidden = isCalm ? [] : this.dimStones(board);
+		await flyTo({
+			to,
+			moon: { x: moon.x + moon.width / 2, y: moon.y + moon.height / 2 },
+			stones: this.stoneLights(area, stoneSize),
+			stoneSize,
+			onInside: () => (this.moonGlows = false),
+			onArrive: () => {
+				hidden.forEach((animation) => animation.cancel());
+				if (!isCalm) this.dropIn(board);
+			},
+		});
+		// A flight that was cut short never arrived.
+		hidden.forEach((animation) => animation.cancel());
+		this.moonGlows = false;
+		this.busy = false;
+	}
+
+	private stoneLights(area: DOMRect, stoneSize: number): StoneLight[] {
+		const style = getComputedStyle(document.documentElement);
+		return this.sprites.map(({ piece, row, column }) => ({
+			x: area.x + (column + 0.5) * stoneSize,
+			y: area.y + (row + 0.5) * stoneSize,
+			color: piece.stone ? style.getPropertyValue(`--${piece.stone}`).trim() : '#dfe9ff',
+		}));
+	}
+
+	private dimStones(board: HTMLElement): Animation[] {
+		const frames = [{ transform: 'none', opacity: 1 }, { transform: 'scale(1.12)', opacity: 1, offset: 0.3 }, { transform: 'scale(0.3)', opacity: 0 }];
+		return [...board.querySelectorAll('.piece-in')].map((stone) => stone.animate(frames, { duration: GIVE_LIGHT_MS, easing: 'ease-in', fill: 'forwards' }));
+	}
+
+	private dropIn(board: HTMLElement) {
+		const frames = [{ transform: 'translateY(-160%) scale(0.8)', opacity: 0 }, { opacity: 1, offset: 0.4 }, { transform: 'none', opacity: 1 }];
+		const landings: StoneHit[] = [];
+		// The sprites are in the same order as the pieces on the page.
+		[...board.querySelectorAll('.piece-in')].forEach((stone, index) => {
+			const { row, column } = this.sprites[index];
+			const delay = (SIZE - 1 - row) * DROP_IN.rowGapMs + column * DROP_IN.columnGapMs;
+			stone.animate(frames, { duration: DROP_IN.ms, delay, easing: 'cubic-bezier(0.5, 0, 0.9, 0.7)', fill: 'backwards' });
+			landings.push({ at: (delay + DROP_IN.ms) / 1000, column });
+		});
+		audio.landings(landings);
 	}
 
 	private async showShuffle(board: Board) {

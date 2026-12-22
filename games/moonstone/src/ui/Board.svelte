@@ -5,8 +5,8 @@
 	import { SIZE } from '../core/tuning.ts';
 	import { motionNumbers } from '../feel/feel.svelte.ts';
 	import { temple } from '../feel/temple.svelte.ts';
+	import { MARGIN, Sparks } from '../fx/sparks.ts';
 	import PieceArt from './PieceArt.svelte';
-	import { Sparks } from './sparks.ts';
 	import type { Stage } from './stage.svelte.ts';
 
 	interface BoardProps {
@@ -121,53 +121,58 @@
 	const cellOf = (row: number, column: number) => (inside(row, column) ? cellAt(row, column) : -1);
 </script>
 
-<div class="board" class:locked>
-	<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-	<div
-		class="board-in leave-{motion.clear}"
-		style:--fall-curve={motion.fallCurve}
-		style:--clear-ms="{motion.clearMs}ms"
-		style:--lift={motion.swapLift}
-		bind:this={board}
-		role="application"
-		tabindex="0"
-		aria-label="The board. Arrows move, Enter picks a stone up, and an arrow then swaps it."
-		onpointerdown={startPress}
-		onpointermove={movePress}
-		onpointerup={endPress}
-		onpointercancel={endPress}
-		onkeydown={pressKey}
-	>
-		{#if selected !== null}
-			<span class="cell-mark picked" style:--row={rowOf(selected)} style:--column={columnOf(selected)}></span>
-		{/if}
-		{#if cursor !== null}
-			<span class="cell-mark cursor" style:--row={rowOf(cursor)} style:--column={columnOf(cursor)}></span>
-		{/if}
-		{#each stage.sprites as sprite (sprite.id)}
-			{@const cell = cellOf(sprite.row, sprite.column)}
-			{@const isPulled = press?.cell === cell && !sprite.leaving}
-			<div
-				class="piece {sprite.motion}"
-				class:leaving={sprite.leaving}
-				class:pulled={isPulled}
-				class:lifted={sprite.lifted}
-				style:--row={sprite.row}
-				style:--column={sprite.column}
-				style:--pull-x={isPulled ? pull.x : 0}
-				style:--pull-y={isPulled ? pull.y : 0}
-				style:--move-ms="{sprite.moveMs}ms"
-				style:--delay="{sprite.delay}ms"
-			>
-				<div class="piece-in" class:pop={sprite.leaving === 'pop'} class:gather={sprite.leaving === 'gather'} class:born={sprite.born} class:picked={selected === cell && !sprite.leaving} class:hint={hint.includes(cell) && !sprite.leaving}>
-					<PieceArt stone={sprite.piece.stone} special={sprite.piece.special} />
+<div class="board-frame" style:--margin={MARGIN}>
+	<div class="board" class:locked>
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+		<div
+			class="board-in leave-{motion.clear}"
+			style:--fall-curve={motion.fallCurve}
+			style:--clear-ms="{motion.clearMs}ms"
+			style:--lift={motion.swapLift}
+			bind:this={board}
+			role="application"
+			tabindex="0"
+			aria-label="The board. Arrows move, Enter picks a stone up, and an arrow then swaps it."
+			onpointerdown={startPress}
+			onpointermove={movePress}
+			onpointerup={endPress}
+			onpointercancel={endPress}
+			onkeydown={pressKey}
+		>
+			{#if selected !== null}
+				<span class="cell-mark picked" style:--row={rowOf(selected)} style:--column={columnOf(selected)}></span>
+			{/if}
+			{#if cursor !== null}
+				<span class="cell-mark cursor" style:--row={rowOf(cursor)} style:--column={columnOf(cursor)}></span>
+			{/if}
+			{#each stage.sprites as sprite (sprite.id)}
+				{@const cell = cellOf(sprite.row, sprite.column)}
+				{@const isPulled = press?.cell === cell && !sprite.leaving}
+				<div
+					class="piece {sprite.motion}"
+					class:leaving={sprite.leaving}
+					class:pulled={isPulled}
+					class:lifted={sprite.lifted}
+					style:--row={sprite.row}
+					style:--column={sprite.column}
+					style:--pull-x={isPulled ? pull.x : 0}
+					style:--pull-y={isPulled ? pull.y : 0}
+					style:--move-ms="{sprite.moveMs}ms"
+					style:--delay="{sprite.delay}ms"
+				>
+					<div class="piece-in" class:pop={sprite.leaving === 'pop'} class:gather={sprite.leaving === 'gather'} class:born={sprite.born} class:picked={selected === cell && !sprite.leaving} class:hint={hint.includes(cell) && !sprite.leaving}>
+						<PieceArt stone={sprite.piece.stone} special={sprite.piece.special} />
+					</div>
 				</div>
-			</div>
-		{/each}
-		{#key temple.floods}
-			{#if temple.floods > floodsBefore}<div class="moon-sweep"></div>{/if}
-		{/key}
-		<canvas class="sparks" bind:this={canvas}></canvas>
+			{/each}
+			{#key temple.floods}
+				{#if temple.floods > floodsBefore}<div class="moon-sweep"></div>{/if}
+			{/key}
+		</div>
+	</div>
+	<!-- Not inside the board, so the light can fly off it. -->
+	<canvas class="sparks" bind:this={canvas}></canvas>
+	<div class="popups">
 		{#each stage.popups as popup (popup.id)}
 			<div class="popup" style:--row={popup.row} style:--column={popup.column} style:--size={popup.size}>{popup.text}</div>
 		{/each}

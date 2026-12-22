@@ -1,9 +1,8 @@
-<!-- The art of every piece, drawn once. PieceArt shows it with <use>. -->
+<!-- The art of every stone, drawn once. PieceArt shows it with <use>. -->
 <script lang="ts">
 	import type { Stone } from '../core/types.ts';
 	import { STONES } from '../core/types.ts';
 	import { CUTS, facetPaint } from './cuts.ts';
-	import { closedPath, pointsAround } from './shapes.ts';
 	import StoneSign from './StoneSign.svelte';
 
 	/** Pale lines inside each stone. */
@@ -16,16 +15,6 @@
 		copper: 'M 14 46 C 34 60 56 34 88 54 M 34 78 C 48 68 60 82 70 72',
 		rose: 'M 14 58 C 36 46 56 70 88 54 M 26 80 C 46 72 58 88 76 78',
 	};
-
-	const RAY_COUNT = 16;
-	/** The rays of a supernova: long and short ones in turn. */
-	const rays = pointsAround(RAY_COUNT, 1, [0, 0])
-		.map(([x, y], index) => {
-			const reach = index % 2 ? 44 : 53;
-			const halfWidth = 5;
-			return closedPath([[50 - y * halfWidth, 50 + x * halfWidth], [50 + x * reach, 50 + y * reach], [50 + y * halfWidth, 50 - x * halfWidth]]);
-		})
-		.join(' ');
 </script>
 
 <svg class="stone-defs" aria-hidden="true">
@@ -39,21 +28,10 @@
 			<stop offset="0" stop-color="#fff" stop-opacity="0.55" />
 			<stop offset="1" stop-color="#fff" stop-opacity="0.02" />
 		</linearGradient>
-		<radialGradient id="milk" cx="0.4" cy="0.34" r="0.78">
-			<stop offset="0" stop-color="#ffffff" />
-			<stop offset="0.45" stop-color="#e4e9f4" />
-			<stop offset="0.8" stop-color="#a9b7d6" />
-			<stop offset="1" stop-color="#7f8db6" />
-		</radialGradient>
 		<radialGradient id="sheen">
 			<stop offset="0" stop-color="#8fd0ff" stop-opacity="0.95" />
 			<stop offset="1" stop-color="#6aa9ff" stop-opacity="0" />
 		</radialGradient>
-		<radialGradient id="special-glow">
-			<stop offset="0.3" stop-color="var(--glint)" stop-opacity="0.75" />
-			<stop offset="1" stop-color="var(--glint)" stop-opacity="0" />
-		</radialGradient>
-		<clipPath id="moonstone-edge"><circle cx="50" cy="50" r="41" /></clipPath>
 
 		{#each STONES as stone (stone)}
 			{@const cut = CUTS[stone]}
@@ -77,25 +55,5 @@
 				<path class="stone-rim" d={cut.outline} />
 			</symbol>
 		{/each}
-
-		<symbol id="stone-moonstone" viewBox="0 0 100 100">
-			<circle class="moonstone-under" cx="50" cy="54" r="42" />
-			<circle cx="50" cy="50" r="42" fill="url(#milk)" />
-			<g clip-path="url(#moonstone-edge)">
-				<ellipse cx="60" cy="62" rx="36" ry="22" transform="rotate(-32 60 62)" fill="url(#sheen)" />
-				<path class="stone-vein bright" d="M 8 60 C 34 44 58 66 94 34" />
-			</g>
-			<path class="stone-shine" d="M 22 38 C 26 24 38 17 50 17" />
-			<circle class="stone-rim bright" cx="50" cy="50" r="41" />
-		</symbol>
-
-		<symbol id="light-comet" viewBox="0 0 100 100">
-			<ellipse cx="50" cy="50" rx="54" ry="34" fill="url(#special-glow)" />
-			<path class="glint" d="M -4 50 L 50 42 L 104 50 L 50 58 Z M 4 27 L 50 23 L 96 27 L 50 31 Z M 4 73 L 50 69 L 96 73 L 50 77 Z" />
-		</symbol>
-		<symbol id="light-supernova" viewBox="0 0 100 100">
-			<circle cx="50" cy="50" r="50" fill="url(#special-glow)" />
-			<path class="glint" d={rays} />
-		</symbol>
 	</defs>
 </svg>

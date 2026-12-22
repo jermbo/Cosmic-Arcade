@@ -4,9 +4,9 @@ import { BLAST_MS_PER_CELL } from './tuning.ts';
 import type { Blast, Board, Stone, Gone, Special } from './types.ts';
 
 /** Milliseconds between two targets of a moonstone. */
-const BEAM_GAP_MS = 45;
+export const BEAM_GAP_MS = 45;
 /** A moonstone gathers its light before the targets go. */
-const BEAM_CHARGE_MS = 260;
+export const BEAM_CHARGE_MS = 260;
 
 /** Collects the pieces one wave clears. Specials it reaches go off too. */
 export class Wave {

@@ -5,6 +5,8 @@ import { closedPath, pointsAround, softPath } from './shapes.ts';
 
 export interface Facet {
 	path: string;
+	/** Two on the outside and two on the flat top: start, end, end, start. */
+	corners: [Point, Point, Point, Point];
 	/** From -1 (full shade) to 1 (full light). */
 	light: number;
 }
@@ -36,7 +38,8 @@ function makeCut(corners: Point[], middle: Point, tableSize: number, roundness: 
 		// The corners run clockwise, so (down, -across) points straight out of the edge.
 		const facing = (down * LIGHT_FROM[0] - across * LIGHT_FROM[1]) / Math.hypot(across, down);
 		const light = Math.max(-1, Math.min(1, facing + SPARKLE[index % 2]));
-		return { path: closedPath([corner, corners[next], table[next], table[index]]), light };
+		const edges: Facet['corners'] = [corner, corners[next], table[next], table[index]];
+		return { path: closedPath(edges), corners: edges, light };
 	});
 	return { outline: softPath(corners, roundness), table: softPath(table, roundness), facets, middle };
 }

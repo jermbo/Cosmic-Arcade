@@ -12,10 +12,10 @@ export const POINTS = {
 };
 
 export const MOON = {
-	/** Pieces to clear before the first free moonstone. */
-	firstGoal: 90,
-	/** Each full moon asks for this many more. */
-	goalStep: 45,
+	/** Pieces to clear in the first room. A full moon drops a free moonstone and opens the next room. */
+	firstGoal: 60,
+	/** Each room asks for this many more. */
+	goalStep: 20,
 };
 
 export const CLOCK = {
@@ -36,4 +36,4 @@ export const COINS = {
 };
 
 /** Milliseconds between one cell and the next as a blast travels. */
-export const BLAST_MS_PER_CELL = 34;
+export const BLAST_MS_PER_CELL = 50;

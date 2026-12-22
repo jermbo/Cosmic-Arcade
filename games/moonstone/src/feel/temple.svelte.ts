@@ -1,10 +1,27 @@
-/** How awake the temple is. The moon sets it; the walls (Temple.svelte) and the sound follow. */
+/** The temple: which room you are in, how awake it is, and the flight to the next room. The walls and the sound follow. */
 import { audio } from '../app/audio.ts';
+import type { Spot } from '../core/rooms.ts';
+import type { StoneLight } from '../fx/pull.ts';
+import { ROOMS } from './rooms.ts';
 
-/** The carved moons over the door. They light one by one as the moon fills. */
-export const SIGN_COUNT = 9;
+/** A flight to another room. Portal.svelte flies it. */
+export interface Trip {
+	to: Spot;
+	/** The moon on the screen, in pixels: the door opens there. */
+	moon: { x: number; y: number };
+	/** The stones that give the moon their light, and their size in pixels. */
+	stones: StoneLight[];
+	stoneSize: number;
+	/** The old room is out of sight. */
+	onInside: () => void;
+	/** The new room is in sight. */
+	onArrive: () => void;
+	onEnd: () => void;
+}
 
 export const temple = $state({
+	level: 1,
+	room: 0,
 	/** 0 is asleep, 1 is a full moon. */
 	light: 0,
 	/** Goes up with each full moon: the door floods with light. */
@@ -13,16 +30,18 @@ export const temple = $state({
 	tremors: 0,
 });
 
-/** How many carved moons are lit. A tiny bit extra, so that 9 of 9 is not lost in rounding. */
-export const signsLit = (light: number) => Math.floor(light * SIGN_COUNT + 0.001);
+/** The flight on now, or null. */
+export const flight = $state<{ trip: Trip | null }>({ trip: null });
 
-let litBefore = 0;
+/** While the moon fills, a bell rings this many times, each one a step higher. */
+const BELLS = 6;
+let bellsBefore = 0;
 
-/** Follows the moon. Each carved moon that lights up rings once, unless `silent`. */
+/** Follows the moon. `silent` rings no bells. */
 export function setMoonlight(light: number, silent = false) {
-	const lit = signsLit(light);
-	if (!silent && lit > litBefore && lit < SIGN_COUNT) audio.ringSign(lit - 1);
-	litBefore = lit;
+	const bells = Math.floor(light * BELLS + 0.001);
+	if (!silent && bells > bellsBefore && bells < BELLS) audio.ringBell(bells - 1);
+	bellsBefore = bells;
 	temple.light = light;
 	audio.setMoonlight(light);
 }
@@ -33,4 +52,35 @@ export function flood() {
 
 export function tremble() {
 	temple.tremors++;
+}
+
+function setRoom({ level, room }: Spot) {
+	temple.level = level;
+	temple.room = room;
+	audio.setRoomShift(ROOMS[room].shift);
+}
+
+/** Be in a room at once. A flight that is on stops. */
+export function enterRoom(spot: Spot) {
+	const { trip } = flight;
+	flight.trip = null;
+	trip?.onEnd();
+	setRoom(spot);
+}
+
+/** Fly to a room. Ends when the player can move again. */
+export function flyTo(trip: Omit<Trip, 'onEnd'>): Promise<void> {
+	return new Promise((done) => {
+		flight.trip = {
+			...trip,
+			onInside: () => {
+				setRoom(trip.to);
+				trip.onInside();
+			},
+			onEnd: () => {
+				flight.trip = null;
+				done();
+			},
+		};
+	});
 }

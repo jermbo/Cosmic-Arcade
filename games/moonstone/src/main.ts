@@ -5,6 +5,8 @@ import { mount } from 'svelte';
 import './stone.css';
 import './style.css';
 import './temple.css';
+import './rooms.css';
+import './portal.css';
 import './lab.css';
 import App from './ui/App.svelte';
 

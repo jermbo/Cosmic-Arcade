@@ -4,7 +4,7 @@
  */
 
 :root {
-	/* The seven stones. sparks.ts reads these too. */
+	/* The seven stones. fx/sparks.ts reads these too. */
 	--garnet: #b3263f;
 	--sapphire: #2f66c4;
 	--amber: #e0a02e;
@@ -202,7 +202,6 @@
 }
 
 .stone-vein { stroke: #fff; stroke-opacity: 0.17; stroke-width: 4; }
-.stone-vein.bright { stroke-opacity: 0.6; stroke-width: 6; }
 .stone-shine { stroke: #fff; stroke-width: 5; }
 .stone-rim { stroke: color-mix(in oklab, var(--stone) 55%, #fff); stroke-opacity: 0.65; stroke-width: 1.4; }
 .stone-rim.bright { stroke: #fff; }
@@ -215,8 +214,6 @@
 .sign-line { stroke: var(--sign); stroke-width: 5; }
 .sign-line.thin { stroke-width: 3.4; }
 .sign-dots { stroke: var(--sign); stroke-width: 8.5; }
-
-.glint { fill: var(--glint); }
 
 .pulse {
 	transform-origin: 50px 50px;

@@ -4,17 +4,19 @@
 	import { onMount, untrack } from 'svelte';
 	import { audio } from '../app/audio.ts';
 	import { Clock } from '../app/clock.svelte.ts';
-	import { MODE_INFO } from '../app/modes.ts';
 	import type { Result, Settings } from '../app/save.ts';
 	import type { Game } from '../core/game.ts';
 	import { addSeconds, playSwap } from '../core/game.ts';
 	import { findMoves } from '../core/matches.ts';
-	import { setMoonlight } from '../feel/temple.svelte.ts';
+	import { spotAfter } from '../core/rooms.ts';
 	import type { Step } from '../core/types.ts';
+	import { ROOMS } from '../feel/rooms.ts';
+	import { enterRoom, setMoonlight, temple } from '../feel/temple.svelte.ts';
 	import Board from './Board.svelte';
 	import EndSheet from './EndSheet.svelte';
 	import Icon from './Icon.svelte';
 	import PauseSheet from './PauseSheet.svelte';
+	import Phases from './Phases.svelte';
 	import Sky from './Sky.svelte';
 	import { Stage } from './stage.svelte.ts';
 
@@ -64,8 +66,11 @@
 		bonus = { id: (bonus?.id ?? 0) + 1, seconds };
 	};
 
-	// A saved game starts with its moons already lit.
-	untrack(() => setMoonlight(stage.moonlight, true));
+	// A saved game starts in its own room, with the light it had.
+	untrack(() => {
+		enterRoom(spotAfter(game.moonsFilled));
+		setMoonlight(stage.moonlight, true);
+	});
 	$effect(() => setMoonlight(stage.moonlight));
 
 	const stopped = $derived(ended || props.paused || props.covered);
@@ -113,6 +118,7 @@
 
 	async function swap(from: number, to: number) {
 		if (stopped || stage.busy) return;
+		const moonsBefore = game.moonsFilled;
 		const played = playSwap(game, from, to);
 		if (!played) return stage.refuse(from, to);
 		clock.hold();
@@ -120,6 +126,7 @@
 		game = { ...played.game, timeLeft: addSeconds(clock.left, secondsWon(played.steps)) };
 		if (!game.over) props.onSave(game);
 		await stage.show(from, to, played.steps);
+		if (!game.over && !left && game.moonsFilled > moonsBefore) await stage.flyOn(spotAfter(game.moonsFilled));
 		if (game.over) endGame('No moves left');
 	}
 
@@ -143,10 +150,7 @@
 <main class="play">
 	<header class="bar">
 		<button type="button" class="icon-btn" onclick={props.onHome} aria-label="Save and go home"><Icon name="back" /></button>
-		<div class="bar-title">
-			<b>{MODE_INFO[game.mode].name}</b>
-			<span>{isTimed && !started ? 'The clock starts at your first swap' : `Longest chain ${game.bestChain}`}</span>
-		</div>
+		<Phases room={temple.room} level={temple.level} note={isTimed && !started ? 'The clock starts at your first swap' : `Level ${temple.level} · ${ROOMS[temple.room].name}`} />
 		<button type="button" class="icon-btn" onclick={() => props.onPause(true)} disabled={ended} aria-label="Pause"><Icon name="pause" /></button>
 	</header>
 	<div class="play-area">

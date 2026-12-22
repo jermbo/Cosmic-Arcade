@@ -38,3 +38,15 @@ parent: README.md
 **Choice:** Try the Moon temple first. Everything the player touches sounds and moves like stone. Only the moon and the moonstone play notes. A hum and wind take the place of music.
 
 **Reason:** The owner found it the most promising. It fits the gold signs and the moon in its stone ring. The place is not locked yet: the owner tries it in the lab first.
+
+## D3. The Moon temple is locked, and it has rooms
+
+**Date:** 2026-12-21
+
+**Question:** What happens when the moon is full, and what do the phases of the moon mean?
+
+**Choice:** The Moon temple is the look and sound of the game. A level has five rooms: the Gate, the Moon Well, the Night Garden, the Star Hall and the Moon Shrine. A full moon opens a door, and the player flies to the next room with the same stones. The row of moon phases shows which room of the level the player is in. After the last room, the next level starts.
+
+**Reason:** The owner asked for about five rooms to portal through, with the phases as the count of rooms. The rooms give a full moon a reward that the player can see and hear.
+
+**Numbers to tune after the play test:** the first moon needs 60 stones, and each next one 20 more (`src/core/tuning.ts`). A flight takes 3.4 seconds (`src/fx/flight.ts`).
