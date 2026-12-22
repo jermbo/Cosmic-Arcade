@@ -1,13 +1,25 @@
 {
 	"name": "perigee",
 	"private": true,
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"type": "module",
 	"scripts": {
 		"dev": "vite --open --host --port 4023",
-		"build": "vite build",
+		"build": "npm test && npm run check && vite build",
 		"preview": "vite preview",
-		"check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json"
+		"check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json",
+		"test": "node scripts/test-rules.ts",
+		"icons": "node scripts/make-icons.ts"
+	},
+	"arcade": {
+		"engine": "three",
+		"outDir": "dist",
+		"installable": true
+	},
+	"dependencies": {
+		"@arcade/app-life": "1.0.0",
+		"@fontsource/saira-condensed": "5.3.1",
+		"three": "0.187.0"
 	},
 	"devDependencies": {
 		"@sveltejs/vite-plugin-svelte": "^7.3.3",

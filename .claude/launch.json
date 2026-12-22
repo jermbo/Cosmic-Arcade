@@ -45,6 +45,11 @@
       "name": "merge-conflict",
       "url": "http://localhost:4021",
       "port": 4021
+    },
+    {
+      "name": "perigee",
+      "url": "http://localhost:4023",
+      "port": 4023
     }
   ]
 }
