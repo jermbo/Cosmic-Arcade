@@ -1,13 +1,16 @@
-import { audio } from './engine.ts';
+import { audio, peekAudio, whenAudioUnlocked } from './engine.ts';
 import { piano } from './instruments.ts';
-import { isAsleep, onLife } from '@arcade/app-life';
+import { every } from '@arcade/app-life';
 
 // A quiet loop that writes itself: slow chords, a soft bass and a few notes of tune.
 
 const BEAT_SECONDS = 60 / 68;
 const BEATS_PER_BAR = 4;
-const LOOK_AHEAD_SECONDS = 0.4;
-const CHECK_MS = 120;
+const BAR_SECONDS = BEAT_SECONDS * BEATS_PER_BAR;
+/** Each check wakes the phone, so it runs four times a second, not more. */
+const CHECK_MS = 250;
+/** A bar is planned this far ahead, so a late check never makes the music stumble. */
+const LOOK_AHEAD_SECONDS = 0.6;
 
 /** D, B minor, G, A: each as a bass note and three notes above it. */
 const BARS = [
@@ -22,46 +25,41 @@ const BARS = [
 ];
 const TUNE = [74, 76, 78, 81, 83, 81, 78, 76];
 
-let timer: number | undefined;
+/** Stops the check timer. Undefined while no timer runs. */
+let stopTimer: (() => void) | undefined;
 let bar = 0;
 let nextBarAt = 0;
-/** Music was on when the app went to the background. */
-let wanted = false;
+let on = false;
 
-// The timer stops in the background and starts again on return.
-onLife((asleep) => {
-	if (asleep) {
-		if (timer !== undefined) wanted = true;
-		clearInterval(timer);
-		timer = undefined;
-	} else if (wanted) {
-		wanted = false;
-		startMusic();
-	}
-});
-
+/** Music on. The timer waits for the first tap, because no sound can play before it. */
 export function startMusic(): void {
-	if (isAsleep()) {
-		wanted = true;
-		return;
-	}
-	if (timer !== undefined) return;
-	nextBarAt = 0;
-	timer = setInterval(schedule, CHECK_MS);
+	on = true;
+	whenAudioUnlocked(startTimer);
 }
 
+/** Music off: the timer stops too, so it never wakes the phone to do nothing. */
 export function stopMusic(): void {
-	wanted = false;
-	clearInterval(timer);
-	timer = undefined;
+	on = false;
+	stopTimer?.();
+	stopTimer = undefined;
+}
+
+// `every` stops in the background and starts again on return.
+function startTimer(): void {
+	if (!on || stopTimer) return;
+	nextBarAt = 0;
+	stopTimer = every(CHECK_MS, schedule);
 }
 
 function schedule(): void {
-	const engine = audio();
-	if (!engine) return;
-	const now = engine.context.currentTime;
+	const peek = peekAudio();
+	if (!peek) return;
+	const now = peek.context.currentTime;
 	if (nextBarAt < now) nextBarAt = now + 0.1;
 	if (nextBarAt - now > LOOK_AHEAD_SECONDS) return;
+	// Only a bar that is due wakes the sound engine and keeps it from resting.
+	const engine = audio(BAR_SECONDS);
+	if (!engine) return;
 
 	const { bass, chord } = BARS[bar % BARS.length];
 	const at = nextBarAt - now;
@@ -76,5 +74,5 @@ function schedule(): void {
 		piano(engine, engine.music, { ...soft, pitch, delay: at + BEAT_SECONDS * beat, loud: 0.055, seconds: BEAT_SECONDS * 1.6, echo: 0.45 });
 	}
 	bar += 1;
-	nextBarAt += BEAT_SECONDS * BEATS_PER_BAR;
+	nextBarAt += BAR_SECONDS;
 }

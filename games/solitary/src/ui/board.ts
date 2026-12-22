@@ -25,6 +25,11 @@ interface PlacedCard {
 
 const FLIP_MS = 280;
 
+/** Sets an aria-label only when it changes: each render and highlight pass labels every card. */
+function setLabel(el: HTMLElement, text: string) {
+	if (el.getAttribute('aria-label') !== text) el.setAttribute('aria-label', text);
+}
+
 /** Draws the table. Each card is one element that keeps its place in the DOM and springs to its spot. */
 export class Board {
 	readonly el: HTMLElement;
@@ -56,6 +61,11 @@ export class Board {
 		this.table = document.createElement('div');
 		this.table.className = 'table';
 		this.el.append(this.table);
+		// The landing squash is done: take its class off, so the next landing starts it with no
+		// layout read (see Motion.playLanding).
+		this.table.addEventListener('animationend', (e) => {
+			if (e.animationName === 'land') (e.target as Element).closest('.card')?.classList.remove('is-landing');
+		});
 		this.ring = document.createElement('div');
 		this.ring.className = 'focus-ring';
 		this.badge = document.createElement('div');
@@ -313,7 +323,7 @@ export class Board {
 				const z = this.zFor(pile, index);
 				const prev = this.placed.get(slot.id);
 				this.placed.set(slot.id, { x: point.x, y: point.y, z, pile, index, up: slot.up });
-				el.setAttribute('aria-label', slot.up ? cardName(rules.card(slot.id)) : 'Face-down card');
+				setLabel(el, slot.up ? cardName(rules.card(slot.id)) : 'Face-down card');
 				if (this.dragging.has(slot.id)) return;
 
 				if (how === 'instant' || (!prev && how !== 'deal')) {
@@ -434,7 +444,9 @@ export class Board {
 				pickable.add(cards[i].id);
 			}
 		}
+		const wild = state.wild ?? null;
 		for (const [id, el] of this.cards) {
+			el.classList.toggle('is-wild', id === wild);
 			el.classList.toggle('is-held', heldIds.has(id));
 			el.classList.toggle('is-hint', hintIds.has(id));
 			el.classList.toggle('can-pick', pickable.has(id) && !this.session.won);
@@ -451,7 +463,7 @@ export class Board {
 			mark.classList.toggle('mark--over', this.over === pile);
 			mark.classList.toggle('mark--hint', hintTo === pile);
 			const slot = this.slots.get(pile)!;
-			slot.setAttribute('aria-label', this.describePile(pile));
+			setLabel(slot, this.describePile(pile));
 			slot.classList.toggle('is-empty', state.piles[pile].length === 0);
 		}
 		const stock = state.piles.stock;
@@ -504,6 +516,15 @@ export class Board {
 				: `Stock, ${cards.length} cards. Press Enter to draw.`;
 		}
 		if (!cards.length) return `${cap}, empty.`;
+		const wild = this.session.state.wild;
+		const wildNote = wild != null && cards.some((c) => c.id === wild) ? ` The ${cardName(rules.card(wild))} is wild.` : '';
+		return this.describeCards(pile, cap) + wildNote;
+	}
+
+	private describeCards(pile: string, cap: string): string {
+		const rules = this.session.rules;
+		const cards = this.session.state.piles[pile];
+		const kind = rules.kind(pile);
 		const top = rules.card(cards[cards.length - 1].id);
 		if (kind === 'tableau') {
 			const hidden = cards.filter((c) => !c.up).length;
@@ -521,6 +542,16 @@ export class Board {
 
 	slot(pile: string): HTMLElement {
 		return this.slots.get(pile)!;
+	}
+
+	/** A quiet wiggle: the nudge toward a hidden cheat. No text. */
+	wiggle(pile: string, index: number) {
+		const card = this.session.state.piles[pile][index];
+		const el = card ? this.cards.get(card.id)! : this.slots.get(pile)!;
+		el.classList.remove('is-nudged');
+		void el.offsetWidth;
+		el.classList.add('is-nudged');
+		window.setTimeout(() => el.classList.remove('is-nudged'), 1300);
 	}
 
 	shake(pile: string) {
@@ -541,7 +572,8 @@ export class Board {
 			const placed = this.placed.get(id)!;
 			const el = this.cards.get(id)!;
 			this.motion.hold(id, el, lead.x + dx + (placed.x - lead.x), lead.y + dy + (placed.y - lead.y), dt, i > 0);
-			el.style.zIndex = String(5000 + i);
+			const z = String(5000 + i);
+			if (el.style.zIndex !== z) el.style.zIndex = z; // runs on each pointer move
 		});
 	}
 

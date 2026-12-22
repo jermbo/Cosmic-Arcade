@@ -10,6 +10,7 @@
 </script>
 
 <script lang="ts">
+	import { every, onLife } from '@arcade/app-life';
 	import { untrack } from 'svelte';
 	import { audio } from '../app/audio.ts';
 	import { dev } from '../app/dev.svelte.ts';
@@ -48,6 +49,7 @@
 	let n = $state(0);
 	/** Counts runs, so each run starts on clean boards (Today's clock reuses its boards). */
 	let attempt = $state(0);
+	/** The time left, as shown. While the clock runs, the real time left comes from leftNow(). */
 	let left = $state(CLOCK.startMs);
 	let bonus = $state.raw<{ ms: number; key: number } | null>(null);
 	let result = $state.raw<(ClockResult & { boards: number; ranOut: boolean; last: { linked: number; total: number } | null }) | null>(null);
@@ -121,18 +123,33 @@
 		return () => clearTimeout(timer);
 	});
 
+	/** How often the clock on screen updates: a few times a second is smooth enough. */
+	const CLOCK_TICK_MS = 250;
+
+	// The clock counts real time from a timestamp, so a late tick never loses time.
+	// `endsAt` is the moment (performance.now()) the clock reaches zero; 0 while it stands still.
+	let endsAt = 0;
+	const leftNow = () => (endsAt ? Math.max(0, endsAt - performance.now()) : left);
+	const startClock = () => {
+		if (!endsAt) endsAt = performance.now() + left;
+	};
+	const stopClock = () => {
+		left = leftNow();
+		endsAt = 0;
+	};
+
 	// The clock: it stops while a dialog is open or the game is out of view.
+	// Dev mode can freeze it (the lab's Tools).
 	$effect(() => {
-		if (phase !== 'run' || covered) return;
-		let t = performance.now();
-		const id = window.setInterval(() => {
-			const now = performance.now();
-			// Dev mode can freeze the clock (the lab's Tools).
-			const dt = document.visibilityState === 'visible' && !dev.freezeClock ? now - t : 0;
-			t = now;
-			left = Math.max(0, left - dt);
-		}, 100);
-		return () => clearInterval(id);
+		if (phase !== 'run' || covered || dev.freezeClock) return;
+		untrack(startClock);
+		const stopLife = onLife((asleep) => (asleep ? stopClock() : startClock()));
+		const stopTick = every(CLOCK_TICK_MS, () => (left = leftNow()));
+		return () => {
+			stopTick();
+			stopLife();
+			stopClock();
+		};
 	});
 	$effect(() => {
 		if (phase === 'run' && left <= 0) untrack(timeUp);
@@ -152,7 +169,9 @@
 	const solved = () => {
 		const add = CLOCK.bonusMs(size);
 		bonus = { ms: add, key: Date.now() };
-		left = left + add;
+		if (endsAt) endsAt += add;
+		else left += add;
+		left = leftNow();
 		cheer = true;
 		window.setTimeout(() => {
 			if (!cheer) return;
@@ -167,6 +186,7 @@
 		n = 0;
 		attempt++;
 		cheer = false;
+		endsAt = 0;
 		left = CLOCK.startMs;
 		result = null;
 		show = null;
@@ -207,7 +227,7 @@
 			{/key}
 		{/if}
 		<div class="clock-bar" aria-hidden="true">
-			<i style={`width: ${Math.min(100, (left / CLOCK.startMs) * 100)}%`}></i>
+			<i style={`transform: scaleX(${Math.min(1, left / CLOCK.startMs).toFixed(3)})`}></i>
 		</div>
 	</div>
 

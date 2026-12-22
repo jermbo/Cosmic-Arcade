@@ -1,14 +1,14 @@
 {
 	"name": "mozzi",
 	"private": true,
-	"version": "2.0.0",
+	"version": "2.2.0",
 	"type": "module",
 	"scripts": {
 		"dev": "vite --open --host --port 4015",
 		"build": "npm test && npm run check && vite build",
 		"check": "svelte-check --tsconfig ./tsconfig.json",
 		"preview": "vite preview",
-		"test": "node scripts/test-puzzles.ts && node ../cozy-kit/scripts/check-colors.js",
+		"test": "node scripts/test-wins.ts && node scripts/test-puzzles.ts && node ../cozy-kit/scripts/check-colors.js",
 		"compare-controls": "node scripts/compare-controls.ts",
 		"icons": "node scripts/make-icons.ts"
 	},

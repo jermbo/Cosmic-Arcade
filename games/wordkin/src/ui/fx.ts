@@ -174,10 +174,12 @@ export function countUp(el: HTMLElement, from: number, to: number, ms = 700, onT
 	}
 	const start = performance.now();
 	let ticks = 0;
+	let shown = Number.NaN; // the first frame always writes
 	const step = (t: number) => {
 		const k = Math.min(1, (t - start) / ms);
 		const v = Math.round(from + (to - from) * (1 - (1 - k) ** 3));
-		el.textContent = String(v);
+		// The ease is slow at the end: many frames round to the same number. Write only on change.
+		if (v !== shown) el.textContent = String((shown = v));
 		if (onTick && Math.floor(k * 8) > ticks) onTick(ticks++);
 		if (k < 1) requestAnimationFrame(step);
 	};

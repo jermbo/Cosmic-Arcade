@@ -7,6 +7,8 @@ import { variantName } from '../rules/index.ts';
 import { formatTime, recordWin } from '../store/bests.ts';
 import { clearGame, loadGame } from '../store/savegame.ts';
 import { onSettings, settings, updateSettings } from '../store/settings.ts';
+import { installKlonkDev } from '../klonk/dev.ts';
+import { KlonkScreen } from '../klonk/ui/klonk-screen.ts';
 import { dialogOpen, howToPlay, openDialog, openSettings, type DialogHandle } from './dialogs.ts';
 import { GameView } from './game-view.ts';
 import { icon } from './icons.ts';
@@ -18,7 +20,8 @@ export class App {
 	private title: TitleScreen;
 	private view: GameView;
 	private session: Session | null = null;
-	private screen: 'title' | 'game' = 'title';
+	private klonk: KlonkScreen;
+	private screen: 'title' | 'game' | 'klonk' = 'title';
 	private historyPushed = false;
 	private leaving = false;
 	private themeId = settings.theme;
@@ -37,13 +40,29 @@ export class App {
 			howToPlay: () => howToPlay('klondike'),
 			openSettings: () => openSettings(),
 			installApp: () => promptInstall().then(() => this.title.render()),
+			playKlonk: () => {
+				unlockAudio();
+				this.openKlonk(() => this.klonk.startNew());
+			},
+			klonkTutorial: () => {
+				unlockAudio();
+				this.openKlonk(() => this.klonk.startTutorial());
+			},
+			continueKlonk: () => {
+				unlockAudio();
+				this.openKlonk(() => {
+					if (!this.klonk.continueRun()) this.klonk.startNew();
+				});
+			},
 		});
+		this.klonk = new KlonkScreen({ toTitle: () => this.toTitle() });
+		if (import.meta.env.DEV || new URLSearchParams(location.search).has('dev')) installKlonkDev(this.klonk.devHost());
 		this.view = new GameView({
 			pause: () => this.pause(),
 			newDeal: () => this.newDeal(),
 			win: () => this.win(),
 		});
-		root.append(this.title.el, this.view.el);
+		root.append(this.title.el, this.view.el, ...this.klonk.els);
 		this.applyTheme();
 		onSettings(() => this.settingsChanged());
 		this.title.render();
@@ -79,9 +98,22 @@ export class App {
 		}
 	}
 
+	/** Klonk: a run of tables and a shop. It runs apart from the classic games. */
+	private openKlonk(begin: () => void) {
+		this.screen = 'klonk';
+		this.title.el.hidden = true;
+		this.view.el.hidden = true;
+		begin();
+		if (!this.historyPushed) {
+			history.pushState({ solitary: 'game' }, '');
+			this.historyPushed = true;
+		}
+	}
+
 	private toTitle() {
 		this.session?.persist();
 		this.view.stop();
+		this.klonk.stop();
 		this.session = null;
 		this.screen = 'title';
 		this.view.el.hidden = true;
@@ -117,7 +149,7 @@ export class App {
 			className: 'dialog--pause',
 			onClose: () => this.resume(),
 			body: `
-				<p class="pause__line"><b>${variantName(session.mode, session.opts)}</b>${session.mode === 'freecell' ? ` · Deal #${session.seed}` : ''}<br>${formatTime(session.time())} · ${session.moves} moves${session.hintsUsed ? ' · hints used' : ''}</p>
+				<p class="pause__line"><b>${variantName(session.mode, session.opts)}</b>${session.mode === 'freecell' ? ` · Deal #${session.seed}` : ''}<br>${formatTime(session.time())} · ${session.moves} moves${session.hintsUsed ? ' · hints used' : ''}${session.cheated ? ' · cheats used' : ''}</p>
 				<div class="menu-list">
 					<button class="btn btn--primary" data-a="resume" autofocus>Resume</button>
 					<button class="btn" data-a="new">New deal</button>
@@ -185,7 +217,8 @@ export class App {
 	private async win() {
 		const session = this.session!;
 		const time = session.time();
-		const hintFree = !session.hintsUsed;
+		const hintFree = !session.hintsUsed && !session.cheated;
+		const helpUsed = [session.hintsUsed && 'Hints', session.cheated && 'Cheats'].filter(Boolean).join(' and ');
 		const result = recordWin(session.variant, time, session.moves, hintFree);
 		this.view.board.animateLayout();
 		this.view.refreshHud();
@@ -205,7 +238,7 @@ export class App {
 					<div class="win__stat"><small>Time</small><b>${formatTime(time)}</b>${stamp(result.newTime)}</div>
 					<div class="win__stat"><small>Moves</small><b>${session.moves}</b>${stamp(result.newMoves)}</div>
 				</div>
-				<p class="win__hint">${hintFree ? `<span class="stamp stamp--ok">Hint-free</span> This win can set a best.` : 'Hints used. The win counts, but sets no best.'}</p>
+				<p class="win__hint">${hintFree ? `<span class="stamp stamp--ok">Hint-free</span> This win can set a best.` : `${helpUsed} used. The win counts, but sets no best.`}</p>
 				<p class="win__record">${stats.won} of ${stats.played} won${stats.bestTime !== null ? ` · best ${formatTime(stats.bestTime)} · fewest ${stats.bestMoves} moves` : ''}</p>
 				${dialogVariantOptions(session.mode, 'w', session.opts, 'Next game')}
 				<div class="dialog__actions">
@@ -253,6 +286,14 @@ export class App {
 
 	private bindGlobal() {
 		document.addEventListener('keydown', (e) => {
+			if (this.screen === 'klonk' && !dialogOpen() && !e.altKey && !e.metaKey && !e.ctrlKey) {
+				const key = e.key.toLowerCase();
+				if (key === 'escape' && this.klonk.view.board.held) this.klonk.view.cancel();
+				else if (key === 'p' || key === 'escape') this.klonk.pause();
+				else return;
+				e.preventDefault();
+				return;
+			}
 			if (this.screen !== 'game' || !this.session || dialogOpen()) return;
 			if (e.altKey) return;
 			const key = e.key.toLowerCase();
@@ -276,17 +317,22 @@ export class App {
 		document.addEventListener('visibilitychange', () => {
 			if (document.hidden && this.session?.started && !this.session.won) this.pause();
 			this.session?.persist();
+			if (this.screen === 'klonk') this.klonk.persist();
 		});
-		window.addEventListener('pagehide', () => this.session?.persist());
+		window.addEventListener('pagehide', () => {
+			this.session?.persist();
+			if (this.screen === 'klonk') this.klonk.persist();
+		});
 		window.addEventListener('popstate', () => {
 			if (this.leaving) {
 				this.leaving = false;
 				return;
 			}
-			if (this.screen !== 'game') return;
+			if (this.screen === 'title') return;
 			history.pushState({ solitary: 'game' }, '');
 			const open = document.querySelectorAll<HTMLDialogElement>('dialog[open]');
 			if (open.length) open[open.length - 1].dispatchEvent(new Event('cancel'));
+			else if (this.screen === 'klonk') this.klonk.pause();
 			else this.pause();
 		});
 	}

@@ -2,7 +2,7 @@
 // A new VERSION makes a new cache; the page then shows "Update ready, tap to reload".
 // FILES lists every file the game needs offline. The labs (labs/) are not cached.
 
-const VERSION = '2.1.1';
+const VERSION = '2.2.0';
 const CACHE = `kerplunk-${VERSION}`;
 const FILES = [
 	'./',
@@ -94,7 +94,16 @@ const FILES = [
 	'js/view/view.js',
 	'fonts/dm-mono-latin-500-normal.woff2',
 	'kit/themes.js',
-	'kit/app-life.js',
+	'kit/app-life/index.js',
+	'kit/app-life/life.js',
+	'kit/app-life/idle.js',
+	'kit/app-life/frame-loop.js',
+	'kit/app-life/quiet-audio.js',
+	'kit/app-life/perf.js',
+	'kit/app-life/doors.js',
+	'kit/app-life/version-door.js',
+	'kit/app-life/version.css',
+	'kit/app-life/meter.js',
 	'kit/fonts.css',
 	'kit/fonts/archivo-black-latin-400-normal.woff2',
 	'kit/fonts/bricolage-grotesque-latin-500-normal.woff2',

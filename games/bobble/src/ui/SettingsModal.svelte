@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { perfOverlay, setPerfOverlay } from '@arcade/app-life';
 	import type { Settings } from '../app/save.ts';
 	import Icon from './Icon.svelte';
 	import Toggle from './Toggle.svelte';
@@ -14,6 +15,7 @@
 	let { settings: s, onChange, onClose, onShop, onWipe }: SettingsProps = $props();
 
 	let wipeAsk = $state(false);
+	let perf = $state(perfOverlay());
 	const set = <K extends keyof Settings>(k: K, v: Settings[K]) => onChange({ ...s, [k]: v });
 </script>
 
@@ -42,6 +44,7 @@
 			</span>
 		</div>
 		<Toggle label="Vibration" on={s.haptics} onChange={(v) => set('haptics', v)} />
+		<Toggle label="Performance overlay" hint="Fps, timers and CSS loops in the corner. Tap the meter or the version line to hide. For every game in the arcade." on={perf} onChange={setPerfOverlay} />
 
 		<h3 class="setting-group">Help</h3>
 		<Toggle label="Shade clear water" hint="Shade the cells a ripple of 0 proves empty" on={s.clearWater} onChange={(v) => set('clearWater', v)} />

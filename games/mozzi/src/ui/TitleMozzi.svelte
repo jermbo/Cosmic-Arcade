@@ -12,22 +12,37 @@
 	let mood = $state<MozziMood>(untrack(() => (cheer ? 'happy' : 'idle')));
 	let hop = $state.raw<{ color: number; n: number } | null>(null);
 
+	// The eyes follow the pointer. A pointer can move more often than the screen draws,
+	// so only its last spot is kept, and the eyes aim once a frame at most.
+	const LOOK_REACH_PX = 120; // the eyes look all the way out from this far away
+	const LOOK_STEP = 0.01; // smaller changes than this are not seen, so they are not written
 	onMount(() => {
-		const move = (e: PointerEvent) => {
+		let pointer: { x: number; y: number } | null = null;
+		let frame = 0;
+		const aim = () => {
+			frame = 0;
 			const r = ref?.getBoundingClientRect();
-			if (!r) return;
-			const dx = e.clientX - (r.left + r.width / 2);
-			const dy = e.clientY - (r.top + r.height / 2);
+			if (!r || !pointer) return;
+			const dx = pointer.x - (r.left + r.width / 2);
+			const dy = pointer.y - (r.top + r.height / 2);
 			const d = Math.max(1, Math.hypot(dx, dy));
-			look = { x: (dx / d) * Math.min(1, d / 120), y: (dy / d) * Math.min(1, d / 120) };
+			const reach = Math.min(1, d / LOOK_REACH_PX);
+			const next = { x: round((dx / d) * reach), y: round((dy / d) * reach) };
+			if (next.x !== look.x || next.y !== look.y) look = next;
 		};
-		window.addEventListener('pointermove', move);
-		window.addEventListener('pointerdown', move);
+		const move = (e: PointerEvent) => {
+			pointer = { x: e.clientX, y: e.clientY };
+			if (!frame) frame = requestAnimationFrame(aim);
+		};
+		window.addEventListener('pointermove', move, { passive: true });
+		window.addEventListener('pointerdown', move, { passive: true });
 		return () => {
+			cancelAnimationFrame(frame);
 			window.removeEventListener('pointermove', move);
 			window.removeEventListener('pointerdown', move);
 		};
 	});
+	const round = (v: number) => Math.round(v / LOOK_STEP) * LOOK_STEP;
 </script>
 
 <div class="title-mascot" bind:this={ref}>

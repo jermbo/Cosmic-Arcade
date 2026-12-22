@@ -10,7 +10,7 @@ import { LIGHT } from '../looks/themes.js';
 import { tuning } from '../feel/tuning.js';
 import { Effects } from './effects.js';
 import { computeLayout } from './layout.js';
-import { newBlockVisual, updateBlocks, updateDying } from './block-motion.js';
+import { newBlockVisual, updateBlocks, updateDying, hasSpringingBlocks } from './block-motion.js';
 import { startRemix, updateRemix } from './remix-show.js';
 import { buildWellLayer, drawWell, drawBlocks, drawDying, drawGhost } from './draw-well.js';
 import { drawTray, drawDragged, drawHint } from './draw-tray.js';
@@ -19,7 +19,7 @@ import { drawBar, drawAim, hitBar } from './power-bar.js';
 export { POWER_NAMES } from './power-icons.js';
 
 const motion = tuning.motion;
-const MAX_PIXEL_RATIO = 2.5;
+const MAX_PIXEL_RATIO = 2; // a sharper canvas costs more pixels each frame, and the eye cannot tell at phone size
 const RETURN_TIME = 0.18; // seconds for a piece to fly back to the tray
 const CHIP_POP_SPEED = 3; // a new chip in the bar pops in 1/3 of a second
 const DROP_ZONE_ROOM = 1.5; // cells beside the well where a dragged piece still counts as over it
@@ -171,6 +171,35 @@ export class View {
 			if (!visual) return true;
 			return visual.delay <= 0 && visual.y === game.rowOf(index) && Math.abs(visual.x - game.columnOf(index)) <= 0.01;
 		});
+	}
+
+	/** What moves on the canvas now, so the main loop draws every frame; '' when all is still. */
+	get motion() {
+		if (this.effects.isPlaying) return 'effects';
+		if (this.drag) return 'drag';
+		if (this.returning) return 'piece back';
+		if (this.remix) return 'remix';
+		if (this.power) return 'power-up';
+		if (this.appear.some((shown) => shown < 1)) return 'tray pop';
+		if (this.chipPop.some((shown) => (shown ?? 1) < 1)) return 'chip pop';
+		if (!this.game) return '';
+		if (this.hint) return 'hint';
+		if (!this.settled) return 'blocks';
+		if (hasSpringingBlocks(this)) return 'squash';
+		return '';
+	}
+
+	/**
+	 * True when a slow pulse shows on a still board: a column in danger glows, block faces blink,
+	 * or the keyboard ghost marches. The main loop draws these at a low frame rate.
+	 */
+	get hasAmbient() {
+		const { game } = this;
+		if (!game) return false;
+		if (this.keyCursor) return true;
+		if (this.sprites && this.sprites.blink.length) return true;
+		for (let x = 0; x < game.cols; x++) if (game.dangerOf(x) > 0) return true;
+		return false;
 	}
 
 	// ---- where things are ----

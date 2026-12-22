@@ -286,3 +286,14 @@ kbd {
 	cursor: pointer;
 	white-space: nowrap;
 }
+
+/* ---------- glow pulse ---------- */
+
+/* A glow that comes and goes. The glow is drawn once on a ::before or ::after, and only its
+   opacity moves: an animated box-shadow would repaint every frame. Used by the hint, drop and
+   Finish glows. The pseudo-element starts at opacity 0. */
+@keyframes glow-pulse {
+	50% {
+		opacity: 1;
+	}
+}

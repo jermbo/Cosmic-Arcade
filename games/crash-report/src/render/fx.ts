@@ -114,7 +114,8 @@ export class Fx {
 		}
 	}
 
-	sparks(x: number, y: number, z: number, count: number, speed: number): void {
+	sparks(x: number, y: number, z: number, count: number, speed: number, hex?: number): void {
+		if (hex !== undefined) colour.setHex(hex);
 		for (let i = 0; i < count; i++) {
 			const angle = Math.random() * Math.PI * 2;
 			const out = speed * (0.3 + Math.random());
@@ -132,9 +133,9 @@ export class Fx {
 				rx: 0,
 				ry: 0,
 				spin: 0,
-				r: 1,
-				g: 0.62 + heat * 0.36,
-				b: 0.2 + heat * 0.5,
+				r: hex === undefined ? 1 : colour.r,
+				g: hex === undefined ? 0.62 + heat * 0.36 : colour.g,
+				b: hex === undefined ? 0.2 + heat * 0.5 : colour.b,
 			});
 		}
 	}

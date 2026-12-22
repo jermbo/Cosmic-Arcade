@@ -1,5 +1,6 @@
 // Blitz: sort as many groups as you can before the clock runs out.
 // A right group adds time, a wrong pick takes some away. New boards keep coming.
+import { frameLoop, onSleep, perfNote } from '@arcade/app-life';
 import { buzz, sfx } from '../audio.ts';
 import { buildBoard } from '../core/builder.ts';
 import { BLITZ } from '../core/economy.ts';
@@ -14,6 +15,18 @@ import { Shell } from '../ui/shell.ts';
 import { noteSticker } from '../ui/stickers.ts';
 import type { GameCtx, ModeGame } from './ctx.ts';
 
+/**
+ * The clock draws a few times a second, not every frame: the bar drains about 2 px a second,
+ * so 4 steps a second look smooth. Each new second gets its own frame, right on time.
+ */
+const CLOCK_STEP_MS = 250;
+/** Wake a hair after the second turns over, so the new second is sure to show. */
+const SECOND_SLACK_MS = 2;
+/** Below this many seconds the clock turns red and beats. */
+const LOW_SECONDS = 10;
+/** The last seconds each get a tick sound. */
+const TICK_SECONDS = 5;
+
 export function startBlitz(ctx: GameCtx): ModeGame {
 	const diff = DIFFICULTY[ctx.difficulty];
 	const shell = new Shell({
@@ -27,8 +40,9 @@ export function startBlitz(ctx: GameCtx): ModeGame {
 		onHelp: ctx.help,
 	});
 	let left = BLITZ.seconds * 1000;
-	let last = performance.now();
+	let countedAt = 0; // when the clock last counted down (ms, frame time), or 0 while it is stopped
 	let shownSec = -1;
+	let shownFill = '';
 	let over = false;
 	let groups = 0;
 	let boards = 0;
@@ -90,30 +104,72 @@ export function startBlitz(ctx: GameCtx): ModeGame {
 		setTimeout(() => tag.remove(), 900);
 		pulse(clock, s < 0 ? 'clock--hit' : 'clock--plus');
 		if (s < 0) buzz(50);
+		loop.wake();
 	}
 
-	// One frame loop. It pauses while a card covers the game or the tab is hidden.
-	let raf = 0;
-	const tick = (now: number) => {
-		const dt = Math.min(100, now - last);
-		last = now;
-		const paused = document.hidden || !!document.querySelector('.modal:not(.modal--out)');
-		if (!over && !paused) left -= dt;
-		const k = Math.max(0, left) / (BLITZ.seconds * 1000);
-		fill.style.transform = `scaleX(${Math.min(1, k)})`;
-		const s = Math.ceil(Math.max(0, left) / 1000);
+	/** True while a card (help, results) covers the game: the clock waits for the player. */
+	const covered = () => document.hidden || !!document.querySelector('.modal:not(.modal--out)');
+
+	/** Counts real time since the last count, so a late frame never slows the clock. */
+	function countDown(now: number) {
+		if (countedAt) left = Math.max(0, left - (now - countedAt));
+		countedAt = now;
+	}
+
+	/** Shows the time left. Writes the page only when a value changes. */
+	function draw(running: boolean) {
+		const k = Math.min(1, left / (BLITZ.seconds * 1000));
+		const scale = `scaleX(${k.toFixed(4)})`;
+		if (scale !== shownFill) fill.style.transform = shownFill = scale;
+		const s = Math.ceil(left / 1000);
 		if (s !== shownSec) {
 			shownSec = s;
 			secs.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-			clock.classList.toggle('clock--low', s <= 10);
-			if (s <= 5 && s > 0 && !over) sfx.tick(s);
+			clock.classList.toggle('clock--low', s <= LOW_SECONDS);
+			if (s <= TICK_SECONDS && s > 0 && running) sfx.tick(s);
 		}
-		if (!over && left <= 0) void end();
-		if (!over) raf = requestAnimationFrame(tick);
-	};
+		// The beat is an endless loop: only while the clock really runs, not behind a card or at 0.
+		clock.classList.toggle('clock--beat', running && s > 0 && s <= LOW_SECONDS);
+	}
+
+	/** Frames a second until the next visible change: the next bar step or the next second. */
+	function nextFrameRate(): number {
+		const untilNextSecond = left - (Math.ceil(left / 1000) - 1) * 1000;
+		return 1000 / Math.min(CLOCK_STEP_MS, untilNextSecond + SECOND_SLACK_MS);
+	}
+
+	// The clock loop: a few frames a second while it runs; none behind a card, at the end,
+	// or in the background. Time is counted from timestamps, never from frames.
+	const loop = frameLoop((_dt, now) => {
+		const running = !over && !covered();
+		if (countedAt || running) countDown(now);
+		if (!running) countedAt = 0;
+		draw(running);
+		if (!over && left <= 0) {
+			void end();
+			return 0;
+		}
+		if (!running) return 0;
+		perfNote('blitz clock');
+		return nextFrameRate();
+	});
+	// In the background the loop stops; count up to now, so the time away is not taken.
+	const offSleep = onSleep(() => {
+		if (countedAt) countDown(performance.now());
+		countedAt = 0;
+	});
+	// A card can close with the back button, which is no tap: watch for cards coming and going.
+	// Only cards: a toast or a confetti layer coming and going needs no clock frame.
+	const isCard = (node: Node) => node instanceof HTMLElement && node.classList.contains('modal');
+	const cards = new MutationObserver((changes) => {
+		if (changes.some((c) => [...c.addedNodes, ...c.removedNodes].some(isCard))) loop.wake();
+	});
+	cards.observe(shell.el, { childList: true });
+	cards.observe(document.body, { childList: true });
 
 	async function end() {
 		over = true;
+		clock.classList.remove('clock--beat');
 		board?.setEnabled(false);
 		shell.kip.react('wow', 0);
 		toast("Time's up!", 1600);
@@ -134,17 +190,15 @@ export function startBlitz(ctx: GameCtx): ModeGame {
 		if (key === 'Enter') board?.submitKey();
 	});
 	newBoard();
-	raf = requestAnimationFrame((t) => {
-		last = t;
-		tick(t);
-	});
 
 	return {
 		el: shell.el,
 		hints: () => shell.hintsUsed,
 		destroy: () => {
 			over = true;
-			cancelAnimationFrame(raf);
+			loop.stop();
+			offSleep();
+			cards.disconnect();
 			releaseKeys();
 			shell.destroy();
 		},

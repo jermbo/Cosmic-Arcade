@@ -130,7 +130,7 @@ The final list and weights can change after a sim run. This table holds the list
 
 ### The secret shape lab
 
-Open `labs/shape-lab.html` on the same site as the game, or tap the version number on the title screen 7 times. Its page title is "Kerplunk shape lab". It is a visual editor:
+Open `labs/shape-lab.html` on the same site as the game, or tap the **block logo** on the title screen 7 times quickly (each tap still hops and plays a note). Its page title is "Kerplunk shape lab". It is a visual editor:
 
 - Pick a shape, then press or drag squares to add and remove blocks. Flip, turn, add all turns or add the mirror.
 - Set the weight and see the chance it shows up.

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { batterySaver, perfOverlay, setBatterySaver, setPerfOverlay } from '@arcade/app-life';
 	import type { Settings } from '../app/save.ts';
 	import { autofocus } from './focus.ts';
 	import Icon from './Icon.svelte';
@@ -15,6 +16,17 @@
 	let { settings, onChange, onClose, onTutorial, onShop, onWipe }: Props = $props();
 
 	let wipe = $state(false);
+	// Battery saver is saved by app-life, not in Mozzi's save: one setting for every game.
+	let saver = $state(batterySaver());
+	const setSaver = (on: boolean) => {
+		saver = on;
+		setBatterySaver(on);
+	};
+	let perf = $state(perfOverlay());
+	const setPerf = (on: boolean) => {
+		perf = on;
+		setPerfOverlay(on);
+	};
 	const set = <K extends keyof Settings>(k: K, v: Settings[K]) => onChange({ ...settings, [k]: v });
 	type ToggleKey = 'showTimer' | 'showClashes' | 'helpers' | 'haptics' | 'colorShapes' | 'bigText';
 </script>
@@ -37,6 +49,8 @@
 		<div class="seg" role="radiogroup" aria-label="Motion"><span>Motion</span>{#each ['auto', 'reduced', 'full'] as const as m (m)}<button role="radio" aria-checked={settings.motion === m} class={settings.motion === m ? 'on' : ''} onclick={() => set('motion', m)}>{m === 'auto' ? 'Device' : m === 'reduced' ? 'Less' : 'Full'}</button>{/each}</div>
 		{@render toggle('colorShapes', 'Color shapes', 'A symbol on each color: ● ruby, ▲ cobalt, ■ amber, ◆ jade.')}
 		{@render toggle('bigText', 'Big numbers', 'Larger numbers and notes on the tiles.')}
+		<label class="toggle"><input type="checkbox" checked={saver} onchange={(e) => setSaver(e.currentTarget.checked)} /><span class="switch" aria-hidden="true"></span><span>Battery saver<small>Mozzi holds still and the glows rest. For every game in the arcade.</small></span></label>
+		<label class="toggle"><input type="checkbox" checked={perf} onchange={(e) => setPerf(e.currentTarget.checked)} /><span class="switch" aria-hidden="true"></span><span>Performance overlay<small>Fps, timers and CSS loops in the corner. Tap the meter or the version line to hide. For every game in the arcade.</small></span></label>
 		<button class="btn" onclick={onShop}><Icon name="shop" /> Themes, tiles and sounds</button>
 		<div class="row"><button class="btn" onclick={onTutorial}>Replay tutorial</button>{#if wipe}<button class="btn btn-danger" onclick={onWipe}>Really erase all</button>{:else}<button class="btn" onclick={() => (wipe = true)}>Erase progress</button>{/if}</div>
 		<p class="muted small">Progress and coins live only in this browser.</p>

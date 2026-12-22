@@ -3,6 +3,14 @@ import type { CardRef } from './card-ref.ts';
 import type { GamePlaySurface } from './game-play.ts';
 import { rectOverlap } from './rect.ts';
 
+/**
+ * How long a press must rest to count as a long press (the hidden cheats). It acts on release, so a
+ * player who rests a finger and then drags never sets a cheat off.
+ */
+const LONG_PRESS_MS = 520;
+/** A finger that slides further than this is not a long press. */
+const LONG_PRESS_SLOP = 10;
+
 interface PointerPress {
 	pointerId: number;
 	startX: number;
@@ -12,12 +20,22 @@ interface PointerPress {
 	dragging: boolean;
 	pile: string | null;
 	lastTime: number;
+	/** When the press began. */
+	startTime: number;
+	/** The finger slid too far to be a long press. */
+	slid: boolean;
 }
 
 /** Drag and tap-to-place on the card table. */
 export class GamePointer {
 	private press: PointerPress | null = null;
 	private play: GamePlaySurface;
+	/**
+	 * A phone can send pointer moves faster than the screen draws. Only the last point counts, so
+	 * moves are kept here and handled once a frame.
+	 */
+	private lastMove: { x: number; y: number } | null = null;
+	private moveFrame = 0;
 
 	constructor(play: GamePlaySurface) {
 		this.play = play;
@@ -25,7 +43,7 @@ export class GamePointer {
 
 	bind(boardRoot: HTMLElement) {
 		boardRoot.addEventListener('pointerdown', (e) => this.onDown(e));
-		boardRoot.addEventListener('pointermove', (e) => this.onMove(e));
+		boardRoot.addEventListener('pointermove', (e) => this.queueMove(e), { passive: true });
 		boardRoot.addEventListener('pointerup', (e) => this.end(e, false));
 		boardRoot.addEventListener('pointercancel', (e) => this.end(e, true));
 		boardRoot.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -45,6 +63,7 @@ export class GamePointer {
 		if (cardRef && session.rules.canPick(session.state, cardRef.pile, cardRef.index)) {
 			cardIds = session.state.piles[cardRef.pile].slice(cardRef.index).map((c) => c.id);
 		}
+		this.lastMove = null; // a move left over from the last press is not this one's
 		this.press = {
 			pointerId: e.pointerId,
 			startX: e.clientX,
@@ -54,17 +73,50 @@ export class GamePointer {
 			dragging: false,
 			pile,
 			lastTime: performance.now(),
+			startTime: performance.now(),
+			slid: false,
 		};
 		if (cardIds.length) (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
 		e.preventDefault();
 	}
 
-	private onMove(e: PointerEvent) {
+	/** A still press held long enough: Wild on a card, Reshuffle on the stock. */
+	private longPress(press: PointerPress): boolean {
+		if (press.slid || performance.now() - press.startTime < LONG_PRESS_MS) return false;
+		this.play.flushAutoMoves();
+		const card = press.cardIds.length ? this.play.board.locate(press.cardIds[0]) : press.cardRef;
+		if (!this.play.canLongPress(card, press.pile) || !this.play.longPress(card, press.pile)) return false;
+		navigator.vibrate?.(15);
+		return true;
+	}
+
+	private queueMove(e: PointerEvent) {
 		const press = this.press;
+		if (!press || press.pointerId !== e.pointerId) return;
+		if (!press.slid && Math.hypot(e.clientX - press.startX, e.clientY - press.startY) > LONG_PRESS_SLOP) {
+			press.slid = true;
+		}
+		if (!press.cardIds.length) return;
+		this.lastMove = { x: e.clientX, y: e.clientY };
+		this.moveFrame ||= requestAnimationFrame(() => this.applyMove());
+	}
+
+	/** Handles a move still waiting for its frame now, so a quick flick still counts as a drag. */
+	private flushMove() {
+		if (!this.moveFrame) return;
+		cancelAnimationFrame(this.moveFrame);
+		this.applyMove();
+	}
+
+	private applyMove() {
+		this.moveFrame = 0;
+		const press = this.press;
+		const point = this.lastMove;
 		const { session, board } = this.play;
-		if (!press || press.pointerId !== e.pointerId || !press.cardIds.length) return;
-		const dx = e.clientX - press.startX;
-		const dy = e.clientY - press.startY;
+		this.lastMove = null;
+		if (!press || !point || !press.cardIds.length) return;
+		const dx = point.x - press.startX;
+		const dy = point.y - press.startY;
 		if (!press.dragging) {
 			if (Math.hypot(dx, dy) < 7) return;
 			press.dragging = true;
@@ -91,14 +143,17 @@ export class GamePointer {
 	}
 
 	private end(e: PointerEvent, cancelled: boolean) {
+		if (!this.press || this.press.pointerId !== e.pointerId) return;
+		this.flushMove();
 		const press = this.press;
-		if (!press || press.pointerId !== e.pointerId) return;
 		this.press = null;
+		if (!press) return; // the last move found the card can no longer be picked
 		if (press.dragging) {
 			this.finishDrag(press, e, cancelled);
 			return;
 		}
-		if (!cancelled) this.tap(press);
+		if (cancelled) return;
+		if (!this.longPress(press)) this.tap(press);
 	}
 
 	private dropTarget(press: PointerPress, dx: number, dy: number): { bestPile: string | null; missed: boolean } {
@@ -130,8 +185,18 @@ export class GamePointer {
 		board.over = null;
 		board.targets.clear();
 		if (!cancelled && bestPile && this.play.tryMove({ from: from.pile, index: from.index, to: bestPile })) return;
+		// The hidden Tuck: a lone card let go over the stock. The stock never lights up as a target.
+		if (!cancelled && !bestPile && this.overStock(press, e) && this.play.tuck(from)) return;
 		if (!cancelled && missed) sfx.nope();
 		board.animateLayout();
+	}
+
+	private overStock(press: PointerPress, e: PointerEvent): boolean {
+		const { board, session } = this.play;
+		if (!session.state.piles.stock) return false;
+		const lead = board.placedRect(press.cardIds[0]);
+		const rect = { ...lead, x: lead.x + e.clientX - press.startX, y: lead.y + e.clientY - press.startY };
+		return rectOverlap(rect, board.catchRect('stock')) > 0;
 	}
 
 	private tap(press: PointerPress) {
@@ -155,6 +220,7 @@ export class GamePointer {
 				else this.play.cancelHold();
 				return;
 			}
+			if (rules.kind(pile) === 'stock' && this.play.tuck(held)) return;
 			const move = { from: held.pile, index: held.index, to: pile };
 			if (session.canMove(move)) {
 				this.play.tryMove(move);

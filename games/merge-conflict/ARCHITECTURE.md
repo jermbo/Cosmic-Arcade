@@ -1,6 +1,6 @@
 # How Merge Conflict works
 
-The game is a company, kept as plain data, that rules change ten times a second. Screens only show it. To change numbers or text, read [config/README.md](config/README.md) first.
+The game is a company, kept as plain data, that rules change four times a second (once a second when the player is idle). Screens only show it. To change numbers or text, read [config/README.md](config/README.md) first.
 
 ## The layers
 
@@ -25,7 +25,7 @@ Rates are not stored. [rates.ts](src/game/rates.ts) works them out from the comp
 
 ## One moment of play
 
-Every 100 ms, [session.svelte.ts](src/state/session.svelte.ts) calls `tick` in [tick.ts](src/game/tick.ts). In this order, it:
+Every 250 ms, or every second once the player is idle, [session.svelte.ts](src/state/session.svelte.ts) calls `tick` in [tick.ts](src/game/tick.ts) for the time since the last run, in steps of at most 0.25 seconds. The clock uses `every` from `@arcade/app-life`, so it stops in the background. In this order, `tick`:
 
 1. Runs down bonuses, the squash combo and the flow bar.
 2. Adds code and money. Invoice products pay on their own timer.

@@ -96,6 +96,11 @@
 		animation: blink 4.7s infinite;
 	}
 
+	/* Battery saver: no blinks. */
+	:global([data-battery-saver]) .head__eyes {
+		animation: none;
+	}
+
 	@keyframes blink {
 		0%,
 		94%,

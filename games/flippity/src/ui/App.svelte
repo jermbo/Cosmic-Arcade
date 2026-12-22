@@ -152,13 +152,14 @@
 	const fadeKey = $derived(screen.name === 'play' ? `play-${playKey}` : screen.name);
 </script>
 
-<div class={`app${calm ? ' calm' : ''}`}>
+<div class={`app${calm ? ' calm' : ''}${settingsOpen ? ' covered' : ''}`}>
 	{#key fadeKey}
 		<div class="screen-fade">
 			{#if screen.name === 'title'}
 				<Title
 					{data}
 					{calm}
+					covered={settingsOpen}
 					onContinue={() => {
 						audio.play('page');
 						playing = data.game;

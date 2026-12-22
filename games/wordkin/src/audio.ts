@@ -1,10 +1,15 @@
 // All sound, made with Web Audio nodes. Each voice is rendered once in an
 // OfflineAudioContext, then played through a soft room reverb. Notes come from
 // a C major pentatonic scale, so any run of them sounds musical.
-import { onLife, resumeContext, suspendContext } from '@arcade/app-life';
+import { onLife, restWhenQuiet, resumeContext, suspendContext } from '@arcade/app-life';
 import { save } from './save.ts';
 
+/** The room reverb rings this long (s) after a sound ends; the engine stays awake for it. */
+const REVERB_SECONDS = 1.6;
+
 let ctx: AudioContext | null = null;
+/** Suspends the engine after a quiet spell, so silence costs no power. Made with ctx. */
+let quiet: ReturnType<typeof restWhenQuiet> | null = null;
 let master: GainNode;
 let wet: GainNode;
 const buffers = new Map<string, AudioBuffer>();
@@ -244,7 +249,7 @@ export async function previewPack(id: string): Promise<void> {
 }
 
 function makeReverb(c: AudioContext): ConvolverNode {
-	const seconds = 1.6;
+	const seconds = REVERB_SECONDS;
 	const buf = c.createBuffer(2, Math.ceil(c.sampleRate * seconds), c.sampleRate);
 	for (let ch = 0; ch < 2; ch++) {
 		const d = buf.getChannelData(ch);
@@ -255,12 +260,21 @@ function makeReverb(c: AudioContext): ConvolverNode {
 	return conv;
 }
 
-// Stop all sound while the app is in the background.
-onLife((asleep) => (asleep ? suspendContext(ctx) : resumeContext(ctx)));
+// Stop all sound while the app is in the background. On wake, a resting engine stays
+// asleep: the next sound or tap wakes it.
+onLife((asleep) => {
+	if (asleep) suspendContext(ctx);
+	else if (!quiet?.resting) resumeContext(ctx);
+});
 
-/** Call on the first tap or key press: browsers only start audio after one. */
+/**
+ * Call on each tap or key press: browsers only start audio after one. Later taps wake a
+ * resting engine before the sound of that tap is asked for.
+ */
 export function unlockAudio(): void {
 	if (ctx) {
+		quiet?.heard();
+		// Also after a phone call or an iOS start that left it suspended, not only after a rest.
 		resumeContext(ctx);
 		return;
 	}
@@ -269,6 +283,8 @@ export function unlockAudio(): void {
 	} catch {
 		return;
 	}
+	quiet = restWhenQuiet(ctx);
+	quiet.heard();
 	const comp = ctx.createDynamicsCompressor();
 	comp.threshold.value = -18;
 	comp.ratio.value = 3;
@@ -294,6 +310,9 @@ function play(name: string, delay = 0, gain = 1, rate = 1): void {
 	if (!ctx || !save.settings.sound) return;
 	const buf = buffers.get(name);
 	if (!buf) return;
+	// Keep the engine awake until this sound and its reverb tail are done. A sound asked for
+	// while it rests still plays: it starts the moment the engine runs again.
+	quiet?.heard(delay + buf.duration / rate + REVERB_SECONDS);
 	const src = ctx.createBufferSource();
 	src.buffer = buf;
 	src.playbackRate.value = rate;

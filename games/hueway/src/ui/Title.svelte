@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { bindVersionDoor } from '@arcade/app-life';
+	import { APP_VERSION } from '../app/version.ts';
 	import { dev, secretDoor } from '../app/dev.svelte.ts';
 	import type { SaveData } from '../app/save.ts';
 	import { formatTime, liveStreak } from '../app/save.ts';
@@ -38,6 +40,11 @@
 	const clockBest = $derived(data.endless.clockDays[today]);
 	const clockPlayed = $derived(clockBest !== undefined);
 	const knock = secretDoor(() => props.onLab());
+	let versionEl = $state<HTMLElement | null>(null);
+	$effect(() => {
+		if (!versionEl) return;
+		return bindVersionDoor(versionEl, APP_VERSION);
+	});
 </script>
 
 <main class="menu title">
@@ -49,7 +56,7 @@
 	</div>
 	<div class="hero">
 		<TitleTint cheer={!!done} />
-		<!-- The secret door to the lab: tap the logo 7 times. -->
+		<!-- Word-mark door to the lab (the Hueway name only, not the hero art). -->
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 		<div class="logo-door" onclick={knock}><Logo /></div>
 		<p class="tagline">Join every color. Fill every square.</p>
@@ -105,22 +112,25 @@
 		</button>
 	</nav>
 
-	<div class="foot-row">
-		<button type="button" class="btn ghost" onclick={props.onRules}>
-			<Icon name="book" size={18} /> How to play
-		</button>
-		{#if props.onInstall}
-			<button type="button" class="btn ghost" onclick={props.onInstall}>
-				<Icon name="download" size={18} /> Install
+	<footer class="title-foot">
+		<div class="foot-row">
+			<button type="button" class="btn ghost" onclick={props.onRules}>
+				<Icon name="book" size={18} /> How to play
 			</button>
-		{/if}
-		{#if dev.on}
-			<button type="button" class="btn ghost" onclick={props.onLab}>
-				<Icon name="flask" size={18} /> Lab
-			</button>
-		{/if}
-		<a class="btn ghost" href="../">
-			<Icon name="home" size={18} /> Arcade
-		</a>
-	</div>
+			{#if props.onInstall}
+				<button type="button" class="btn ghost" onclick={props.onInstall}>
+					<Icon name="download" size={18} /> Install
+				</button>
+			{/if}
+			{#if dev.on}
+				<button type="button" class="btn ghost" onclick={props.onLab}>
+					<Icon name="flask" size={18} /> Lab
+				</button>
+			{/if}
+			<a class="btn ghost" href="../">
+				<Icon name="home" size={18} /> Arcade
+			</a>
+		</div>
+		<p class="arcade-version" bind:this={versionEl} role="status"></p>
+	</footer>
 </main>

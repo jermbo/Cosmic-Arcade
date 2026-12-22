@@ -9,7 +9,7 @@ import { REMIX_STYLES, REMIX_STYLE_NAMES } from '../view/remix-styles.js';
 import { POWER_NAMES } from '../view/power-icons.js';
 import { newBlockVisual } from '../view/block-motion.js';
 import { store } from '../app/storage.js';
-import { state, view, save, waitFor } from '../play/session.js';
+import { state, view, save, waitFor, requestFrame } from '../play/session.js';
 import { bumpWallet } from '../screens/hud.js';
 import { dropPiece, DROP_START_BELOW_WELL } from '../play/move.js';
 import { useRemix } from '../play/use-power-ups.js';
@@ -116,6 +116,7 @@ const cheats = {
 		if (!game.grid.some(Boolean)) {
 			cheats.fill(0.6);
 			await new Promise((resolve) => setTimeout(resolve, FILL_PAUSE_MS));
+			requestFrame();
 		}
 		cheats.demoIndex = (cheats.demoIndex + 1) % REMIX_STYLE_NAMES.length;
 		cheats.remix(REMIX_STYLE_NAMES[cheats.demoIndex]);

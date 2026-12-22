@@ -1,4 +1,4 @@
-// The settings screen: sound, vibration, shake, the Lab choices, and resetting the best scores.
+// The settings screen: sound, vibration, shake, Battery saver, the Lab choices, and resetting the best scores.
 
 import { DEFAULT_LAB } from '../rules/game-settings.js';
 import { audio } from '../audio/sound-player.js';
@@ -7,6 +7,7 @@ import { $, showModal, hideModals } from '../app/dom.js';
 import { state, view, save } from '../play/session.js';
 import { updateBestLabels } from './title.js';
 import { applyLooks } from '../looks/looks.js';
+import { batterySaver, perfOverlay, setBatterySaver, setPerfOverlay } from '../../kit/app-life/index.js';
 
 const RESET_DONE_MS = 1500; // how long "Best scores reset" stays on the button
 const RESET_ARMED_MS = 3000; // how long the button waits for the second tap
@@ -32,6 +33,9 @@ export function closeSettings() {
 export function syncSettings() {
 	for (const input of document.querySelectorAll('[data-setting]')) input.checked = Boolean(store.settings[input.dataset.setting]);
 	for (const input of document.querySelectorAll('.lab input[type=radio]')) input.checked = String(store.lab[input.name]) === input.value;
+	// Battery saver is saved by app-life, not in the store: one setting for every game.
+	$('battery-saver').checked = batterySaver();
+	$('perf-overlay').checked = perfOverlay();
 }
 
 /** Puts the settings to work: sound, music and shake. */
@@ -44,6 +48,8 @@ export function applySettings() {
 document.addEventListener('change', (event) => {
 	const input = event.target;
 	if (input.dataset.setting) changeSetting(input);
+	else if (input.id === 'battery-saver') changeBatterySaver(input);
+	else if (input.id === 'perf-overlay') changePerfOverlay(input);
 	else if (input.closest('.lab')) changeLabChoice(input);
 });
 
@@ -52,6 +58,16 @@ function changeSetting(input) {
 	if (input.dataset.setting === 'bold') applyLooks();
 	applySettings();
 	save();
+	audio.ui();
+}
+
+function changeBatterySaver(input) {
+	setBatterySaver(input.checked);
+	audio.ui();
+}
+
+function changePerfOverlay(input) {
+	setPerfOverlay(input.checked);
 	audio.ui();
 }
 

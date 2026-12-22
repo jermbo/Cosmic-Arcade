@@ -4,6 +4,7 @@
 	import { notices } from '../state/notices.svelte.ts';
 	import { session } from '../state/session.svelte.ts';
 	import Icon, { type IconName } from './art/Icon.svelte';
+	import { holdLoops } from './hold-loops.ts';
 	import Hud from './Hud.svelte';
 	import Messages from './Messages.svelte';
 	import Bugs from './office/Bugs.svelte';
@@ -35,6 +36,8 @@
 	const crowded = $derived(layout === 'phone' && session.game?.conflict != null && !session.conflictHidden);
 	// A low screen has no room for the editor above the key.
 	const tight = $derived(crowded || layout === 'short');
+	// A dialog, the away report or a new round covers the office, so its loops wait.
+	const covered = $derived(session.dialog !== null || session.away !== null || session.reveal !== null);
 
 	$effect(() => {
 		if (session.app !== 'code') lastSideApp = session.app;
@@ -62,7 +65,7 @@
 >
 	<div class="desktop__hud"><Hud /></div>
 
-	<main class="desktop__office">
+	<main class="desktop__office" {@attach covered && holdLoops}>
 		<Office {game} show={session.sideShow?.kind} />
 		<Bugs bugs={game.bugs} hats={session.sideShow?.kind === 'hats'} onhit={session.hitBug} />
 		<Messages end={docked} />

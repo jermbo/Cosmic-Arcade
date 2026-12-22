@@ -110,6 +110,11 @@
 		animation: drift 14s ease-in-out infinite alternate;
 	}
 
+	/* Battery saver: the bulb, the noodle steam and the clouds keep still. */
+	:global([data-battery-saver]) :is(.backdrop__glow, .backdrop__steam, .backdrop__cloud) {
+		animation: none;
+	}
+
 	@keyframes glow {
 		50% {
 			opacity: 0.3;

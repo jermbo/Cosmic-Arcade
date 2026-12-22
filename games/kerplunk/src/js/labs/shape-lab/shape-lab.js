@@ -1,5 +1,5 @@
 // The secret shape lab: draw the pieces, see how likely they are, and test how they drop.
-// Open labs/shape-lab.html (or tap the version number on the title screen 7 times).
+// Open labs/shape-lab.html (or tap the block logo on the title screen 7 times).
 // "Save to game" keeps the list in this browser, and the game reads it when it starts.
 
 import { parseArt, cleanShapes } from '../../rules/shapes/shape-list.js';

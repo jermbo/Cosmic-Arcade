@@ -15,6 +15,21 @@
 		<link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />
 		<link rel="icon" href="icons/icon-32.png" sizes="32x32" type="image/png" />
 		<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+		<script>
+			// Paints the saved look before the code loads, so the page does not flash the default style.
+			// js/looks/looks.js saves it each time the look changes.
+			try {
+				const look = JSON.parse(localStorage.getItem('kerplunk.look'));
+				if (look) {
+					const root = document.documentElement;
+					for (const [name, value] of Object.entries(look.variables)) root.style.setProperty('--' + name, value);
+					root.toggleAttribute('data-dark', Boolean(look.dark));
+					document.querySelector('meta[name="theme-color"]').content = look.bg;
+				}
+			} catch {
+				// No saved look yet, or storage is blocked: the default style shows until the code loads.
+			}
+		</script>
 		<link rel="stylesheet" href="kit/fonts.css" />
 		<link rel="stylesheet" href="css/base.css" />
 		<link rel="stylesheet" href="css/hud.css" />
@@ -58,7 +73,7 @@
 
 			<section class="screen screen--title" id="screen-title" aria-label="Title">
 				<h1 class="logo">
-					<span class="logo__text">Kerplunk</span>
+					<span class="logo__text" id="logo-word">Kerplunk</span>
 					<span class="logo__tiles" id="logo-tiles" aria-hidden="true"></span>
 				</h1>
 				<p class="logo__tag">Drop it. Match it. Kerplunk.</p>
@@ -85,8 +100,10 @@
 					</p>
 					<button class="ios-hint__close" type="button" data-action="dismiss-ios" aria-label="Close hint">×</button>
 				</div>
-				<a class="arcade-link" id="arcade-link" href="../" hidden>‹ Back to the arcade</a>
-				<p class="version" id="version-title"></p>
+				<footer class="title-foot">
+					<a class="arcade-link" id="arcade-link" href="../" hidden>‹ Back to the arcade</a>
+					<p class="version" id="version-title"></p>
+				</footer>
 			</section>
 
 			<section class="screen screen--modal" id="screen-start" aria-label="Before you start" hidden>
@@ -190,6 +207,8 @@
 						<label class="toggle" id="vibrate-row"><span>Vibration</span><input class="toggle__input" type="checkbox" data-setting="vibrate" /></label>
 						<label class="toggle"><span>Screen shake</span><input class="toggle__input" type="checkbox" data-setting="shake" /></label>
 						<label class="toggle"><span>Bold style <small>Ink outlines and hard shadows. Off: soft clay.</small></span><input class="toggle__input" type="checkbox" data-setting="bold" /></label>
+						<label class="toggle"><span>Battery saver <small>No blinks or glows on a still board. For every game in the arcade.</small></span><input class="toggle__input" type="checkbox" id="battery-saver" /></label>
+						<label class="toggle"><span>Performance overlay <small>Fps, timers and CSS loops in the corner. Tap the meter or the version line to hide. For every game in the arcade.</small></span><input class="toggle__input" type="checkbox" id="perf-overlay" /></label>
 					</div>
 
 					<h3 class="panel__sub">Lab</h3>

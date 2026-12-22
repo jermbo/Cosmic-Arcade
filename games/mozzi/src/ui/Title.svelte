@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { bindVersionDoor } from '@arcade/app-life';
+	import { APP_VERSION } from '../app/version.ts';
 	import { autofocus } from './focus.ts';
 	import type { SaveData } from '../app/save.ts';
 	import { formatTime, liveStreak } from '../app/save.ts';
@@ -37,6 +39,11 @@
 	const done = $derived(p.data.finished[id]);
 	const going = $derived(p.data.games[id]);
 	const streak = $derived(liveStreak(p.data, p.today));
+	let versionEl = $state<HTMLElement | null>(null);
+	$effect(() => {
+		if (!versionEl) return;
+		return bindVersionDoor(versionEl, APP_VERSION);
+	});
 </script>
 
 <main class="screen title-screen" data-layer>
@@ -51,4 +58,7 @@
 		<div class="menu-grid"><button class="btn" onclick={p.onWeek}><Icon name="calendar" /> This week</button><button class="btn" onclick={p.onPractice}><Icon name="shuffle" /> Practice</button><button class="btn" onclick={p.onShop}><Icon name="shop" /> Shop</button><button class="btn" onclick={p.onRecords}><Icon name="trophy" /> Records</button><button class="btn" onclick={p.onRules}><Icon name="book" /> How to play</button><a class="btn" href="../"><Icon name="back" /> Arcade</a></div>
 		<p class="streak-line">Daily streak <b>{streak}</b>{#if p.data.streak.best > 0}<span class="muted"> · best {p.data.streak.best}</span>{/if}</p>
 	</nav>
+	<footer class="title-foot">
+		<p class="arcade-version" bind:this={versionEl} role="status"></p>
+	</footer>
 </main>

@@ -18,11 +18,19 @@ import type { GameEvent, GameState } from '../game/types.ts';
 import { publish } from './bus.ts';
 import { notices } from './notices.svelte.ts';
 import { readStored, removeStored, STORE_KEYS, writeStored } from './storage.ts';
+import { every, isIdle, onIdle, perfNote } from '@arcade/app-life';
 
 export type Screen = 'title' | 'game' | 'ipo';
 export type Dialog = 'settings' | 'records' | 'newCompany' | 'goPublic';
 
-const TICK_MS = 100;
+/**
+ * How often the clock runs the rules while the player plays. Each run wakes the phone, and the
+ * numbers on screen move only when it runs, so four a second is a fair middle.
+ */
+const ACTIVE_TICK_MS = 250;
+/** Once the player stops touching the game, once a second is enough to watch the money grow. */
+const IDLE_TICK_MS = 1000;
+/** The rules run in steps of at most this many seconds. Time comes from timestamps, so the pace is the same at any tick. */
 const LONGEST_STEP = 0.25;
 const SAVE_EVERY_MS = 5000;
 
@@ -50,7 +58,9 @@ class Session {
 
 	rates = $derived(this.game ? rates(this.game) : null);
 
-	private timer: number | undefined;
+	/** Stops the clock. Undefined while the clock is still. */
+	private stopClock: (() => void) | undefined;
+	private tickMs = isIdle() ? IDLE_TICK_MS : ACTIVE_TICK_MS;
 	private lastTickAt = 0;
 	private lastSaveAt = 0;
 	private chatterIn = STORY.firstChatSeconds;
@@ -60,6 +70,7 @@ class Session {
 		const saved = this.readStoredSave();
 		// The title screen shows the saved company. It waits there until the player continues.
 		if (saved) this.game = saved.game;
+		onIdle((idle) => this.setPace(idle ? IDLE_TICK_MS : ACTIVE_TICK_MS));
 	}
 
 	/** Starts a new company. The old one ends, and its bests stay in the records. */
@@ -95,7 +106,7 @@ class Session {
 	}
 
 	wake(): void {
-		if (this.screen !== 'game' || this.timer !== undefined) return;
+		if (this.screen !== 'game' || this.stopClock) return;
 		this.run(this.lastTickAt);
 		this.frame();
 	}
@@ -246,12 +257,29 @@ class Session {
 		this.stop();
 		this.lastTickAt = since;
 		this.lastSaveAt = Date.now();
-		this.timer = setInterval(() => this.frame(), TICK_MS);
+		this.startClock();
+	}
+
+	/** `every` stops by itself in the background, so a hidden game never ticks. */
+	private startClock(): void {
+		this.stopClock = every(this.tickMs, () => this.frame());
+		perfNote(this.tickMs === IDLE_TICK_MS ? 'clock 1/s' : 'clock 4/s');
 	}
 
 	private stop(): void {
-		clearInterval(this.timer);
-		this.timer = undefined;
+		this.stopClock?.();
+		this.stopClock = undefined;
+		perfNote('');
+	}
+
+	/** Ticks slower while the player is idle. The first touch brings the numbers up to date at once. */
+	private setPace(ms: number): void {
+		if (ms === this.tickMs) return;
+		this.tickMs = ms;
+		if (!this.stopClock) return;
+		this.stopClock();
+		this.startClock();
+		if (ms === ACTIVE_TICK_MS) this.frame();
 	}
 
 	private frame(): void {

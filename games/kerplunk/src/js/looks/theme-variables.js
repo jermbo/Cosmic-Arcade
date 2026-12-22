@@ -10,7 +10,7 @@ export function writeVariables(theme) {
 }
 
 /** The CSS variable names (without "--") and their values. The CSS files use these names. */
-function cssVariables(theme) {
+export function cssVariables(theme) {
 	const variables = {
 		bg: theme.bg,
 		dot: theme.dot,

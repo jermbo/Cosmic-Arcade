@@ -2,13 +2,14 @@
 // paints the block colors, and has the view rebuild its block images.
 
 import { rollTheme, isTheme, themeFor } from './themes.js';
-import { writeVariables } from './theme-variables.js';
+import { writeVariables, cssVariables } from './theme-variables.js';
 import { paintPalette, BLOCK_STYLES } from '../view/sprites/block-sprites.js';
 import { store } from '../app/storage.js';
 import { view, save } from '../play/session.js';
 import { applyFeel } from '../feel/player-feel.js';
 
 const redrawOnChange = [];
+const LOOK_KEY = 'kerplunk.look'; // the page values of the look, for index.html to paint before the code loads
 
 /** A screen that draws blocks or theme colors asks to be redrawn when the look changes. */
 export function onLooksChange(redraw) {
@@ -34,12 +35,25 @@ export function activeStyle() {
 export function applyLooks() {
 	const theme = activeTheme();
 	writeVariables(theme);
+	rememberLook(theme);
 	loadFonts(theme.displayFont, theme.uiFont);
 	paintPalette(theme.blocks);
 	view.setLooks(theme, activeStyle());
 	// The feel goes with the look: the sound profile and the animation style in use.
 	applyFeel(store.looks.sound, store.looks.motion);
 	for (const redraw of redrawOnChange) redraw();
+}
+
+/**
+ * Saves the page values of the look. A small script in index.html paints them before the code
+ * loads, so the page does not flash the default style first.
+ */
+function rememberLook(theme) {
+	try {
+		localStorage.setItem(LOOK_KEY, JSON.stringify({ variables: cssVariables(theme), dark: theme.dark, bg: theme.bg }));
+	} catch {
+		// Storage can be blocked. The page then shows the default style for a moment, as before.
+	}
 }
 
 /** With Random in use, a new game rolls a new look. It stays until the next game. The shop can roll one too. */

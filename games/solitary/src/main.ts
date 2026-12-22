@@ -8,6 +8,7 @@ import './styles/title.css';
 import './styles/game.css';
 import './styles/cards.css';
 import './styles/dialogs.css';
+import './styles/klonk.css';
 import { boot } from './ui/app.ts';
 import { installSprite } from './ui/icons.ts';
 

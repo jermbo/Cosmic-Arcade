@@ -63,12 +63,17 @@ export function addTime(seconds) {
 	replayAnimation(sticker, 'is-shown');
 }
 
-/** Called every frame: the score counts up, and the clock runs. */
+/** True while the score on the screen still counts up to the real one. */
+export function isCountingScore() {
+	return Boolean(state.game) && state.shownScore !== state.game.score;
+}
+
+/** Called every frame: the score counts up, and the clock runs. The page changes only when a value does. */
 export function updateHud(dt) {
 	const game = state.game;
 	if (!game) return;
 	countScoreUp(game.score, dt);
-	$('best').textContent = Math.max(bestOf(state.mode), game.score).toLocaleString();
+	setText('best', Math.max(bestOf(state.mode), game.score).toLocaleString());
 	if (state.mode === 'timed') showClock();
 }
 
@@ -79,10 +84,23 @@ function countScoreUp(target, dt) {
 	$('score').textContent = state.shownScore.toLocaleString();
 }
 
+let shownFill = -1;
+
 function showClock() {
-	$('time').textContent = formatTime(state.timeLeft);
+	setText('time', formatTime(state.timeLeft));
 	// The bar fills to TIMED_SECONDS at most; the number shows the real time.
-	const fill = Math.min(1, Math.max(0, state.timeLeft / TIMED_SECONDS));
-	$('time-fill').style.transform = `scaleX(${fill})`;
-	$('time-box').classList.toggle('is-low', state.timeLeft <= LOW_TIME_SECONDS);
+	const fill = Math.round(Math.min(1, Math.max(0, state.timeLeft / TIMED_SECONDS)) * 1000) / 1000;
+	if (fill !== shownFill) {
+		shownFill = fill;
+		$('time-fill').style.transform = `scaleX(${fill})`;
+	}
+	// Only a running clock bumps: an endless bump behind the title or score screen is wasted work.
+	const isLow = state.screen === 'playing' && state.timeLeft > 0 && state.timeLeft <= LOW_TIME_SECONDS;
+	$('time-box').classList.toggle('is-low', isLow);
+}
+
+/** Sets an element's text only when it changed: the same text still makes the page do work. */
+function setText(id, text) {
+	const element = $(id);
+	if (element.textContent !== text) element.textContent = text;
 }

@@ -68,6 +68,7 @@
 	}
 
 	const loop = () => {
+		frame = 0;
 		const cv = canvas;
 		if (!cv) return;
 		const ctx = cv.getContext('2d')!;

@@ -9,9 +9,12 @@
  *
  * Mixing rules, to keep it soft: no raw noise bursts, no sharp attacks (4 ms or
  * more), a low-pass on every voice, and quiet levels.
+ *
+ * Battery: the engine rests after a quiet spell (restWhenQuiet), and the music
+ * timer runs only while music plays.
  */
 
-import { isAsleep, onLife, resumeContext, suspendContext } from '@arcade/app-life';
+import { isAsleep, onLife, restWhenQuiet, resumeContext, suspendContext } from '@arcade/app-life';
 
 export type Sfx =
 	| 'select'
@@ -37,6 +40,10 @@ export type Sfx =
 	| 'buy';
 
 const RATE = 44100;
+/** How often the music plans its next notes. Each plan wakes the phone, so not too often. */
+const SCHEDULE_EVERY_MS = 250;
+/** Seconds of music planned ahead, so a late timer never skips a note. */
+const PLAN_AHEAD = 0.6;
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 const G3 = 55;
 const SCALE = [0, 2, 4, 7, 9]; // G A B D E
@@ -294,16 +301,19 @@ class Engine {
 	private beat = 0;
 	private timer = 0;
 	private lastStep = 10;
+	/** Lets the engine rest in silence. Made with the context, at the first tap. */
+	private quiet: ReturnType<typeof restWhenQuiet> | null = null;
 
 	constructor() {
 		// Stop the sound and the music timer when the app goes to the background.
 		onLife((asleep) => {
 			if (asleep) {
-				clearInterval(this.timer);
-				this.timer = 0;
+				this.stopMusic();
 				suspendContext(this.ctx);
 			} else if (this.ctx) {
+				// Back from the background: run again, and rest after a quiet spell as usual.
 				resumeContext(this.ctx);
+				this.quiet?.heard();
 				if (this.musicOn) this.startMusic();
 			}
 		});
@@ -324,9 +334,12 @@ class Engine {
 			this.sfxGain.connect(comp);
 			this.musicGain.connect(comp);
 			this.applyLevels();
+			this.quiet = restWhenQuiet(this.ctx);
 			void this.prepare(this.pack);
 		}
 		resumeContext(this.ctx);
+		// A tap often makes a sound: wake a resting engine now, so that sound is not late.
+		this.quiet?.heard();
 		if (this.musicOn) this.startMusic();
 	}
 
@@ -387,16 +400,19 @@ class Engine {
 	setMusic(on: boolean) {
 		this.musicOn = on;
 		if (on) this.startMusic();
-		else {
-			clearInterval(this.timer);
-			this.timer = 0;
-		}
+		else this.stopMusic();
 	}
 
 	private startMusic() {
 		if (!this.ctx || this.timer || isAsleep()) return;
 		this.nextBeat = this.ctx.currentTime + 0.4;
-		this.timer = window.setInterval(() => this.schedule(), 150);
+		this.timer = window.setInterval(() => this.schedule(), SCHEDULE_EVERY_MS);
+	}
+
+	/** No music, no timer: a timer that wakes to do nothing still wakes the phone. */
+	private stopMusic() {
+		clearInterval(this.timer);
+		this.timer = 0;
 	}
 
 	/** Slow, sparse melody over soft chords. Two bars per chord, in eighths. */
@@ -404,7 +420,7 @@ class Engine {
 		if (!this.ctx || this.musicLevel <= 0) return;
 		const p = PACKS[this.pack] ?? PACKS.bells;
 		const eighth = 60 / p.bpm / 2;
-		while (this.nextBeat < this.ctx.currentTime + 0.5) {
+		while (this.nextBeat < this.ctx.currentTime + PLAN_AHEAD) {
 			const t = this.nextBeat;
 			if (this.beat % 16 === 0) this.playBuffer(`pad${Math.floor(this.beat / 16) % 4}`, t, this.musicGain, 1);
 			const strong = this.beat % 4 === 0;
@@ -426,6 +442,8 @@ class Engine {
 		g.gain.value = gain;
 		src.connect(g).connect(dest);
 		src.start(t);
+		// Every sound goes through here: keep the engine awake until it has played out.
+		this.quiet?.heard(Math.max(0, t - this.ctx.currentTime) + buf.duration);
 	}
 }
 

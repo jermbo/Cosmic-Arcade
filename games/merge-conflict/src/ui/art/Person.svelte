@@ -66,6 +66,11 @@
 		animation-direction: reverse;
 	}
 
+	/* Battery saver: people sit still at their desks. */
+	:global([data-battery-saver]) :is(.person__body, .person__hand) {
+		animation: none;
+	}
+
 	@keyframes bob {
 		50% {
 			translate: 0 -1.8px;
