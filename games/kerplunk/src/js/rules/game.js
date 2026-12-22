@@ -44,7 +44,7 @@ export class Game {
 		this.turn = 0;
 		this.score = 0;
 		this.glints = 0; // earned this run, warm-up included (the page keeps the wallet)
-		this.stats = { cleared: 0, bestChain: 0, bestLines: 0, earned: 0, used: 0, turns: 0 };
+		this.stats = { cleared: 0, bestChain: 0, bestLines: 0, bestCombo: 0, earned: 0, used: 0, turns: 0 };
 
 		this.bagSize = bagSize;
 		this.bag = []; // power-ups waiting to be used
@@ -68,6 +68,11 @@ export class Game {
 
 	/** True in a mode where the player steers a floating piece (Rise). */
 	get isSteered() {
+		return false;
+	}
+
+	/** True in a puzzle: a set board and a set list of pieces. */
+	get isPuzzle() {
 		return false;
 	}
 

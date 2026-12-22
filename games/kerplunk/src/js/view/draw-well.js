@@ -3,6 +3,7 @@
 
 import { tuning } from '../feel/tuning.js';
 import { BLINK_EVERY, BLINK_TIME } from './sprites/block-sprites.js';
+import { drawGem } from './draw-lines.js';
 import { roundRect, pulse, DANGER_RED } from './canvas-shapes.js';
 
 const motion = tuning.motion;
@@ -87,6 +88,7 @@ function drawBlockAt(view, block, x, y, { sx = 1, sy = 1, rot = 0 } = {}) {
 	if (!rot) {
 		// A squashed block keeps its top edge against the ceiling.
 		ctx.drawImage(image, centerX - w / 2, top, w, h);
+		if (block.hasGem) drawGem(ctx, centerX - cell / 2, top + (h - cell) / 2, cell);
 		return;
 	}
 	ctx.save();
@@ -148,6 +150,7 @@ export function drawDying(view) {
 		ctx.translate(center.x + dx, center.y + dy);
 		ctx.rotate(rot);
 		ctx.drawImage(blockImage(view, dying.block), -size / 2, -size / 2, size, size);
+		if (dying.block.hasGem) drawGem(ctx, -size / 2, -size / 2, size);
 		ctx.restore();
 	}
 }

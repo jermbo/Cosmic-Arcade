@@ -12,6 +12,10 @@ export function pointsForLines(lineCount) {
 	return (LINE_POINTS * lineCount * (lineCount + 1)) / 2;
 }
 
+/** The points of the lines are multiplied by the combo: x1 for the first clear, x2 for the next, up to the highest. */
+export const HIGHEST_COMBO_MULTIPLIER = 8;
+export const comboMultiplier = (combo) => Math.min(HIGHEST_COMBO_MULTIPLIER, Math.max(1, combo));
+
 /** The number of lines - 1, and GLINT_ALL_CLEAR more for an empty board. */
 export function glintsForLines(lineCount, boardIsEmpty) {
 	return Math.max(0, lineCount - 1) + (boardIsEmpty ? GLINT_ALL_CLEAR : 0);

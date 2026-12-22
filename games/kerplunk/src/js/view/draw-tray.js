@@ -2,6 +2,7 @@
 // back to the tray after a drop that did not fit, and the hint for a first-time player.
 
 import { drawCard, drawDashedOutline, roundRect } from './canvas-shapes.js';
+import { drawGem } from './draw-lines.js';
 import { drawPowerIcon } from './power-icons.js';
 import { easeInOutQuad, easeOutCubic } from './easing.js';
 
@@ -12,7 +13,10 @@ const UNPLACEABLE_ALPHA = 0.3; // a piece that fits nowhere is faded
 export function drawPieceAt(view, piece, x, y, size, alpha = 1) {
 	const { ctx } = view;
 	ctx.globalAlpha = alpha;
-	for (const cell of piece.cells) ctx.drawImage(view.sprites.plain[cell.color], x + cell.dx * size, y + cell.dy * size, size, size);
+	for (const cell of piece.cells) {
+		ctx.drawImage(view.sprites.plain[cell.color], x + cell.dx * size, y + cell.dy * size, size, size);
+		if (cell.hasGem) drawGem(ctx, x + cell.dx * size, y + cell.dy * size, size);
+	}
 	ctx.globalAlpha = 1;
 }
 

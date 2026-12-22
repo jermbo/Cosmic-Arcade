@@ -2,7 +2,7 @@
 
 import { SECOND_WIND_COST, EXTEND_COST } from '../shop/prices.js';
 import { canAfford } from '../shop/wallet.js';
-import { isColorMode } from '../rules/modes.js';
+import { rulesOf } from '../rules/modes.js';
 import { store } from '../app/storage.js';
 import { $, showModal, setPlunkText, prefersStillness } from '../app/dom.js';
 import { audio } from '../audio/sound-player.js';
@@ -10,6 +10,12 @@ import { state, vibrate } from '../play/session.js';
 import { bestOf, updateWallet } from './hud.js';
 import { canOfferBoosts } from './boosts-screen.js';
 
+/** The stat of each game that shows how well the player combined clears: its label and number. */
+const BEST_RUN = {
+	colors: ({ bestChain }) => ['Longest chain', bestChain],
+	lines: ({ bestCombo }) => ['Longest combo', bestCombo],
+	rise: ({ bestLines }) => ['Most rows at once', bestLines],
+};
 const KEEP_GOING_TEXT = { lines: 'clear the middle', rise: 'clear the bottom 6 rows' };
 const COUNT_TIME = 0.9; // seconds for the final score to count up
 const COUNT_TICK_MS = 70; // a tick sound at most this often while it counts
@@ -66,11 +72,9 @@ function stampNewBest() {
 }
 
 function showStats(game) {
-	const { bestChain, bestLines } = game.stats;
-	const isColors = isColorMode(state.mode);
-	$('over-chain-label').textContent = isColors ? 'Longest chain' : 'Most lines at once';
-	if (isColors) $('over-chain').textContent = bestChain ? `×${bestChain}` : '–';
-	else $('over-chain').textContent = bestLines || '–';
+	const [label, count] = BEST_RUN[rulesOf(state.mode)](game.stats);
+	$('over-chain-label').textContent = label;
+	$('over-chain').textContent = count ? `×${count}` : '–';
 	$('over-cleared').textContent = game.stats.cleared;
 	$('over-specials').textContent = `${game.stats.earned} · ${game.stats.used}`;
 	$('over-glints').textContent = `✦ ${game.glints - state.freeGlints}`;
@@ -81,7 +85,7 @@ function showStats(game) {
 function showContinues(game, reason) {
 	const stuck = reason === 'stuck';
 	$('second-wind').hidden = !(stuck && game.canSecondWind);
-	$('second-wind-text').textContent = `Keep going · ${KEEP_GOING_TEXT[state.mode] ?? 'clear the bottom 4 rows'}`;
+	$('second-wind-text').textContent = `Keep going · ${KEEP_GOING_TEXT[rulesOf(state.mode)] ?? 'clear the bottom 4 rows'}`;
 	$('reroll-over').hidden = !stuck || game.isSteered; // in Rise, new pieces would not make room
 	$('extend-time').hidden = !(reason === 'time' && !game.extensionUsed);
 	showPrice('second-wind', SECOND_WIND_COST, ' · once per game');

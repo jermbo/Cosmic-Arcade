@@ -1,6 +1,6 @@
 // Checks the rules of Lines on hand-made boards. Run: node tools/lines-test.js
 import assert from 'node:assert/strict';
-import { LinesGame, LINES_POWERS, REWARD_STREAK } from '../src/js/rules/lines/lines-game.js';
+import { LinesGame, LINES_POWERS, REWARD_COMBO, COMBO_TRIES, GEM_GLINTS } from '../src/js/rules/lines/lines-game.js';
 import { LINES_SHAPES, LONGEST_LINES_SHAPE } from '../src/js/rules/lines/lines-shapes.js';
 
 /** rows are listed from the top down: '.' is empty, '#' is a block. */
@@ -50,19 +50,42 @@ game.placeAt(0, 7, 0);
 step = game.resolveStep();
 assert.deepEqual([step.lines, step.points, step.glints, step.cleared.length, step.allClear], [2, 300, 11, 15, true]);
 
-// Two lines earn a power-up. So does the third clear in a row, and then the count starts again.
+// The combo multiplies the points of the lines, and ends after some pieces in a row with no clear.
+game = board([ALMOST_FULL, ALMOST_FULL.replace('#', '.')]);
+game.combo = 2;
+game.pieces[0] = single();
+game.placeAt(0, 7, 0);
+step = game.resolveStep();
+assert.deepEqual([step.combo, step.points], [3, 300], 'the third clear pays 3 times');
+assert.ok(game.finishTurn(1).kind, 'a combo of 3 earns a power-up');
+assert.equal(REWARD_COMBO, 3);
+for (let miss = 1; miss < COMBO_TRIES; miss++) assert.equal(game.finishTurn(0), null);
+assert.equal(game.combo, 3, 'the combo is still on');
+game.finishTurn(0);
+assert.equal(game.combo, 0);
 game = board([]);
-assert.ok(game.finishTurn(2).kind);
-game = board([]);
-assert.deepEqual([game.finishTurn(1), game.finishTurn(0), game.finishTurn(1), game.finishTurn(1)], [null, null, null, null], 'a turn with no clear breaks the streak');
-assert.ok(game.finishTurn(1).kind);
-assert.equal(game.streak, 0);
-assert.equal(REWARD_STREAK, 3);
+assert.ok(game.finishTurn(2).kind, 'two lines earn a power-up');
+
+// A gem pays Plunks when its block clears.
+game = board([ALMOST_FULL, '#.......']);
+game.pieces[0] = { ...single(), cells: [{ dx: 0, dy: 0, color: 1, hasGem: true }] };
+game.placeAt(0, 7, 0);
+step = game.resolveStep();
+assert.deepEqual([step.gems, step.glints], [1, GEM_GLINTS]);
+
+// On a full board, a new tray always has a piece that fits. The only gap here is 1 by 2.
+for (let seed = 1; seed < 40; seed++) {
+	game = board(['..######', ...Array(7).fill(FULL)], seed);
+	game.pieces = [null, null, null];
+	game.refillTray();
+	assert.ok(game.hasMove(), `seed ${seed}`);
+}
 
 // The strong power-ups come less often, and never twice in a row.
 game = board([], 7);
 const counts = { turn: 0, blast: 0, single: 0 };
 let last = null;
+game.combo = 1;
 for (let i = 0; i < 6000; i++) {
 	game.bag.length = 0;
 	const { kind } = game.finishTurn(2);

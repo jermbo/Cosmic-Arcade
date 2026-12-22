@@ -1,4 +1,4 @@
-/* The title screen: a color bar for each mode, and the small links under them. */
+/* The title screen: a color bar for each game (then for each mode), and the small links under them. */
 
 /* Line icons, in the color of the text around them. */
 .title-icon {
@@ -27,6 +27,40 @@
 	gap: 12px;
 }
 
+/* The name of the open game, with the way back to the games. */
+.menu-head {
+	width: min(100%, 420px);
+	margin: 14px 0 -8px;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.menu-head__back {
+	width: 48px;
+	height: 48px;
+	display: grid;
+	place-items: center;
+	border: var(--bw) solid var(--ink);
+	border-radius: var(--r);
+	background: var(--card);
+	box-shadow: var(--shx) var(--sh) 0 var(--shadow);
+	cursor: pointer;
+}
+
+.menu-head__back:active {
+	transform: translate(var(--shx), var(--sh));
+	box-shadow: 0 0 0 var(--shadow);
+}
+
+.menu-head__name {
+	margin: 0;
+	font-family: var(--font-display);
+	font-weight: var(--display-weight, 400);
+	font-size: 1.7rem;
+	line-height: 1;
+}
+
 /* A mode: tap it and the game starts. --mode and --on-mode are the color of the bar and its text. */
 .mode-bar {
 	display: flex;
@@ -44,14 +78,10 @@
 	transition: transform 0.08s, box-shadow 0.08s;
 }
 
-.mode-bar--endless {
+/* Each game has its own color, and its modes share it. */
+.mode-bar--colors {
 	--mode: var(--c3);
 	--on-mode: var(--on-c3);
-}
-
-.mode-bar--timed {
-	--mode: var(--c0);
-	--on-mode: var(--on-c0);
 }
 
 .mode-bar--lines {
@@ -70,6 +100,7 @@
 }
 
 .mode-bar:focus-visible,
+.menu-head__back:focus-visible,
 .title-link:focus-visible {
 	outline: 3px solid var(--text);
 	outline-offset: 3px;

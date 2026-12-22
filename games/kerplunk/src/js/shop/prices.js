@@ -5,6 +5,7 @@ export const SECOND_WIND_COST = 40;
 // Boosts bought at the start of a game, and things bought during or after a game.
 export const START_POWER_COST = 20; // begin with one power-up of your choice
 export const BAN_COST = 30; // keep one shape out of this game
+export const PUZZLE_STAR_GLINTS = 3; // what each new star of a puzzle pays
 export const REROLL_COST = 10; // swap the tray for new pieces; each use in a game costs REROLL_STEP more
 export const REROLL_STEP = 5;
 export const EXTEND_COST = 20; // +EXTEND_SECONDS in Timed, once per game

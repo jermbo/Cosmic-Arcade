@@ -1,12 +1,12 @@
-// The title screen: the logo, the best scores, the version line, and the secret door to the labs.
+// The title screen: the logo, the menu (see mode-menu.js), the version line, and the secret door to the labs.
 
 import { VERSION } from '../app/version.js';
-import { MODE_IDS } from '../rules/modes.js';
 import { store } from '../app/storage.js';
 import { $, replayAnimation } from '../app/dom.js';
 import { view } from '../play/session.js';
 import { drawBlock } from '../view/sprites/block-sprites.js';
 import { onLooksChange, rollForGame } from '../looks/looks.js';
+import { renderMenu } from './mode-menu.js';
 import { audio } from '../audio/sound-player.js';
 import { bindVersionDoor, secretKnock } from '../../kit/app-life/index.js';
 
@@ -18,16 +18,8 @@ const LOGO_BLOCK_PX = 104; // twice the largest tile, so the block stays sharp o
 // Word-mark door: seven quick taps on the block logo opens the shape lab (same target players tap for the hop).
 const LAB_PAGE = 'labs/shape-lab.html';
 
-/** Shows the best score of each mode, if there is one. Lines and Rise say "New" until they have one. */
-export function updateBestLabels() {
-	for (const mode of MODE_IDS) {
-		const best = store.best[mode];
-		$(`best-${mode}`).hidden = !best;
-		$(`best-${mode}`).textContent = `Best ${best.toLocaleString()}`;
-		const newTag = $(`new-${mode}`);
-		if (newTag) newTag.hidden = Boolean(best);
-	}
-}
+/** Draws the menu again, with the newest best scores. */
+export const updateBestLabels = renderMenu;
 
 let logoImages = { key: '', urls: [] };
 

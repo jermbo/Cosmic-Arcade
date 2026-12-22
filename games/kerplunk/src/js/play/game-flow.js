@@ -1,7 +1,7 @@
 // The life of a game: start it, pause it, and go back to the title.
 // Start: the guide of the mode first (once), then the game. Boosts are offered on the game over screen.
 
-import { createModeGame, isColorMode } from '../rules/modes.js';
+import { createModeGame, isColorMode, isTimedMode, isPuzzleMode, rulesOf } from '../rules/modes.js';
 import { BAG_SIZE } from '../rules/power-ups.js';
 import { TIMED_SECONDS } from '../rules/timed-mode.js';
 import { randomSeed } from '../rules/random.js';
@@ -28,6 +28,12 @@ export function startGame(mode) {
 	beginGame(mode, null);
 }
 
+/** Starts a puzzle, by its place in the list. */
+export function startPuzzle(number) {
+	state.puzzleNumber = number;
+	startGame('puzzle');
+}
+
 /** Starts a game of this mode, with the boosts the player bought ({ warmup, power, ban }, or null). */
 export function beginGame(mode, boosts) {
 	hideModals();
@@ -46,6 +52,7 @@ export function beginGame(mode, boosts) {
 /** A new game, with the boosts the player bought. */
 function createGame(mode, boosts) {
 	const game = createModeGame(mode, {
+		puzzleNumber: state.puzzleNumber,
 		lab: store.lab,
 		seed: randomSeed(),
 		bagSize: BAG_SIZE + store.perks.bag,
@@ -85,7 +92,11 @@ function resetRound() {
 
 function showRound(mode, warmedUp) {
 	app.dataset.screen = 'game';
-	$('time-box').hidden = mode !== 'timed';
+	$('time-box').hidden = !isTimedMode(mode);
+	$('combo-box').hidden = rulesOf(mode) !== 'lines';
+	$('best-label').textContent = isPuzzleMode(mode) ? '3 stars' : 'Best';
+	$('reroll').hidden = isPuzzleMode(mode);
+	$('retry').hidden = !isPuzzleMode(mode);
 	$('lab-chip').hidden = !state.usedLab;
 	$('score').textContent = '0';
 	$('rise-controls').hidden = !state.game.isSteered; // before the resize: the buttons take room from the canvas

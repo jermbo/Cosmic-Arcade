@@ -11,6 +11,7 @@ const SHAPES_KEY = 'glintwell.shapes.v1';
 
 const DEFAULTS = {
 	best: noBests(),
+	puzzleStars: {}, // { puzzle number: 1 to 3 }
 	// bold: the cozy kit style. Off is Soft (the default), on is Bold.
 	settings: { sfx: true, music: true, vibrate: true, shake: true, bold: false },
 	lab: { ...DEFAULT_LAB },
@@ -19,7 +20,7 @@ const DEFAULTS = {
 	// The looks: the owned and the active theme, block style, sound profile and animation style,
 	// and the last Random roll.
 	looks: { themes: ['oat', 'plum'], theme: 'oat', styles: ['patterns'], style: 'patterns', roll: null, sounds: ['wooden'], sound: 'wooden', motions: ['classic'], motion: 'classic' },
-	guidesSeen: [], // the how-to-play guides the player has seen: 'colors', 'lines', 'rise'
+	guidesSeen: [], // the how-to-play guides the player has seen: 'colors', 'lines', 'puzzle', 'rise'
 	iosHintDismissed: false,
 	hintDone: false, // the drag hint of a first game
 };
@@ -54,6 +55,7 @@ function kitThemeIds(looks) {
 /** The saved data of the player. Change it, then call save() in play/session.js. */
 export const store = {
 	best: { ...DEFAULTS.best, ...saved.best },
+	puzzleStars: { ...DEFAULTS.puzzleStars, ...saved.puzzleStars },
 	settings: { ...DEFAULTS.settings, ...saved.settings },
 	lab: { ...DEFAULTS.lab, ...saved.lab },
 	glints: Math.max(0, Math.floor(Number(saved.glints) || 0)),

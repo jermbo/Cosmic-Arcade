@@ -5,7 +5,10 @@ import { REROLL_COST } from '../shop/prices.js';
 import { canAfford, bestScore } from '../shop/wallet.js';
 import { store } from '../app/storage.js';
 import { $, bump, replayAnimation } from '../app/dom.js';
+import { isTimedMode, rulesOf } from '../rules/modes.js';
+import { comboMultiplier } from '../rules/line-scoring.js';
 import { state, save } from '../play/session.js';
+import { puzzleGoal } from './puzzle-screens.js';
 
 const SCORE_COUNT_SPEED = 9; // the shown score closes this much of the gap each second
 
@@ -74,8 +77,9 @@ export function updateHud(dt) {
 	const game = state.game;
 	if (!game) return;
 	countScoreUp(game.score, dt);
-	setText('best', Math.max(bestOf(state.mode), game.score).toLocaleString());
-	if (state.mode === 'timed') showClock();
+	setText('best', (game.isPuzzle ? puzzleGoal() : Math.max(bestOf(state.mode), game.score)).toLocaleString());
+	if (rulesOf(state.mode) === 'lines') showCombo(game);
+	if (isTimedMode(state.mode)) showClock();
 }
 
 function countScoreUp(target, dt) {
@@ -83,6 +87,20 @@ function countScoreUp(target, dt) {
 	const step = Math.max(1, Math.ceil((target - state.shownScore) * Math.min(1, dt * SCORE_COUNT_SPEED)));
 	state.shownScore = Math.min(target, state.shownScore + step);
 	$('score').textContent = state.shownScore.toLocaleString();
+}
+
+let shownCombo = '';
+
+/** The combo box of Lines: the multiplier, and a dot for each piece the player can still place with no clear. */
+function showCombo({ combo, comboTries }) {
+	const shown = `${combo}|${comboTries}`;
+	if (shown === shownCombo) return;
+	const grew = combo > Number(shownCombo.split('|')[0]);
+	shownCombo = shown;
+	$('combo-box').classList.toggle('is-on', combo > 0);
+	$('combo-count').textContent = combo ? `×${comboMultiplier(combo)}` : '–';
+	[...$('combo-tries').children].forEach((dot, i) => dot.classList.toggle('is-on', combo > 0 && i < comboTries));
+	if (grew) bump($('combo-count'));
 }
 
 let shownFill = -1;

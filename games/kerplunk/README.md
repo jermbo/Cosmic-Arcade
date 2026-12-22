@@ -1,6 +1,8 @@
 # Kerplunk
 
-A color-matching puzzle game. Drag pieces up from the tray into the well. They rise and stick to the ceiling. Pieces never turn: you get what you get. Link 3 or more blocks of one color (side to side, bends allowed, never diagonal) and chain the clears. Big groups pay more, and long chains or big groups earn power-ups.
+Three block puzzle games in one: Kersplat, Kerblam and Kerfloat (see [Modes](#modes)).
+
+Kersplat is the first one, a color-matching game. Drag pieces up from the tray into the well. They rise and stick to the ceiling. Pieces never turn: you get what you get. Link 3 or more blocks of one color (side to side, bends allowed, never diagonal) and chain the clears. Big groups pay more, and long chains or big groups earn power-ups.
 
 It is an offline-first PWA for phones. It has no server code, no build step and no network calls. The fonts come with the game files. All sound is made in the browser with the Web Audio API.
 
@@ -97,30 +99,41 @@ A local preview (for example the Vite dev server at `localhost:4002`) is for pla
 
 - Touch or mouse: drag a piece from the tray into the well. Pieces do not turn.
 - Keyboard: `←` `→` move, `↓` or `Tab` next piece, `1` `2` `3` pick a slot, `Space` or `Enter` drop, `Esc` or `P` pause.
-- Lines: drag a piece to any open spot. Keyboard: the arrows move, `Tab` next piece, `Space` place.
-- Rise: the four buttons, or on the well: drag sideways to move, tap to turn. Keyboard: `←` `→` move, `↑` turn, `Space` send up, `1` `2` `3` use a power-up.
+- Kerblam: drag a piece to any open spot. Keyboard: the arrows move, `Tab` next piece, `Space` place.
+- Kerfloat: the four buttons, or on the well: drag sideways to move, tap to turn. Keyboard: `←` `→` move, `↑` turn, `Space` send up, `1` `2` `3` use a power-up.
 
 ## Modes
 
-| Mode    | What it is                                                                                     |
-| ------- | ---------------------------------------------------------------------------------------------- |
-| Endless | Play until no piece fits. Earned power-ups wait in the bar until you tap them.                  |
-| Timed   | Play against the clock. Good chains add time. Earned power-ups act by themselves.               |
-| Lines   | Put pieces anywhere on an 8×8 board. A full row or column clears. Color does not matter.        |
-| Rise    | Steer one piece at a time as it floats up. A full row clears, and pieces get faster.            |
+Kerplunk has three games. Each game has its own modes, and each mode has its own best score.
 
-The rest of this page is about Endless and Timed, unless it says so. `src/js/rules/modes.js` lists the modes.
+| Game | Name in the code | What it is | Modes |
+| --- | --- | --- | --- |
+| Kersplat | `colors` | Drop pieces and match 3 or more blocks of a color. | Endless, Timed |
+| Kerblam | `lines` | Put pieces anywhere on an 8×8 board. A full row or column clears. | Endless, Timed, Puzzle |
+| Kerfloat | `rise` | Steer one piece at a time as it floats up. A full row clears, and pieces get faster. | Endless, Timed |
 
-### Tune Lines and Rise
+- **Timed** starts with 60 seconds, and clears add time. In Kersplat, power-ups act by themselves in Timed. In the other two, you still tap them.
+- **Puzzle** gives a set board and a set list of pieces. Clear the whole board to solve it, for 1 to 3 stars.
 
-Both modes are in play-test. The numbers to change are at the top of these files:
+The rest of this page is about Kersplat, unless it says so. `src/js/rules/modes.js` lists the modes.
 
-| What | Lines | Rise |
+### Tune Kerblam and Kerfloat
+
+Both games are in play-test. The numbers to change are at the top of these files, in `src/js/`:
+
+| What | Kerblam | Kerfloat |
 | --- | --- | --- |
 | Shapes and how often each comes | `rules/lines/lines-shapes.js` | `rules/rise/rise-shapes.js` |
 | How often each power-up comes, and how it is earned | `rules/lines/lines-game.js` | `rules/rise/rise-game.js` |
+| Combo, gems, and when a fitting piece is sure to come | `rules/lines/lines-game.js` | – |
 | Speed, and how fast it grows | – | `rules/rise/rise-game.js` |
 | Points and Plunks | `rules/line-scoring.js` | `rules/line-scoring.js` |
+| Seconds that a clear adds in Timed | `rules/timed-mode.js` | `rules/timed-mode.js` |
+| Plunks for a new puzzle star | `shop/prices.js` | – |
+
+### Make new puzzles
+
+`node tools/make-puzzles.js` writes 30 new puzzles to `src/js/rules/lines/puzzle-list.js` in about 15 seconds. It makes each puzzle backward from an empty board, so every puzzle can be solved. It then plays every possible game of it to find the best score (3 stars). Change `SEED` for a new list, or `LEVELS` for more or harder puzzles. Saved stars belong to the place in the list, so do not change the list after a release. `tools/puzzle-test.js` plays every saved solution.
 
 The reasons for the rules are in `docs/initiatives/kerplunk/new-modes/`.
 

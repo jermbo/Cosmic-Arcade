@@ -56,3 +56,12 @@ assert.equal(look(THEMES, 'plum').price, 0);
 assert.equal(look(STYLES, 'patterns').price, 0);
 
 console.log('wallet ok');
+
+// Puzzle stars: only better results count, and 3 unsolved puzzles are always open.
+const { recordStars, isPuzzleOpen, nextPuzzle } = await import('../src/js/shop/puzzle-stars.js');
+assert.deepEqual(recordStars({ 0: 1 }, 0, 3), { newStars: 2, stars: { 0: 3 } });
+assert.deepEqual(recordStars({ 0: 3 }, 0, 1), { newStars: 0, stars: { 0: 3 } });
+assert.deepEqual([0, 1, 2, 3].map((number) => isPuzzleOpen({}, number)), [true, true, true, false]);
+assert.equal(isPuzzleOpen({ 1: 2 }, 3), true);
+assert.equal(nextPuzzle({ 0: 1, 1: 1 }, 0, 30), 2);
+assert.equal(nextPuzzle({ 0: 1, 1: 1 }, 1, 2), null);

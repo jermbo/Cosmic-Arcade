@@ -1,6 +1,6 @@
 ---
 name: Kerplunk new modes
-description: "The plan for two new Kerplunk modes, Lines and Rise: how Lines plays, its power-ups and how often they come, and the open questions."
+description: "The plan for the new Kerplunk games, Kerblam (Lines) and Kerfloat (Rise): the rules, the modes, the power-ups and how often they come, and the open questions."
 altitude: initiative
 tags:
   - kerplunk
@@ -10,20 +10,27 @@ tags:
 
 # Kerplunk new modes
 
-Players asked for two more ways to play Kerplunk. This initiative adds them as modes, built together and tuned by play-tests. The [decision log](decision-log.md) records each choice and the reason for it.
+Players asked for two more ways to play Kerplunk. This initiative adds them, and turns Kerplunk into one app with three games. [The story](story.md) tells how the ideas grew. The [decision log](decision-log.md) records each choice and the reason for it.
+
+| Game | Name in this plan and in the code | Modes |
+| --- | --- | --- |
+| **Kersplat** | The color game | Endless, Timed |
+| **Kerblam** | Lines | Endless, Timed, Puzzle |
+| **Kerfloat** | Rise | Endless, Timed |
 
 | Mode | Like | How you play | Turning a piece | State |
 | --- | --- | --- | --- | --- |
 | **Lines** | Block Blast | Drag a piece to any open spot. Fill a row or a column to clear it. | Not allowed | In play-test |
 | **Rise** | Tetris | Steer a piece as it floats up to the ceiling. Fill a row to clear it. | Free, at any time | In play-test |
 
-"Lines" and "Rise" are working names. We never use the names, the exact look or the piece colors of the games that inspired them.
+We never use the names, the exact look or the piece colors of the games that inspired them.
 
 ## What the modes share
 
 - Shared with Endless and Timed: Plunks, themes, block styles, sounds and animation styles.
 - Own to each mode: the rules, the shapes, the power-ups, the best score and a short how-to at the first play.
-- Each mode gets a color bar on the title screen when it can be played ([v2 decision D13](../v2/decision-log.md)).
+- The title screen has a color bar for each game. A tap opens the modes of that game.
+- Each mode keeps its own best score.
 
 ## Lines: the rules
 
@@ -67,9 +74,24 @@ Big clears pay the most. Each extra line that one piece clears is worth more tha
 | 6 (the most possible) | 2,100 |
 
 - Each block of a placed piece gives 10 points, so every turn moves the score a little.
-- A streak gives no extra points. It only helps to earn a power-up.
 
 The points are starting values, to tune in play-tests.
+
+## Lines: the combo
+
+The combo makes a run of clears exciting.
+
+- Each piece that clears a line raises the combo by 1. The points of the lines are multiplied by it: ×1, ×2, ×3, up to ×8.
+- The combo ends after 3 pieces in a row that clear nothing. The combo box shows how many tries are left.
+- The board glows more as the combo grows, and the notes climb.
+
+## Lines: gems
+
+Some pieces carry a gem in one block. When that block clears, the player gets 2 Plunks. About 1 piece in 6 has a gem. Puzzle has no gems, because a retry is free.
+
+## Lines: kinder pieces
+
+When half of the board or more is full, at least one piece of a new tray always fits, if any shape can fit at all.
 
 ## Lines: the Plunks
 
@@ -80,6 +102,7 @@ Big clears pay Plunks at once, during the game.
 | Clears 1 line | 0 |
 | Clears 2 or more lines with one piece | The number of lines − 1 (so 2 lines pay 1, and 3 lines pay 2) |
 | Empties the whole board | 10 more |
+| Clears a gem | 2 more |
 
 The amounts are starting values. After a play-test, compare the Plunks of a game of Lines with a game of Endless of the same length. The two must be close, so that no mode is the fast way to collect Plunks.
 
@@ -116,7 +139,7 @@ The weights are a first guess. What to change after a play-test:
 A turn earns one power-up when the player does one of these:
 
 - clears 2 or more lines with one piece, or
-- clears a line on 3 turns in a row. The count then starts again at 0.
+- brings the combo to 3, 6, 9 and so on.
 
 The bag holds 3, and more with the bag upgrade of the shop, as in Endless.
 
@@ -166,12 +189,37 @@ A piece that clears 2 or more rows earns one. So does every 5th row.
 
 **What Plunks buy.** Start with a power-up, a new next piece, and Keep going (clears the 6 rows closest to the bottom, once per game). No ban and no warm-up.
 
+## Timed, in Lines and Rise
+
+The clock starts at 60 seconds. Each clear adds time. The power-ups wait in the bag, as in Endless.
+
+| Lines cleared with one piece | Seconds in Lines | Seconds in Rise |
+| --- | --- | --- |
+| 1 | 3 | 5 |
+| 2 | 7 | 12 |
+| 3 | 12 | 20 |
+| 4 or more | 18 | 30 |
+
+When the time is up, the player can buy 15 more seconds, once per game.
+
+## Puzzle, in Lines
+
+1. The board starts with blocks on it, and the player gets a set list of pieces. Nothing is random.
+2. The goal is to clear the whole board.
+3. The player sees the pieces that come next.
+4. A retry is free, at any time.
+5. A solved puzzle gives 1 to 3 stars. The combo and big clears raise the score. 3 stars is the best score that is possible.
+6. Each new star pays 3 Plunks.
+
+There are 30 puzzles, from 1 piece to 6 pieces. The next 3 unsolved puzzles are always open, so one hard puzzle never stops the player. A tool makes the puzzles, and a test plays the solution of each one.
+
 ## Build order
 
-1. Lines and Rise, built together.
-2. A play-test on a phone. Tune the weights, the shapes, the speed and the amounts.
+1. Lines and Rise, built together. Done.
+2. The three games, the combo, Timed and Puzzle. Done, in play-test.
+3. A play-test on a phone. Tune the weights, the shapes, the speed and the amounts.
 
 ## Open questions
 
-- The final names of the two modes.
 - Does a piece in Rise need a "hold" slot?
+- Are the puzzles too easy or too hard?

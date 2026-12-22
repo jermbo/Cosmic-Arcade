@@ -1,6 +1,7 @@
 // The live session: which screen is open, which game runs, and the view that draws it.
 // Every screen reads and changes this one state object.
 
+import { isTimedMode } from '../rules/modes.js';
 import { View } from '../view/view.js';
 import { store, persist } from '../app/storage.js';
 import { $ } from '../app/dom.js';
@@ -13,7 +14,8 @@ export const state = {
 	screen: 'title', // 'title' | 'playing' | 'ending' | 'over'
 	paused: false,
 	game: null,
-	mode: 'endless', // one of MODE_IDS in rules/modes.js
+	mode: 'endless', // a key of MODES in rules/modes.js
+	puzzleNumber: 0, // the puzzle being played, or played last
 	busy: false, // true while a move or a power-up plays: the player waits
 	timeLeft: 0, // Timed: seconds on the clock
 	lastTick: 0, // Timed: the last whole second that ticked
@@ -91,7 +93,7 @@ export function requestFrame() {
 
 /** True when the player may make a move now. */
 export function canAct() {
-	const outOfTime = state.mode === 'timed' && state.timeLeft <= 0;
+	const outOfTime = isTimedMode(state.mode) && state.timeLeft <= 0;
 	return state.screen === 'playing' && !state.paused && !state.busy && !outOfTime;
 }
 

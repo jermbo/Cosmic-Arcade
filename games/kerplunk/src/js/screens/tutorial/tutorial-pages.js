@@ -1,10 +1,11 @@
-// The words of the tutorial. Endless and Timed share their pages. Lines and Rise have their own.
+// The words of the tutorial. There is one guide for each game, and a short one for the puzzles.
 
 import { REWARD_CHAIN, REWARD_GROUP, POWER_KINDS } from '../../rules/power-ups.js';
-import { LINES_POWERS, REWARD_LINES, REWARD_STREAK } from '../../rules/lines/lines-game.js';
+import { LINES_POWERS, REWARD_LINES, REWARD_COMBO, COMBO_TRIES, GEM_GLINTS } from '../../rules/lines/lines-game.js';
 import { RISE_POWERS, REWARD_ROWS, REWARD_EVERY_ROWS, SLOW_SECONDS } from '../../rules/rise/rise-game.js';
+import { MODES, isPuzzleMode } from '../../rules/modes.js';
 import { drawDropPicture, drawMatchPicture, drawPowerUpsPicture, drawEndPicture } from './tutorial-pictures.js';
-import { drawLinesPicture, drawRisePicture } from './mode-pictures.js';
+import { drawLinesPicture, drawComboPicture, drawRisePicture } from './mode-pictures.js';
 
 const key = (name) => `<kbd class="tutorial__key">${name}</kbd>`;
 /** The line of keys. It shows only with a mouse. */
@@ -40,16 +41,29 @@ const LINES_PAGES = [
 		draw: drawLinesPicture,
 	},
 	{
+		title: 'Keep the combo',
+		text: `Each clear raises the <b>combo</b>: ×2, ×3 and more points. It ends after ${COMBO_TRIES} pieces in a row that clear nothing. The dots show how many you have left. <b>Gems</b> pay ${GEM_GLINTS} Plunks (✦) when their block clears. In Timed, every clear adds time.`,
+		draw: drawComboPicture,
+	},
+	{
 		title: 'Earn power-ups',
-		text: `Clear ${REWARD_LINES} lines with one piece, or clear a line ${REWARD_STREAK} turns in a row. <b>Turn</b> lets you turn one piece: tap it to turn it again. <b>Blast</b> clears a 3×3 area. <b>Single</b> makes a piece 1 block.`,
+		text: `Clear ${REWARD_LINES} lines with one piece, or reach a combo of ${REWARD_COMBO}. <b>Turn</b> lets you turn one piece: tap it to turn it again. <b>Blast</b> clears a 3×3 area. <b>Single</b> makes a piece 1 block.`,
 		draw: (ctx, time) => drawPowerUpsPicture(ctx, time, Object.keys(LINES_POWERS)),
+	},
+];
+
+const PUZZLE_PAGES = [
+	{
+		title: 'Clear the whole board',
+		text: 'You get a set list of pieces, and nothing is random. <b>Clear every block to solve it.</b> A retry is free. A longer combo and more lines at once give more stars. Every puzzle can be solved.',
+		draw: drawLinesPicture,
 	},
 ];
 
 const RISE_PAGES = [
 	{
 		title: 'Steer it up',
-		text: `Pieces float up and stick to the ceiling. Use the buttons, or <b>drag sideways to move and tap to turn</b>. Fill a whole row to clear it. Pieces get faster. The game ends when a new piece has no room.${keysLine(`${key('←')} ${key('→')} move · ${key('↑')} turn · ${key('Space')} send up · ${key('1')} ${key('2')} ${key('3')} power-ups`)}`,
+		text: `Pieces float up and stick to the ceiling. Use the buttons, or <b>drag sideways to move and tap to turn</b>. Fill a whole row to clear it. Pieces get faster. In Timed, every clear adds time. The game ends when a new piece has no room.${keysLine(`${key('←')} ${key('→')} move · ${key('↑')} turn · ${key('Space')} send up · ${key('1')} ${key('2')} ${key('3')} power-ups`)}`,
 		draw: drawRisePicture,
 	},
 	{
@@ -60,7 +74,7 @@ const RISE_PAGES = [
 ];
 
 /** The pages of each guide. */
-export const GUIDES = { colors: COLOR_PAGES, lines: LINES_PAGES, rise: RISE_PAGES };
+export const GUIDES = { colors: COLOR_PAGES, lines: LINES_PAGES, rise: RISE_PAGES, puzzle: PUZZLE_PAGES };
 
 /** The guide that explains a mode. */
-export const guideOf = (mode) => (GUIDES[mode] ? mode : 'colors');
+export const guideOf = (mode) => (isPuzzleMode(mode) ? 'puzzle' : MODES[mode].rules);

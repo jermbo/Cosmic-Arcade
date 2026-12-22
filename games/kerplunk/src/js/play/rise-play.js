@@ -5,6 +5,9 @@ import { audio } from '../audio/sound-player.js';
 import { state, view, vibrate, waitFor, canAct } from './session.js';
 import { announceReward, resolveChain } from './move.js';
 import { checkEnd } from './game-end.js';
+import { isTimedMode } from '../rules/modes.js';
+import { RISE_TIME, timeForLines } from '../rules/timed-mode.js';
+import { addTime } from '../screens/hud.js';
 
 /** Called every frame. Lets the piece float on, and locks it when it has come to rest. */
 export function runRise(seconds) {
@@ -44,6 +47,7 @@ async function lockPiece() {
 	const { lines } = await resolveChain();
 	if (state.game !== game) return; // the player left the game while it played
 	const reward = game.finishTurn(lines);
+	if (isTimedMode(state.mode)) addTime(timeForLines(lines, RISE_TIME));
 	if (reward) announceReward(reward);
 	if (game.level > levelBefore) showFaster(game);
 	bringNextPiece();

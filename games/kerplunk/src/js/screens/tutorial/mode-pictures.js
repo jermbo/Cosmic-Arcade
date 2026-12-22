@@ -1,6 +1,7 @@
 // The small moving pictures of Lines and Rise for the tutorial (see tutorial-pictures.js).
 
 import { progressBetween, easeInOutQuad } from '../../view/easing.js';
+import { drawGem } from '../../view/draw-lines.js';
 import { drawTile, drawMiniWell, drawClearing, drawSticker, drawFinger } from './tutorial-pictures.js';
 
 const SIZE = 22;
@@ -37,6 +38,23 @@ export function drawLinesPicture(ctx, time) {
 		if (t < 1.1) drawFinger(ctx, pieceX + SIZE, pieceY + SIZE * 1.1);
 	} else drawClearingLine(ctx, row, { wellX, wellY, t, from: 1.4 });
 	drawPoints(ctx, t, 1.5, wellX, wellY + 2 * SIZE);
+}
+
+/** Lines: three clears in a row, each with a bigger multiplier, and a gem in the last one. */
+export function drawComboPicture(ctx, time) {
+	const t = time % 3.6;
+	const wellX = 54;
+	const wellY = 8;
+	drawMiniWell(ctx, { x: wellX, y: wellY, cols: COLUMNS, rows: 3, size: SIZE });
+	[0, 1, 2].forEach((row) => {
+		const from = 0.5 + row * 0.8;
+		const blocks = Array.from({ length: COLUMNS }, (_, column) => [column, row, (column + row * 2) % 5]);
+		if (t < from) blocks.forEach(([column, , color]) => drawTile(ctx, { color, x: wellX + column * SIZE, y: wellY + row * SIZE, size: SIZE }));
+		else drawClearingLine(ctx, blocks, { wellX, wellY, t, from });
+		const life = progressBetween(t, from, from + 1);
+		if (life > 0 && life < 1) drawSticker(ctx, `×${row + 1}`, wellX + SIZE * 2.5, 106 - life * 12);
+	});
+	if (t < 2.1) drawGem(ctx, wellX + SIZE * 3, wellY + SIZE * 2, SIZE);
 }
 
 /** Rise: a bent piece turns, floats up into the gap, and the row clears. */

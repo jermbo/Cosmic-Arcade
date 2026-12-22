@@ -16,6 +16,7 @@
 
 import { audio } from './audio/sound-player.js';
 import { LOW_TIME_SECONDS, LOUD_TICK_SECONDS } from './rules/timed-mode.js';
+import { isTimedMode } from './rules/modes.js';
 import { setShapes } from './rules/shapes/shape-list.js';
 import { initLooks } from './looks/looks.js';
 import { loadCustomShapes } from './app/storage.js';
@@ -143,7 +144,7 @@ function whyFrames(resolvedWaiters) {
 }
 
 function isClockRunning() {
-	return state.screen === 'playing' && state.mode === 'timed' && state.timeLeft > 0 && !state.paused;
+	return state.screen === 'playing' && isTimedMode(state.mode) && state.timeLeft > 0 && !state.paused;
 }
 
 let clockCountedAt = 0; // when the clock last counted down, or 0 while it is stopped

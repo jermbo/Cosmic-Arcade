@@ -30,7 +30,8 @@ export function openTutorial(mode = state.mode) {
 function pickGuide(name) {
 	guide = name;
 	pageIndex = 0;
-	document.querySelector(`input[name="guide"][value="${name}"]`).checked = true;
+	// The puzzle guide has no button of its own: it is a part of Lines.
+	document.querySelector(`input[name="guide"][value="${name === 'puzzle' ? 'lines' : name}"]`).checked = true;
 	renderPage();
 }
 

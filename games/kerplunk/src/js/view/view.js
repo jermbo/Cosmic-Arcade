@@ -11,6 +11,7 @@ import { tuning } from '../feel/tuning.js';
 import { Effects } from './effects.js';
 import { computeLayout } from './layout.js';
 import { computeRiseLayout } from './rise-layout.js';
+import { drawComboGlow, drawNextPieces, GLOW_FROM_COMBO } from './draw-lines.js';
 import { updateFloating, drawFloating, drawRiseLabels } from './draw-rise.js';
 import { newBlockVisual, updateBlocks, updateDying, hasSpringingBlocks } from './block-motion.js';
 import { startRemix, updateRemix } from './remix-show.js';
@@ -209,6 +210,7 @@ export class View {
 		const { game } = this;
 		if (!game) return false;
 		if (this.keyCursor) return true;
+		if (game.combo >= GLOW_FROM_COMBO) return true;
 		if (this.sprites && this.sprites.blink.length) return true;
 		for (let x = 0; x < game.cols; x++) if (game.dangerOf(x) > 0) return true;
 		return false;
@@ -318,6 +320,7 @@ export class View {
 		ctx.save();
 		ctx.translate(effects.shakeX, effects.shakeY);
 		drawWell(this);
+		drawComboGlow(this);
 		drawGhost(this);
 		drawBlocks(this);
 		drawDying(this);
@@ -326,6 +329,7 @@ export class View {
 		ctx.restore();
 		drawAim(this);
 		drawBar(this);
+		if (this.game.isPuzzle) drawNextPieces(this);
 		drawTray(this);
 		if (this.game.isSteered) drawRiseLabels(this);
 		drawDragged(this);

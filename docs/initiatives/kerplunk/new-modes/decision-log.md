@@ -115,3 +115,45 @@ parent: README.md
 **Choice:** Yes. This replaces the order of D1. The first rules of Rise are starting values, not final choices.
 
 **Reason:** Both kinds of game are well known, so play-tests teach more than a longer plan. The modes also share the title screen, the scores and the power-up bar.
+
+## D10. Lines gets a combo, gems and kinder pieces
+
+**Date:** 2026-12-22
+
+**Question:** The play-test of Lines felt flat. What makes it more exciting?
+
+**Choice:** A combo that multiplies the points, gems that pay Plunks, new pieces that fit when the board is nearly full, and bigger reactions to a clear.
+
+**Reason:** A run of clears is the best feeling in this kind of game, and Lines gave nothing for it. This replaces the part of D6 that says a streak gives no points. The gems also fix the low Plunks of Lines.
+
+## D11. Kerplunk becomes three games, and each game has modes
+
+**Date:** 2026-12-22
+
+**Question:** Lines gets Timed and Puzzle too. How does the home screen show all the modes?
+
+**Choice:** Three games on the home screen. A tap opens the modes of that game. The color game has Endless and Timed. Lines has Endless, Timed and Puzzle. Rise has Endless and Timed.
+
+**Reason:** Three clear choices are easier than seven bars. It costs one more tap.
+
+## D12. Puzzle asks the player to clear the whole board
+
+**Date:** 2026-12-22
+
+**Question:** What is the goal of a puzzle: the best combo, the most clears, or an empty board?
+
+**Choice:** An empty board. The score gives 1 to 3 stars.
+
+**Reason:** The player always knows when the puzzle is done. The combo still matters, for the stars. Puzzle does not fit Rise, which is about speed.
+
+## D13. The games are Kersplat, Kerblam and Kerfloat
+
+**Date:** 2026-12-22
+
+**Question:** The original game needs its own name. What are the names of the three games?
+
+**Options:** The "Ker" family: Kersplat, Kerblam, Kerfloat. Short sounds: Splat, Kaboom, Whoosh. Other names: Cluster, Blaster, Rise.
+
+**Choice:** Kersplat, Kerblam and Kerfloat.
+
+**Reason:** They sound like Kerplunk, and each one is the sound of its game. They are silly and they made the owner laugh. Blaster was too close to Block Blast.
