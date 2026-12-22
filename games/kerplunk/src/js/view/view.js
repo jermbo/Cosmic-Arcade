@@ -10,6 +10,8 @@ import { LIGHT } from '../looks/themes.js';
 import { tuning } from '../feel/tuning.js';
 import { Effects } from './effects.js';
 import { computeLayout } from './layout.js';
+import { computeRiseLayout } from './rise-layout.js';
+import { updateFloating, drawFloating, drawRiseLabels } from './draw-rise.js';
 import { newBlockVisual, updateBlocks, updateDying, hasSpringingBlocks } from './block-motion.js';
 import { startRemix, updateRemix } from './remix-show.js';
 import { buildWellLayer, drawWell, drawBlocks, drawDying, drawGhost } from './draw-well.js';
@@ -45,6 +47,7 @@ export class View {
 		this.remix = null; // the Remix show while it plays (see remix-show.js)
 		this.remixStyle = motion.remixStyle; // a key of REMIX_STYLES
 		this.landedThisFrame = 0;
+		this.floating = null; // Rise: where the floating piece is drawn: { id, cells, x, y }
 
 		// What the player is doing.
 		this.drag = null; // the piece in the player's hand
@@ -92,13 +95,15 @@ export class View {
 		const { game } = this;
 		Object.assign(
 			this,
-			computeLayout({
+			(game && game.isSteered ? computeRiseLayout : computeLayout)({
 				width: this.w,
 				height: this.h,
 				cols: game ? game.cols : 7,
 				rows: game ? game.rows : 9,
 				slotCount: game ? game.pieces.length : 2,
 				autoPowers: Boolean(game && game.autoPowers),
+				hasLongPieces: Boolean(game && game.placesFreely),
+				shadowOffset: this.theme.shadowOffset,
 			}),
 		);
 		const px = Math.round(this.cell * this.pixelRatio);
@@ -115,6 +120,7 @@ export class View {
 		this.drag = null;
 		this.returning = null;
 		this.keyCursor = null;
+		this.floating = null;
 		this.appear = game.pieces.map(() => 0);
 		this.effects.clear();
 		this.power = null;
@@ -138,6 +144,11 @@ export class View {
 			const startY = Math.max(top + dy, y);
 			this.blockVisuals.set(block.id, { ...newBlockVisual(left + dx, startY), vy: motion.dropSpeed, dropped: true });
 		}
+	}
+
+	/** Blocks that are already in their place (Rise): they only squash. */
+	landInPlace(placed) {
+		for (const { block, x, y } of placed) this.blockVisuals.set(block.id, { ...newBlockVisual(x, y), sx: 1 + motion.landSquash * 0.67, sy: 1 - motion.landSquash });
 	}
 
 	/** A slot got a new piece: it pops in. */
@@ -183,6 +194,7 @@ export class View {
 		if (this.appear.some((shown) => shown < 1)) return 'tray pop';
 		if (this.chipPop.some((shown) => (shown ?? 1) < 1)) return 'chip pop';
 		if (!this.game) return '';
+		if (this.game.active) return 'steering';
 		if (this.hint) return 'hint';
 		if (!this.settled) return 'blocks';
 		if (hasSpringingBlocks(this)) return 'squash';
@@ -239,8 +251,8 @@ export class View {
 	}
 
 	/**
-	 * Where a dragged piece is, and which column it would drop into.
-	 * Returns { left, top, col, over, valid }: over is true above the well, valid when it also fits.
+	 * Where a dragged piece is, and where it would go: its column, and in Lines its row too.
+	 * Returns { left, top, col, row, over, valid }: over is true above the well, valid when it also fits.
 	 */
 	dragGeometry(piece, point, touch) {
 		const { cell, game } = this;
@@ -249,10 +261,20 @@ export class View {
 		const left = point.x - pieceW / 2;
 		// On a touch screen the piece floats above the finger, so the finger does not hide it.
 		const top = touch ? point.y - cell * FINGER_ROOM - pieceH : point.y - pieceH / 2;
+		if (game.placesFreely) return this.freeDragGeometry(piece, left, top);
 		const col = Math.max(0, Math.min(game.cols - piece.w, Math.round((left - this.boardX) / cell)));
 		const besideRoom = cell * DROP_ZONE_ROOM;
 		const overWell = point.x > this.boardX - besideRoom && point.x < this.boardX + this.boardW + besideRoom && top + pieceH < this.boardY + this.boardH + cell * 0.6;
 		return { left, top, col, over: overWell, valid: overWell && game.fits(piece, col) };
+	}
+
+	/** Lines: the piece snaps to the nearest cells under it. */
+	freeDragGeometry(piece, left, top) {
+		const { cell, game } = this;
+		const col = Math.round((left - this.boardX) / cell);
+		const row = Math.round((top - this.boardY) / cell);
+		const over = col >= 0 && row >= 0 && col + piece.w <= game.cols && row + piece.h <= game.rows;
+		return { left, top, col, row, over, valid: over && game.fitsAt(piece, col, row) };
 	}
 
 	// ---- each frame ----
@@ -268,6 +290,7 @@ export class View {
 		if (!this.game) return;
 		updateBlocks(this, dt);
 		updateRemix(this, dt);
+		updateFloating(this, dt);
 		this.updateChips(dt);
 		// The blocks of a dropped piece that hit the stack this frame: one thud for all of them.
 		if (this.landedThisFrame && this.onLand) this.onLand(this.landedThisFrame);
@@ -298,11 +321,13 @@ export class View {
 		drawGhost(this);
 		drawBlocks(this);
 		drawDying(this);
+		drawFloating(this);
 		effects.drawRings(ctx);
 		ctx.restore();
 		drawAim(this);
 		drawBar(this);
 		drawTray(this);
+		if (this.game.isSteered) drawRiseLabels(this);
 		drawDragged(this);
 		drawHint(this);
 		effects.drawStickers(ctx, this.cell);

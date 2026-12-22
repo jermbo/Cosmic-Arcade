@@ -1,8 +1,7 @@
 // The life of a game: start it, pause it, and go back to the title.
-// Start: the tutorial first (once), then the boosts screen (when the player has Plunks to spend),
-// then the game.
+// Start: the guide of the mode first (once), then the game. Boosts are offered on the game over screen.
 
-import { Game } from '../rules/game.js';
+import { createModeGame, isColorMode } from '../rules/modes.js';
 import { BAG_SIZE } from '../rules/power-ups.js';
 import { TIMED_SECONDS } from '../rules/timed-mode.js';
 import { randomSeed } from '../rules/random.js';
@@ -13,23 +12,17 @@ import { $, hideModals, showModal, showBanner } from '../app/dom.js';
 import { app, state, view, cancelDrag, cancelPower } from './session.js';
 import { updateHud, updateWallet } from '../screens/hud.js';
 import { updateBestLabels } from '../screens/title.js';
-import { canOfferBoosts, openBoosts } from '../screens/boosts-screen.js';
 import { actAuto } from './use-power-ups.js';
 import { rollForGame } from '../looks/looks.js';
 import { checkEnd } from './game-end.js';
-import { openTutorial } from '../screens/tutorial/tutorial.js';
+import { bringNextPiece } from './rise-play.js';
+import { openTutorial, hasSeenGuide } from '../screens/tutorial/tutorial.js';
 
 /** The Play button of a mode. */
 export function startGame(mode) {
-	if (!store.tutorialDone) {
+	if (!hasSeenGuide(mode)) {
 		state.afterTutorial = () => startGame(mode);
-		openTutorial();
-		return;
-	}
-	state.pendingMode = mode;
-	// With Plunks to spend, offer boosts for this game first.
-	if (canOfferBoosts()) {
-		openBoosts();
+		openTutorial(mode);
 		return;
 	}
 	beginGame(mode, null);
@@ -46,13 +39,13 @@ export function beginGame(mode, boosts) {
 	resetRound();
 	const warmedUp = Boolean(boosts && boosts.warmup);
 	showRound(mode, warmedUp);
+	if (state.game.isSteered) bringNextPiece();
 	if (state.game.autoPowers && state.game.bag.length) actStartPowers(state.game);
 }
 
 /** A new game, with the boosts the player bought. */
 function createGame(mode, boosts) {
-	const game = new Game({
-		mode,
+	const game = createModeGame(mode, {
 		lab: store.lab,
 		seed: randomSeed(),
 		bagSize: BAG_SIZE + store.perks.bag,
@@ -77,7 +70,7 @@ function resetRound() {
 	Object.assign(state, {
 		freeGlints: state.game.glints,
 		bankedGlints: state.game.glints,
-		usedLab: !labIsDefault(),
+		usedLab: isColorMode(state.mode) && !labIsDefault(),
 		screen: 'playing',
 		paused: false,
 		busy: false,
@@ -95,9 +88,10 @@ function showRound(mode, warmedUp) {
 	$('time-box').hidden = mode !== 'timed';
 	$('lab-chip').hidden = !state.usedLab;
 	$('score').textContent = '0';
+	$('rise-controls').hidden = !state.game.isSteered; // before the resize: the buttons take room from the canvas
 	view.resize();
 	view.setGame(state.game);
-	view.hint = !store.hintDone && !warmedUp;
+	view.hint = !store.hintDone && !warmedUp && !state.game.isSteered;
 	updateHud(0);
 	updateWallet();
 	audio.land(3);
@@ -118,7 +112,8 @@ export function quitToTitle() {
 	view.power = null;
 	view.game = null;
 	view.effects.clear();
-	view.layout();
+	$('rise-controls').hidden = true;
+	view.resize();
 	app.dataset.screen = 'title';
 	updateBestLabels();
 	updateWallet();

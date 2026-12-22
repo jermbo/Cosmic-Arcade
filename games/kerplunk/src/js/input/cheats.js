@@ -2,7 +2,7 @@
 // On for localhost and for any page opened with ?debug. Off on a real host.
 // Hold Shift and press a number key for a cheat. In the console, kerplunk.help() lists them all.
 
-import { POWER_KINDS } from '../rules/power-ups.js';
+import { isColorMode } from '../rules/modes.js';
 import { MIN_GROUP_SIZE } from '../rules/scoring.js';
 import { chooseMove } from '../rules/bot.js';
 import { REMIX_STYLES, REMIX_STYLE_NAMES } from '../view/remix-styles.js';
@@ -19,8 +19,8 @@ const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 const cheatsOn = LOCAL_HOSTS.includes(location.hostname) || new URLSearchParams(location.search).has('debug');
 
 const HELP = [
-	'Kerplunk cheats',
-	'  Hold Shift and press: 1 Prism, 2 Blast, 3 Remix, 4 all three, 5 drop 50 blocks, 6 fill the well, 7 next Remix style, 8 play it again, 9 add 100 Plunks, 0 empty the bag',
+	'Kerplunk cheats (Remix, drop, fill and bot are for Endless and Timed)',
+	'  Hold Shift and press: 1 2 3 a power-up of this mode, 4 all three, 5 drop 50 blocks, 6 fill the well, 7 next Remix style, 8 play it again, 9 add 100 Plunks, 0 empty the bag',
 	'  kerplunk.give("remix", "blast")  add power-ups (bag holds 3)',
 	'  kerplunk.prism() / blast()       add one',
 	'  kerplunk.remix("swirl")          fire a Remix in that style (kerplunk.remixStyles() lists them)',
@@ -47,7 +47,8 @@ const cheats = {
 
 	/** Plays n moves with the bot, with full animation. */
 	async bot(moves = 1000) {
-		for (let i = 0; i < moves && state.screen === 'playing'; i++) {
+		for (let i = 0; i < moves && state.screen === 'playing' && isColorMode(state.mode); i++) {
+			requestFrame(); // the loop rests on a still board, and only the loop ends a wait
 			await waitFor(() => !state.busy && !state.paused);
 			if (state.screen !== 'playing') break;
 			const move = chooseMove(state.game);
@@ -68,8 +69,8 @@ const cheats = {
 		const game = state.game;
 		if (!game) return [];
 		for (const kind of kinds) {
-			if (!POWER_KINDS.includes(kind)) {
-				console.warn(`Unknown power-up "${kind}". Use: ${POWER_KINDS.join(', ')}`);
+			if (!game.powerKinds.includes(kind)) {
+				console.warn(`Unknown power-up "${kind}". Use: ${game.powerKinds.join(', ')}`);
 				continue;
 			}
 			if (game.bag.length >= game.bagSize) {
@@ -93,7 +94,7 @@ const cheats = {
 	/** Gives a Remix and fires it at once. Pass a style name to pick one (it stays picked). */
 	remix(style) {
 		const game = state.game;
-		if (!game || state.busy) return;
+		if (!game || state.busy || !isColorMode(state.mode)) return;
 		if (style && !REMIX_STYLES[style]) {
 			console.warn(`Unknown style "${style}". Use: ${REMIX_STYLE_NAMES.join(', ')}`);
 			return;
@@ -133,7 +134,7 @@ const cheats = {
 	/** One of each power-up. */
 	all() {
 		cheats.empty();
-		return cheats.give(...POWER_KINDS);
+		return cheats.give(...state.game.powerKinds);
 	},
 
 	empty() {
@@ -143,7 +144,7 @@ const cheats = {
 	/** Adds up to `count` random blocks that rise into the well. They do not match, so nothing clears. */
 	drop(count = 50) {
 		const game = state.game;
-		if (!game || state.busy) return 0;
+		if (!game || state.busy || !isColorMode(state.mode)) return 0;
 		const heights = Array.from({ length: game.cols }, (_, x) => game.height(x));
 		let added = 0;
 		for (; added < count; added++) {
@@ -161,7 +162,7 @@ const cheats = {
 	/** Empties the well, then fills it: fill(0.6) is 60% full. */
 	fill(amount = 0.6) {
 		const game = state.game;
-		if (!game || state.busy) return 0;
+		if (!game || state.busy || !isColorMode(state.mode)) return 0;
 		game.grid.fill(null);
 		return cheats.drop(Math.round(game.cols * game.rows * Math.min(1, Math.max(0, amount))));
 	},
@@ -180,9 +181,9 @@ function colorWithNoMatch(game, x, y) {
 
 // Shift + a number key.
 const SHORTCUTS = {
-	Digit1: () => cheats.give('prism'),
-	Digit2: () => cheats.give('blast'),
-	Digit3: () => cheats.give('remix'),
+	Digit1: () => cheats.give(state.game.powerKinds[0]),
+	Digit2: () => cheats.give(state.game.powerKinds[1]),
+	Digit3: () => cheats.give(state.game.powerKinds[2]),
 	Digit4: () => cheats.all(),
 	Digit5: () => cheats.drop(50),
 	Digit6: () => cheats.fill(0.6),

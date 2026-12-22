@@ -23,6 +23,7 @@ import { state, view, save, runWaiters, hasWaiters, setFrameRequester } from './
 import { updateHud, updateWallet, isCountingScore } from './screens/hud.js';
 import { checkEnd } from './play/game-end.js';
 import { pause } from './play/game-flow.js';
+import { runRise } from './play/rise-play.js';
 import { initTitle, buildLogo, updateBestLabels } from './screens/title.js';
 import { initSettings } from './screens/settings-screen.js';
 import { checkForUpdate } from './app/updates.js';
@@ -30,6 +31,7 @@ import { checkForUpdate } from './app/updates.js';
 import './input/buttons.js';
 import './input/pointer.js';
 import './input/keyboard.js';
+import './input/rise-controls.js';
 import './app/install.js';
 import './input/cheats.js';
 import { onLife, frameLoop, isIdle, batterySaver, perfNote } from '../kit/app-life/index.js';
@@ -106,6 +108,7 @@ function frame(seconds, now) {
 	let resolved = 0;
 	runClock(now);
 	if (!state.paused) {
+		runRise(dt);
 		view.update(dt);
 		resolved = runWaiters();
 	}

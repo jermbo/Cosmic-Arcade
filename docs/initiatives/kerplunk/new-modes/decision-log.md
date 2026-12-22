@@ -1,0 +1,117 @@
+---
+name: Kerplunk new modes decisions
+description: "The decision log of the new Kerplunk modes, Lines and Rise: each question, the options, the choice and the reason."
+altitude: initiative
+tags:
+  - kerplunk
+parent: README.md
+---
+
+[Wiki](../../../README.md) / [Kerplunk new modes](README.md) / Decisions
+
+# Kerplunk new modes decisions
+
+## D1. The two requests become modes of Kerplunk, and Lines comes first
+
+**Date:** 2026-12-22
+
+**Question:** Players asked for a game like Block Blast and a game like Tetris. Where do they go, and which one comes first?
+
+**Choice:** Both are modes of Kerplunk, each with its own rules and power-ups. Lines (like Block Blast) comes first, then Rise (like Tetris).
+
+**Reason:** Kerplunk already has the drag, the tray, the shapes and the looks, so Lines is the easier fit. Rise needs new controls for moving, turning and speed.
+
+## D2. Lines has three power-ups: Turn, Blast and Single
+
+**Date:** 2026-12-22
+
+**Question:** Which power-ups make sense when a clear is a full line, and color does not matter?
+
+**Options:** Turn, Blast, Single, Prism, Remix, Clear a line, New pieces.
+
+**Choice:** Turn, Blast and Single.
+
+**Reason:** Each one fixes a different problem: a piece that faces the wrong way, a messy board, and one last hole.
+
+- Prism and Remix change colors, which do nothing in Lines.
+- Clear a line does the whole goal of the game for the player.
+- New pieces is already for sale during a game (the reroll).
+- Turn is a power-up only in Lines, where pieces never turn. In Rise, turning is free.
+
+## D3. Strong power-ups come less often
+
+**Date:** 2026-12-22
+
+**Question:** Single can be too strong, because one block fits almost anywhere. How do we keep the power-ups fair?
+
+**Choice:** Balance them by how often they come. The stronger one comes less often. Each power-up has a weight, kept as data. The first weights are Turn 5, Blast 3 and Single 1, and play-tests change them.
+
+**Reason:** Each power-up keeps a clear and fun effect, and a number is quick to tune after a play-test.
+
+## D4. How a power-up is earned, and when a game of Lines ends
+
+**Date:** 2026-12-22
+
+**Question:** What earns a power-up in Lines, and when is the game over?
+
+**Choice:** A turn earns one when it clears 2 or more lines with one piece, or when it is the third turn in a row with a clear. The game ends when no piece fits and no power-up in the bag can help.
+
+**Reason:** Both ways to earn need a plan, as a chain does in Endless. A player who holds a power-up that can help is not stuck yet.
+
+## D5. Each mode has its own shapes
+
+**Date:** 2026-12-22
+
+**Question:** Which shapes does Lines use?
+
+**Options:** A set made for filling lines, from small pieces to a 3 by 3 square. The 14 shapes of Kerplunk. A mix of the two.
+
+**Choice:** Each mode has its own shapes, the ones that fit how it plays. Lines gets the set made for filling lines. Endless and Timed keep their 14 shapes. Rise gets its own set later.
+
+**Reason:** A shape that is good for matching colors is not always good for filling lines.
+
+## D6. The score of Lines rewards big clears
+
+**Date:** 2026-12-22
+
+**Question:** What does the score of Lines reward most?
+
+**Options:** Big clears (many lines with one piece). Streaks (a clear on many turns in a row). Both.
+
+**Choice:** Big clears. Two lines with one piece pay more than two lines one by one. A streak gives no extra points.
+
+**Reason:** It is easy to understand, and it rewards the same plan that earns a power-up.
+
+## D7. Lines pays Plunks for big clears
+
+**Date:** 2026-12-22
+
+**Question:** How does the player earn Plunks in Lines?
+
+**Options:** From big clears. From every line. From the final score, at the end.
+
+**Choice:** From big clears: the number of lines − 1. An empty board pays 10 more.
+
+**Reason:** It is close to how Endless pays, so Plunks feel the same in every mode. If every line paid, Lines could become the fast way to collect Plunks.
+
+## D8. Plunks buy three things in Lines
+
+**Date:** 2026-12-22
+
+**Question:** Which of the five things for one game does Lines sell?
+
+**Options:** Start with a power-up, New pieces and Keep going. All five. Only New pieces and Keep going.
+
+**Choice:** Start with a power-up, New pieces and Keep going. Keep going clears 4 by 4 in the middle.
+
+**Reason:** A ban would remove the 3 by 3 square, the main challenge. A warm-up would skip the fun of filling an empty board.
+
+## D9. Lines and Rise are built together
+
+**Date:** 2026-12-22
+
+**Question:** D1 puts Lines first. Can both modes be built at the same time?
+
+**Choice:** Yes. This replaces the order of D1. The first rules of Rise are starting values, not final choices.
+
+**Reason:** Both kinds of game are well known, so play-tests teach more than a longer plan. The modes also share the title screen, the scores and the power-up bar.

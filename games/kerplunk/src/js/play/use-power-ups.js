@@ -7,14 +7,22 @@ import { canvas, state, view, vibrate, waitFor, setPower } from './session.js';
 import { capturePointer } from '../app/dom.js';
 import { resolveChain } from './move.js';
 import { checkEnd } from './game-end.js';
+import { usePowerOnSlot } from './lines-play.js';
+import { useRisePower } from './rise-play.js';
 
-/** Tapping a chip in the bar. Remix fires at once; the others wait for a target. */
+const PIECE_POWERS = ['turn', 'single']; // these wait for a tap on a tray piece
+
+/** What a power-up waits for first. The others wait for an aim. */
+const FIRST_STAGE = { prism: 'color', turn: 'piece', single: 'piece' };
+
+/** Tapping a chip in the bar. Remix and the power-ups of Rise fire at once; the others wait for a target. */
 export function activatePower(index) {
 	const kind = state.game.bag[index];
 	if (!kind) return;
 	audio.ui();
-	if (kind === 'remix') useRemix();
-	else setPower({ kind, stage: kind === 'prism' ? 'color' : 'aim', color: null });
+	if (state.game.isSteered) useRisePower(kind);
+	else if (kind === 'remix') useRemix();
+	else setPower({ kind, stage: FIRST_STAGE[kind] ?? 'aim', color: null });
 }
 
 /** Runs a power-up move: the player waits while it plays, then the game checks for its end. */
@@ -108,9 +116,11 @@ export function powerPointerDown(event, point) {
 		pickPrismColor(power, button);
 		return;
 	}
-	if (power.kind === 'prism') {
+	if (power.stage === 'piece') {
 		const slot = view.hitSlot(point.x, point.y);
-		if (slot !== null && state.game.pieces[slot]) paintSlot(slot);
+		if (slot === null || !state.game.pieces[slot]) return;
+		if (PIECE_POWERS.includes(power.kind)) usePowerOnSlot(power.kind, slot);
+		else paintSlot(slot);
 		return;
 	}
 	startAiming(event, point);

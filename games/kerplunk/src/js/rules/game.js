@@ -1,4 +1,5 @@
 // The Game: the state of one game of Kerplunk, and the moves a player can make.
+// These are the color-matching rules of Endless and Timed. Lines and Rise build on this class (see modes.js).
 // No DOM here, so the rules also run in Node (see tools/sim.js and the tests in tools/).
 //
 // The well is a grid of cells, stored as one flat list: index = row * cols + column.
@@ -22,14 +23,15 @@ const MISC_SEED_MIX = 0x9e3779b9; // makes a second seed from the first one
 
 export class Game {
 	/**
-	 * @param {{ mode?: 'endless'|'timed', lab?: typeof DEFAULT_LAB, seed: number, bagSize?: number, banned?: number|null }} options
+	 * @param {{ mode?: 'endless'|'timed', lab?: typeof DEFAULT_LAB, seed: number, bagSize?: number, banned?: number|null,
+	 *   size?: { cols: number, rows: number }|null, slotCount?: number|null }} options  size and slotCount replace the ones of the Lab
 	 */
-	constructor({ mode = 'endless', lab = DEFAULT_LAB, seed, bagSize = BAG_SIZE, banned = null } = {}) {
+	constructor({ mode = 'endless', lab = DEFAULT_LAB, seed, bagSize = BAG_SIZE, banned = null, size = null, slotCount = null } = {}) {
 		this.mode = mode;
 		this.lab = { ...DEFAULT_LAB, ...lab };
-		const size = GRID_SIZES[this.lab.grid] || GRID_SIZES.medium;
-		this.cols = size.cols;
-		this.rows = size.rows;
+		const { cols, rows } = size ?? GRID_SIZES[this.lab.grid] ?? GRID_SIZES.medium;
+		this.cols = cols;
+		this.rows = rows;
 		this.grid = new Array(this.cols * this.rows).fill(null);
 
 		// Two random sources. `rng` deals only the pieces, so a daily seed deals the same pieces in the
@@ -42,7 +44,7 @@ export class Game {
 		this.turn = 0;
 		this.score = 0;
 		this.glints = 0; // earned this run, warm-up included (the page keeps the wallet)
-		this.stats = { cleared: 0, bestChain: 0, earned: 0, used: 0, turns: 0 };
+		this.stats = { cleared: 0, bestChain: 0, bestLines: 0, earned: 0, used: 0, turns: 0 };
 
 		this.bagSize = bagSize;
 		this.bag = []; // power-ups waiting to be used
@@ -56,7 +58,22 @@ export class Game {
 		this.secondWindUsed = false;
 
 		this.pieces = [];
-		for (let slot = 0; slot < this.lab.pieces; slot++) this.pieces.push(this.makePiece());
+		for (let slot = 0; slot < (slotCount ?? this.lab.pieces); slot++) this.pieces.push(this.makePiece());
+	}
+
+	/** True in a mode where the player picks the row of a piece too (Lines). */
+	get placesFreely() {
+		return false;
+	}
+
+	/** True in a mode where the player steers a floating piece (Rise). */
+	get isSteered() {
+		return false;
+	}
+
+	/** The power-ups of this mode. */
+	get powerKinds() {
+		return powerUps.POWER_KINDS;
 	}
 
 	/** How many colors are in play now. */
@@ -362,7 +379,7 @@ export class Game {
 
 	/** A copy to try moves on. Its random sources always give 0.5, so trying a move never uses up real ones. */
 	clone() {
-		const copy = Object.create(Game.prototype);
+		const copy = Object.create(Object.getPrototypeOf(this));
 		Object.assign(copy, this);
 		copy.grid = this.grid.map((block) => (block ? { ...block } : null));
 		copy.pieces = this.pieces.slice();

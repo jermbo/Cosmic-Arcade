@@ -57,7 +57,7 @@ export async function dropPiece({ slot, piece, col, left, top }) {
 }
 
 /** The first drop ends the drag hint for good. */
-function finishDragHint() {
+export function finishDragHint() {
 	if (!view.hint) return;
 	view.hint = false;
 	store.hintDone = true;
@@ -65,20 +65,22 @@ function finishDragHint() {
 }
 
 /** The keyboard selection moves off a slot that is now empty. */
-function moveKeyCursorOffEmptySlot(game) {
+export function moveKeyCursorOffEmptySlot(game) {
 	if (view.keyCursor && !game.pieces[view.keyCursor.slot]) view.keyCursor.slot = Math.max(0, game.pieces.findIndex(Boolean));
 }
 
-/** Runs the chain until the board is still. Returns how many steps it took and the biggest group cleared. */
+/** Runs the chain until the board is still. Returns how many steps it took, the biggest group, and the full lines cleared (Lines and Rise). */
 export async function resolveChain() {
 	const game = state.game;
 	let length = 0;
 	let biggest = 0;
+	let lines = 0;
 	for (let chain = 1; ; chain++) {
 		const step = game.resolveStep(chain);
 		if (!step) break;
 		length = chain;
 		biggest = Math.max(biggest, step.biggest);
+		lines += step.lines ?? 0;
 		juice.step(step);
 		bankGlints();
 		await waitFor(() => view.dying.length === 0);
@@ -86,13 +88,13 @@ export async function resolveChain() {
 		await waitFor(() => view.settled);
 		if (state.game !== game) break;
 	}
-	return { length, biggest };
+	return { length, biggest, lines };
 }
 
-/** Endless: a sticker over the bar for an earned power-up, or for one lost to a full bag. */
-function announceReward(reward) {
-	const { bar } = view;
-	const spot = { x: bar.x + bar.w / 2, y: bar.y - view.cell * 0.4 };
+/** A sticker over the bar (in Rise, over the well) for an earned power-up, or for one lost to a full bag. */
+export function announceReward(reward) {
+	const { bar, game } = view;
+	const spot = bar.isColumn ? view.cellCenter((game.cols - 1) / 2, game.rows * 0.6) : { x: bar.x + bar.w / 2, y: bar.y - view.cell * 0.4 };
 	if (reward.lost) {
 		view.effects.sticker({ ...spot, text: 'Bag full', sub: 'power-up lost', fill: '#FF6B6B' });
 		audio.deny();

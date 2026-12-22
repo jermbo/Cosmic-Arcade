@@ -35,6 +35,8 @@
 		<link rel="stylesheet" href="css/hud.css" />
 		<link rel="stylesheet" href="css/button.css" />
 		<link rel="stylesheet" href="css/screen.css" />
+		<link rel="stylesheet" href="css/title.css" />
+		<link rel="stylesheet" href="css/rise-controls.css" />
 		<link rel="stylesheet" href="css/panel.css" />
 		<link rel="stylesheet" href="css/settings.css" />
 		<link rel="stylesheet" href="css/tutorial.css" />
@@ -71,27 +73,67 @@
 
 			<canvas class="stage" id="stage" aria-label="Game board"></canvas>
 
+			<div class="rise-controls" id="rise-controls" role="group" aria-label="Steer the piece" hidden>
+				<button class="steer steer--left" type="button" data-steer="left" aria-label="Move left"><svg class="title-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+				<button class="steer steer--right" type="button" data-steer="right" aria-label="Move right"><svg class="title-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+				<button class="steer steer--turn" type="button" data-steer="turn" aria-label="Turn"><svg class="title-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.2-5.1M19 3v5h-5" /></svg></button>
+				<button class="steer steer--up" type="button" data-steer="up" aria-label="Send up"><svg class="title-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V6M6 12l6-6 6 6M5 3h14" /></svg></button>
+			</div>
+
 			<section class="screen screen--title" id="screen-title" aria-label="Title">
 				<h1 class="logo">
 					<span class="logo__text" id="logo-word">Kerplunk</span>
 					<span class="logo__tiles" id="logo-tiles" aria-hidden="true"></span>
 				</h1>
-				<p class="logo__tag">Drop it. Match it. Kerplunk.</p>
-				<p class="wallet" id="wallet-title">✦ <span class="wallet__n">0</span> Plunks</p>
-				<div class="menu">
-					<button class="button button--big" type="button" data-action="play-endless">
-						<span>Endless</span><small class="button__note" id="best-endless">Best 0</small>
+				<div class="modes" style="--mode-count: 4">
+					<button class="mode-bar mode-bar--endless" type="button" data-action="play-endless">
+						<svg class="title-icon mode-bar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c-2-3-3.5-4-5.5-4a4 4 0 0 0 0 8c2 0 3.5-1 5.5-4s3.5-4 5.5-4a4 4 0 0 1 0 8c-2 0-3.5-1-5.5-4z" /></svg>
+						<span class="mode-bar__words">
+							<span class="mode-bar__name">Endless <span class="mode-bar__best" id="best-endless" hidden></span></span>
+							<span>Match colors. No clock.</span>
+						</span>
+						<span class="mode-bar__play" aria-hidden="true"><svg class="title-icon title-icon--solid" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span>
 					</button>
-					<button class="button button--big" type="button" data-action="play-timed">
-						<span>Timed · 60s</span><small class="button__note" id="best-timed">Best 0</small>
+					<button class="mode-bar mode-bar--timed" type="button" data-action="play-timed">
+						<svg class="title-icon mode-bar__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 8.5V13l3 2M9.5 2.5h5" /></svg>
+						<span class="mode-bar__words">
+							<span class="mode-bar__name">Timed <span class="mode-bar__best" id="best-timed" hidden></span></span>
+							<span>Match colors. 60 seconds.</span>
+						</span>
+						<span class="mode-bar__play" aria-hidden="true"><svg class="title-icon title-icon--solid" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span>
 					</button>
-					<button class="button button--stack" type="button" data-action="shop"><span>Shop</span><small class="button__note">Looks · sounds · animation · upgrades</small></button>
-					<div class="menu__row">
-						<button class="button" type="button" data-action="tutorial">How to play</button>
-						<button class="button" type="button" data-action="settings">Settings</button>
-					</div>
-					<button class="button button--install" type="button" id="install-button" hidden>Install the game</button>
+					<button class="mode-bar mode-bar--lines" type="button" data-action="play-lines">
+						<svg class="title-icon mode-bar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4" /></svg>
+						<span class="mode-bar__words">
+							<span class="mode-bar__name">Lines <span class="mode-bar__new" id="new-lines" hidden>New</span> <span class="mode-bar__best" id="best-lines" hidden></span></span>
+							<span>Fill a line to clear it.</span>
+						</span>
+						<span class="mode-bar__play" aria-hidden="true"><svg class="title-icon title-icon--solid" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span>
+					</button>
+					<button class="mode-bar mode-bar--rise" type="button" data-action="play-rise">
+						<svg class="title-icon mode-bar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7" /></svg>
+						<span class="mode-bar__words">
+							<span class="mode-bar__name">Rise <span class="mode-bar__new" id="new-rise" hidden>New</span> <span class="mode-bar__best" id="best-rise" hidden></span></span>
+							<span>Steer the floating pieces.</span>
+						</span>
+						<span class="mode-bar__play" aria-hidden="true"><svg class="title-icon title-icon--solid" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span>
+					</button>
 				</div>
+				<nav class="title-links" aria-label="More">
+					<button class="title-link" type="button" data-action="tutorial">
+						<svg class="title-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.1-1.5 2.3M12 18.6v.1" /></svg>
+						<span>How to play</span>
+					</button>
+					<button class="title-link" type="button" data-action="shop">
+						<svg class="title-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1.2 11H5.2zM8.5 9V7a3.5 3.5 0 0 1 7 0v2" /></svg>
+						<span>Shop<span id="wallet-title" hidden> ✦ <span class="wallet__n">0</span></span></span>
+					</button>
+					<button class="title-link" type="button" data-action="settings">
+						<svg class="title-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></svg>
+						<span>Settings</span>
+					</button>
+				</nav>
+				<button class="button button--install" type="button" id="install-button" hidden>Install the game</button>
 				<div class="ios-hint" id="ios-hint" hidden>
 					<p class="ios-hint__text">
 						To install: tap
@@ -106,9 +148,10 @@
 				</footer>
 			</section>
 
-			<section class="screen screen--modal" id="screen-start" aria-label="Before you start" hidden>
+			<section class="screen screen--modal" id="screen-start" aria-label="Add a boost" hidden>
 				<div class="panel panel--scroll">
-					<h2 class="panel__title">Before you start</h2>
+					<h2 class="panel__title">Add a boost</h2>
+					<p class="panel__note">For the next game only.</p>
 					<p class="wallet" id="start-wallet"></p>
 					<div class="menu">
 						<button class="button button--perk" type="button" data-action="start-warmup" aria-pressed="false">
@@ -125,7 +168,7 @@
 							<span id="ban-label">Ban a shape from this game</span><small class="button__note" id="cost-ban"></small>
 						</button>
 						<button class="button button--big" type="button" data-action="start-go"><span>Start</span><small class="button__note" id="start-total">Free</small></button>
-						<button class="button" type="button" data-action="start-skip">No thanks</button>
+						<button class="button" type="button" data-action="boosts-back">Back</button>
 					</div>
 				</div>
 			</section>
@@ -146,7 +189,7 @@
 					<h2 class="panel__title">Shop</h2>
 					<p class="wallet" id="shop-wallet"></p>
 					<div class="shop" id="shop-body"></div>
-					<p class="panel__note">Boosts for one game are offered when you start a game. Rerolls and second winds are bought when you need them.</p>
+					<p class="panel__note">Boosts for one game are on the game over screen. Rerolls and second winds are bought when you need them.</p>
 					<div class="menu">
 						<button class="button button--big" type="button" data-action="shop-back">Back</button>
 					</div>
@@ -175,7 +218,7 @@
 					</div>
 					<dl class="stats">
 						<div class="stats__item"><dt class="stats__label">Best</dt><dd class="stats__value" id="over-best">0</dd></div>
-						<div class="stats__item"><dt class="stats__label">Longest chain</dt><dd class="stats__value" id="over-chain">0</dd></div>
+						<div class="stats__item"><dt class="stats__label" id="over-chain-label">Longest chain</dt><dd class="stats__value" id="over-chain">0</dd></div>
 						<div class="stats__item"><dt class="stats__label">Blocks cleared</dt><dd class="stats__value" id="over-cleared">0</dd></div>
 						<div class="stats__item"><dt class="stats__label">Power-ups earned · used</dt><dd class="stats__value" id="over-specials">0 · 0</dd></div>
 						<div class="stats__item"><dt class="stats__label">Plunks earned</dt><dd class="stats__value" id="over-glints">✦ 0</dd></div>
@@ -184,16 +227,19 @@
 					<p class="panel__note" id="over-lab" hidden>Played with Lab rules.</p>
 					<div class="menu">
 						<button class="button button--big button--perk" type="button" id="second-wind" data-action="second-wind" hidden>
-							<span>Keep going · clear the bottom 4 rows</span><small class="button__note" id="second-wind-cost"></small>
+							<span id="second-wind-text">Keep going</span><small class="button__note" id="second-wind-cost"></small>
 						</button>
 						<button class="button button--perk" type="button" id="reroll-over" data-action="reroll-over" hidden>
-							<span>Reroll the tray</span><small class="button__note" id="reroll-over-cost"></small>
+							<span>New pieces</span><small class="button__note" id="reroll-over-cost"></small>
 						</button>
 						<button class="button button--big button--perk" type="button" id="extend-time" data-action="extend-time" hidden>
 							<span>Keep going · +15 seconds</span><small class="button__note" id="extend-time-cost"></small>
 						</button>
 						<button class="button button--big" type="button" data-action="restart">Play again</button>
-						<button class="button" type="button" data-action="quit">Title</button>
+						<div class="menu__row">
+							<button class="button" type="button" id="open-boosts" data-action="open-boosts" hidden>Add a boost</button>
+							<button class="button" type="button" data-action="quit">Title</button>
+						</div>
 					</div>
 				</div>
 			</section>
@@ -243,6 +289,12 @@
 
 			<section class="screen screen--modal" id="screen-tutorial" aria-label="How to play" hidden>
 				<div class="panel">
+					<fieldset class="seg tutorial__guides" id="tutorial-guides">
+						<legend class="seg__legend">How to play</legend>
+						<label class="seg__option"><input class="seg__input" type="radio" name="guide" value="colors" checked /><span class="seg__label">Endless, Timed</span></label>
+						<label class="seg__option"><input class="seg__input" type="radio" name="guide" value="lines" /><span class="seg__label">Lines</span></label>
+						<label class="seg__option"><input class="seg__input" type="radio" name="guide" value="rise" /><span class="seg__label">Rise</span></label>
+					</fieldset>
 					<div class="tutorial" id="tutorial"></div>
 					<div class="tutorial__dots" id="tutorial-dots"></div>
 					<div class="menu menu--row">

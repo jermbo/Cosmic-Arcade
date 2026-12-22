@@ -4,6 +4,8 @@ import { audio } from '../audio/sound-player.js';
 import { capturePointer } from '../app/dom.js';
 import { canvas, state, view, vibrate, canAct, cancelDrag } from '../play/session.js';
 import { dropPiece } from '../play/move.js';
+import { placePiece, turnSlot } from '../play/lines-play.js';
+import { wellPointerDown, wellPointerMove, wellPointerUp } from './rise-controls.js';
 import { activatePower, powerPointerDown, fireBlast } from '../play/use-power-ups.js';
 
 const DRAG_START_PX = 9; // a touch must move this far to count as a drag
@@ -34,6 +36,12 @@ function onPointerDown(event) {
 		activatePower(button.index);
 		return;
 	}
+	if (state.game.isSteered) {
+		event.preventDefault();
+		wellPointerDown(event, point);
+		capturePointer(canvas, event.pointerId);
+		return;
+	}
 	const slot = view.hitSlot(point.x, point.y);
 	if (slot === null || !state.game.pieces[slot]) return;
 	event.preventDefault();
@@ -58,6 +66,10 @@ function pickUpPiece(event, slot, point) {
 }
 
 function onPointerMove(event) {
+	if (state.game && state.game.isSteered) {
+		wellPointerMove(event, localPoint(event));
+		return;
+	}
 	if (state.power && state.power.kind === 'blast') {
 		aimBlast(event);
 		return;
@@ -72,8 +84,8 @@ function onPointerMove(event) {
 	}
 	if (!drag.moved) return;
 	const geometry = view.dragGeometry(drag.piece, point, drag.touch);
-	const changedColumn = geometry.over && drag.geometry && drag.geometry.over && geometry.col !== drag.geometry.col;
-	if (changedColumn) audio.move();
+	const changedPlace = geometry.over && drag.geometry && drag.geometry.over && (geometry.col !== drag.geometry.col || geometry.row !== drag.geometry.row);
+	if (changedPlace) audio.move();
 	drag.geometry = geometry;
 }
 
@@ -85,6 +97,10 @@ function aimBlast(event) {
 }
 
 function onPointerUp(event) {
+	if (state.game && state.game.isSteered) {
+		wellPointerUp(event);
+		return;
+	}
 	if (state.aiming === event.pointerId) {
 		releaseBlast(event);
 		return;
@@ -93,12 +109,16 @@ function onPointerUp(event) {
 	if (!drag || event.pointerId !== drag.id) return;
 	state.drag = null;
 	view.drag = null;
-	if (!drag.moved) return;
+	if (!drag.moved) {
+		if (state.game.placesFreely && canAct()) turnSlot(drag.slot);
+		return;
+	}
 	const geometry = drag.geometry;
 	if (geometry && geometry.valid && canAct()) {
 		const left = (geometry.left - view.boardX) / view.cell;
 		const top = (geometry.top - view.boardY) / view.cell;
-		dropPiece({ slot: drag.slot, piece: drag.piece, col: geometry.col, left, top });
+		if (state.game.placesFreely) placePiece({ slot: drag.slot, x: geometry.col, y: geometry.row, left, top });
+		else dropPiece({ slot: drag.slot, piece: drag.piece, col: geometry.col, left, top });
 		return;
 	}
 	// It does not fit here: it flies back to the tray.

@@ -13,8 +13,7 @@ export const state = {
 	screen: 'title', // 'title' | 'playing' | 'ending' | 'over'
 	paused: false,
 	game: null,
-	mode: 'endless', // 'endless' | 'timed'
-	pendingMode: 'endless', // the mode the boosts screen will start
+	mode: 'endless', // one of MODE_IDS in rules/modes.js
 	busy: false, // true while a move or a power-up plays: the player waits
 	timeLeft: 0, // Timed: seconds on the clock
 	lastTick: 0, // Timed: the last whole second that ticked

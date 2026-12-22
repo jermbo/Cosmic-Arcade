@@ -113,14 +113,6 @@
 	}
 }
 
-.logo__tag {
-	margin: 4px 0 16px;
-	font-family: var(--font-label);
-	font-size: 0.78rem;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
-}
-
 .menu {
 	display: flex;
 	flex-direction: column;
@@ -188,10 +180,4 @@
 	box-shadow: var(--shx) var(--sh) 0 var(--shadow);
 	font-weight: 700;
 	text-align: center;
-}
-
-@container page (max-height: 640px) {
-	.logo__tag {
-		margin-bottom: 8px;
-	}
 }

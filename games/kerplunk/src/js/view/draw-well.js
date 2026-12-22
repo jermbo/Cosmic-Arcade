@@ -183,11 +183,15 @@ export function clearPose(t, growOnHop, motionValues = motion, pixelScale = 1) {
 export function activeTarget(view) {
 	const { drag, keyCursor, game } = view;
 	if (drag && drag.moved && drag.geometry && drag.geometry.over) {
-		return { piece: drag.piece, col: drag.geometry.col, valid: drag.geometry.valid };
+		return { piece: drag.piece, col: drag.geometry.col, row: drag.geometry.row, valid: drag.geometry.valid };
 	}
 	if (keyCursor && !drag && game.pieces[keyCursor.slot]) {
 		const piece = game.pieces[keyCursor.slot];
 		const col = Math.min(keyCursor.col, game.cols - piece.w);
+		if (game.placesFreely) {
+			const row = Math.min(keyCursor.row, game.rows - piece.h);
+			return { piece, col, row, valid: game.fitsAt(piece, col, row) };
+		}
 		return { piece, col, valid: game.fits(piece, col) };
 	}
 	return null;
@@ -200,7 +204,8 @@ export function activeTarget(view) {
 function previewCells(view) {
 	const target = activeTarget(view);
 	if (!target || !target.valid) return null;
-	const { piece, col } = target;
+	const { piece, col, row } = target;
+	if (view.game.placesFreely) return linesPreview(view, piece, col, row);
 	const key = `${piece.id}:${piece.cells.map((cell) => `${cell.dx}${cell.dy}`).join('')}:${col}:${view.game.turn}`;
 	if (view.previewCache.key === key) return view.previewCache.cells;
 
@@ -216,11 +221,23 @@ function previewCells(view) {
 	return cells;
 }
 
+/** Lines: the cells of the lines that the piece would fill. The answer is kept until the piece or place changes. */
+function linesPreview(view, piece, col, row) {
+	const key = `${piece.id}:${col}:${row}:${view.game.tick}`;
+	if (view.previewCache.key !== key) view.previewCache = { key, cells: view.game.cellsClearedBy(piece, col, row), ghost: new Set() };
+	return view.previewCache.cells;
+}
+
 /** A soft beam over the columns of the active piece, and its ghost where it would land (or a red X). */
 export function drawGhost(view) {
 	const target = activeTarget(view);
 	if (!target) return;
 	const { ctx, cell, theme } = view;
+	if (view.game.placesFreely) {
+		// The keyboard has no lifted piece to look at, so it also shows a place where the piece does not fit.
+		if (target.valid || !view.drag) drawGhostBlocks(view, target);
+		return;
+	}
 	ctx.globalAlpha = target.valid ? 0.07 : 0.16;
 	ctx.fillStyle = target.valid ? theme.ink : DANGER_RED;
 	ctx.fillRect(view.boardX + target.col * cell, view.boardY, target.piece.w * cell, view.boardH);
@@ -246,10 +263,11 @@ function drawNoFit(view, { piece, col }) {
 }
 
 /** See-through blocks with a moving dashed outline where each block of the piece would rest. */
-function drawGhostBlocks(view, { piece, col }) {
+function drawGhostBlocks(view, { piece, col, row, valid }) {
 	const { ctx, cell, game, theme } = view;
 	const willMatch = previewCells(view);
-	for (const rest of game.landing(piece, col)) {
+	const resting = game.placesFreely ? piece.cells.map((block) => ({ cell: block, x: col + block.dx, y: row + block.dy })) : game.landing(piece, col);
+	for (const rest of resting) {
 		const x = view.boardX + rest.x * cell;
 		const y = view.boardY + rest.y * cell;
 		ctx.globalAlpha = 0.4;
@@ -257,7 +275,7 @@ function drawGhostBlocks(view, { piece, col }) {
 		ctx.globalAlpha = 1;
 		ctx.setLineDash([cell * 0.14, cell * 0.1]);
 		ctx.lineDashOffset = -view.time * cell * 0.6;
-		ctx.strokeStyle = theme.ink;
+		ctx.strokeStyle = valid ? theme.ink : DANGER_RED;
 		ctx.lineWidth = 2;
 		roundRect(ctx, x + 3, y + 3, cell - 6, cell - 6, cell * 0.08);
 		ctx.stroke();

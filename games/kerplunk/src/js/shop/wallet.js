@@ -7,7 +7,7 @@ export function canAfford(glints, cost) {
 	return glints >= cost;
 }
 
-/** The best score saved for a mode ('endless' or 'timed'). */
+/** The best score saved for a mode (see rules/modes.js). */
 export function bestScore(save, mode) {
 	return save.best[mode];
 }

@@ -9,6 +9,7 @@ import { state, view, save, vibrate, waitFor, canAct, cancelDrag } from './sessi
 import { bumpWallet } from '../screens/hud.js';
 import { checkEnd } from './game-end.js';
 import { continueGame } from './game-flow.js';
+import { bringNextPiece } from './rise-play.js';
 
 /** The Reroll button during a game. */
 export function rerollTray() {
@@ -45,7 +46,7 @@ export function extendTime() {
 	showBanner(`+${EXTEND_SECONDS} seconds!`, 900);
 }
 
-/** Game over, but the player pays to keep going: the bottom rows of the stack are cleared. Once per game. */
+/** Game over, but the player pays to keep going: part of the board is cleared. Once per game. */
 export async function secondWind() {
 	const game = state.game;
 	if (state.screen !== 'over' || !game || !game.canSecondWind) return;
@@ -54,7 +55,7 @@ export async function secondWind() {
 		return;
 	}
 	const cleared = game.useSecondWind();
-	if (!cleared || !cleared.length) return;
+	if (!cleared) return;
 	pay(SECOND_WIND_COST);
 	continueGame();
 	state.busy = true;
@@ -62,6 +63,8 @@ export async function secondWind() {
 	await waitFor(() => view.dying.length === 0);
 	if (state.game !== game) return;
 	await waitFor(() => view.settled);
+	if (game.isSteered) return bringNextPiece();
+	game.pieces.forEach((piece, slot) => piece && view.pieceSpawned(slot)); // Lines can swap the tray too
 	state.busy = false;
 	checkEnd();
 }

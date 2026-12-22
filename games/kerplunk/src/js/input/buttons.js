@@ -2,10 +2,10 @@
 // attribute (for example <button data-action="play-timed">), and this list finds the function.
 
 import { audio } from '../audio/sound-player.js';
-import { $, hideModals } from '../app/dom.js';
+import { $, hideModals, showModal } from '../app/dom.js';
 import { app, state } from '../play/session.js';
 import { startGame, beginGame, quitToTitle, pause, resume } from '../play/game-flow.js';
-import { toggleWarmup, togglePower, openBanPicker, clearBan, canPayBoosts, pickedBoosts, payBoosts } from '../screens/boosts-screen.js';
+import { openBoosts, toggleWarmup, togglePower, openBanPicker, clearBan, canPayBoosts, pickedBoosts, payBoosts } from '../screens/boosts-screen.js';
 import { openShop } from '../screens/shop/shop-screen.js';
 import { rerollTray, rerollFromOver, extendTime, secondWind } from '../play/second-chances.js';
 import { openSettings, closeSettings, resetLab, resetBest } from '../screens/settings-screen.js';
@@ -16,19 +16,22 @@ const ACTIONS = {
 	// The title screen
 	'play-endless': () => startGame('endless'),
 	'play-timed': () => startGame('timed'),
+	'play-lines': () => startGame('lines'),
+	'play-rise': () => startGame('rise'),
 	shop: openShop,
 	'shop-back': () => hideModals(),
 	settings: () => openSettings(),
 	tutorial: () => openTutorial(),
 	'dismiss-ios': dismissIosHint,
 
-	// The boosts screen
+	// The boosts screen, opened from the game over screen
+	'open-boosts': openBoosts,
+	'boosts-back': () => showModal('screen-over'),
 	'start-warmup': toggleWarmup,
 	'start-power': (button) => togglePower(button.dataset.kind),
 	'start-ban': openBanPicker,
 	'ban-none': clearBan,
 	'start-go': startWithBoosts,
-	'start-skip': () => beginGame(state.pendingMode, null),
 
 	// During a game, the pause screen and the game over screen
 	reroll: rerollTray,
@@ -51,7 +54,7 @@ function startWithBoosts() {
 	if (!canPayBoosts()) return audio.deny();
 	const boosts = pickedBoosts();
 	payBoosts();
-	beginGame(state.pendingMode, boosts);
+	beginGame(state.mode, boosts);
 }
 
 app.addEventListener('click', (event) => {

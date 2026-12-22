@@ -2,9 +2,10 @@
 // back to the tray after a drop that did not fit, and the hint for a first-time player.
 
 import { drawCard, drawDashedOutline, roundRect } from './canvas-shapes.js';
+import { drawPowerIcon } from './power-icons.js';
 import { easeInOutQuad, easeOutCubic } from './easing.js';
 
-const SLOT_SIDE_ROOM = 6; // pixels between two tray cards
+export const SLOT_SIDE_ROOM = 6; // pixels between two tray cards
 const UNPLACEABLE_ALPHA = 0.3; // a piece that fits nowhere is faded
 
 /** Draws a piece with its top left corner at (x, y), with blocks `size` pixels wide. */
@@ -35,16 +36,18 @@ export function drawTray(view) {
 	});
 }
 
-/** The card of a slot. It is in the accent color when the keyboard picked it, or a Prism can paint it. */
+/** The card of a slot. It is in the accent color when the keyboard picked it, a power-up can act on it, or a tap turns it (Lines). */
 function drawSlotCard(view, slot, { x, y, w, h, pressed }) {
 	const { ctx, theme } = view;
 	const selected = view.keyCursor && view.keyCursor.slot === slot && !view.drag;
-	const paintable = view.power && view.power.kind === 'prism' && view.power.stage === 'piece';
-	const fill = selected || paintable ? theme.accent : theme.card;
+	const paintable = view.power && view.power.stage === 'piece';
+	const turns = view.game.pieces[slot].turnsFreely;
+	const fill = selected || paintable || turns ? theme.accent : theme.card;
 	if (paintable) ctx.globalAlpha = 0.75 + 0.25 * Math.sin(view.time * 7);
 	// A finger on the card pushes it into its shadow.
 	drawCard(ctx, theme, x, y, w, h, { fill, pressed });
 	ctx.globalAlpha = 1;
+	if (turns) drawPowerIcon(ctx, 'turn', x + w - view.cell * 0.32, y + view.cell * 0.32, view.cell * 0.4, theme.onAccent);
 }
 
 /** A tray piece, centered in its slot. A new piece pops in. */

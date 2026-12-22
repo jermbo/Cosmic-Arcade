@@ -1,0 +1,61 @@
+/* The four buttons of Rise, under the well. */
+
+.rise-controls {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 10px;
+	width: 100%;
+	max-width: 460px;
+	margin: 0 auto;
+	padding: 4px 14px 16px;
+	touch-action: none;
+}
+
+.steer {
+	min-height: 64px;
+	display: grid;
+	place-items: center;
+	border: var(--bw) solid var(--ink);
+	border-radius: calc(var(--r) * 1.4);
+	background: var(--card);
+	color: var(--text);
+	box-shadow: var(--shx) var(--sh) 0 var(--shadow);
+	touch-action: none;
+	cursor: pointer;
+	transition: transform 0.08s, box-shadow 0.08s;
+}
+
+.steer .title-icon {
+	width: 30px;
+	height: 30px;
+	pointer-events: none;
+}
+
+.steer--turn {
+	background: var(--accent2);
+	color: var(--on-accent2);
+}
+
+.steer--up {
+	background: var(--accent);
+	color: var(--on-accent);
+}
+
+.steer:active {
+	transform: translate(var(--shx), var(--sh));
+	box-shadow: 0 0 0 var(--shadow);
+}
+
+.steer:focus-visible {
+	outline: 3px solid var(--text);
+	outline-offset: 3px;
+}
+
+@container page (max-height: 640px) {
+	.steer {
+		min-height: 52px;
+	}
+	.rise-controls {
+		padding-bottom: 12px;
+	}
+}

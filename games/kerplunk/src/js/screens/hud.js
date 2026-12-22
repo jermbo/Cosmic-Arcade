@@ -29,6 +29,7 @@ export function onWalletUpdate(redraw) {
 export function updateWallet() {
 	const amount = store.glints.toLocaleString();
 	$('glints').textContent = amount;
+	$('wallet-title').hidden = !store.glints; // a new player does not know Plunks yet
 	$('wallet-title').querySelector('.wallet__n').textContent = amount;
 	const game = state.game;
 	const cost = game ? game.rerollCost : REROLL_COST;

@@ -1,5 +1,6 @@
 // The settings screen: sound, vibration, shake, Battery saver, the Lab choices, and resetting the best scores.
 
+import { noBests } from '../rules/modes.js';
 import { DEFAULT_LAB } from '../rules/game-settings.js';
 import { audio } from '../audio/sound-player.js';
 import { store } from '../app/storage.js';
@@ -106,7 +107,7 @@ function armReset(button) {
 }
 
 function confirmReset(button) {
-	store.best = { endless: 0, timed: 0 };
+	store.best = noBests();
 	save();
 	updateBestLabels();
 	button.textContent = 'Best scores reset';

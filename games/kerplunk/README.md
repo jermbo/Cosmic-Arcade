@@ -97,6 +97,8 @@ A local preview (for example the Vite dev server at `localhost:4002`) is for pla
 
 - Touch or mouse: drag a piece from the tray into the well. Pieces do not turn.
 - Keyboard: `←` `→` move, `↓` or `Tab` next piece, `1` `2` `3` pick a slot, `Space` or `Enter` drop, `Esc` or `P` pause.
+- Lines: drag a piece to any open spot. Keyboard: the arrows move, `Tab` next piece, `Space` place.
+- Rise: the four buttons, or on the well: drag sideways to move, tap to turn. Keyboard: `←` `→` move, `↑` turn, `Space` send up, `1` `2` `3` use a power-up.
 
 ## Modes
 
@@ -104,6 +106,23 @@ A local preview (for example the Vite dev server at `localhost:4002`) is for pla
 | ------- | ---------------------------------------------------------------------------------------------- |
 | Endless | Play until no piece fits. Earned power-ups wait in the bar until you tap them.                  |
 | Timed   | Play against the clock. Good chains add time. Earned power-ups act by themselves.               |
+| Lines   | Put pieces anywhere on an 8×8 board. A full row or column clears. Color does not matter.        |
+| Rise    | Steer one piece at a time as it floats up. A full row clears, and pieces get faster.            |
+
+The rest of this page is about Endless and Timed, unless it says so. `src/js/rules/modes.js` lists the modes.
+
+### Tune Lines and Rise
+
+Both modes are in play-test. The numbers to change are at the top of these files:
+
+| What | Lines | Rise |
+| --- | --- | --- |
+| Shapes and how often each comes | `rules/lines/lines-shapes.js` | `rules/rise/rise-shapes.js` |
+| How often each power-up comes, and how it is earned | `rules/lines/lines-game.js` | `rules/rise/rise-game.js` |
+| Speed, and how fast it grows | – | `rules/rise/rise-game.js` |
+| Points and Plunks | `rules/line-scoring.js` | `rules/line-scoring.js` |
+
+The reasons for the rules are in `docs/initiatives/kerplunk/new-modes/`.
 
 ## The tray
 
@@ -327,7 +346,7 @@ The fonts come from the Fontsource packages (`@fontsource/*`, dev dependencies).
 
 ## Plunks (the meta currency)
 
-Combos earn Plunks (✦). They are kept between games, shown on the title screen and in the HUD, and saved with the best scores. The names in the code still say `glints`.
+Combos earn Plunks (✦). They are kept between games, shown on the Shop button of the title screen (when you have some) and in the HUD, and saved with the best scores. The names in the code still say `glints`.
 
 | Source | Plunks |
 | --- | --- |
@@ -339,9 +358,9 @@ Things to buy:
 
 | Item | Cost | When | What it does |
 | --- | --- | --- | --- |
-| Warm-up | 25 | Start of a game | The game plays the first 20 rounds for you. The score and power-ups it earns are yours. Plunks earned during the warm-up are not paid out. |
-| Start with a power-up | 20 | Start of a game | Begin with a Prism, Blast or Remix. In Timed it acts at the start. |
-| Ban a shape | 30 | Start of a game | Pick one of the 14 shapes. It never shows up this game. |
+| Warm-up | 25 | Game over, for the next game | The game plays the first 20 rounds for you. The score and power-ups it earns are yours. Plunks earned during the warm-up are not paid out. |
+| Start with a power-up | 20 | Game over, for the next game | Begin with a Prism, Blast or Remix. In Timed it acts at the start. |
+| Ban a shape | 30 | Game over, for the next game | Pick one of the 14 shapes. It never shows up this game. |
 | Reroll | 10, then +5 each time in a game | Any time (the ↻ button in the HUD), or on the game over screen | Swaps the pieces in the tray for new ones. |
 | Second wind | 40 | Game over after running out of room | Clears the bottom 4 rows of the stack and lets you keep playing. Once per game. |
 | +15 seconds | 20 | Game over in Timed | Keep playing for 15 more seconds. Once per game. |
@@ -353,13 +372,13 @@ Things to buy:
 
 A shop item shows a small preview, its price or "Owned", and "Use" or "In use". A buy with too few Plunks is off. "Use" changes the look at once, on every screen.
 
-When you have Plunks to spend, starting any game opens a "Before you start" box with the three boosts. Pick what you want and press Start, or choose No thanks.
+A mode on the title screen starts at once. When you have enough Plunks for a boost, the game over screen shows **Add a boost**. It opens a box with the three boosts for the next game, in the same mode. Pick what you want and press Start, or go Back.
 
 All prices and amounts are constants in `src/js/shop/prices.js`. The prices of the looks are drafts. `npm run sim` prints Plunks earned per 100 turns.
 
 ## The save
 
-The save is in local storage under `kerplunk.save.v2`. It holds the best scores, the Plunks, the settings, the Lab, the bag upgrades, the owned themes and the active theme, the owned block styles and the active block style, the owned sound profiles and the active one, the owned animation styles and the active one, and the last Random roll.
+The save is in local storage under `kerplunk.save.v2`. It holds the best score of each mode, the how-to-play guides the player has seen, the Plunks, the settings, the Lab, the bag upgrades, the owned themes and the active theme, the owned block styles and the active block style, the owned sound profiles and the active one, the owned animation styles and the active one, and the last Random roll.
 
 The game does not read the Glintwell save (`glintwell.save.v1`). A player who played Glintwell starts again with no best scores, no Plunks and no bought items. The custom shapes of the shape lab are kept apart, and stay.
 
@@ -369,7 +388,7 @@ The title screen has no Daily button, and no game pays a daily bonus. The seed c
 
 ## Tools
 
-- `npm test` runs every `tools/*-test.js` file with Node's test runner: the engine, the shape list, the bot, the wallet, the Random roll, and the sound profiles and animation styles. A new test file only needs a name that ends in `-test.js`.
+- `npm test` runs every `tools/*-test.js` file with Node's test runner: the engine, Lines, Rise, the shape list, the bot, the wallet, the Random roll, and the sound profiles and animation styles. A new test file only needs a name that ends in `-test.js`.
 - `npm run sim` plays bots and prints game length and how often each chain length happens. Pass a variant name to run one, for example `node tools/sim.js default`.
 - `npm run fonts` copies the font files from the Fontsource packages to `src/fonts/`.
 - Cheats are on at `localhost` and for any page opened with `?debug`. They are off on a real host. Hold Shift and press `1` Prism, `2` Blast, `3` Remix, `4` all three, `5` drop 50 blocks, `6` fill the well, `7` next Remix style, `8` play that style again, `9` add 100 Plunks, `0` empty the bag.

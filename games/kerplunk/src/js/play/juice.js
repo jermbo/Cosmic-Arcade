@@ -49,17 +49,19 @@ export function makeJuice({ view, vibrate = () => {}, onScore = () => {}, banner
 	function showStepScore(result) {
 		const center = view.cellCenter(...averageCell(result.cleared));
 		const notes = [];
+		if (result.lines > 1) notes.push(`${result.lines} lines`);
 		if (result.chain > 1) notes.push(`Chain ×${result.chain}`);
 		if (result.mult > 1) notes.push(`Group ×${result.mult}`);
 		if (result.glints > 0) notes.push(`+${result.glints} ${result.glints === 1 ? 'Plunk' : 'Plunks'}`);
-		const big = result.chain > 2 || result.mult > 1;
+		const big = result.chain > 2 || result.mult > 1 || result.lines > 1;
 		view.effects.sticker({ x: center.x, y: center.y, text: `+${result.points.toLocaleString()}`, sub: notes.join(' · '), big });
 		onScore();
 	}
 
 	function playStepSound(result) {
 		const biggestGroup = Math.max(3, ...result.groups.map((group) => group.cells.size));
-		audio.clear(result.chain, biggestGroup);
+		// More lines at once sound like a longer chain.
+		audio.clear(Math.max(result.chain, result.lines ?? 0), biggestGroup);
 		if (result.chain >= 3 || result.cleared.length >= BIG_CLEAR_BLOCKS) {
 			view.effects.shake(motion.chainShake + result.chain);
 			vibrate(15);
