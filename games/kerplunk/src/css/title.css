@@ -1,4 +1,4 @@
-/* The title screen: a color bar for each game (then for each mode), and the small links under them. */
+/* The title screen: its line icons, and the small links at the bottom. (The menu is in menu.css.) */
 
 /* Line icons, in the color of the text around them. */
 .title-icon {
@@ -15,155 +15,8 @@
 	fill: currentColor;
 }
 
-.modes {
-	flex: 1;
-	min-height: 0;
-	/* Each bar has the same height, and a bar stops growing at 180px. */
-	max-height: calc(var(--mode-count) * 180px);
-	width: min(100%, 420px);
-	margin-top: 18px;
-	display: grid;
-	grid-auto-rows: minmax(0, 1fr);
-	gap: 12px;
-}
-
-/* The name of the open game, with the way back to the games. */
-.menu-head {
-	width: min(100%, 420px);
-	margin: 14px 0 -8px;
-	display: flex;
-	align-items: center;
-	gap: 10px;
-}
-
-.menu-head__back {
-	width: 48px;
-	height: 48px;
-	display: grid;
-	place-items: center;
-	border: var(--bw) solid var(--ink);
-	border-radius: var(--r);
-	background: var(--card);
-	box-shadow: var(--shx) var(--sh) 0 var(--shadow);
-	cursor: pointer;
-}
-
-.menu-head__back:active {
-	transform: translate(var(--shx), var(--sh));
-	box-shadow: 0 0 0 var(--shadow);
-}
-
-.menu-head__name {
-	margin: 0;
-	font-family: var(--font-display);
-	font-weight: var(--display-weight, 400);
-	font-size: 1.7rem;
-	line-height: 1;
-}
-
-/* A mode: tap it and the game starts. --mode and --on-mode are the color of the bar and its text. */
-.mode-bar {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	min-height: 72px;
-	padding: 8px 14px;
-	border: var(--bw) solid var(--ink);
-	border-radius: calc(var(--r) * 1.4);
-	background: var(--mode);
-	color: var(--on-mode);
-	box-shadow: var(--shx) var(--sh) 0 var(--shadow);
-	text-align: left;
-	cursor: pointer;
-	transition: transform 0.08s, box-shadow 0.08s;
-}
-
-/* Each game has its own color, and its modes share it. */
-.mode-bar--colors {
-	--mode: var(--c3);
-	--on-mode: var(--on-c3);
-}
-
-.mode-bar--lines {
-	--mode: var(--c1);
-	--on-mode: var(--on-c1);
-}
-
-.mode-bar--rise {
-	--mode: var(--c4);
-	--on-mode: var(--on-c4);
-}
-
-.mode-bar:active {
-	transform: translate(var(--shx), var(--sh));
-	box-shadow: 0 0 0 var(--shadow);
-}
-
-.mode-bar:focus-visible,
-.menu-head__back:focus-visible,
-.title-link:focus-visible {
-	outline: 3px solid var(--text);
-	outline-offset: 3px;
-}
-
-.mode-bar__icon {
-	flex: none;
-	width: 44px;
-	height: 44px;
-}
-
-.mode-bar__words {
-	flex: 1;
-	min-width: 0;
-	display: grid;
-	gap: 2px;
-	line-height: 1.2;
-	font-size: 0.95rem;
-}
-
-.mode-bar__name {
-	font-family: var(--font-display);
-	font-weight: var(--display-weight, 400);
-	font-size: 1.8rem;
-	line-height: 1.05;
-}
-
-.mode-bar__new {
-	display: inline-block;
-	padding: 3px 8px;
-	border-radius: 99px;
-	background: var(--on-mode);
-	color: var(--mode);
-	font-family: var(--font-ui);
-	font-weight: 700;
-	font-size: 0.75rem;
-	line-height: 1;
-	vertical-align: middle;
-}
-
-.mode-bar__best {
-	margin-left: 4px;
-	font-family: var(--font-ui);
-	font-weight: 700;
-	font-size: 0.9rem;
-	letter-spacing: 0;
-	white-space: nowrap;
-}
-
-.mode-bar__play {
-	flex: none;
-	width: 46px;
-	height: 46px;
-	display: grid;
-	place-items: center;
-	border-radius: 50%;
-	background: var(--on-mode);
-	color: var(--mode);
-}
-
 .title-links {
 	width: min(100%, 420px);
-	margin-top: 6px;
 	display: flex;
 	gap: 8px;
 }
@@ -175,13 +28,13 @@
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	gap: 2px;
+	gap: 4px;
 	padding: 4px;
 	border: 0;
 	border-radius: var(--r);
 	background: none;
 	font-weight: 700;
-	font-size: 0.85rem;
+	font-size: 0.8rem;
 	cursor: pointer;
 }
 
@@ -189,29 +42,7 @@
 	background: var(--empty);
 }
 
-@container page (max-height: 640px) {
-	.modes {
-		margin-top: 10px;
-	}
-	.mode-bar {
-		gap: 10px;
-		padding-inline: 12px;
-	}
-	.mode-bar__icon {
-		width: 34px;
-		height: 34px;
-	}
-	.mode-bar__play {
-		width: 38px;
-		height: 38px;
-	}
-	.mode-bar__name {
-		font-size: 1.35rem;
-	}
-	.mode-bar__words {
-		font-size: 0.85rem;
-	}
-	.mode-bar__best {
-		font-size: 0.8rem;
-	}
+.title-link:focus-visible {
+	outline: 3px solid var(--text);
+	outline-offset: 3px;
 }

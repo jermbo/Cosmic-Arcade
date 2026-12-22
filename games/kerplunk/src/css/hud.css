@@ -252,8 +252,8 @@
 	text-transform: uppercase;
 }
 
-/* The combo of Kerblam: the multiplier, and a dot for each piece that is left before it ends. */
-.hud__combo {
+/* The combo of Kerblam and the level of Kerfloat. A dot for each piece that is left before the combo ends. */
+.hud__stat {
 	flex: 1;
 	display: flex;
 	align-items: center;
@@ -266,19 +266,19 @@
 	box-shadow: var(--shx) var(--sh) 0 var(--shadow);
 }
 
-.hud__combo.is-on {
+.hud__stat.is-on {
 	background: var(--accent);
 	color: var(--on-accent);
 }
 
-.hud__combo-count {
+.hud__stat-count {
 	font-family: var(--font-display);
 	font-weight: var(--display-weight, 400);
 	font-size: 1.15rem;
 	line-height: 1;
 }
 
-.hud__combo-count.is-bump {
+.hud__stat-count.is-bump {
 	animation: bump 0.25s ease-out;
 }
 
@@ -299,4 +299,12 @@
 .hud__tries i.is-on {
 	background: currentColor;
 	opacity: 1;
+}
+
+/* The rows left to the next level. */
+.hud__stat-note {
+	margin-left: auto;
+	font-family: var(--font-label);
+	font-size: 0.75rem;
+	white-space: nowrap;
 }

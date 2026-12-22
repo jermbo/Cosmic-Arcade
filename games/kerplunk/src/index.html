@@ -36,6 +36,7 @@
 		<link rel="stylesheet" href="css/button.css" />
 		<link rel="stylesheet" href="css/screen.css" />
 		<link rel="stylesheet" href="css/title.css" />
+		<link rel="stylesheet" href="css/menu.css" />
 		<link rel="stylesheet" href="css/rise-controls.css" />
 		<link rel="stylesheet" href="css/puzzle.css" />
 		<link rel="stylesheet" href="css/panel.css" />
@@ -69,10 +70,15 @@
 						<span class="hud__bar"><span class="hud__bar-fill" id="time-fill"></span></span>
 						<span class="hud__time-plus" id="time-plus" hidden></span>
 					</div>
-					<div class="hud__combo" id="combo-box" hidden>
+					<div class="hud__stat" id="combo-box" hidden>
 						<span class="hud__label">Combo</span>
-						<b class="hud__combo-count" id="combo-count">–</b>
+						<b class="hud__stat-count" id="combo-count">–</b>
 						<span class="hud__tries" id="combo-tries" aria-hidden="true"><i></i><i></i><i></i></span>
+					</div>
+					<div class="hud__stat" id="level-box" hidden>
+						<span class="hud__label">Level</span>
+						<b class="hud__stat-count" id="level-count">1</b>
+						<span class="hud__stat-note" id="level-note"></span>
 					</div>
 					<span class="hud__chip" id="lab-chip" hidden>Lab</span>
 				</div>
@@ -92,13 +98,22 @@
 					<span class="logo__text" id="logo-word">Kerplunk</span>
 					<span class="logo__tiles" id="logo-tiles" aria-hidden="true"></span>
 				</h1>
-				<div class="menu-head" id="menu-head" hidden>
-					<button class="menu-head__back" type="button" id="menu-back" data-action="menu-back" aria-label="Back to the games">
-						<svg class="title-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-					</button>
-					<h2 class="menu-head__name" id="menu-game"></h2>
+				<div class="title-menu">
+					<div class="menu-head" id="menu-head" hidden>
+						<button class="menu-head__back" type="button" id="menu-back" data-action="menu-back" aria-label="Back to the games">
+							<svg class="title-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+						</button>
+						<h2 class="menu-head__name" id="menu-game"></h2>
+						<span id="menu-board" class="mini-board mini-board--small" aria-hidden="true"></span>
+					</div>
+					<div class="menu-list" id="menu-list"></div>
+					<fieldset class="seg start-speed" id="start-speed" hidden>
+						<legend class="seg__legend">Starting speed <span id="start-level"></span></legend>
+						<label class="seg__option"><input class="seg__input" type="radio" name="rise-start" value="calm" /><span class="seg__label">Calm</span></label>
+						<label class="seg__option"><input class="seg__input" type="radio" name="rise-start" value="quick" /><span class="seg__label">Quick</span></label>
+						<label class="seg__option"><input class="seg__input" type="radio" name="rise-start" value="wild" /><span class="seg__label">Wild</span></label>
+					</fieldset>
 				</div>
-				<div class="modes" id="mode-bars"></div>
 				<nav class="title-links" aria-label="More">
 					<button class="title-link" type="button" data-action="tutorial">
 						<svg class="title-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.1-1.5 2.3M12 18.6v.1" /></svg>
@@ -260,6 +275,7 @@
 						<label class="toggle"><span>Music</span><input class="toggle__input" type="checkbox" data-setting="music" /></label>
 						<label class="toggle" id="vibrate-row"><span>Vibration</span><input class="toggle__input" type="checkbox" data-setting="vibrate" /></label>
 						<label class="toggle"><span>Screen shake</span><input class="toggle__input" type="checkbox" data-setting="shake" /></label>
+						<label class="toggle"><span>Kerfloat buttons <small>Off: play by touch, with more room for your thumb.</small></span><input class="toggle__input" type="checkbox" data-setting="riseButtons" /></label>
 						<label class="toggle"><span>Bold style <small>Ink outlines and hard shadows. Off: soft clay.</small></span><input class="toggle__input" type="checkbox" data-setting="bold" /></label>
 						<label class="toggle"><span>Battery saver <small>No blinks or glows on a still board. For every game in the arcade.</small></span><input class="toggle__input" type="checkbox" id="battery-saver" /></label>
 						<label class="toggle"><span>Performance overlay <small>Fps, timers and CSS loops in the corner. Tap the meter or the version line to hide. For every game in the arcade.</small></span><input class="toggle__input" type="checkbox" id="perf-overlay" /></label>

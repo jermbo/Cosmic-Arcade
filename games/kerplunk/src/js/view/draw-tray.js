@@ -14,6 +14,10 @@ export function drawPieceAt(view, piece, x, y, size, alpha = 1) {
 	const { ctx } = view;
 	ctx.globalAlpha = alpha;
 	for (const cell of piece.cells) {
+		if (cell.isBomb) {
+			drawPowerIcon(ctx, 'bomb', x + size / 2, y + size / 2, size * 0.95, view.theme.text);
+			continue;
+		}
 		ctx.drawImage(view.sprites.plain[cell.color], x + cell.dx * size, y + cell.dy * size, size, size);
 		if (cell.hasGem) drawGem(ctx, x + cell.dx * size, y + cell.dy * size, size);
 	}

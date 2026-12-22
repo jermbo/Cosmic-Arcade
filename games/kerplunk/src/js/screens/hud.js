@@ -7,7 +7,7 @@ import { store } from '../app/storage.js';
 import { $, bump, replayAnimation } from '../app/dom.js';
 import { isTimedMode, rulesOf } from '../rules/modes.js';
 import { comboMultiplier } from '../rules/line-scoring.js';
-import { state, save } from '../play/session.js';
+import { state, view, save } from '../play/session.js';
 import { puzzleGoal } from './puzzle-screens.js';
 
 const SCORE_COUNT_SPEED = 9; // the shown score closes this much of the gap each second
@@ -79,6 +79,7 @@ export function updateHud(dt) {
 	countScoreUp(game.score, dt);
 	setText('best', (game.isPuzzle ? puzzleGoal() : Math.max(bestOf(state.mode), game.score)).toLocaleString());
 	if (rulesOf(state.mode) === 'lines') showCombo(game);
+	if (rulesOf(state.mode) === 'rise') showLevel(game);
 	if (isTimedMode(state.mode)) showClock();
 }
 
@@ -87,6 +88,12 @@ function countScoreUp(target, dt) {
 	const step = Math.max(1, Math.ceil((target - state.shownScore) * Math.min(1, dt * SCORE_COUNT_SPEED)));
 	state.shownScore = Math.min(target, state.shownScore + step);
 	$('score').textContent = state.shownScore.toLocaleString();
+}
+
+/** The buttons of Rise show only in Rise, and the player can turn them off. They take room from the canvas. */
+export function showRiseButtons() {
+	$('rise-controls').hidden = !state.game?.isSteered || !store.settings.riseButtons;
+	view.resize();
 }
 
 let shownCombo = '';
@@ -101,6 +108,12 @@ function showCombo({ combo, comboTries }) {
 	$('combo-count').textContent = combo ? `×${comboMultiplier(combo)}` : '–';
 	[...$('combo-tries').children].forEach((dot, i) => dot.classList.toggle('is-on', combo > 0 && i < comboTries));
 	if (grew) bump($('combo-count'));
+}
+
+/** The level box of Rise, and how many rows the next level needs. */
+function showLevel({ level, rowsToNextLevel }) {
+	setText('level-count', String(level));
+	setText('level-note', rowsToNextLevel ? `${rowsToNextLevel} ${rowsToNextLevel === 1 ? 'row' : 'rows'} to go` : 'Top speed');
 }
 
 let shownFill = -1;

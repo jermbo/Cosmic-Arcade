@@ -13,13 +13,13 @@ import { RiseGame } from './rise/rise-game.js';
 
 /** Every mode: its rules, its name, and the line under the name. Best scores are saved under these keys. */
 export const MODES = {
-	endless: { rules: 'colors', name: 'Endless', text: 'No clock. Play until you are stuck.' },
-	timed: { rules: 'colors', name: 'Timed', text: '60 seconds. Chains add time.', isTimed: true },
-	lines: { rules: 'lines', name: 'Endless', text: 'No clock. Build your combo.' },
-	linesTimed: { rules: 'lines', name: 'Timed', text: '60 seconds. Clears add time.', isTimed: true },
+	endless: { rules: 'colors', name: 'Endless', text: 'No clock. No rush.' },
+	timed: { rules: 'colors', name: 'Timed', text: 'Beat the clock.', isTimed: true },
+	lines: { rules: 'lines', name: 'Endless', text: 'Build your combo.' },
+	linesTimed: { rules: 'lines', name: 'Timed', text: 'Beat the clock.', isTimed: true },
 	puzzle: { rules: 'lines', name: 'Puzzle', text: 'Clear the whole board.', isPuzzle: true },
-	rise: { rules: 'rise', name: 'Endless', text: 'No clock. It gets faster.' },
-	riseTimed: { rules: 'rise', name: 'Timed', text: '60 seconds. Clears add time.', isTimed: true },
+	rise: { rules: 'rise', name: 'Endless', text: 'It gets faster.' },
+	riseTimed: { rules: 'rise', name: 'Timed', text: 'Beat the clock.', isTimed: true },
 };
 
 /** The modes of a game, in the order the player sees them. */
@@ -34,7 +34,7 @@ export const isColorMode = (mode) => rulesOf(mode) === 'colors';
 /** A best score of 0 for each mode that has one. A puzzle has stars instead. */
 export const noBests = () => Object.fromEntries(Object.keys(MODES).filter((mode) => !isPuzzleMode(mode)).map((mode) => [mode, 0]));
 
-/** A new game of a mode. The options are the ones of Game, and puzzleNumber for a puzzle. */
+/** A new game of a mode. The options are the ones of Game, puzzleNumber for a puzzle, and startLevel for Rise. */
 export function createModeGame(mode, { puzzleNumber = 0, ...options }) {
 	if (isPuzzleMode(mode)) return new PuzzleGame({ puzzle: PUZZLES[puzzleNumber], number: puzzleNumber });
 	if (rulesOf(mode) === 'lines') return new LinesGame(options);

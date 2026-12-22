@@ -2,6 +2,7 @@
 // Start: the guide of the mode first (once), then the game. Boosts are offered on the game over screen.
 
 import { createModeGame, isColorMode, isTimedMode, isPuzzleMode, rulesOf } from '../rules/modes.js';
+import { START_SPEEDS } from '../rules/rise/rise-levels.js';
 import { BAG_SIZE } from '../rules/power-ups.js';
 import { TIMED_SECONDS } from '../rules/timed-mode.js';
 import { randomSeed } from '../rules/random.js';
@@ -10,7 +11,7 @@ import { audio } from '../audio/sound-player.js';
 import { store, labIsDefault } from '../app/storage.js';
 import { $, hideModals, showModal, showBanner } from '../app/dom.js';
 import { app, state, view, cancelDrag, cancelPower } from './session.js';
-import { updateHud, updateWallet } from '../screens/hud.js';
+import { updateHud, updateWallet, showRiseButtons } from '../screens/hud.js';
 import { updateBestLabels } from '../screens/title.js';
 import { actAuto } from './use-power-ups.js';
 import { rollForGame } from '../looks/looks.js';
@@ -53,6 +54,7 @@ export function beginGame(mode, boosts) {
 function createGame(mode, boosts) {
 	const game = createModeGame(mode, {
 		puzzleNumber: state.puzzleNumber,
+		startLevel: START_SPEEDS[store.settings.riseStart].level,
 		lab: store.lab,
 		seed: randomSeed(),
 		bagSize: BAG_SIZE + store.perks.bag,
@@ -94,13 +96,13 @@ function showRound(mode, warmedUp) {
 	app.dataset.screen = 'game';
 	$('time-box').hidden = !isTimedMode(mode);
 	$('combo-box').hidden = rulesOf(mode) !== 'lines';
+	$('level-box').hidden = rulesOf(mode) !== 'rise';
 	$('best-label').textContent = isPuzzleMode(mode) ? '3 stars' : 'Best';
 	$('reroll').hidden = isPuzzleMode(mode);
 	$('retry').hidden = !isPuzzleMode(mode);
 	$('lab-chip').hidden = !state.usedLab;
 	$('score').textContent = '0';
-	$('rise-controls').hidden = !state.game.isSteered; // before the resize: the buttons take room from the canvas
-	view.resize();
+	showRiseButtons();
 	view.setGame(state.game);
 	view.hint = !store.hintDone && !warmedUp && !state.game.isSteered;
 	updateHud(0);

@@ -157,3 +157,39 @@ parent: README.md
 **Choice:** Kersplat, Kerblam and Kerfloat.
 
 **Reason:** They sound like Kerplunk, and each one is the sound of its game. They are silly and they made the owner laugh. Blaster was too close to Block Blast.
+
+## D14. Kerfloat plays by touch, and has a free Hold
+
+**Date:** 2026-12-22
+
+**Question:** The buttons are slow on a phone. How does the player steer, and can the player keep a piece for later?
+
+**Options:** Only buttons. Only touch. Touch first, with buttons that can be hidden.
+
+**Choice:** Touch first: drag, tap, flick up. The buttons stay, and Settings can hide them. A Hold card keeps one piece, once for each piece, for free.
+
+**Reason:** Most players are on a phone. The buttons help a player who does not know the touches yet. Hold is a normal part of this kind of game, so it is not a power-up.
+
+## D15. Kerfloat: a power-up meter, 15 levels, a starting speed and a Bomb
+
+**Date:** 2026-12-22
+
+**Question:** Power-ups come too easily, so the game is not a challenge. How does the player earn them, and how does the speed grow?
+
+**Options:** Lower the numbers of the old rule. A meter that rows fill. Fixed power-ups at each level.
+
+**Choice:** A meter. More rows at once fill it faster, and each power-up needs more than the last. There are 15 levels, each faster and better paid. The player picks a starting speed. Bomb replaces Swap.
+
+**Reason:** The player sees each power-up coming, and has to work for it. A good player can skip the slow start. Swap had no use after Hold came for free (D14).
+
+## D16. The home screen is made of the blocks of the logo
+
+**Date:** 2026-12-22
+
+**Question:** The big color bars do not match the logo. What does the home screen look like?
+
+**Options:** Smaller color bars. Plain cards with a small board of each game. The mode names on blocks.
+
+**Choice:** Plain cards. Each game card has a small board that shows how the game plays, made of the real blocks. Each mode has its icon on a block, like a letter of the logo.
+
+**Reason:** The color now comes from the blocks, as in the logo and the games. The pictures follow the theme and the block style from the shop.

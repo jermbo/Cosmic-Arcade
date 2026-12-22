@@ -4,6 +4,7 @@
 import { tuning } from '../feel/tuning.js';
 import { BLINK_EVERY, BLINK_TIME } from './sprites/block-sprites.js';
 import { drawGem } from './draw-lines.js';
+import { drawPowerIcon } from './power-icons.js';
 import { roundRect, pulse, DANGER_RED } from './canvas-shapes.js';
 
 const motion = tuning.motion;
@@ -84,6 +85,10 @@ function drawBlockAt(view, block, x, y, { sx = 1, sy = 1, rot = 0 } = {}) {
 	const top = view.boardY + y * cell;
 	const w = cell * sx;
 	const h = cell * sy;
+	if (block.isBomb) {
+		drawPowerIcon(ctx, 'bomb', centerX, top + cell / 2, cell * 0.95, view.theme.text);
+		return;
+	}
 	const image = blockImage(view, block);
 	if (!rot) {
 		// A squashed block keeps its top edge against the ceiling.
@@ -149,7 +154,8 @@ export function drawDying(view) {
 		ctx.globalAlpha = alpha;
 		ctx.translate(center.x + dx, center.y + dy);
 		ctx.rotate(rot);
-		ctx.drawImage(blockImage(view, dying.block), -size / 2, -size / 2, size, size);
+		if (dying.block.isBomb) drawPowerIcon(ctx, 'bomb', 0, 0, size, view.theme.text);
+		else ctx.drawImage(blockImage(view, dying.block), -size / 2, -size / 2, size, size);
 		if (dying.block.hasGem) drawGem(ctx, -size / 2, -size / 2, size);
 		ctx.restore();
 	}

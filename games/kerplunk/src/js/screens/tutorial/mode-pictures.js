@@ -79,3 +79,23 @@ export function drawRisePicture(ctx, time) {
 	for (const [column, row] of pointsUp.slice(1)) drawTile(ctx, { color: 1, x: wellX + column * SIZE, y: wellY + (row - up) * SIZE, size: SIZE });
 	drawPoints(ctx, t, 2, wellX, wellY + SIZE * 3);
 }
+
+const TOUCH_STEP_SECONDS = 1.5; // each touch of drawTouchPicture shows for this long
+
+/** Rise: a finger drags the piece sideways, taps to turn it, and flicks it up. */
+export function drawTouchPicture(ctx, time) {
+	const wellX = 54;
+	const wellY = 8;
+	const step = Math.floor(time / TOUCH_STEP_SECONDS) % 3;
+	const progress = easeInOutQuad(progressBetween(time % TOUCH_STEP_SECONDS, 0.3, 0.9));
+	drawMiniWell(ctx, { x: wellX, y: wellY, cols: COLUMNS, rows: 6, size: SIZE });
+	const [drags, taps, flicks] = [step === 0, step === 1, step === 2];
+	const column = drags ? progress * 2 : 2;
+	const row = flicks ? 3 * (1 - progress) : 3;
+	const isTurned = flicks || (taps && progress > 0.5);
+	const cells = isTurned ? [[0, 0], [1, 0], [2, 0]] : [[0, 0], [0, 1], [0, 2]];
+	for (const [dx, dy] of cells) drawTile(ctx, { color: 1, x: wellX + (column + dx) * SIZE, y: wellY + (row + dy) * SIZE, size: SIZE });
+	const isTouching = !taps || (progress > 0.2 && progress < 0.8);
+	if (isTouching) drawFinger(ctx, wellX + (column + 0.5) * SIZE, wellY + (row + 1.6) * SIZE);
+	drawSticker(ctx, ['Drag', 'Tap', 'Flick'][step], wellX + SIZE * 2.5, wellY + SIZE * 1.2);
+}

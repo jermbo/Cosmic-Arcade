@@ -86,7 +86,7 @@ export function makeJuice({ view, vibrate = () => {}, onScore = () => {}, banner
 
 	function showBlast(blast) {
 		const center = view.cellCenter(blast.x, blast.y);
-		view.effects.ring({ x: center.x, y: center.y, radius: view.cell * 2, width: 8, time: 0.4 });
+		view.effects.ring({ x: center.x, y: center.y, radius: view.cell * ((blast.reach ?? 1) + 1), width: 8, time: 0.4 });
 		view.effects.shake(motion.blastShake);
 		audio.blast();
 		vibrate([20, 30, 20]);

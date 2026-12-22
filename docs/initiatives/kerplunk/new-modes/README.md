@@ -167,25 +167,50 @@ These are the first choices, to change after play-tests.
 1. One piece at a time floats up from the bottom. It sticks to the ceiling or to the blocks above it.
 2. The player moves it left and right, turns it, or sends it straight up.
 3. A full row clears. The rows below it move up to close the gap.
-4. Pieces float faster after every 8 rows.
+4. Pieces float faster at every level (see the levels below).
 5. The card beside the well shows the next piece.
 6. The game ends when a new piece has no room at the bottom.
 
 Starting values: a well of 9 by 16. Rise has its own shapes: the lines of 3 and 4, the small corner, the square, and the bent fours.
 
-**Controls.** Four buttons under the well: left, right, turn and send up. On the well, a sideways drag moves the piece and a tap turns it. With a keyboard: the left and right arrows move, the up arrow turns, and Space sends the piece up.
+**Controls.** Touch comes first, because most players are on a phone. A finger can start anywhere on the well:
 
-**Score and Plunks.** The same tables as Lines, counted in rows.
+| Touch | What it does |
+| --- | --- |
+| Drag sideways | The piece follows the finger |
+| Drag up | The piece rises with the finger |
+| Tap | Turn |
+| Flick up | Send up |
+| Flick down, or a tap on the Hold card | Hold |
+
+The four buttons under the well do the same: left, right, turn and send up. The player can hide them in Settings. With a keyboard: the left and right arrows move, the up arrow turns, Space sends the piece up, and C holds.
+
+**Hold.** The player can keep one piece for later. The held piece comes back in at the bottom. One hold for each piece.
+
+**Score and Plunks.** The same tables as Lines, counted in rows. The level multiplies the points of the rows.
+
+**Levels.** There are 15. Each level takes 0.84 of the time of the one before.
+
+| Level | Rows to get there | Seconds to float up an empty well | Points |
+| --- | --- | --- | --- |
+| 1 | 0 | 12 | ×1 |
+| 5 | 20 | 6 | ×1.4 |
+| 10 | 60 | 2.5 | ×1.9 |
+| 15 | 110 | 1 | ×2.4 |
+
+The player picks the starting speed: Calm (level 1), Quick (level 5) or Wild (level 10). All of them share one best score.
 
 ## Rise: the power-ups
 
 | Power-up | What it does | Strength | Starting weight |
 | --- | --- | --- | --- |
-| **Swap** | Swaps the floating piece with the next one | Low | 5 |
+| **Bomb** | The piece becomes a bomb that clears the 5 by 5 cells around where it stops | Medium | 4 |
 | **Slow** | Pieces float slowly for 10 seconds | Medium | 3 |
-| **Clear** | Clears the 2 fullest rows | High | 1 |
+| **Clear** | Clears the 2 fullest rows | High | 2 |
 
-A piece that clears 2 or more rows earns one. So does every 5th row.
+Rows fill a meter. One piece that clears 1, 2, 3 or 4 rows adds 1, 3, 5 or 8 points. A full meter earns a power-up. The first one needs 10 points, and each one after it needs 2 more, up to 20. With a full bag, the meter waits until there is room.
+
+In simulated games, this gives about 7 power-ups for 100 rows. The first rules gave about 29.
 
 **What Plunks buy.** Start with a power-up, a new next piece, and Keep going (clears the 6 rows closest to the bottom, once per game). No ban and no warm-up.
 
@@ -221,5 +246,6 @@ There are 30 puzzles, from 1 piece to 6 pieces. The next 3 unsolved puzzles are 
 
 ## Open questions
 
-- Does a piece in Rise need a "hold" slot?
+- Is one power-up for about 10 rows right in Rise?
+- Does Kersplat need the same meter?
 - Are the puzzles too easy or too hard?

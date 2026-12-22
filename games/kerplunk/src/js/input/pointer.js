@@ -5,7 +5,8 @@ import { capturePointer } from '../app/dom.js';
 import { canvas, state, view, vibrate, canAct, cancelDrag } from '../play/session.js';
 import { dropPiece } from '../play/move.js';
 import { placePiece, turnSlot } from '../play/lines-play.js';
-import { wellPointerDown, wellPointerMove, wellPointerUp } from './rise-controls.js';
+import { steerPiece } from '../play/rise-play.js';
+import { wellPointerDown, wellPointerMove, wellPointerUp, wellPointerCancel } from './rise-touch.js';
 import { activatePower, powerPointerDown, fireBlast } from '../play/use-power-ups.js';
 
 const DRAG_START_PX = 9; // a touch must move this far to count as a drag
@@ -23,6 +24,10 @@ function localPoint(event) {
 }
 
 function onPointerDown(event) {
+	if (state.game && state.game.isSteered) {
+		steeredPointerDown(event);
+		return;
+	}
 	if (!canAct() || state.drag) return;
 	const point = localPoint(event);
 	if (state.power) {
@@ -36,16 +41,28 @@ function onPointerDown(event) {
 		activatePower(button.index);
 		return;
 	}
-	if (state.game.isSteered) {
-		event.preventDefault();
-		wellPointerDown(event, point);
-		capturePointer(canvas, event.pointerId);
-		return;
-	}
 	const slot = view.hitSlot(point.x, point.y);
 	if (slot === null || !state.game.pieces[slot]) return;
 	event.preventDefault();
 	pickUpPiece(event, slot, point);
+}
+
+/** Rise. A touch also counts while rows clear: it then takes the next piece as it comes in. */
+function steeredPointerDown(event) {
+	if (state.screen !== 'playing' || state.paused) return;
+	event.preventDefault();
+	const point = localPoint(event);
+	const button = view.hitBar(point.x, point.y);
+	if (button && button.type === 'chip') {
+		if (canAct()) activatePower(button.index);
+		return;
+	}
+	if (view.hitHold(point.x, point.y)) {
+		steerPiece('hold');
+		return;
+	}
+	wellPointerDown(event, point);
+	capturePointer(canvas, event.pointerId);
 }
 
 /** The piece stays in its slot until the pointer moves far enough to count as a drag. */
@@ -98,7 +115,7 @@ function aimBlast(event) {
 
 function onPointerUp(event) {
 	if (state.game && state.game.isSteered) {
-		wellPointerUp(event);
+		wellPointerUp(event, localPoint(event));
 		return;
 	}
 	if (state.aiming === event.pointerId) {
@@ -135,7 +152,8 @@ function releaseBlast(event) {
 	else view.aim = null;
 }
 
-function onPointerCancel() {
+function onPointerCancel(event) {
+	wellPointerCancel(event);
 	if (state.aiming !== null) {
 		state.aiming = null;
 		view.aim = null;

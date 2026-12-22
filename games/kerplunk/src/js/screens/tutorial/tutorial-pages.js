@@ -2,10 +2,10 @@
 
 import { REWARD_CHAIN, REWARD_GROUP, POWER_KINDS } from '../../rules/power-ups.js';
 import { LINES_POWERS, REWARD_LINES, REWARD_COMBO, COMBO_TRIES, GEM_GLINTS } from '../../rules/lines/lines-game.js';
-import { RISE_POWERS, REWARD_ROWS, REWARD_EVERY_ROWS, SLOW_SECONDS } from '../../rules/rise/rise-game.js';
+import { RISE_POWERS, SLOW_SECONDS } from '../../rules/rise/rise-game.js';
 import { MODES, isPuzzleMode } from '../../rules/modes.js';
 import { drawDropPicture, drawMatchPicture, drawPowerUpsPicture, drawEndPicture } from './tutorial-pictures.js';
-import { drawLinesPicture, drawComboPicture, drawRisePicture } from './mode-pictures.js';
+import { drawLinesPicture, drawComboPicture, drawRisePicture, drawTouchPicture } from './mode-pictures.js';
 
 const key = (name) => `<kbd class="tutorial__key">${name}</kbd>`;
 /** The line of keys. It shows only with a mouse. */
@@ -63,12 +63,17 @@ const PUZZLE_PAGES = [
 const RISE_PAGES = [
 	{
 		title: 'Steer it up',
-		text: `Pieces float up and stick to the ceiling. Use the buttons, or <b>drag sideways to move and tap to turn</b>. Fill a whole row to clear it. Pieces get faster. In Timed, every clear adds time. The game ends when a new piece has no room.${keysLine(`${key('←')} ${key('→')} move · ${key('↑')} turn · ${key('Space')} send up · ${key('1')} ${key('2')} ${key('3')} power-ups`)}`,
+		text: 'Pieces float up and stick to the ceiling. Fill a whole row to clear it. Every level is faster and pays more. You can pick a faster start. In Timed, every clear adds time. The game ends when a new piece has no room.',
 		draw: drawRisePicture,
 	},
 	{
+		title: 'Drag, tap, flick',
+		text: `<b>Drag</b> to move. <b>Tap</b> to turn. <b>Flick up</b> to send it up. <b>Flick down</b>, or tap the Hold card, to keep a piece for later. You can hold once for each piece. The buttons work too, and you can hide them in Settings.${keysLine(`${key('←')} ${key('→')} move · ${key('↑')} turn · ${key('Space')} send up · ${key('C')} hold · ${key('1')} ${key('2')} ${key('3')} power-ups`)}`,
+		draw: drawTouchPicture,
+	},
+	{
 		title: 'Earn power-ups',
-		text: `Clear ${REWARD_ROWS} rows with one piece. Every ${REWARD_EVERY_ROWS}th row earns one too. Tap it beside the well to use it. <b>Swap</b> trades your piece for the next one. <b>Slow</b> lasts ${SLOW_SECONDS} seconds. <b>Clear</b> takes the 2 fullest rows.`,
+		text: `Rows fill the meter beside the well, and more rows at once fill it much faster. A full meter earns a power-up. Tap it to use it. <b>Bomb</b> turns your piece into a bomb. <b>Slow</b> lasts ${SLOW_SECONDS} seconds. <b>Clear</b> takes the 2 fullest rows.`,
 		draw: (ctx, time) => drawPowerUpsPicture(ctx, time, Object.keys(RISE_POWERS)),
 	},
 ];

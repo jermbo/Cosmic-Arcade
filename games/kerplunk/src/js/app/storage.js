@@ -13,7 +13,7 @@ const DEFAULTS = {
 	best: noBests(),
 	puzzleStars: {}, // { puzzle number: 1 to 3 }
 	// bold: the cozy kit style. Off is Soft (the default), on is Bold.
-	settings: { sfx: true, music: true, vibrate: true, shake: true, bold: false },
+	settings: { sfx: true, music: true, vibrate: true, shake: true, bold: false, riseButtons: true, riseStart: 'calm' },
 	lab: { ...DEFAULT_LAB },
 	glints: 0, // the wallet: the player sees these as Plunks
 	perks: { bag: 0 }, // bag upgrades bought

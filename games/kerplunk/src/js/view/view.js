@@ -12,7 +12,7 @@ import { Effects } from './effects.js';
 import { computeLayout } from './layout.js';
 import { computeRiseLayout } from './rise-layout.js';
 import { drawComboGlow, drawNextPieces, GLOW_FROM_COMBO } from './draw-lines.js';
-import { updateFloating, drawFloating, drawRiseLabels } from './draw-rise.js';
+import { updateFloating, drawFloating, drawHold, drawRiseLabels } from './draw-rise.js';
 import { newBlockVisual, updateBlocks, updateDying, hasSpringingBlocks } from './block-motion.js';
 import { startRemix, updateRemix } from './remix-show.js';
 import { buildWellLayer, drawWell, drawBlocks, drawDying, drawGhost } from './draw-well.js';
@@ -240,6 +240,12 @@ export class View {
 		return index < 0 ? null : index;
 	}
 
+	/** True on the card of the held piece (Rise). */
+	hitHold(px, py) {
+		const { x, y, w, h } = this.holdBox;
+		return px >= x && px < x + w && py >= y - this.cell * SLOT_TOUCH_ROOM.above && py < y + h;
+	}
+
 	/** The bar button under a point, or null. */
 	hitBar(px, py) {
 		return hitBar(this, px, py);
@@ -331,7 +337,10 @@ export class View {
 		drawBar(this);
 		if (this.game.isPuzzle) drawNextPieces(this);
 		drawTray(this);
-		if (this.game.isSteered) drawRiseLabels(this);
+		if (this.game.isSteered) {
+			drawHold(this);
+			drawRiseLabels(this);
+		}
 		drawDragged(this);
 		drawHint(this);
 		effects.drawStickers(ctx, this.cell);

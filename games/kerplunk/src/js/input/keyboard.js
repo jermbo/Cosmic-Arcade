@@ -1,7 +1,7 @@
 // Keyboard play: move along the well, pick a piece, drop it, and pause.
 // ← → move · ↓ or Tab next piece · 1 2 3 pick a piece · Space or Enter drop · Esc or P pause
 // In Lines, ↑ ↓ move too, and only Tab picks the next piece.
-// In Rise: ← → move · ↑ turn · Space or Enter send up · 1 2 3 use a power-up
+// In Rise: ← → move · ↑ turn · Space or Enter send up · C hold · 1 2 3 use a power-up
 
 import { audio } from '../audio/sound-player.js';
 import { $ } from '../app/dom.js';
@@ -12,8 +12,8 @@ import { steerPiece } from '../play/rise-play.js';
 import { activatePower } from '../play/use-power-ups.js';
 import { pause, resume } from '../play/game-flow.js';
 
-const GAME_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Enter', 'Tab', '1', '2', '3'];
-const RISE_KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'turn', ' ': 'up', Enter: 'up' };
+const GAME_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Enter', 'Tab', '1', '2', '3', 'c', 'C'];
+const RISE_KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'turn', ' ': 'up', Enter: 'up', c: 'hold', C: 'hold' };
 const PAUSE_KEYS = ['Escape', 'p', 'P'];
 
 document.addEventListener('keydown', (event) => {
@@ -22,7 +22,7 @@ document.addEventListener('keydown', (event) => {
 		return;
 	}
 	if (state.screen !== 'playing' || state.paused) return;
-	if (!GAME_KEYS.includes(event.key)) return;
+	if (!GAME_KEYS.includes(event.key) || event.ctrlKey || event.metaKey) return;
 	event.preventDefault();
 	// A focused button would also take the key, so the focus leaves it.
 	if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();

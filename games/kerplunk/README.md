@@ -100,7 +100,7 @@ A local preview (for example the Vite dev server at `localhost:4002`) is for pla
 - Touch or mouse: drag a piece from the tray into the well. Pieces do not turn.
 - Keyboard: `←` `→` move, `↓` or `Tab` next piece, `1` `2` `3` pick a slot, `Space` or `Enter` drop, `Esc` or `P` pause.
 - Kerblam: drag a piece to any open spot. Keyboard: the arrows move, `Tab` next piece, `Space` place.
-- Kerfloat: the four buttons, or on the well: drag sideways to move, tap to turn. Keyboard: `←` `→` move, `↑` turn, `Space` send up, `1` `2` `3` use a power-up.
+- Kerfloat: drag to move, tap to turn, flick up to send up, flick down (or tap the Hold card) to hold. The four buttons do the same, and Settings can hide them. Keyboard: `←` `→` move, `↑` turn, `Space` send up, `C` hold, `1` `2` `3` use a power-up. The numbers for touch are at the top of `src/js/input/rise-touch.js`.
 
 ## Modes
 
@@ -124,9 +124,10 @@ Both games are in play-test. The numbers to change are at the top of these files
 | What | Kerblam | Kerfloat |
 | --- | --- | --- |
 | Shapes and how often each comes | `rules/lines/lines-shapes.js` | `rules/rise/rise-shapes.js` |
-| How often each power-up comes, and how it is earned | `rules/lines/lines-game.js` | `rules/rise/rise-game.js` |
+| How often each power-up comes | `rules/lines/lines-game.js` | `rules/rise/rise-game.js` |
 | Combo, gems, and when a fitting piece is sure to come | `rules/lines/lines-game.js` | – |
-| Speed, and how fast it grows | – | `rules/rise/rise-game.js` |
+| Levels: speed, rows, points and starting speeds | – | `rules/rise/rise-levels.js` |
+| The meter that earns power-ups | – | `rules/rise/power-meter.js` |
 | Points and Plunks | `rules/line-scoring.js` | `rules/line-scoring.js` |
 | Seconds that a clear adds in Timed | `rules/timed-mode.js` | `rules/timed-mode.js` |
 | Plunks for a new puzzle star | `shop/prices.js` | – |

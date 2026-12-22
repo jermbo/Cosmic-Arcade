@@ -99,9 +99,29 @@ function drawChip(view, chip) {
 		drawPowerIcon(ctx, kind, iconSize * 0.95, chip.h / 2, iconSize, theme.text);
 		drawBarText(view, POWER_NAMES[kind], { x: iconSize * 1.75, y: chip.h / 2 + 1, size: Math.max(9, Math.round(cell * (view.bar.isColumn ? 0.32 : 0.24))) });
 	} else {
+		if (game.meter && chip.index === game.bag.length) drawMeter(view, chip);
 		drawDashedOutline(ctx, theme, 1, 1, chip.w - 2, chip.h - 2, { dash: cell * 0.12, gap: cell * 0.1, alpha: 0.5 });
 	}
 	ctx.restore();
+}
+
+/** Rise: the first empty slot fills up like a gauge until it earns a power-up. */
+function drawMeter(view, chip) {
+	const { ctx, cell, game, theme } = view;
+	const { points, need } = game.meter;
+	const size = Math.max(10, Math.round(cell * 0.36));
+	ctx.save();
+	roundRect(ctx, 1, 1, chip.w - 2, chip.h - 2, theme.cornerRadius);
+	ctx.clip();
+	ctx.globalAlpha = 0.45;
+	ctx.fillStyle = theme.accent;
+	ctx.fillRect(0, 0, chip.w * Math.min(1, points / need), chip.h);
+	ctx.restore();
+	ctx.textAlign = 'center';
+	ctx.textBaseline = 'middle';
+	ctx.font = `500 ${size}px ${MONO_FONT}`;
+	ctx.fillStyle = theme.text;
+	ctx.fillText(`${points}/${need}`, chip.w / 2, chip.h / 2 + 1);
 }
 
 /** A color to pick for the Prism, with a pulsing outline. */

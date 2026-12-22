@@ -3,7 +3,7 @@
 import { VERSION } from '../app/version.js';
 import { store } from '../app/storage.js';
 import { $, replayAnimation } from '../app/dom.js';
-import { view } from '../play/session.js';
+import { app, view } from '../play/session.js';
 import { drawBlock } from '../view/sprites/block-sprites.js';
 import { onLooksChange, rollForGame } from '../looks/looks.js';
 import { renderMenu } from './mode-menu.js';
@@ -13,7 +13,7 @@ import { bindVersionDoor, secretKnock } from '../../kit/app-life/index.js';
 // The logo: one long piece. Each letter of the name sits on a game block, drawn in the theme and
 // block style in use, so the logo changes with the shop. The colors run through the five blocks.
 const LOGO = 'KERPLUNK';
-const LOGO_BLOCK_PX = 104; // twice the largest tile, so the block stays sharp on a 2x screen
+const TILE_PX = 104; // twice the largest tile, so the block stays sharp on a 2x screen
 
 // Word-mark door: seven quick taps on the block logo opens the shape lab (same target players tap for the hop).
 const LAB_PAGE = 'labs/shape-lab.html';
@@ -21,32 +21,34 @@ const LAB_PAGE = 'labs/shape-lab.html';
 /** Draws the menu again, with the newest best scores. */
 export const updateBestLabels = renderMenu;
 
-let logoImages = { key: '', urls: [] };
+let paintedLook = '';
 
-/** The block image of each color, as data URLs. They are drawn again only when the look changes. */
-function logoBlockUrls() {
+/**
+ * Puts the image of each block in a CSS variable, --tile-0 to --tile-4. The logo and the menu use them.
+ * They are drawn again only when the look changes.
+ */
+function paintTiles() {
 	const { theme, style } = view;
-	const key = `${theme.id}|${style}|${theme.blocks.join()}`;
-	if (logoImages.key === key) return logoImages.urls;
-	const urls = theme.blocks.map((base, color) => {
+	const look = `${theme.id}|${style}|${theme.cornerRadius}|${theme.blocks.join()}`;
+	if (paintedLook === look) return;
+	paintedLook = look;
+	theme.blocks.forEach((base, color) => {
 		const canvas = document.createElement('canvas');
-		canvas.width = canvas.height = LOGO_BLOCK_PX;
-		drawBlock(canvas.getContext('2d'), { style, color, size: LOGO_BLOCK_PX, theme, base });
-		return canvas.toDataURL();
+		canvas.width = canvas.height = TILE_PX;
+		drawBlock(canvas.getContext('2d'), { style, color, size: TILE_PX, theme, base });
+		app.style.setProperty(`--tile-${color}`, `url(${canvas.toDataURL()})`);
 	});
-	logoImages = { key, urls };
-	return urls;
 }
 
 export function buildLogo() {
+	paintTiles();
 	const box = $('logo-tiles');
 	box.textContent = '';
-	const urls = logoBlockUrls();
 	[...LOGO].forEach((letter, i) => {
 		const tile = document.createElement('span');
 		tile.className = 'logo__tile';
 		tile.textContent = letter;
-		tile.style.backgroundImage = `url(${urls[i % urls.length]})`;
+		tile.style.backgroundImage = `var(--tile-${i % view.theme.blocks.length})`;
 		tile.style.setProperty('--i', i);
 		box.append(tile);
 	});
