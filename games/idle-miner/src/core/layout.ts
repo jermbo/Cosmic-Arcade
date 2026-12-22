@@ -3,7 +3,8 @@
 import { MACHINES } from '../content/machines.ts';
 import { DX, DY, opposite } from './direction.ts';
 import type { Dir } from './direction.ts';
-import { formOfKind, isCrate } from './items.ts';
+import { takesOf } from './assembler.ts';
+import { formOfKind, isCrate, isPart } from './items.ts';
 import { pylonBoost } from './levels.ts';
 import { MAX_CELLS, cellIdx, cellX, cellY, inPlay, ownedBounds } from './grid.ts';
 import type { Game, Machine, PlanetState } from './game.ts';
@@ -79,8 +80,10 @@ export function bridgeOk(p: PlanetState, c: number, m: Machine): boolean {
 
 /** Can this machine use item k as an input at all? */
 export function uses(m: Machine, k: number): boolean {
-	if (isCrate(k)) return false;
+	// Parts and crates are for the ships. No machine takes them in.
+	if (isPart(k) || isCrate(k)) return false;
 	if (m.t === 'compactor') return true;
+	if (m.t === 'assembler') return takesOf(m.recipe, formOfKind(k)) > 0;
 	return MACHINES[m.t].inputs.includes(formOfKind(k));
 }
 

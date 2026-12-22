@@ -29,6 +29,8 @@ export function measure(g: Game, check: Check): [have: number, want: number] {
 			return upTo(check.machine === 'any' ? highestLevel(g) : highestLevelOf(g, check.machine), check.level);
 		case 'research':
 			return upTo(g.research[check.research], check.level);
+		case 'tree':
+			return yesNo(g.tree.includes(check.node));
 		case 'shipUpgrades': {
 			const up = g.planets[planetIndex(check.on)].up;
 			return upTo(check.upgrades.reduce((sum, u) => sum + up[u], 0), check.count);
@@ -45,7 +47,7 @@ export function measure(g: Game, check: Check): [have: number, want: number] {
 			return yesNo(g.beaconLit);
 		case 'cargoMoving': {
 			const p = g.planets[planetIndex(check.from)];
-			return yesNo(g.stats.flights >= 1 || p.pad.length > 0 || p.ships.some((s) => s.cargo.length > 0));
+			return yesNo(g.stats.flights >= 1 || p.pads.some((pd) => pd.items.length > 0) || p.ships.some((s) => s.cargo.length > 0));
 		}
 		case 'unlocked':
 			return yesNo(g.unlocks.includes(check.id));

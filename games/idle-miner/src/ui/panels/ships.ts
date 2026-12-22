@@ -1,5 +1,6 @@
 // The ships panel of a planet: more ships, faster engines, bigger holds.
 
+import { padStock } from '../../core/pads.ts';
 import { PLANETS } from '../../content/planets.ts';
 import { SHIP, SHIP_UPS } from '../../content/ships.ts';
 import type { ShipUpgrade } from '../../content/ships.ts';
@@ -35,7 +36,7 @@ export function openShips(pi: number) {
 					return `<div class="row ${maxed ? 'row--done' : ''}"><div><div class="row__name">${def.name}<small>Lv ${lv}/${def.max}</small></div><div class="row__desc">${def.desc}</div></div>${buyButton('ship', u, cost, g.credits >= cost, maxed)}</div>`;
 				})
 				.join('');
-			const full = p.pad.length > 30;
+			const full = padStock(p) > 30;
 			return `${stats}<p>${full ? '<b style="color:#ff8a9c">The pad is backing up.</b> Ships cannot keep up. ' : ''}Ships load at the launch pad and fly cargo home to sell.</p><div class="rows">${rows}</div>`;
 		},
 		act: (name, el) => {

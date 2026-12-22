@@ -35,6 +35,10 @@
 							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v2h-1v4.2l5.4 9.3A2 2 0 0 1 17.7 21H6.3a2 2 0 0 1-1.7-3l5.4-9.3V5H9z" /></svg>
 							<span>Research</span>
 						</button>
+						<button class="pill" id="btn-parts" type="button" hidden>
+							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8" /></svg>
+							<span>Parts</span>
+						</button>
 						<button class="pill pill--nova" id="btn-nova" type="button" hidden>
 							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 7.2H22l-6.1 4.5 2.3 7.3L12 16.6 5.8 21l2.3-7.3L2 9.2h7.6z" /></svg>
 							<span>Nova</span>
@@ -53,9 +57,17 @@
 						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
 						<span>Space</span>
 					</button>
-					<div class="pv-top__name">
-						<b id="pv-name">Cinder</b>
-						<small id="pv-sub"></small>
+					<div class="pv-top__nav">
+						<button class="pv-top__step" id="btn-prev-planet" type="button" aria-label="Previous planet">
+							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+						</button>
+						<div class="pv-top__name">
+							<b id="pv-name">Cinder</b>
+							<small id="pv-sub"></small>
+						</div>
+						<button class="pv-top__step" id="btn-next-planet" type="button" aria-label="Next planet">
+							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+						</button>
 					</div>
 					<div class="pv-top__side">
 						<button class="pill" id="btn-crew" type="button" hidden>

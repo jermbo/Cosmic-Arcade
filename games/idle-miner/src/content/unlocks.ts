@@ -16,8 +16,9 @@ export const UNLOCKS: Unlock[] = [
 	{ id: 'ships', title: 'Shipyard open', text: 'Buy more ships, faster engines and bigger holds.', when: [{ kind: 'flights', count: 1 }] },
 	{ id: 'research', title: 'Research lab online', text: 'Upgrades that help every planet.', when: [{ kind: 'earned', credits: 250 }] },
 	{ id: 'crew', title: 'Crew for hire', text: 'Hire a crew member to boost one planet. Tap Crew on a planet.', when: [{ kind: 'earned', credits: 800 }] },
+	{ id: 'parts', title: 'Parts and the skill tree', text: 'Assemblers make parts. Keep them to unlock the skill tree. Tap Parts.', when: [{ kind: 'build', machine: 'assembler', count: 1 }] },
 	{ id: 'prestige', title: 'Nova Reset ready', text: 'Reset your run for stardust: a lasting boost to all sales.', when: [{ kind: 'planetOpen', planet: PRESTIGE_PLANET }] },
 ];
 
 /** The features that stay open after a Nova Reset. */
-export const KEPT_AFTER_NOVA = ['smelter', 'ships', 'research', 'prestige'];
+export const KEPT_AFTER_NOVA = ['smelter', 'ships', 'research', 'parts', 'prestige'];

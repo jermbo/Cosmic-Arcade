@@ -9,7 +9,8 @@
 		"preview": "vite preview --port 4005",
 		"bot": "node tools/bot.ts",
 		"icons": "node tools/make-icons.ts",
-		"test:tiles": "node tools/validate-tiles.ts"
+		"test:tiles": "node tools/validate-tiles.ts",
+		"test:parts": "node tools/validate-parts.ts"
 	},
 	"arcade": {
 		"engine": "none",

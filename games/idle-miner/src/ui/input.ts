@@ -14,7 +14,8 @@ import { canvas, ui } from './elements.ts';
 import { bumpCredits } from './hud.ts';
 import { inspectAct, select } from './inspect.ts';
 import { updateCard } from './planet-card.ts';
-import { relayout, startGame, toPlanet, toSpace } from './screens.ts';
+import { relayout, startGame, stepPlanet, toPlanet, toSpace } from './screens.ts';
+import { burst, popup } from '../view/fx.ts';
 import { toast } from './toasts.ts';
 import { availableTools, setTool } from './toolbar.ts';
 import { buzz } from './vibrate.ts';
@@ -68,20 +69,55 @@ function isWheelNotch(e: WheelEvent) {
 // Safari sends trackpad pinch as gesture events instead of ctrl + wheel.
 let gestureScale = 1;
 
+/** Mines by hand: a tap on bare ore on the planet view. */
+export function mineAt(cell: number) {
+	const v = tap(session.g, pv.pi);
+	const now = performance.now();
+	tapCombo = now - lastTapAt < 500 ? tapCombo + 1 : 0;
+	lastTapAt = now;
+	const s = pv.cellCenter(cell);
+	burst(s.x, s.y, PLANETS[pv.pi].light, 6, 90, { size: 2.2, life: 0.4 });
+	popup(s.x, s.y - pv.ts * 0.4, '+' + fmt(v), '#ffe58a', 13);
+	sfx.tap(tapCombo);
+	buzz(8);
+	bumpCredits();
+}
+
+/** One step back: Escape, and the back button of the phone. */
+export function goBack() {
+	if (panelOpen()) {
+		if (!isLocked()) closePanel();
+		return;
+	}
+	if (session.view === 'planet') {
+		if (pv.build.pending) pv.build.cancelPending();
+		else if (pv.tool) setTool(null);
+		else if (pv.selected !== null) select(null);
+		else toSpace();
+		return;
+	}
+	if (space.selected >= 0) {
+		space.selected = -1;
+		updateCard();
+	} else openPause();
+}
+
+/** Keeps one page of history in hand while the game runs, so the back button steps back in the game and does not leave it. */
+function guardBack() {
+	if (history.state?.idleOrbit) return;
+	history.pushState({ idleOrbit: true }, '');
+}
+
 function spaceTap(x: number, y: number) {
 	const hit = space.hit(session.g, x, y);
 	if (hit >= 0) {
 		const p = session.g.planets[hit];
+		// A tap opens a planet. Locked planets show their card, to unlock them.
 		if (p.unlocked) {
-			const v = tap(session.g, hit);
-			const now = performance.now();
-			tapCombo = now - lastTapAt < 500 ? tapCombo + 1 : 0;
-			lastTapAt = now;
-			space.tapPlanet(hit, v, PLANETS[hit].color);
-			sfx.tap(tapCombo);
-			buzz(8);
-			bumpCredits();
-		} else sfx.click();
+			toPlanet(hit);
+			return;
+		}
+		sfx.click();
 		if (space.selected !== hit) {
 			space.selected = hit;
 			updateCard();
@@ -96,6 +132,13 @@ function spaceTap(x: number, y: number) {
 
 /** Adds the listeners. main.ts calls it once, at boot. */
 export function initInput() {
+	window.addEventListener('popstate', () => {
+		if (!session.started) return;
+		goBack();
+		guardBack();
+	});
+	window.addEventListener('pointerdown', () => session.started && guardBack(), { capture: true });
+
 	canvas.addEventListener('pointerdown', (e) => {
 		initAudio();
 		if (!session.started) return;
@@ -195,17 +238,17 @@ export function initInput() {
 			return;
 		}
 		if (panelOpen()) {
-			if (e.key === 'Escape' && !isLocked()) closePanel();
+			if (e.key === 'Escape') goBack();
 			return;
 		}
 		const target = e.target as HTMLElement;
 		if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return;
 		if (e.key === 'Escape') {
-			if (session.view === 'planet') {
-				if (pv.tool) setTool(null);
-				else if (pv.selected !== null) select(null);
-				else toSpace();
-			} else openPause();
+			goBack();
+			return;
+		}
+		if (session.view === 'planet' && (e.key === '[' || e.key === ']')) {
+			stepPlanet(e.key === ']' ? 1 : -1);
 			return;
 		}
 		if (e.key === 'Tab') {
@@ -216,11 +259,6 @@ export function initInput() {
 		}
 		if (session.view !== 'planet') {
 			if (e.key === 'f' || e.key === 'F') space.resetCamera();
-			if (e.key === ' ' && space.selected >= 0 && session.g.planets[space.selected].unlocked) {
-				e.preventDefault();
-				const p = space.screenPos(space.selected);
-				spaceTap(p.x, p.y);
-			}
 			return;
 		}
 		const n = Number(e.key);

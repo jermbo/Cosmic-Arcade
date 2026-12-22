@@ -1,13 +1,13 @@
 // The planet view: the camera on the factory grid, and the drawing of it. planet-build.ts has the building gestures.
 
-import { MACHINES } from '../content/machines.ts';
+import { MACHINES, PAD_SIZE } from '../content/machines.ts';
 import type { MachineType } from '../content/machines.ts';
 import { PLANETS } from '../content/planets.ts';
 import { DX, DY } from '../core/direction.ts';
 import type { Dir } from '../core/direction.ts';
 import { beltSpeed } from '../core/levels.ts';
 import { hasPower } from '../core/effects.ts';
-import { TILE_ORE, TILE_ROCK } from '../core/tiles.ts';
+import { TILE_ROCK, isOreTile } from '../core/tiles.ts';
 import {
 	MAX_CELLS,
 	MAX_COLS,
@@ -32,7 +32,8 @@ import { autoDir, canBlast, canBridge, canPlace } from '../core/build.ts';
 import { crossLanes } from '../core/layout.ts';
 import { buildCost } from '../core/prices.ts';
 import { padCap, shipCap } from '../core/ships.ts';
-import { baseTilesOf, tilesOf } from '../core/planet-map.ts';
+import { shipPad } from '../core/pads.ts';
+import { baseTilesOf, orePlanetAt, tilesOf } from '../core/planet-map.ts';
 import type { BeltItem, Game } from '../core/game.ts';
 import { drawBelt, drawBridgeDeck, drawBridgeEnd, drawCrossDeck, drawItem, drawMachine, drawShip, glow, mix, roundRect, withAlpha } from './draw.ts';
 import { burst, spray } from './fx.ts';
@@ -47,6 +48,8 @@ export interface PlanetHooks {
 	select: (cell: number | null) => void;
 	changed: () => void;
 	expanded?: () => void;
+	/** A tap on bare ore with no tool: mine it by hand. */
+	mine?: (cell: number) => void;
 }
 
 const ZOOM_MIN = 0.5;
@@ -55,6 +58,8 @@ const ZOOM_MAX = 3;
 interface Anim {
 	kind: 'up' | 'down';
 	t: number;
+	/** the pad it leaves from or lands on */
+	pad: number;
 }
 
 const idx = cellIdx;
@@ -110,6 +115,7 @@ export class PlanetView {
 		this.pi = pi;
 		this.selected = null;
 		this.build.drag = null;
+		this.build.pending = null;
 		this.shipAnims = [];
 		this.boardKey = '';
 		this.zoom = 1;
@@ -268,8 +274,8 @@ export class PlanetView {
 		else burst(s.x, s.y, col, 5, 70, { size: 2.2, life: 0.4 });
 	}
 
-	onShip(kind: 'up' | 'down') {
-		this.shipAnims.push({ kind, t: 0 });
+	onShip(kind: 'up' | 'down', pad: number) {
+		this.shipAnims.push({ kind, t: 0, pad });
 	}
 
 	// ---------- drawing ----------
@@ -304,9 +310,9 @@ export class PlanetView {
 		for (let y = box.y0; y <= box.y1; y++) {
 			for (let x = box.x0; x <= box.x1; x++) {
 				const i = idx(x, y);
-				if (tiles[i] !== TILE_ORE || p.cells[i] || !inPlay(x, y, p)) continue;
+				if (!isOreTile(tiles[i]) || p.cells[i] || !inPlay(x, y, p)) continue;
 				const tw = Math.sin(time * 2 + i * 1.7);
-				if (tw > 0.6) glow(ctx, (x - box.x0 + 0.5) * s, (y - box.y0 + 0.5) * s, s * 0.5, def.color, (tw - 0.6) * 1.2);
+				if (tw > 0.6) glow(ctx, (x - box.x0 + 0.5) * s, (y - box.y0 + 0.5) * s, s * 0.5, PLANETS[orePlanetAt(this.pi, tiles[i])].color, (tw - 0.6) * 1.2);
 			}
 		}
 
@@ -364,13 +370,22 @@ export class PlanetView {
 		for (let i = 0; i < p.cells.length; i++) {
 			const m = p.cells[i];
 			if (!m || m.t === 'belt' || m.t === 'cross' || m.t === 'bridge') continue;
-			drawMachine(ctx, { t: m.t, d: m.d, lv: m.lv, glow: m.glow || 0, prog: m.job ? m.prog : 0 }, this.tileX(i) * s, this.tileY(i) * s, s, time);
-			if (m.t === 'pad') this.drawPad(ctx, g, i, time, dt);
+			if (m.t === 'pad') {
+				// A pad is one big machine: draw it once, from its top-left cell.
+				if (m.link === i) {
+					drawMachine(ctx, { t: 'pad', d: 0, lv: 1, glow: 0, prog: 0 }, this.tileX(i) * s, this.tileY(i) * s, s * PAD_SIZE, time);
+					this.drawPad(ctx, g, i, time, dt);
+				}
+				const b = blockOf.get(i);
+				if (b) blink(ctx, i, s, b.kind === 'dead' ? RED : AMBER, time, 2, this.offX, this.offY);
+				continue;
+			}
+			drawMachine(ctx, { t: m.t, d: m.d, lv: m.lv, glow: m.glow || 0, prog: m.job ? m.prog : 0, recipe: m.recipe }, this.tileX(i) * s, this.tileY(i) * s, s, time);
 			const b = blockOf.get(i);
 			// blocked: red blink for a dead end, amber for a backup
 			if (b) blink(ctx, i, s, b.kind === 'dead' ? RED : AMBER, time, 2, this.offX, this.offY);
 			// items waiting inside, as small dots
-			if (m.out.length && m.t !== 'pad') drawItem(ctx, m.out[0], this.tileX(i) * s + s * 0.8, this.tileY(i) * s + s * 0.8, s * 0.09);
+			if (m.out.length) drawItem(ctx, m.out[0], this.tileX(i) * s + s * 0.8, this.tileY(i) * s + s * 0.8, s * 0.09);
 		}
 		// items this machine cannot use, sliding across on top of it
 		for (let i = 0; i < p.cells.length; i++) {
@@ -462,12 +477,14 @@ export class PlanetView {
 
 	private drawPad(ctx: CanvasRenderingContext2D, g: Game, i: number, time: number, dt: number) {
 		const p = g.planets[this.pi];
-		const s = this.ts;
-		const x = (this.tileX(i) + 0.5) * s;
-		const y = (this.tileY(i) + 0.5) * s;
+		const pad = p.pads.find((pd) => pd.at === i);
+		if (!pad) return;
+		const s = this.ts * PAD_SIZE;
+		const x = (this.tileX(i) + PAD_SIZE / 2) * this.ts;
+		const y = (this.tileY(i) + PAD_SIZE / 2) * this.ts;
 		// stock ring
 		const cap = padCap(p);
-		const fill = Math.min(1, p.pad.length / cap);
+		const fill = Math.min(1, pad.items.length / cap);
 		if (fill > 0) {
 			ctx.beginPath();
 			ctx.arc(x, y, s * 0.46, -Math.PI / 2, -Math.PI / 2 + fill * Math.PI * 2);
@@ -475,12 +492,13 @@ export class PlanetView {
 			ctx.lineWidth = s * 0.07;
 			ctx.stroke();
 		}
-		const docked = p.ships.find((sh) => sh.ph === 0);
-		const sz = s * 0.3;
+		const docked = p.ships.find((sh, k) => sh.ph === 0 && shipPad(p, k) === pad);
+		const sz = this.ts * 0.45;
 		const upAngle = this.rot ? Math.PI : -Math.PI / 2;
 		// takeoff / landing animations
 		for (let k = this.shipAnims.length - 1; k >= 0; k--) {
 			const a = this.shipAnims[k];
+			if (a.pad !== i) continue;
 			a.t += dt;
 			const T = 0.9;
 			if (a.t > T) {
@@ -494,10 +512,10 @@ export class PlanetView {
 			// "Up" on screen: in the turned grid that is toward -x.
 			const ux = this.rot ? -1 : 0;
 			const uy = this.rot ? 0 : -1;
-			drawShip(ctx, x + ux * lift * s * 2.2, y + uy * lift * s * 2.2, upAngle, sz * scale, PLANETS[this.pi].color, 1, time);
+			drawShip(ctx, x + ux * lift * this.ts * 2.2, y + uy * lift * this.ts * 2.2, upAngle, sz * scale, PLANETS[this.pi].color, 1, time);
 			ctx.globalAlpha = 1;
 		}
-		if (docked && !this.shipAnims.some((a) => a.kind === 'down')) {
+		if (docked && !this.shipAnims.some((a) => a.kind === 'down' && a.pad === i)) {
 			const load = docked.cargo.length / shipCap(p);
 			glow(ctx, x, y, s * 0.6, PLANETS[this.pi].color, 0.3 + load * 0.5);
 			drawShip(ctx, x, y + Math.sin(time * 3) * s * 0.02, upAngle, sz, PLANETS[this.pi].color, 0, time);
@@ -517,8 +535,11 @@ export class PlanetView {
 		}
 		// selection
 		if (this.selected !== null) {
-			const c = this.selected;
-			roundRect(ctx, this.tileX(c) * s - 2, this.tileY(c) * s - 2, s + 4, s + 4, s * 0.22);
+			const sel = p.cells[this.selected];
+			const big = sel?.t === 'pad' && sel.link !== undefined;
+			const c = big ? sel.link! : this.selected;
+			const w = big ? s * PAD_SIZE : s;
+			roundRect(ctx, this.tileX(c) * s - 2, this.tileY(c) * s - 2, w + 4, w + 4, s * 0.22);
 			ctx.strokeStyle = '#ffffff';
 			ctx.lineWidth = 2;
 			ctx.setLineDash([6, 4]);
@@ -526,16 +547,26 @@ export class PlanetView {
 			ctx.stroke();
 			ctx.setLineDash([]);
 		}
-		const d = this.build.drag;
+		const pre = this.build.preview();
+		// the first tap of a line or bridge
+		if (pre) {
+			const a = pre.path[0];
+			const pulse = 0.55 + 0.45 * Math.sin(time * 6);
+			roundRect(ctx, this.tileX(a) * s - 1, this.tileY(a) * s - 1, s + 2, s + 2, s * 0.2);
+			ctx.strokeStyle = withAlpha('#ffe58a', pulse);
+			ctx.lineWidth = 3;
+			ctx.stroke();
+		}
 		// belt path preview
-		if (d && d.mode === 'belt' && (d.moved || this.tool === 'belt')) {
-			const dirs = this.build.pathDirs(g, d.path);
-			const cross = this.build.crossings(g, d.path);
+		if (pre && pre.kind === 'belt') {
+			const path = pre.path;
+			const dirs = this.build.pathDirs(g, path);
+			const cross = this.build.crossings(g, path);
 			let cost = 0;
 			const price = buildCost(g, this.pi, 'belt');
 			const tiles = tilesOf(this.pi, g.blasted[this.pi]);
-			for (let k = 0; k < d.path.length; k++) {
-				const c = d.path[k];
+			for (let k = 0; k < path.length; k++) {
+				const c = path[k];
 				const m = p.cells[c];
 				if (cross.has(k)) {
 					cost += buildCost(g, this.pi, 'cross');
@@ -547,7 +578,7 @@ export class PlanetView {
 				}
 				const bad = tiles[c] === TILE_ROCK;
 				if (m && m.t !== 'belt') continue;
-				if (m && k === d.path.length - 1 && k > 0) continue;
+				if (m && k === path.length - 1 && k > 0) continue;
 				if (!m && !bad) cost += price;
 				const ok = !bad && g.credits >= cost;
 				roundRect(ctx, this.tileX(c) * s + 1, this.tileY(c) * s + 1, s - 2, s - 2, s * 0.15);
@@ -556,12 +587,12 @@ export class PlanetView {
 				drawBelt(ctx, dirs[k], -1, this.tileX(c) * s, this.tileY(c) * s, s, (time * 1.5) % 1, 0.75);
 			}
 			this.previewCost = cost;
-			this.previewAt = d.path[d.path.length - 1];
+			this.previewAt = path[path.length - 1];
 		} else this.previewCost = -1;
 		// bridge preview
-		if (d && d.mode === 'bridge') {
-			const a = d.path[0];
-			const b = d.path.length === 2 ? d.path[1] : -1;
+		if (pre && pre.kind === 'bridge') {
+			const a = pre.path[0];
+			const b = pre.path.length === 2 ? pre.path[1] : -1;
 			const check = b >= 0 ? canBridge(g, this.pi, a, b) : null;
 			const col = !check || check.ok ? '#5ef2ff' : '#ff5d73';
 			for (const c of b >= 0 ? [a, b] : [a]) {
@@ -579,10 +610,11 @@ export class PlanetView {
 				drawBridgeEnd(ctx, dd, true, this.tileX(b) * s, this.tileY(b) * s, s, t, 0.7);
 				drawBridgeDeck(ctx, (this.tileX(a) + 0.5) * s, (this.tileY(a) + 0.5) * s, (this.tileX(b) + 0.5) * s, (this.tileY(b) + 0.5) * s, s, t, 0.7);
 				this.ghost = { cell: b, ok: check!.ok, text: check!.ok ? fmtShort(check!.cost) : check!.why };
-			} else this.ghost = { cell: a, ok: true, text: 'Drag to the far end' };
+			} else this.ghost = { cell: a, ok: true, text: 'Tap the far end' };
 			return;
 		}
-		if (!d && this.hover !== null && this.tool === 'bridge') {
+		if (pre && pre.kind === 'belt' && pre.path.length === 1) this.ghost = { cell: pre.path[0], ok: true, text: 'Tap where it ends' };
+		if (!pre && this.hover !== null && this.tool === 'bridge') {
 			const c = this.hover;
 			roundRect(ctx, this.tileX(c) * s + 1, this.tileY(c) * s + 1, s - 2, s - 2, s * 0.15);
 			ctx.strokeStyle = withAlpha('#5ef2ff', 0.6);
@@ -592,10 +624,20 @@ export class PlanetView {
 			return;
 		}
 		// machine ghost
-		const ghostCell = d && d.mode === 'machine' ? d.path[0] : !d ? this.hover : null;
-		if (ghostCell !== null && this.tool && this.tool !== 'remove' && this.tool !== 'belt') {
-			const check = canPlace(g, this.pi, this.tileX(ghostCell), this.tileY(ghostCell), this.tool);
-			const dir = autoDir(g, this.pi, this.tileX(ghostCell), this.tileY(ghostCell), 0);
+		const ghostCell = pre ? null : this.hover;
+		if (ghostCell !== null && this.tool === 'pad') {
+			const check = canPlace(g, this.pi, cellX(ghostCell), cellY(ghostCell), 'pad');
+			roundRect(ctx, this.tileX(ghostCell) * s + 1, this.tileY(ghostCell) * s + 1, s * PAD_SIZE - 2, s * PAD_SIZE - 2, s * 0.2);
+			ctx.fillStyle = withAlpha(check.ok ? '#5ef2ff' : '#ff5d73', 0.22);
+			ctx.fill();
+			ctx.globalAlpha = 0.6;
+			drawMachine(ctx, { t: 'pad', d: 0, lv: 1, glow: 0, prog: 0 }, this.tileX(ghostCell) * s, this.tileY(ghostCell) * s, s * PAD_SIZE, time);
+			ctx.globalAlpha = 1;
+			this.ghost = { cell: ghostCell, ok: check.ok, text: check.ok ? 'Place pad' : check.why };
+		} else if (ghostCell !== null && this.tool && this.tool !== 'remove' && this.tool !== 'belt') {
+			const check = canPlace(g, this.pi, cellX(ghostCell), cellY(ghostCell), this.tool);
+			const here = p.cells[ghostCell];
+			const dir = here?.t === 'belt' ? here.d : autoDir(g, this.pi, cellX(ghostCell), cellY(ghostCell), 0);
 			roundRect(ctx, this.tileX(ghostCell) * s + 1, this.tileY(ghostCell) * s + 1, s - 2, s - 2, s * 0.15);
 			ctx.fillStyle = withAlpha(check.ok ? '#5ef2ff' : '#ff5d73', 0.22);
 			ctx.fill();
@@ -606,7 +648,7 @@ export class PlanetView {
 			drawMachine(ctx, { t: this.tool, d: dir, lv: 1, glow: 0, prog: 0 }, this.tileX(ghostCell) * s, this.tileY(ghostCell) * s, s, time);
 			ctx.globalAlpha = 1;
 			this.ghost = { cell: ghostCell, ok: check.ok, text: check.ok ? fmtShort(check.cost) : check.why };
-		} else if (ghostCell !== null && this.tool === 'belt' && !d) {
+		} else if (ghostCell !== null && this.tool === 'belt') {
 			roundRect(ctx, this.tileX(ghostCell) * s + 1, this.tileY(ghostCell) * s + 1, s - 2, s - 2, s * 0.15);
 			ctx.strokeStyle = withAlpha('#5ef2ff', 0.6);
 			ctx.lineWidth = 1.5;
@@ -640,11 +682,10 @@ export class PlanetView {
 		ctx.textAlign = 'center';
 		ctx.textBaseline = 'middle';
 		const p = g.planets[this.pi];
-		const padCell = p.cells.findIndex((m) => m?.t === 'pad');
-		if (padCell >= 0) {
-			const c = this.cellCenter(padCell);
-			const n = p.pad.length;
-			if (n > 0) label(ctx, c.x, c.y + this.ts * 0.62, `${n}`, '#5ef2ff', 11);
+		for (const pd of p.pads) {
+			const c = this.toScreen(this.tileX(pd.at) + PAD_SIZE / 2, this.tileY(pd.at) + PAD_SIZE / 2);
+			const n = pd.items.length;
+			if (n > 0) label(ctx, c.x, c.y + this.ts * this.zoom * 1.1, `${n}`, '#5ef2ff', 11);
 		}
 		if (this.ghost) {
 			const c = this.cellCenter(this.ghost.cell);
@@ -678,8 +719,8 @@ export class PlanetView {
 			ctx.stroke();
 			ctx.setLineDash([]);
 			for (const c of plotCells(plot)) {
-				if (tiles[c] !== TILE_ORE) continue;
-				ctx.fillStyle = withAlpha(def.color, afford ? 0.28 : 0.16);
+				if (!isOreTile(tiles[c])) continue;
+				ctx.fillStyle = withAlpha(PLANETS[orePlanetAt(this.pi, tiles[c])].color, afford ? 0.28 : 0.16);
 				ctx.beginPath();
 				ctx.arc((cellX(c) - this.offX + 0.5) * s, (cellY(c) - this.offY + 0.5) * s, s * 0.16, 0, Math.PI * 2);
 				ctx.fill();
@@ -735,10 +776,11 @@ export class PlanetView {
 				roundRect(g, x0 + 1.5, y0 + 1.5, s - 3, s - 3, s * 0.14);
 				g.fillStyle = (x + y) % 2 ? ground : mix(ground, '#ffffff', 0.025);
 				g.fill();
-				if (tiles[i] === TILE_ORE) {
-				g.fillStyle = withAlpha(def.color, 0.12);
+				if (isOreTile(tiles[i])) {
+				const ore = PLANETS[orePlanetAt(this.pi, tiles[i])];
+				g.fillStyle = withAlpha(ore.color, 0.12);
 				g.fill();
-				g.strokeStyle = withAlpha(def.color, 0.45);
+				g.strokeStyle = withAlpha(ore.color, 0.45);
 				g.lineWidth = 1.2;
 				g.stroke();
 				for (let k = 0; k < 3; k++) {
@@ -751,14 +793,14 @@ export class PlanetView {
 					g.lineTo(px, py + cs * 0.8);
 					g.lineTo(px - cs, py);
 					g.closePath();
-					g.fillStyle = def.color;
+					g.fillStyle = ore.color;
 					g.fill();
 					g.beginPath();
 					g.moveTo(px, py - cs * 1.4);
 					g.lineTo(px + cs, py);
 					g.lineTo(px, py);
 					g.closePath();
-					g.fillStyle = def.light;
+					g.fillStyle = ore.light;
 					g.fill();
 				}
 			} else if (tiles[i] === TILE_ROCK && blasted.includes(i)) {

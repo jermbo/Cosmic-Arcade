@@ -6,6 +6,7 @@ import { APP_VERSION } from '../version.ts';
 import { initAudio, setVolumes, sfx } from '../audio.ts';
 import { PLANETS } from '../content/planets.ts';
 import { boughtPlots, viewBounds } from '../core/grid.ts';
+import { padsToPlace } from '../core/pads.ts';
 import { events, setEvents } from '../core/events.ts';
 import { resetIncome } from '../core/income.ts';
 import { catchUp, offlineCapHours } from '../core/tick.ts';
@@ -17,6 +18,7 @@ import { openConfirmNew } from './panels/confirm-new.ts';
 import { openCrew } from './panels/crew.ts';
 import { openNova } from './panels/nova.ts';
 import { openPause } from './panels/pause.ts';
+import { openParts } from './panels/parts.ts';
 import { openResearch } from './panels/research.ts';
 import { openSettings } from './panels/settings.ts';
 import { openShips } from './panels/ships.ts';
@@ -171,8 +173,26 @@ export function applySettings() {
 export function updatePlanetHeader() {
 	const pi = pv.pi;
 	const p = session.g.planets[pi];
-	ui.pvSub.textContent = `${boughtPlots(p) + 1} plot${boughtPlots(p) ? 's' : ''} · tap a dashed plot to buy land · drag off-land or two fingers to pan`;
+	const place = padsToPlace(p);
+	ui.pvSub.textContent = place
+		? `${place} new pad${place > 1 ? 's' : ''} to place · pick the Pad tool`
+		: `${boughtPlots(p) + 1} plot${boughtPlots(p) ? 's' : ''} · tap ore to mine · drag to look around`;
 	ui.survey.hidden = true;
+	const open = session.g.planets.filter((pl) => pl.unlocked).length;
+	$('btn-prev-planet').hidden = open < 2;
+	$('btn-next-planet').hidden = open < 2;
+}
+
+/** Goes to the next (or the previous) planet that is open. */
+export function stepPlanet(dir: 1 | -1) {
+	const n = PLANETS.length;
+	for (let k = 1; k < n; k++) {
+		const pi = (pv.pi + dir * k + n) % n;
+		if (session.g.planets[pi].unlocked) {
+			toPlanet(pi);
+			return;
+		}
+	}
 }
 
 export function toSpace() {
@@ -195,6 +215,8 @@ export function toPlanet(pi: number) {
 	ui.pvTop.hidden = false;
 	ui.toolbar.hidden = false;
 	pv.open(pi);
+	pv.tool = null;
+	select(null);
 	ui.pvName.textContent = PLANETS[pi].name;
 	ui.pvName.style.color = PLANETS[pi].light;
 	updatePlanetHeader();
@@ -232,6 +254,9 @@ export function initScreens() {
 		toSpace();
 	});
 
+	$('btn-prev-planet').addEventListener('click', () => stepPlanet(-1));
+	$('btn-next-planet').addEventListener('click', () => stepPlanet(1));
+
 	$('btn-ships').addEventListener('click', () => {
 		sfx.click();
 		openShips(pv.pi);
@@ -245,6 +270,11 @@ export function initScreens() {
 	$('btn-research').addEventListener('click', () => {
 		sfx.click();
 		openResearch();
+	});
+
+	$('btn-parts').addEventListener('click', () => {
+		sfx.click();
+		openParts();
 	});
 
 	$('btn-nova').addEventListener('click', () => {

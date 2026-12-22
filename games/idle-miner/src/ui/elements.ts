@@ -12,6 +12,7 @@ export const ui = {
 	dust: $('dust'),
 	dustN: $('dust-n'),
 	research: $('btn-research'),
+	parts: $('btn-parts'),
 	nova: $('btn-nova'),
 	goal: $('goal'),
 	goalTag: $('goal-tag'),

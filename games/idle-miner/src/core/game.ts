@@ -2,9 +2,11 @@
 
 import type { CrewId } from '../content/crew.ts';
 import type { MachineType } from '../content/machines.ts';
+import type { PartId, PartMode } from '../content/parts.ts';
 import type { PerkId } from '../content/perks.ts';
 import type { ResearchId } from '../content/research.ts';
 import type { ShipUpgrade } from '../content/ships.ts';
+import type { TreeId } from '../content/tree.ts';
 import type { Dir } from './direction.ts';
 
 export interface BeltItem {
@@ -39,10 +41,12 @@ export interface Machine {
 	thru?: BeltItem[];
 	/** blocked for a while (seconds), for hints */
 	stuck?: number;
-	/** bridge only: the cell of the other end */
+	/** bridge: the cell of the other end. pad: the top-left cell of the pad, which keys its stock. */
 	link?: number;
 	/** bridge only: true for the end items come out of */
 	end?: boolean;
+	/** assembler only: the part it makes */
+	recipe?: PartId;
 }
 
 export interface Ship {
@@ -53,10 +57,19 @@ export interface Ship {
 	wait: number;
 }
 
+/** A launch pad: PAD_SIZE × PAD_SIZE cells, with its own stock. Ship n loads at pad n. */
+export interface Pad {
+	/** the top-left cell */
+	at: number;
+	/** items waiting for a ship */
+	items: number[];
+}
+
 export interface PlanetState {
 	unlocked: boolean;
 	cells: (Machine | null)[];
-	pad: number[];
+	/** The first pad comes with the planet. Each extra ship brings one more, for the player to place. */
+	pads: Pad[];
 	ships: Ship[];
 	up: Record<ShipUpgrade, number>;
 	/** counts of each machine bought, for prices */
@@ -87,6 +100,10 @@ export interface Game {
 	map: number;
 	/** per planet: rock cells that were blasted away. Kept through a nova. */
 	blasted: number[][];
+	/** per planet: stone a grinder bot took from each rock cell. A rock with ROCK_STONE taken is gone, and in blasted. Kept through a nova. */
+	worn: Record<number, number>[];
+	/** which item numbers the save uses (see KIND_VERSION) */
+	kinds: number;
 	credits: number;
 	/** earned this run */
 	runEarned: number;
@@ -99,6 +116,12 @@ export interface Game {
 	/** crew slots bought with stardust. Kept through a nova. */
 	slots: number;
 	research: Record<ResearchId, number>;
+	/** parts kept at home, for the skill tree. Reset by a nova. */
+	parts: Record<PartId, number>;
+	/** what to do with each part that comes home. Kept through a nova. */
+	partMode: Record<PartId, PartMode>;
+	/** skill tree nodes bought. Kept through a nova. */
+	tree: TreeId[];
 	planets: PlanetState[];
 	goals: string[];
 	unlocks: string[];

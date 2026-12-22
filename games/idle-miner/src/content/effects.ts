@@ -21,7 +21,7 @@ export type Stat =
 export type Power =
 	// Tap a rock with the Remove tool to clear it.
 	| 'blastRocks'
-	// Drag a belt line straight across a belt to make a crossing.
+	// Lay a belt line straight across a belt to make a crossing.
 	| 'beltCrossings'
 	// The final project: the game shows its ending.
 	| 'lightBeacon'

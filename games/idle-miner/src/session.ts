@@ -2,14 +2,19 @@
 
 import type { Game } from './core/game.ts';
 import { clearPlanetTileCache } from './core/planet-map.ts';
-import { loadGame } from './core/save.ts';
+import { exampleGame } from './core/example.ts';
+import { loadGame, stopSaving } from './core/save.ts';
 import { newGame } from './core/state.ts';
 
 clearPlanetTileCache();
-const saved = loadGame();
+
+/** `?debug` in the address opens an example game, and nothing is loaded or saved. */
+export const debug = new URLSearchParams(window.location.search).has('debug');
+if (debug) stopSaving();
+const saved = debug ? null : loadGame();
 
 export const session = {
-	g: saved ?? newGame(),
+	g: debug ? exampleGame() : (saved ?? newGame()),
 	hadSave: !!saved,
 	started: false,
 	view: 'space' as 'space' | 'planet',

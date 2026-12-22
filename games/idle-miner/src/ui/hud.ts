@@ -65,6 +65,7 @@ export function updateHud() {
 	ui.dust.hidden = session.g.stardust <= 0;
 	ui.dustN.textContent = String(session.g.stardust);
 	ui.research.hidden = !session.g.unlocks.includes('research');
+	ui.parts.hidden = !session.g.unlocks.includes('parts');
 	ui.nova.hidden = !session.g.unlocks.includes('prestige');
 	ui.crew.hidden = !session.g.unlocks.includes('crew');
 	ui.nova.classList.toggle('is-ready', canPrestige(session.g) && prestigeGain(session.g) >= Math.max(1, session.g.stardust));

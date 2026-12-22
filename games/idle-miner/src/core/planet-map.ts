@@ -3,13 +3,15 @@
 import { PLANET_MAP as M } from '../content/planet-maps.ts';
 import type { RandomCount } from '../content/planet-maps.ts';
 import { PLANETS } from '../content/planets.ts';
-import { TILE_GROUND, TILE_ORE, TILE_ROCK } from './tiles.ts';
+import { PAD_SIZE } from '../content/machines.ts';
+import { TILE_GROUND, TILE_ORE, TILE_ROCK, TILE_VEIN } from './tiles.ts';
+import { planetIndex } from './planet-id.ts';
 import { MAX_CELLS, MAX_COLS, MAX_ROWS, PLOT_RADIUS, PLOTS, cellIdx, inStride, plotBounds, plotIdx, plotRing } from './grid.ts';
 import type { Bounds } from './grid.ts';
 import { plotDoors, plotIssues, validatePlanetTiles } from './tile-access.ts';
 
 /** Bump when baseTilesOf changes, so saves made on the old maps get fixed up on load. */
-export const MAP_VERSION = 2;
+export const MAP_VERSION = 3;
 
 function rng(seed: number) {
 	let a = seed >>> 0;
@@ -48,6 +50,35 @@ export function tilesOf(index: number, blasted?: readonly number[]): Uint8Array 
 	return tiles;
 }
 
+/** Turns a share of the ore patches into the second ore. Patches touch only by diagonals at most, so each is one piece. */
+function placeVeins(tiles: Uint8Array, r: () => number, share: number) {
+	const seen = new Uint8Array(MAX_CELLS);
+	for (let c = 0; c < MAX_CELLS; c++) {
+		if (tiles[c] !== TILE_ORE || seen[c]) continue;
+		const patch = [c];
+		seen[c] = 1;
+		for (let i = 0; i < patch.length; i++) {
+			const x = patch[i] % MAX_COLS;
+			const y = (patch[i] / MAX_COLS) | 0;
+			for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+				if (!inStride(x + dx, y + dy)) continue;
+				const n = cellIdx(x + dx, y + dy);
+				if (tiles[n] === TILE_ORE && !seen[n]) {
+					seen[n] = 1;
+					patch.push(n);
+				}
+			}
+		}
+		if (r() < share) for (const n of patch) tiles[n] = TILE_VEIN;
+	}
+}
+
+/** The planet whose ore a drill digs on this tile of planet pi. */
+export function orePlanetAt(pi: number, tile: number): number {
+	const vein = PLANETS[pi].vein;
+	return tile === TILE_VEIN && vein ? planetIndex(vein.ore) : pi;
+}
+
 /** The ground of a planet as first made: ore, rock, plain. Same every time for a planet. */
 export function baseTilesOf(index: number): Uint8Array {
 	if (tileCache[index]) return tileCache[index];
@@ -55,7 +86,8 @@ export function baseTilesOf(index: number): Uint8Array {
 	const r = rng(def.seed * M.seedFactor);
 	const tiles = new Uint8Array(MAX_CELLS);
 	const [px, py] = def.pad;
-	const nearPad = (x: number, y: number) => Math.abs(x - px) <= M.padClearance && Math.abs(y - py) <= M.padClearance;
+	const nearPad = (x: number, y: number) =>
+		x >= px - M.padClearance && x <= px + PAD_SIZE - 1 + M.padClearance && y >= py - M.padClearance && y <= py + PAD_SIZE - 1 + M.padClearance;
 	const free = (x: number, y: number) =>
 		x >= 0 && y >= 0 && x < MAX_COLS && y < MAX_ROWS && !nearPad(x, y) && tiles[cellIdx(x, y)] === TILE_GROUND;
 	const inBox = (b: Bounds, x: number, y: number) => x >= b.x0 && y >= b.y0 && x <= b.x1 && y <= b.y1;
@@ -143,6 +175,7 @@ export function baseTilesOf(index: number): Uint8Array {
 		placeOre(plot, b, doors, ore);
 		placeRocks(plot, b, doors, rocks + Math.floor(index / M.extraRockEveryPlanets));
 	}
+	if (def.vein) placeVeins(tiles, r, def.vein.share);
 	const issues = validatePlanetTiles(tiles, px, py);
 	if (issues.length) {
 		const msg = issues.map((i) => `cell ${i.cell} ${i.reason}`).join(', ');

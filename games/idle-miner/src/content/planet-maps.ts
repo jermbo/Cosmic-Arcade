@@ -25,14 +25,14 @@ export const PLANET_MAP = {
 	richChance: { base: 0.15, perRing: 0.12 },
 
 	/** Land that is mostly rock. Its chance comes after the chance of rich land. */
-	rocky: { ore: { min: 0, spread: 3 }, rocks: { min: 6, spread: 5 } } as PlotKind,
-	rockyChance: 0.3,
+	rocky: { ore: { min: 0, spread: 3 }, rocks: { min: 4, spread: 4 } } as PlotKind,
+	rockyChance: 0.25,
 
 	/** Every other plot. */
 	plain: { ore: { min: 2, spread: 4 }, rocks: { min: 2, spread: 3 } } as PlotKind,
 
 	/** Later planets have more rock: one more per plot for each this many planets before them. */
-	extraRockEveryPlanets: 2,
+	extraRockEveryPlanets: 3,
 
 	/** Ore comes in patches of this many tiles. */
 	patchSize: { min: 2, spread: 3 } as RandomCount,

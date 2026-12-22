@@ -1,6 +1,8 @@
 // A fresh game: its planets, machines and ships, at the start or after a nova.
 
 import type { CrewId } from '../content/crew.ts';
+import { PART_IDS, PART_MODE_DEFAULT } from '../content/parts.ts';
+import type { PartId, PartMode } from '../content/parts.ts';
 import type { MachineType } from '../content/machines.ts';
 import { NOVA_KIT } from '../content/nova.ts';
 import { PLANETS } from '../content/planets.ts';
@@ -10,6 +12,8 @@ import type { Dir } from './direction.ts';
 import type { Game, Machine, PlanetState, Settings, Ship } from './game.ts';
 import { CENTER_PLOT, MAX_CELLS, cellIdx } from './grid.ts';
 import { MAP_VERSION } from './planet-map.ts';
+import { KIND_VERSION } from './items.ts';
+import { layPad, padCells } from './pads.ts';
 import { hasPower, startUnlocks, statAdd } from './effects.ts';
 
 export function makeShip(): Ship {
@@ -23,10 +27,10 @@ export function makeMachine(t: MachineType, d: Dir): Machine {
 export function makePlanet(index: number, unlocked: boolean, extraShips: number): PlanetState {
 	const cells: (Machine | null)[] = new Array(MAX_CELLS).fill(null);
 	const [px, py] = PLANETS[index].pad;
-	cells[cellIdx(px, py)] = makeMachine('pad', 0);
+	const pads = [layPad(cells, cellIdx(px, py))];
 	const ships: Ship[] = [];
 	for (let i = 0; i < 1 + extraShips; i++) ships.push(makeShip());
-	return { unlocked, cells, pad: [], ships, up: { ships: 0, speed: 0, cargo: 0 }, built: {}, plots: [CENTER_PLOT] };
+	return { unlocked, cells, pads, ships, up: { ships: 0, speed: 0, cargo: 0 }, built: {}, plots: [CENTER_PLOT] };
 }
 
 export function defaultSettings(): Settings {
@@ -45,10 +49,16 @@ export function noResearch(): Record<ResearchId, number> {
 	return Object.fromEntries(Object.keys(RESEARCH).map((id) => [id, 0])) as Record<ResearchId, number>;
 }
 
+/** Each part at one value. */
+export function partsOf<T>(v: T): Record<PartId, T> {
+	return Object.fromEntries(PART_IDS.map((id) => [id, v])) as Record<PartId, T>;
+}
+
 export function newGame(keep?: Game): Game {
 	const perks = keep ? keep.perks : {};
-	// A new run has no research yet, so only the perks count.
-	const owned = { research: noResearch(), perks };
+	const tree = keep ? keep.tree.slice() : [];
+	// A new run has no research yet, so only the perks and the skill tree count.
+	const owned = { research: noResearch(), perks, tree };
 	const extra = statAdd(owned, 'extraShips');
 	const g: Game = {
 		v: 1,
@@ -61,7 +71,12 @@ export function newGame(keep?: Game): Game {
 		crewAt: keep ? crewHome(keep.crewAt) : {},
 		slots: keep ? keep.slots : 0,
 		research: noResearch(),
+		parts: partsOf(0),
+		partMode: keep ? { ...keep.partMode } : partsOf<PartMode>(PART_MODE_DEFAULT),
+		tree,
 		blasted: keep ? keep.blasted.map((a) => a.slice()) : PLANETS.map(() => []),
+		worn: keep ? keep.worn.map((w) => ({ ...w })) : PLANETS.map(() => ({})),
+		kinds: KIND_VERSION,
 		planets: PLANETS.map((_, i) => makePlanet(i, i === 0, extra)),
 		goals: [],
 		unlocks: [],
@@ -75,8 +90,17 @@ export function newGame(keep?: Game): Game {
 	if (keep && hasPower(owned, 'keepFactory')) {
 		const old = keep.planets[0];
 		const p = g.planets[0];
-		// The layout comes back at level 1. Kept machines keep their count for prices.
-		p.cells = old.cells.map((m) => (m ? makeMachine(m.t, m.d) : null));
+		// The layout comes back at level 1. Kept machines keep their count for prices. Pads stay where they were.
+		p.cells = old.cells.map((m) => (m && m.t !== 'pad' ? makeMachine(m.t, m.d) : null));
+		p.pads = [];
+		for (const pd of old.pads.slice(0, p.ships.length)) {
+			if (padCells(pd.at).every((c) => !p.cells[c])) p.pads.push(layPad(p.cells, pd.at));
+		}
+		if (!p.pads.length) {
+			const [px, py] = PLANETS[0].pad;
+			for (const c of padCells(cellIdx(px, py))) p.cells[c] = null;
+			p.pads.push(layPad(p.cells, cellIdx(px, py)));
+		}
 		p.built = { ...old.built };
 		p.plots = old.plots.slice();
 	}

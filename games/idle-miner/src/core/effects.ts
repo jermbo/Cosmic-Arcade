@@ -1,14 +1,16 @@
 // What the research and the perks that a player owns add up to.
 
 import type { Effect, Power, Stat } from '../content/effects.ts';
+import { TREE } from '../content/tree.ts';
 import { PERKS } from '../content/perks.ts';
 import type { PerkId } from '../content/perks.ts';
+import type { TreeId } from '../content/tree.ts';
 import { RESEARCH } from '../content/research.ts';
 import type { ResearchId } from '../content/research.ts';
 import type { Game } from './game.ts';
 
 /** What a player owns: research levels and perks. */
-export type Owned = Pick<Game, 'research' | 'perks'>;
+export type Owned = Pick<Game, 'research' | 'perks'> & { tree?: Game['tree'] };
 
 /** The sum of every "add" effect on a stat. 0 when nothing adds to it. */
 export function statAdd(owned: Owned, stat: Stat): number {
@@ -41,8 +43,9 @@ export function grantsPower(effects: Effect[], power: Power): boolean {
 	return effects.some((e) => 'power' in e && e.power === power);
 }
 
-/** Each effect of the research and perks, with its level: the research level, or 1 for an owned perk. */
+/** Each effect of the research, perks and skill tree, with its level: the research level, or 1 for an owned perk or node. */
 function* ownedEffects(owned: Owned): Generator<[Effect, number]> {
 	for (const id of Object.keys(RESEARCH) as ResearchId[]) for (const effect of RESEARCH[id].effects) yield [effect, owned.research[id]];
 	for (const id of Object.keys(PERKS) as PerkId[]) for (const effect of PERKS[id].effects) yield [effect, owned.perks[id] ? 1 : 0];
+	for (const id of Object.keys(TREE) as TreeId[]) for (const effect of TREE[id].effects) yield [effect, owned.tree?.includes(id) ? 1 : 0];
 }

@@ -992,6 +992,11 @@ svg {
 	min-width: 96px;
 }
 
+.panel__sub {
+	margin: 18px 0 8px;
+	font-size: 17px;
+}
+
 .row--done {
 	opacity: 0.6;
 }
@@ -1393,6 +1398,8 @@ svg {
 
 	.hud__actions {
 		margin-left: 0;
+		/* Its own row, so more buttons do not squeeze the credits. */
+		flex: 1 0 100%;
 	}
 
 	.hud .pill span {
@@ -1519,4 +1526,47 @@ svg {
 	.stats:has(> :nth-child(3):last-child) {
 		grid-template-columns: repeat(3, 1fr);
 	}
+}
+
+/* Planet name with the arrows to step between open planets. */
+.pv-top__nav {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: 2px;
+}
+
+.pv-top__step {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 36px;
+	height: 40px;
+	border: 0;
+	border-radius: var(--radius);
+	background: transparent;
+	color: var(--muted);
+	cursor: pointer;
+}
+
+.pv-top__step:hover,
+.pv-top__step:focus-visible {
+	color: var(--text);
+	background: rgba(255, 255, 255, 0.06);
+}
+
+.pv-top__step svg {
+	width: 20px;
+	height: 20px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.pv-top__step[hidden] {
+	visibility: hidden;
+	display: grid;
 }

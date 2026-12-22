@@ -3,7 +3,7 @@
 
 import { PLOT_PRICE } from '../content/land.ts';
 import { PLANETS } from '../content/planets.ts';
-import { TILE_ORE } from './tiles.ts';
+import { isOreTile } from './tiles.ts';
 import type { PlanetState } from './game.ts';
 
 /** Tiles per plot side. */
@@ -173,8 +173,8 @@ export function viewBounds(p: PlanetState): Bounds {
 	return b;
 }
 
-export function countOreInCells(tiles: Uint8Array, cells: number[], ore = TILE_ORE): number {
+export function countOreInCells(tiles: Uint8Array, cells: number[]): number {
 	let n = 0;
-	for (const c of cells) if (tiles[c] === ore) n++;
+	for (const c of cells) if (isOreTile(tiles[c])) n++;
 	return n;
 }
