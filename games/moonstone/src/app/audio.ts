@@ -1,119 +1,181 @@
 /**
  * All sound, made with Web Audio nodes. Nothing is downloaded.
  *
- * "Night keys": one warm electric piano (a soft FM tine) through a slow tremolo and a
- * long room. The music is slow, dark piano chords with lots of space. Every effect is
- * played on the same piano, in the same key (D minor), so the effects sit inside
- * the music instead of on top of it.
+ * Every note plays on the instrument, and in the mood, of the sound set in use (src/feel).
+ * With "real stones", only the moon and the moonstone play notes: all the rest is stone on stone
+ * (stone-synth.ts), and the music is the air of the place.
  *
- * Mixing rules, to keep it calm over a long game: no noise bursts, soft attacks,
- * a low-pass on every note, quiet levels, and the busiest effects (a swap, a tap)
- * are the quietest.
+ * The effects are written as steps of the mood's scale, not as fixed notes, so they always
+ * fit the music.
+ *
+ * Mixing rules, to keep it calm over a long game: soft attacks, a low-pass on every
+ * note, quiet levels, and the busiest effects (a swap, a tap) are the quietest.
  */
 
 import { isAsleep, onLife, restWhenQuiet, resumeContext, suspendContext } from '@arcade/app-life';
+import { feel } from '../feel/feel.svelte.ts';
+import type { Instrument } from '../feel/instruments.ts';
+import { INSTRUMENTS } from '../feel/instruments.ts';
+import { StonePlayer } from '../feel/stone-player.ts';
+import { TempleAir } from '../feel/temple-air.ts';
+import type { Mood } from '../feel/sound-styles.ts';
+import { CHAIN_STYLES, MATCH_STYLES, MOODS, ROOMS, TOUCH_STYLES } from '../feel/sound-styles.ts';
+import { SIZE } from '../core/tuning.ts';
+import type { Touch } from '../feel/touch-sounds.ts';
+import { playTaps } from '../feel/touch-sounds.ts';
 
-export type Sfx = 'swap' | 'blocked' | 'made' | 'comet' | 'supernova' | 'moonstone' | 'moon' | 'shuffle' | 'end' | 'ui' | 'page' | 'coin';
+/** One broken stone, or one that lands: when, in seconds from now, and in which column. */
+export interface StoneHit {
+	at: number;
+	column: number;
+}
+
+type Song = 'made' | 'comet' | 'supernova' | 'moonstone' | 'moon' | 'shuffle' | 'end' | 'coin';
+export type Sfx = Song | Touch | 'page';
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
-/** The music. Tune here. */
+/** The music. The chords come from the mood. */
 const MUSIC = {
 	bpm: 56,
 	/** Each chord lasts this many bars. */
 	barsPerChord: 2,
-	/** The chords, low to high, as MIDI notes: Dm9, B♭maj7, Fmaj7, A, Gm9, B♭maj9, Dm9, Asus. */
-	chords: [
-		[50, 53, 57, 60, 64],
-		[46, 50, 53, 57, 62],
-		[41, 48, 52, 55, 60],
-		[45, 49, 52, 57, 61],
-		[43, 50, 53, 57, 62],
-		[46, 53, 57, 60, 62],
-		[50, 53, 57, 60, 64],
-		[45, 50, 52, 57, 62],
-	],
 	/** The chance of a soft high note over a chord, and of a quiet bar with only the bass. */
 	topNote: 0.5,
 	rest: 0.12,
 	level: 1,
 };
 
-type Note = [midi: number, at: number, velocity: number, length: number];
+/** One note: [step of the scale (5 steps are an octave), start (s), velocity, length (s)]. */
+type Note = [step: number, at: number, velocity: number, length: number];
 
-/** Each effect as piano notes: [midi, start (s), velocity, length (s)]. */
-const SOUNDS: Record<Exclude<Sfx, 'page'>, Note[]> = {
-	swap: [[62, 0, 0.028, 0.35]],
-	blocked: [
-		[52, 0, 0.055, 0.35],
-		[51, 0.08, 0.045, 0.4],
-	],
+const SONGS: Record<Song, Note[]> = {
 	made: [
-		[74, 0, 0.045, 1.2],
-		[81, 0.08, 0.045, 1.5],
+		[5, 0, 0.045, 1.2],
+		[8, 0.08, 0.045, 1.5],
 	],
 	comet: [
-		[50, 0, 0.07, 1.2],
-		[69, 0.02, 0.04, 0.8],
-		[74, 0.07, 0.04, 0.8],
-		[77, 0.12, 0.04, 0.9],
-		[81, 0.17, 0.04, 1.1],
+		[-5, 0, 0.07, 1.2],
+		[3, 0.02, 0.04, 0.8],
+		[5, 0.07, 0.04, 0.8],
+		[6, 0.12, 0.04, 0.9],
+		[8, 0.17, 0.04, 1.1],
 	],
 	supernova: [
-		[38, 0, 0.13, 1.8],
-		[45, 0.01, 0.08, 1.6],
-		[62, 0.05, 0.05, 1.4],
-		[65, 0.05, 0.05, 1.4],
+		[-10, 0, 0.13, 1.8],
+		[-7, 0.01, 0.08, 1.6],
+		[0, 0.05, 0.05, 1.4],
+		[2, 0.05, 0.05, 1.4],
 	],
 	moonstone: [
-		[50, 0, 0.07, 2.4],
-		[72, 0.05, 0.04, 1.4],
-		[76, 0.14, 0.04, 1.4],
-		[79, 0.23, 0.04, 1.5],
-		[84, 0.32, 0.04, 1.8],
-		[88, 0.41, 0.035, 2],
+		[-5, 0, 0.07, 2.4],
+		[4, 0.05, 0.04, 1.4],
+		[5, 0.14, 0.04, 1.4],
+		[7, 0.23, 0.04, 1.5],
+		[9, 0.32, 0.04, 1.8],
+		[10, 0.41, 0.035, 2],
 	],
 	moon: [
-		[46, 0, 0.08, 3],
-		[62, 0.05, 0.05, 2.6],
-		[65, 0.15, 0.05, 2.6],
-		[69, 0.25, 0.05, 2.6],
-		[74, 0.4, 0.05, 2.6],
-		[81, 0.7, 0.045, 2.6],
+		[-5, 0, 0.08, 3],
+		[0, 0.05, 0.05, 2.6],
+		[2, 0.15, 0.05, 2.6],
+		[3, 0.25, 0.05, 2.6],
+		[5, 0.4, 0.05, 2.6],
+		[8, 0.7, 0.045, 2.6],
 	],
 	shuffle: [
-		[69, 0, 0.04, 0.8],
-		[65, 0.1, 0.04, 0.8],
-		[62, 0.2, 0.04, 0.8],
-		[65, 0.3, 0.04, 0.8],
-		[69, 0.4, 0.04, 1.2],
+		[3, 0, 0.04, 0.8],
+		[2, 0.1, 0.04, 0.8],
+		[0, 0.2, 0.04, 0.8],
+		[2, 0.3, 0.04, 0.8],
+		[3, 0.4, 0.04, 1.2],
 	],
 	end: [
-		[41, 0, 0.08, 3.5],
-		[57, 0.05, 0.05, 3.2],
-		[60, 0.15, 0.05, 3.2],
-		[64, 0.25, 0.05, 3.2],
-		[67, 0.35, 0.05, 3.2],
-		[72, 0.8, 0.055, 2.4],
-		[76, 1.1, 0.055, 2.8],
+		[-10, 0, 0.08, 3.5],
+		[-2, 0.05, 0.05, 3.2],
+		[0, 0.15, 0.05, 3.2],
+		[2, 0.25, 0.05, 3.2],
+		[3, 0.35, 0.05, 3.2],
+		[5, 0.8, 0.055, 2.4],
+		[7, 1.1, 0.055, 2.8],
 	],
-	ui: [[81, 0, 0.022, 0.3]],
 	coin: [
-		[81, 0, 0.04, 0.8],
-		[86, 0.07, 0.04, 1],
+		[8, 0, 0.04, 0.8],
+		[10, 0.07, 0.04, 1],
 	],
 };
 
-/** The match notes climb this scale, one step for each wave of a chain (D minor pentatonic). */
-const CHAIN_SCALE = [62, 65, 67, 69, 72, 74, 77, 79, 81, 84, 86, 89];
+/** The two things that sing in a temple of stone. Slow, so each note can ring. */
+const TEMPLE_SONGS: Record<'moonstone' | 'moon' | 'end', Note[]> = {
+	moonstone: [
+		[0, 0, 0.09, 2.2],
+		[3, 0.3, 0.075, 2.4],
+		[5, 0.75, 0.06, 2.6],
+	],
+	moon: [
+		[-5, 0, 0.13, 3],
+		[0, 0.5, 0.09, 3],
+		[2, 1.1, 0.07, 3],
+	],
+	end: [
+		[-5, 0, 0.13, 3.2],
+		[-3, 1.1, 0.09, 3.4],
+	],
+};
+
+/** A far-off chime in the temple air: how long between two, in seconds, and the steps it can play. */
+const CHIME = { soonest: 13, latest: 32, steps: [0, 2, 3, 5, 7], velocity: 0.03, length: 3 };
+
+const SIGN_VELOCITY = 0.05;
+
+/** A big clear breaks many stones. More hits than this only make noise. */
+const MOST_CRACKS = 7;
+const MOST_LANDINGS = 12;
+/** Each wave of a chain breaks bigger stones: deeper by this share, down to a limit. */
+const DEEPER = { each: 0.07, lowest: 0.62 };
+/** From this wave on, a chain also shakes the walls. */
+const WALLS_FROM_WAVE = 3;
+
+/** Takes at most `most` from a list, spread evenly over it. */
+const spread = <Item>(items: Item[], most: number) => (items.length <= most ? items : Array.from({ length: most }, (_, index) => items[Math.floor((index * items.length) / most)]));
+/** Where a column is: -1 is the left edge of the board, 1 the right. */
+const sideOf = (column: number) => (column / (SIZE - 1)) * 2 - 1;
+
+/** The small sounds, for the sets that play them as notes. */
+const TOUCH_NOTES: Record<Touch, Note[]> = {
+	swap: [[0, 0, 0.028, 0.35]],
+	blocked: [
+		[-4, 0, 0.05, 0.35],
+		[-5, 0.08, 0.045, 0.4],
+	],
+	land: [[-5, 0, 0.035, 0.3]],
+	ui: [[8, 0, 0.022, 0.3]],
+};
+
+const MATCH_LEVEL = 0.095;
+/** The most notes a long chain can add, the highest step it can reach, and the loudest it can get. */
+const MATCH_LIMITS = { notesAdded: 5, step: 13, louder: 1.8 };
+/** Instruments may ring longer than the written note. The sound engine stays awake for them. */
+const LONGEST_RING = 2.4;
+
+/** The MIDI note of a step in a mood. Steps below 0 go down from the root. */
+function noteOf(mood: Mood, step: number): number {
+	const count = mood.scale.length;
+	const octave = Math.floor(step / count);
+	return mood.root + mood.scale[step - octave * count] + octave * 12;
+}
+
+const delayUntil = (context: AudioContext, time: number) => Math.max(0, time - context.currentTime);
 
 class Engine {
 	ctx: AudioContext | null = null;
 	private sfxGain!: GainNode;
 	private musicGain!: GainNode;
-	/** The tremolo and room every note goes through. */
+	/** Where the notes go in: the tremolo and the room come after. */
 	private sfxIn!: GainNode;
 	private musicIn!: GainNode;
+	/** How much of the room is heard. The sound set picks it. */
+	private echo!: GainNode;
 	haptics = true;
 	sfxLevel = 0.8;
 	musicLevel = 0.35;
@@ -122,6 +184,10 @@ class Engine {
 	private nextBar = 0;
 	private bar = 0;
 	/** Lets the sound engine rest after a quiet spell. Made with the context. */
+	private stones: StonePlayer | null = null;
+	private air: TempleAir | null = null;
+	private nextChime = 0;
+	private moonlight = 0;
 	private quiet: ReturnType<typeof restWhenQuiet> | null = null;
 
 	constructor() {
@@ -156,10 +222,11 @@ class Engine {
 			const room = ctx.createConvolver();
 			room.buffer = this.impulse(4.5, 2.4);
 			const wet = ctx.createGain();
-			wet.gain.value = 0.42;
+			wet.gain.value = ROOMS[feel.sound.room].echo;
+			this.echo = wet;
 			room.connect(wet).connect(tone);
 
-			// A slow tremolo, shared by every note, gives the piano its gentle sway.
+			// A slow tremolo, shared by every note, gives them a gentle sway.
 			const sway = ctx.createGain();
 			const lfo = ctx.createOscillator();
 			lfo.frequency.value = 3.5;
@@ -177,6 +244,7 @@ class Engine {
 			this.sfxIn = this.sfxGain;
 			this.musicIn = this.musicGain;
 			this.applyLevels();
+			this.stones = new StonePlayer(ctx, this.sfxGain);
 			this.quiet = restWhenQuiet(ctx);
 		}
 		resumeContext(this.ctx);
@@ -204,38 +272,21 @@ class Engine {
 		return buf;
 	}
 
-	/**
-	 * One electric piano note: a sine tine whose brightness (FM) fades fast, a faint
-	 * octave bell on top, and a low-pass to keep it warm.
-	 */
-	private key(midi: number, t: number, velocity: number, length: number, dest: AudioNode) {
-		const ctx = this.ctx!;
-		this.quiet?.heard(Math.max(0, t - ctx.currentTime) + length);
-		const f = hz(midi) * (1 + (Math.random() - 0.5) * 0.002);
-		const car = ctx.createOscillator();
-		const mod = ctx.createOscillator();
-		const modDepth = ctx.createGain();
-		car.frequency.value = f;
-		mod.frequency.value = f;
-		modDepth.gain.setValueAtTime(f * 1.3, t);
-		modDepth.gain.exponentialRampToValueAtTime(f * 0.04, t + 0.6);
-		mod.connect(modDepth).connect(car.frequency);
-		const env = ctx.createGain();
-		env.gain.setValueAtTime(0, t);
-		env.gain.linearRampToValueAtTime(velocity, t + 0.006);
-		env.gain.exponentialRampToValueAtTime(0.0001, t + length);
-		car.connect(env).connect(this.lowpass(2100)).connect(dest);
-		const bell = ctx.createOscillator();
-		bell.frequency.value = f * 2;
-		const bellEnv = ctx.createGain();
-		bellEnv.gain.setValueAtTime(0, t);
-		bellEnv.gain.linearRampToValueAtTime(velocity * 0.1, t + 0.004);
-		bellEnv.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
-		bell.connect(bellEnv).connect(dest);
-		for (const o of [car, mod, bell]) {
-			o.start(t);
-			o.stop(t + length + 0.2);
-		}
+	/** Plays one note on the instrument in use. */
+	private note(midi: number, time: number, velocity: number, length: number, out: AudioNode) {
+		const context = this.ctx!;
+		const instrument: Instrument = INSTRUMENTS[feel.sound.instrument];
+		this.quiet?.heard(delayUntil(context, time) + length * LONGEST_RING);
+		// A hair off pitch each time, so it sounds played.
+		const pitch = hz(midi + instrument.shift) * (1 + (Math.random() - 0.5) * 0.002);
+		instrument.note(context, out, time, pitch, velocity * instrument.level, length);
+	}
+
+	/** Call when the sound set changes. */
+	followSet() {
+		if (!this.ctx) return;
+		this.echo.gain.setTargetAtTime(ROOMS[feel.sound.room].echo, this.ctx.currentTime, 0.1);
+		if (this.timer) this.followMusic();
 	}
 
 	/** A breath of air for page turns: gently filtered noise with a slow swell. */
@@ -270,22 +321,108 @@ class Engine {
 		this.musicGain.gain.setTargetAtTime(this.musicLevel * 2 * MUSIC.level, t, 0.3);
 	}
 
-	play(name: Sfx, opts: { delay?: number; gain?: number } = {}) {
+	play(name: Sfx, { delay = 0 }: { delay?: number } = {}) {
 		if (!this.ctx || this.sfxLevel <= 0) return;
-		const t = this.ctx.currentTime + 0.01 + (opts.delay ?? 0);
-		if (name === 'page') return this.breath(t);
-		const gain = opts.gain ?? 1;
-		for (const [midi, at, v, len] of SOUNDS[name]) this.key(midi, t + at, v * gain, len, this.sfxIn);
+		const time = this.ctx.currentTime + 0.01 + delay;
+		if (feel.sound.hits === 'stones') return this.playStones(name, time);
+		if (name === 'page') return this.breath(time);
+		if (name === 'swap' || name === 'blocked' || name === 'land' || name === 'ui') return this.touch(name, time);
+		this.playNotes(SONGS[name], time);
 	}
 
-	/** A match: three quick notes that start one step higher for each wave of the chain. */
-	match(chain: number) {
+	/** The same moments, played with stones. */
+	private playStones(name: Sfx, time: number) {
+		const stones = this.stones!;
+		this.quiet?.heard(delayUntil(this.ctx!, time) + 2);
+		// A full moon is felt in the walls too.
+		if (name === 'moon') stones.play('boom', time, { level: 0.6, size: 0.7 });
+		if (name === 'moonstone' || name === 'moon' || name === 'end') this.playNotes(TEMPLE_SONGS[name], time);
+		else if (name === 'ui') stones.play('click', time);
+		else if (name === 'swap' || name === 'blocked' || name === 'land') stones.play(name, time);
+		else if (name === 'made' || name === 'coin') stones.play('chink', time);
+		else if (name === 'comet') stones.play('rumble', time);
+		else if (name === 'supernova') stones.play('boom', time);
+		else stones.play('grind', time);
+	}
+
+	/** Stones break. `chain` is the wave of the swap: later waves break bigger stones. */
+	clear(chain: number, broken: StoneHit[]) {
+		if (feel.sound.hits === 'notes') return this.match(chain);
 		if (!this.ctx || this.sfxLevel <= 0) return;
-		const t = this.ctx.currentTime + 0.01;
-		for (const [index, offset] of [0, 2, 4].entries()) {
-			const midi = CHAIN_SCALE[Math.min(CHAIN_SCALE.length - 1, chain - 1 + offset)];
-			this.key(midi, t + index * 0.055, 0.055, 1, this.sfxIn);
-		}
+		const now = this.ctx.currentTime + 0.01;
+		const size = Math.max(DEEPER.lowest, 1 - DEEPER.each * (chain - 1));
+		const cracks = spread(broken, MOST_CRACKS);
+		// Many cracks together are each a bit softer. Three at once are never exactly at once.
+		const level = 1.5 / Math.sqrt(cracks.length || 1);
+		for (const { at, column } of cracks) this.stones!.play('crack', now + at + Math.random() * 0.03, { level, size, side: sideOf(column) });
+		const [first] = broken;
+		if (first) this.stones!.play('rubble', now + first.at + 0.06, { level: Math.min(1.8, 0.8 + chain * 0.2), size, side: sideOf(first.column) });
+		if (chain >= WALLS_FROM_WAVE) this.stones!.play('boom', now + (first?.at ?? 0), { level: Math.min(0.8, 0.2 * (chain - 1)), size });
+		this.quiet?.heard(3);
+	}
+
+	/** The temple air follows the moon: 0 is empty, 1 is full. */
+	setMoonlight(light: number) {
+		this.moonlight = light;
+		this.air?.setLight(light);
+	}
+
+	/** A carved moon over the door lights up. Each one rings a step higher. */
+	ringSign(index: number) {
+		if (!this.ctx || this.sfxLevel <= 0 || feel.sound.music !== 'air') return;
+		this.playNotes([[index - 2, 0, SIGN_VELOCITY, 2.4]], this.ctx.currentTime + 0.25);
+	}
+
+	/** The air drops away before something big. */
+	hush(seconds: number) {
+		this.air?.hush(seconds);
+	}
+
+	/** Stones land, each at its own moment. */
+	landings(hits: StoneHit[]) {
+		if (!this.ctx || this.sfxLevel <= 0 || !hits.length) return;
+		const latest = Math.max(...hits.map((hit) => hit.at));
+		if (feel.sound.hits === 'notes') return this.play('land', { delay: latest });
+		const now = this.ctx.currentTime + 0.01;
+		const heard = spread(hits, MOST_LANDINGS);
+		const level = 1.5 / Math.sqrt(heard.length + 1);
+		for (const { at, column } of heard) this.stones!.play('land', now + at, { level: level * (0.7 + Math.random() * 0.5), side: sideOf(column) });
+		this.quiet?.heard(latest + 1);
+	}
+
+	private playNotes(notes: Note[], time: number) {
+		const mood = MOODS[feel.sound.mood];
+		for (const [step, at, velocity, length] of notes) this.note(noteOf(mood, step), time + at, velocity, length, this.sfxIn);
+	}
+
+	private touch(touch: Touch, time: number) {
+		const style = feel.sound.touch;
+		if (style === 'notes') return this.playNotes(TOUCH_NOTES[touch], time);
+		this.quiet?.heard(delayUntil(this.ctx!, time) + 0.5);
+		playTaps(this.ctx!, this.sfxIn, time, touch, style === 'glass' ? 'glass' : 'stone', TOUCH_STYLES[style].level);
+	}
+
+	/** A match. The match style picks its notes, and the chain style how the next waves build on it. */
+	private match(chain: number) {
+		if (!this.ctx || this.sfxLevel <= 0) return;
+		const time = this.ctx.currentTime + 0.01;
+		const mood = MOODS[feel.sound.mood];
+		const { steps, gap } = MATCH_STYLES[feel.sound.match];
+		const { stepsUp, notesAdded, louder } = CHAIN_STYLES[feel.sound.chain];
+		const wavesBefore = chain - 1;
+
+		const added = Math.min(MATCH_LIMITS.notesAdded, wavesBefore * notesAdded);
+		const highest = Math.max(...steps);
+		const allSteps = [...steps, ...Array.from({ length: added }, (_, index) => highest + (index + 1) * 2)];
+		const loudness = Math.min(MATCH_LIMITS.louder, 1 + wavesBefore * louder);
+		// Many notes at once are each a bit softer.
+		const velocity = (MATCH_LEVEL / Math.sqrt(steps.length + added)) * loudness;
+		allSteps.forEach((step, index) => {
+			const wanted = Math.min(MATCH_LIMITS.step, step + wavesBefore * stepsUp);
+			// Added notes roll in one by one, even after a chord.
+			const wait = index < steps.length ? index * gap : steps.length * gap + (index - steps.length + 1) * 0.07;
+			this.note(noteOf(mood, wanted), time + wait, velocity, 1, this.sfxIn);
+		});
 	}
 
 	/** Short buzz on phones that allow it. */
@@ -299,30 +436,59 @@ class Engine {
 		else {
 			clearInterval(this.timer);
 			this.timer = 0;
+			this.followMusic();
+		}
+	}
+
+	/** Starts or stops the temple air, to fit the music in use. */
+	private followMusic() {
+		const wantsAir = this.musicOn && feel.sound.music === 'air';
+		if (wantsAir && !this.air) {
+			this.air = new TempleAir(this.ctx!, this.musicIn);
+			this.air.setLight(this.moonlight);
+			this.nextChime = this.ctx!.currentTime + CHIME.soonest / 2;
+		} else if (!wantsAir && this.air) {
+			this.air.stop();
+			this.air = null;
+			// The chords were not counted while the air played.
+			this.nextBar = this.ctx!.currentTime + 0.5;
 		}
 	}
 
 	private startMusic() {
 		if (!this.ctx || this.timer || this.musicLevel <= 0 || isAsleep()) return;
 		this.nextBar = this.ctx.currentTime + 0.5;
+		this.followMusic();
 		this.timer = window.setInterval(() => this.schedule(), 400);
+	}
+
+	/** The hum and the wind run by themselves. Now and then something chimes, far away. */
+	private scheduleAir() {
+		const { currentTime } = this.ctx!;
+		this.quiet?.heard(2);
+		if (currentTime < this.nextChime) return;
+		const step = CHIME.steps[Math.floor(Math.random() * CHIME.steps.length)];
+		this.note(noteOf(MOODS[feel.sound.mood], step), currentTime + 0.05, CHIME.velocity, CHIME.length, this.musicIn);
+		this.nextChime = currentTime + CHIME.soonest + Math.random() * (CHIME.latest - CHIME.soonest);
 	}
 
 	/** Plays ahead a little: each chord is a low bass note and a slow roll of the rest. */
 	private schedule() {
 		if (!this.ctx || this.musicLevel <= 0) return;
+		if (this.air) return this.scheduleAir();
 		const beat = 60 / MUSIC.bpm;
 		const barLen = beat * 4;
 		while (this.nextBar < this.ctx.currentTime + 1.5) {
 			const t = this.nextBar;
 			const first = this.bar % MUSIC.barsPerChord === 0;
-			const chord = MUSIC.chords[Math.floor(this.bar / MUSIC.barsPerChord) % MUSIC.chords.length];
+			const { chords } = MOODS[feel.sound.mood];
+			const chord = chords[Math.floor(this.bar / MUSIC.barsPerChord) % chords.length];
 			if (first) {
-				this.key(chord[0] - 12, t, 0.06, barLen * 2, this.musicIn);
-				if (Math.random() > MUSIC.rest) chord.slice(1).forEach((m, i) => this.key(m, t + 0.3 + i * 0.12 + Math.random() * 0.03, 0.035, barLen * 1.8, this.musicIn));
+				this.note(chord[0] - 12, t, 0.06, barLen * 2, this.musicIn);
+				if (Math.random() > MUSIC.rest) chord.slice(1).forEach((m, i) => this.note(m, t + 0.3 + i * 0.12 + Math.random() * 0.03, 0.035, barLen * 1.8, this.musicIn));
 			} else if (Math.random() < MUSIC.topNote) {
 				const top = chord[2 + Math.floor(Math.random() * 3)] + 12;
-				this.key(top, t + beat * (1 + Math.floor(Math.random() * 2)), 0.025, 2.5, this.musicIn);
+				this.note(top, t + beat * (1 + Math.floor(Math.random() * 2)), 0.025, 2.5, this.musicIn);
 			}
 			this.bar++;
 			this.nextBar += barLen;

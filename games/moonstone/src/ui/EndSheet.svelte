@@ -10,7 +10,7 @@
 </script>
 
 <Sheet label="Game over">
-	<div class="end-moon"><Moon lit={1} awake={result.newBest} {calm} /></div>
+	<div class="end-moon"><Moon lit={1} glowing={result.newBest} {calm} /></div>
 	<h2>{result.newBest ? 'New best!' : reason}</h2>
 	<p class="end-score">{formatScore(game.score)}</p>
 	<p class="muted">{MODE_INFO[game.mode].name}{result.newBest ? '' : ` · Best ${formatScore(result.best)}`}</p>

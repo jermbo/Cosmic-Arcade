@@ -1,0 +1,252 @@
+/*
+ * The stone look: the colors, the pieces, the moon, and the "slab" that every
+ * button, card and sheet is cut from. Loaded after the cozy kit and before style.css.
+ */
+
+:root {
+	/* The seven stones. sparks.ts reads these too. */
+	--garnet: #b3263f;
+	--sapphire: #2f66c4;
+	--amber: #e0a02e;
+	--jade: #2e9a6a;
+	--amethyst: #8450c9;
+	--copper: #cf6330;
+	--rose: #dd8fae;
+
+	/* The gold in the carved signs, and the light behind the specials. */
+	--gold: #ffe3a1;
+	--glint: #ffe2a0;
+}
+
+/* The two free themes, deeper than the kit's, like a jeweler's tray. */
+[data-theme='plum'] {
+	--bg: #1b1720;
+	--glow: #3a2c3a;
+	--surface: #302936;
+	--surface-2: #3b3343;
+	--board: #3a3140;
+	--well: #1f1a25;
+	--accent: #e9bd6a;
+	--accent-ink: #2a1c0c;
+	--accent-soft: #4d3f33;
+}
+
+[data-theme='oat'] {
+	--glow: #f6dfc2;
+	--surface: #f8f0e3;
+	--surface-2: #e8dccb;
+	--board: #cdbda8;
+	--well: #ece1d1;
+	--accent: #8c4f1f;
+	--accent-ink: #fff7ea;
+	--accent-soft: #ecd3b0;
+}
+
+:root {
+	/* The panel behind the moon is night in every theme. */
+	--sky-top: #40385c;
+	--sky-low: #75607c;
+	--sky-ink: #f5eef6;
+	--sky-muted: #ddd2e4;
+	/* Gold text on the page: dark enough to read on a light one. */
+	--gold-ink: #7d4e14;
+	/* How much of its own color the lower edge of a slab keeps. More in the dark, or it is lost in the page. */
+	--lip-share: 66%;
+}
+
+[data-tone='dark'] {
+	--sky-top: #2c2740;
+	--sky-low: #433247;
+	--sky-muted: #d0c4d9;
+	--gold-ink: #f3d489;
+	--lip-share: 80%;
+}
+
+/* On a light board the light behind a special must be darker, or it is lost. */
+[data-tone='light'] { --glint: #c9780f; }
+
+/* ============================================================ the slab */
+
+/*
+ * A slab is a flat piece of stone with its corners cut off: light on the top edge,
+ * shade on the bottom one. It is made with paint inside the box, because the cut
+ * corners (clip-path) would hide a shadow outside it.
+ */
+.btn:not(.ghost),
+.icon-btn,
+.card,
+.big-card,
+.sheet,
+.board,
+.coin-chip,
+.lab-set {
+	--cut: 10px;
+	--edge-width: 1.5px;
+	--lip: 4px;
+	--face: var(--surface);
+	--edge-light: color-mix(in oklab, var(--face) 78%, #fff);
+	--edge-shade: color-mix(in oklab, var(--face) var(--lip-share), #0a0510);
+	--corner-light: calc(var(--cut) * 0.7071 + var(--edge-width));
+	--corner-shade: calc(var(--cut) * 0.7071 + var(--lip) * 0.7);
+	border: 0;
+	border-radius: 0;
+	clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+	background:
+		linear-gradient(135deg, var(--edge-light) var(--corner-light), transparent 0),
+		linear-gradient(225deg, var(--edge-light) var(--corner-light), transparent 0),
+		linear-gradient(45deg, var(--edge-shade) var(--corner-shade), transparent 0),
+		linear-gradient(315deg, var(--edge-shade) var(--corner-shade), transparent 0),
+		var(--face-paint, var(--face));
+	box-shadow:
+		inset 0 var(--edge-width) var(--edge-light),
+		inset 0 calc(var(--lip) * -1) var(--edge-shade),
+		inset var(--edge-width) 0 color-mix(in oklab, var(--edge-light) 60%, transparent),
+		inset calc(var(--edge-width) * -1) 0 color-mix(in oklab, var(--edge-shade) 60%, transparent);
+}
+
+/* The Bold style: a thick ink line all the way around. */
+[data-style='bold'] :is(.btn:not(.ghost), .icon-btn, .card, .big-card, .sheet, .board, .coin-chip, .lab-set) {
+	--edge-width: 3px;
+	--lip: 6px;
+	--edge-light: var(--stroke);
+	--edge-shade: var(--stroke);
+	box-shadow:
+		inset 0 var(--edge-width) var(--stroke),
+		inset 0 calc(var(--lip) * -1) var(--stroke),
+		inset var(--edge-width) 0 var(--stroke),
+		inset calc(var(--edge-width) * -1) 0 var(--stroke);
+}
+
+.btn:not(.ghost) { --face: var(--surface-2); padding-bottom: 3px; }
+.btn.primary { --face: var(--accent); }
+.btn.bad { --face: var(--bad); }
+.icon-btn { --cut: 9px; padding-bottom: 3px; }
+.coin-chip { --cut: 9px; --lip: 3px; padding-bottom: 8px; }
+.coin-chip .icon { color: var(--gold-ink); }
+.big-card { --cut: 14px; --lip: 5px; }
+.sheet { --cut: 18px; }
+.board { --cut: 14px; --lip: 5px; --face: var(--board); }
+
+/* A pressed slab sinks: its lip gets thin. */
+.btn:not(.ghost):active:not(:disabled),
+.icon-btn:active,
+.big-card:active {
+	--lip: 1.5px;
+	transform: translateY(2px);
+}
+
+/* The cut corners would hide an outline outside the slab. */
+:is(.btn:not(.ghost), .icon-btn, .big-card, .lab-set):focus-visible { outline-offset: -5px; }
+
+/* Choices in the settings and the lab sit in a carved groove. */
+.seg,
+.tabs {
+	border-radius: 6px;
+	background: color-mix(in oklab, var(--surface-2) 72%, var(--well));
+	box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.22);
+}
+
+.seg button,
+.tabs button { border-radius: 4px; }
+
+.seg button[aria-pressed='true'],
+.tabs button[aria-selected='true'] {
+	background: var(--accent);
+	color: var(--accent-ink);
+	box-shadow: none;
+}
+
+/* ============================================================ the pieces */
+
+.of-garnet { --stone: var(--garnet); }
+.of-sapphire { --stone: var(--sapphire); }
+.of-amber { --stone: var(--amber); }
+.of-jade { --stone: var(--jade); }
+.of-amethyst { --stone: var(--amethyst); }
+.of-copper { --stone: var(--copper); }
+.of-rose { --stone: var(--rose); }
+
+.stone-defs {
+	position: absolute;
+	width: 0;
+	height: 0;
+}
+
+.piece-art {
+	display: block;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+}
+
+.stone-base { fill: var(--stone); }
+.stone-under { fill: color-mix(in oklab, var(--stone) 38%, #08040e); }
+.moonstone-under { fill: #3d4468; }
+
+.stone-table {
+	fill: url(#stone-gloss);
+	fill-opacity: 0.6;
+	stroke: #fff;
+	stroke-opacity: 0.34;
+	stroke-width: 1.2;
+}
+
+.stone-vein,
+.stone-shine,
+.stone-rim,
+.sign-line,
+.sign-dots {
+	fill: none;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.stone-vein { stroke: #fff; stroke-opacity: 0.17; stroke-width: 4; }
+.stone-vein.bright { stroke-opacity: 0.6; stroke-width: 6; }
+.stone-shine { stroke: #fff; stroke-width: 5; }
+.stone-rim { stroke: color-mix(in oklab, var(--stone) 55%, #fff); stroke-opacity: 0.65; stroke-width: 1.4; }
+.stone-rim.bright { stroke: #fff; }
+[data-style='bold'] .stone-rim { stroke: var(--stroke); stroke-opacity: 1; stroke-width: 5; }
+
+/* A sign is drawn twice: a dark cut, and the gold laid in it. */
+.sign { --sign: var(--gold); }
+.sign.carved { --sign: color-mix(in oklab, var(--stone) 30%, #0a0410); opacity: 0.85; }
+.sign-fill { fill: var(--sign); }
+.sign-line { stroke: var(--sign); stroke-width: 5; }
+.sign-line.thin { stroke-width: 3.4; }
+.sign-dots { stroke: var(--sign); stroke-width: 8.5; }
+
+.glint { fill: var(--glint); }
+
+.pulse {
+	transform-origin: 50px 50px;
+	animation: pulse 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+	from { transform: scale(0.94); }
+	to { transform: scale(1.06) rotate(8deg); }
+}
+
+[data-battery-saver] .pulse { animation: none; }
+
+/* ============================================================ the moon */
+
+.moon {
+	display: block;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+}
+
+.moon-glow { opacity: 0; transition: opacity 0.6s ease; }
+.moon.glowing .moon-glow { opacity: 1; }
+.moon-setting { fill: #65557a; }
+.moon-setting-under { fill: #1c1528; }
+.moon-setting-inner { fill: #1c1528; stroke: var(--gold); stroke-opacity: 0.75; stroke-width: 1.4; }
+[data-style='bold'] .moon-setting { stroke: var(--stroke); stroke-width: 3; }
+.moon-seas { fill: #7f86a8; fill-opacity: 0.4; }
+.moon-crater { fill: #7f86a8; fill-opacity: 0.32; }
+.moon-lip { fill: none; stroke: #fff; stroke-opacity: 0.7; stroke-width: 0.9; }
+.moon-shadow { fill: #1b1629; fill-opacity: 0.86; }
+.moon-rim { fill: none; stroke: #fff; stroke-opacity: 0.35; stroke-width: 1; }

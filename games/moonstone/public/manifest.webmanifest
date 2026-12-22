@@ -3,7 +3,7 @@
 	"dir": "ltr",
 	"name": "Moonstone",
 	"short_name": "Moonstone",
-	"description": "A cozy space match-3. Swap charms, make comets and moonstones, and fill the sleepy moon. Plays offline.",
+	"description": "A cozy space match-3. Swap carved stones, make comets and moonstones, and fill the moon with light. Plays offline.",
 	"id": "./",
 	"start_url": "./",
 	"scope": "./",

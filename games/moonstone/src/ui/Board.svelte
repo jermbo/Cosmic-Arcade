@@ -3,6 +3,8 @@
 	import { onMount } from 'svelte';
 	import { areNeighbors, cellAt, columnOf, inside, rowOf } from '../core/grid.ts';
 	import { SIZE } from '../core/tuning.ts';
+	import { motionNumbers } from '../feel/feel.svelte.ts';
+	import { temple } from '../feel/temple.svelte.ts';
 	import PieceArt from './PieceArt.svelte';
 	import { Sparks } from './sparks.ts';
 	import type { Stage } from './stage.svelte.ts';
@@ -24,6 +26,11 @@
 	/** How far a finger must go, in cells, before it is a swipe. */
 	const SWIPE_AT = 0.42;
 	const ARROWS: Record<string, [row: number, column: number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+
+	const motion = $derived(motionNumbers());
+
+	/** Only a full moon on this board sends light over it, not one from before. */
+	const floodsBefore = temple.floods;
 
 	let board: HTMLElement;
 	let canvas: HTMLCanvasElement;
@@ -117,11 +124,14 @@
 <div class="board" class:locked>
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 	<div
-		class="board-in"
+		class="board-in leave-{motion.clear}"
+		style:--fall-curve={motion.fallCurve}
+		style:--clear-ms="{motion.clearMs}ms"
+		style:--lift={motion.swapLift}
 		bind:this={board}
 		role="application"
 		tabindex="0"
-		aria-label="The board. Arrows move, Enter picks a charm up, and an arrow then swaps it."
+		aria-label="The board. Arrows move, Enter picks a stone up, and an arrow then swaps it."
 		onpointerdown={startPress}
 		onpointermove={movePress}
 		onpointerup={endPress}
@@ -141,6 +151,7 @@
 				class="piece {sprite.motion}"
 				class:leaving={sprite.leaving}
 				class:pulled={isPulled}
+				class:lifted={sprite.lifted}
 				style:--row={sprite.row}
 				style:--column={sprite.column}
 				style:--pull-x={isPulled ? pull.x : 0}
@@ -149,16 +160,16 @@
 				style:--delay="{sprite.delay}ms"
 			>
 				<div class="piece-in" class:pop={sprite.leaving === 'pop'} class:gather={sprite.leaving === 'gather'} class:born={sprite.born} class:picked={selected === cell && !sprite.leaving} class:hint={hint.includes(cell) && !sprite.leaving}>
-					<PieceArt charm={sprite.piece.charm} special={sprite.piece.special} />
+					<PieceArt stone={sprite.piece.stone} special={sprite.piece.special} />
 				</div>
 			</div>
 		{/each}
+		{#key temple.floods}
+			{#if temple.floods > floodsBefore}<div class="moon-sweep"></div>{/if}
+		{/key}
 		<canvas class="sparks" bind:this={canvas}></canvas>
 		{#each stage.popups as popup (popup.id)}
-			<div class="popup" style:--row={popup.row} style:--column={popup.column}>
-				{#if popup.word}<b>{popup.word}</b>{/if}
-				<span>{popup.points}</span>
-			</div>
+			<div class="popup" style:--row={popup.row} style:--column={popup.column} style:--size={popup.size}>{popup.text}</div>
 		{/each}
 	</div>
 </div>

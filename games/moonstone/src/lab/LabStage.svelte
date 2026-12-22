@@ -1,0 +1,77 @@
+<!-- The board of the lab. It plays scenes, and it is a real board: you can swap on it too. -->
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import type { Game } from '../core/game.ts';
+	import { newGame, playSwap } from '../core/game.ts';
+	import { setMoonlight, temple } from '../feel/temple.svelte.ts';
+	import Board from '../ui/Board.svelte';
+	import { Stage } from '../ui/stage.svelte.ts';
+	import Moon from '../ui/Moon.svelte';
+	import type { SceneId } from './scenes.ts';
+	import { findMoment } from './scenes.ts';
+
+	interface LabStageProps {
+		scene: SceneId;
+		loops: boolean;
+		calm: boolean;
+		looks: string;
+	}
+
+	let { scene, loops, calm, looks }: LabStageProps = $props();
+
+	/** The new board is shown this long before the swap, and the end this long before the next scene. */
+	const LOOK_MS = 450;
+	const LOOP_PAUSE_MS = 900;
+
+	let game: Game = newGame('zen', Date.now());
+	let stage = $state.raw(new Stage(game));
+	/** Goes up with each new board, so the board starts clean. */
+	let boardCount = $state(0);
+	let playing = false;
+	/** A scene asked for while another one plays: only the last one counts. */
+	let asked = false;
+	let gone = false;
+
+	const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+	/** Plays the scene. While one is playing, it starts right after. */
+	export async function play() {
+		if (playing || stage.busy) return void (asked = true);
+		playing = true;
+		do {
+			asked = false;
+			await playOnce();
+			if (loops && !asked && !gone) await wait(LOOP_PAUSE_MS);
+		} while ((asked || loops) && !gone);
+		playing = false;
+	}
+
+	async function playOnce() {
+		const moment = findMoment(scene, Math.floor(Math.random() * 2 ** 31));
+		if (!moment) return;
+		stage = new Stage(moment.game);
+		boardCount++;
+		await wait(LOOK_MS);
+		if (gone) return;
+		game = moment.played.game;
+		await stage.show(moment.from, moment.to, moment.played.steps);
+	}
+
+	async function swap(from: number, to: number) {
+		if (playing || stage.busy) return;
+		const played = playSwap(game, from, to);
+		if (played) game = played.game;
+		await (played ? stage.show(from, to, played.steps) : stage.refuse(from, to));
+		if (asked && !gone) void play();
+	}
+
+	$effect(() => setMoonlight(stage.moonlight));
+	onMount(() => () => (gone = true));
+</script>
+
+<div class="lab-stage">
+	<div class="lab-moon"><Moon lit={temple.light} glowing={stage.moonGlows} {calm} /></div>
+	{#key boardCount}
+		<Board {stage} hint={[]} {looks} {calm} locked={false} onSwap={swap} onTouch={() => {}} />
+	{/key}
+</div>

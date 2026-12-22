@@ -1,7 +1,7 @@
 <!-- One game on the screen: takes the swaps, runs the clock, gives hints and ends the game. -->
 <script lang="ts">
 	import { onSleep } from '@arcade/app-life';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { audio } from '../app/audio.ts';
 	import { Clock } from '../app/clock.svelte.ts';
 	import { MODE_INFO } from '../app/modes.ts';
@@ -9,6 +9,7 @@
 	import type { Game } from '../core/game.ts';
 	import { addSeconds, playSwap } from '../core/game.ts';
 	import { findMoves } from '../core/matches.ts';
+	import { setMoonlight } from '../feel/temple.svelte.ts';
 	import type { Step } from '../core/types.ts';
 	import Board from './Board.svelte';
 	import EndSheet from './EndSheet.svelte';
@@ -62,6 +63,10 @@
 		clock.add(seconds);
 		bonus = { id: (bonus?.id ?? 0) + 1, seconds };
 	};
+
+	// A saved game starts with its moons already lit.
+	untrack(() => setMoonlight(stage.moonlight, true));
+	$effect(() => setMoonlight(stage.moonlight));
 
 	const stopped = $derived(ended || props.paused || props.covered);
 
@@ -146,7 +151,7 @@
 	</header>
 	<div class="play-area">
 		<div class="play-layout">
-			<Sky tally={stage.tally} moonAwake={stage.moonAwake} calm={props.calm} best={props.best} timeLeft={isTimed ? clock.left : null} {bonus} />
+			<Sky tally={stage.tally} moonGlows={stage.moonGlows} calm={props.calm} best={props.best} timeLeft={isTimed ? clock.left : null} {bonus} />
 			<Board {stage} {hint} looks={props.settings.theme} calm={props.calm} locked={stopped} onSwap={swap} onTouch={() => touches++} />
 		</div>
 	</div>

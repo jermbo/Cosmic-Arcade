@@ -5,9 +5,9 @@ import { newGame, playSwap } from '../src/core/game.ts';
 import { cellAt } from '../src/core/grid.ts';
 import { findMatches, findMoves, hasMatch, hasMove } from '../src/core/matches.ts';
 import { Rng } from '../src/core/rng.ts';
-import type { Board, Charm, Special, Step } from '../src/core/types.ts';
+import type { Board, Stone, Special, Step } from '../src/core/types.ts';
 
-const LETTERS: Record<string, Charm> = { a: 'sun', b: 'cloud', c: 'star', d: 'swirl', e: 'ringed', f: 'rocket', g: 'ufo' };
+const LETTERS: Record<string, Stone> = { a: 'garnet', b: 'sapphire', c: 'amber', d: 'jade', e: 'amethyst', f: 'copper', g: 'rose' };
 
 /** A quiet board: no matches anywhere. Tests write their own rows over it. */
 const QUIET = ['abcdefga', 'cdefgabc', 'efgabcde', 'gabcdefg', 'bcdefgab', 'defgabcd', 'fgabcdef', 'abcdefga'];
@@ -17,7 +17,7 @@ function boardFrom(rows: string[], specials: Record<number, Special> = {}): Boar
 		[...row].map((letter, column) => {
 			const cell = cellAt(rowIndex, column);
 			const special = specials[cell] ?? null;
-			return { id: 1000 + cell, charm: special === 'moonstone' ? null : LETTERS[letter], special };
+			return { id: 1000 + cell, stone: special === 'moonstone' ? null : LETTERS[letter], special };
 		}),
 	);
 }
@@ -54,13 +54,13 @@ const tests: Record<string, () => void> = {
 		const board = boardFrom(withRows({ 6: 'fgabcaef', 7: 'gbdaagac' }));
 		const step = firstClear(board, cellAt(6, 5), cellAt(7, 5));
 		assert.equal(step.gone.length, 4);
-		assert.deepEqual(step.made.map(({ piece, at }) => [piece.charm, piece.special, at]), [['sun', 'comet-row', cellAt(7, 5)]]);
+		assert.deepEqual(step.made.map(({ piece, at }) => [piece.stone, piece.special, at]), [['garnet', 'comet-row', cellAt(7, 5)]]);
 		assert.equal(step.points, 80);
 	},
 	'line shapes make the right special'() {
 		const at = (cells: [number, number][]): Board => {
 			const board = boardFrom(QUIET);
-			for (const [row, column] of cells) board[cellAt(row, column)] = { id: 1, charm: 'moon' as Charm, special: null };
+			for (const [row, column] of cells) board[cellAt(row, column)] = { id: 1, stone: 'moon' as Stone, special: null };
 			return board;
 		};
 		const made = (cells: [number, number][]) => findMatches(at(cells)).map((match) => match.makes);
@@ -84,10 +84,10 @@ const tests: Record<string, () => void> = {
 		const board = boardFrom(QUIET, { [cellAt(3, 3)]: 'supernova', [cellAt(3, 4)]: 'supernova' });
 		assert.equal(firstClear(board, cellAt(3, 3), cellAt(3, 4)).gone.length, 25);
 	},
-	'a moonstone clears every charm of the one it meets'() {
+	'a moonstone clears every stone of the one it meets'() {
 		const board = boardFrom(QUIET, { [cellAt(3, 3)]: 'moonstone' });
-		const charm = board[cellAt(3, 4)]!.charm;
-		const count = board.filter((piece) => piece?.charm === charm).length;
+		const stone = board[cellAt(3, 4)]!.stone;
+		const count = board.filter((piece) => piece?.stone === stone).length;
 		assert.equal(firstClear(board, cellAt(3, 3), cellAt(3, 4)).gone.length, count + 1);
 	},
 	'two moonstones clear the board'() {

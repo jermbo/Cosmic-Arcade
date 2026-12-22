@@ -6,7 +6,7 @@ import type { Match } from './matches.ts';
 import { Rng } from './rng.ts';
 import { CLOCK, MOON, POINTS, SIZE } from './tuning.ts';
 import type { Board, Piece, Special, Step, Tally } from './types.ts';
-import { CHARMS } from './types.ts';
+import { STONES } from './types.ts';
 
 export const MODES = ['classic', 'timed', 'zen'] as const;
 export type Mode = (typeof MODES)[number];
@@ -66,7 +66,7 @@ function withRandom(game: Game, change: (random: Rng) => void): Game {
 	return game;
 }
 
-const newPiece = (game: Game, random: Rng): Piece => ({ id: game.nextId++, charm: random.pick(CHARMS), special: null });
+const newPiece = (game: Game, random: Rng): Piece => ({ id: game.nextId++, stone: random.pick(STONES), special: null });
 
 function dealBoard(game: Game, random: Rng): Board {
 	for (;;) {
@@ -145,8 +145,8 @@ function applyWave(game: Game, wave: Wave, matches: Match[], chain: number): Ste
 	const made: { piece: Piece; at: number }[] = [];
 	for (const match of matches) {
 		if (!match.makes) continue;
-		const charm = match.makes === 'moonstone' ? null : (game.board[match.at]?.charm ?? null);
-		const piece: Piece = { id: game.nextId++, charm, special: match.makes };
+		const stone = match.makes === 'moonstone' ? null : (game.board[match.at]?.stone ?? null);
+		const piece: Piece = { id: game.nextId++, stone, special: match.makes };
 		board[match.at] = piece;
 		made.push({ piece, at: match.at });
 		points += POINTS[SPECIAL_VALUE[match.makes]] * chain;
@@ -183,7 +183,7 @@ function fall(game: Game, random: Rng): Step {
 	if (moonDrop) {
 		const luckyId = random.pick(fresh).id;
 		const cell = board.findIndex((piece) => piece?.id === luckyId);
-		board[cell] = { id: luckyId, charm: null, special: 'moonstone' };
+		board[cell] = { id: luckyId, stone: null, special: 'moonstone' };
 		game.moon -= game.moonGoal;
 		game.moonGoal += MOON.goalStep;
 		game.moonsFilled++;

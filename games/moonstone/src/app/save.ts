@@ -1,9 +1,11 @@
 /** Everything the game keeps between visits, in one localStorage entry. */
 import { onSleep } from '@arcade/app-life';
-import { DEFAULT_THEME, FREE_THEMES } from '@arcade/cozy-kit/themes.js';
+import { FREE_THEMES } from '@arcade/cozy-kit/themes.js';
 import type { Game, Mode } from '../core/game.ts';
 import { MODES } from '../core/game.ts';
 import { COINS } from '../core/tuning.ts';
+import type { Board } from '../core/types.ts';
+import { STONES } from '../core/types.ts';
 
 export interface Settings {
 	sound: number; // 0..1
@@ -37,6 +39,8 @@ export interface Result {
 
 const KEY = 'moonstone:v1';
 const WRITE_AFTER_MS = 150;
+/** Stones look their best in the dark. */
+const DEFAULT_THEME = 'plum';
 
 export const defaultSettings = (): Settings => ({
 	sound: 0.8,
@@ -56,12 +60,14 @@ export const freshSave = (): SaveData => ({
 	best: { classic: 0, timed: 0, zen: 0 },
 });
 
+const isPlayable = (board: Board | undefined) => board?.length === 64 && board.every((piece) => piece && (piece.special === 'moonstone' || STONES.includes(piece.stone!)));
+
 /** Keeps only saved games this version can play. */
 function playableGames(games: SaveData['games'] | undefined): SaveData['games'] {
 	const kept: SaveData['games'] = {};
 	for (const mode of MODES) {
 		const game = games?.[mode];
-		if (game && !game.over && game.board?.length === 64 && game.board.every(Boolean)) kept[mode] = game;
+		if (game && !game.over && isPlayable(game.board)) kept[mode] = game;
 	}
 	return kept;
 }

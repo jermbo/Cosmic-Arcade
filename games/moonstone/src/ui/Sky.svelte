@@ -7,7 +7,7 @@
 
 	interface SkyProps {
 		tally: Tally;
-		moonAwake: boolean;
+		moonGlows: boolean;
 		calm: boolean;
 		best: number;
 		/** Milliseconds left, in the timed mode. */
@@ -16,7 +16,7 @@
 		bonus: { id: number; seconds: number } | null;
 	}
 
-	let { tally, moonAwake, calm, best, timeLeft, bonus }: SkyProps = $props();
+	let { tally, moonGlows, calm, best, timeLeft, bonus }: SkyProps = $props();
 	const LOW_MS = 10_000;
 
 	const score = Tween.of(() => tally.score, { duration: () => (calm ? 0 : 450) });
@@ -29,7 +29,7 @@
 		<span>Score</span>
 		<b>{formatScore(Math.round(score.current))}</b>
 	</div>
-	<Moon lit={moonAwake ? 1 : tally.moon / tally.moonGoal} awake={moonAwake} {calm} />
+	<Moon lit={moonGlows ? 1 : tally.moon / tally.moonGoal} glowing={moonGlows} {calm} />
 	<div class="stat end">
 		{#if timeLeft === null}
 			<span>Best</span>

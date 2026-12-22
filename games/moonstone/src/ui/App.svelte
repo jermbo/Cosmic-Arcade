@@ -9,14 +9,17 @@
 	import { finishGame, freshSave, load, store } from '../app/save.ts';
 	import type { Game, Mode } from '../core/game.ts';
 	import { newGame } from '../core/game.ts';
-	import CharmDefs from './CharmDefs.svelte';
+	import { feel } from '../feel/feel.svelte.ts';
+	import Lab from '../lab/Lab.svelte';
 	import Play from './Play.svelte';
 	import Rules from './Rules.svelte';
 	import SettingsSheet from './SettingsSheet.svelte';
+	import StoneDefs from './StoneDefs.svelte';
+	import Temple from './Temple.svelte';
 	import Title from './Title.svelte';
 
 	let data = $state.raw<SaveData>(load());
-	let screen = $state<'title' | 'play' | 'rules'>('title');
+	let screen = $state<'title' | 'play' | 'rules' | 'lab'>('title');
 	let settingsOpen = $state(false);
 	let paused = $state(false);
 	/** The game Play started from. Play keeps its own copy. */
@@ -48,6 +51,7 @@
 	// Before the screens, so they read the right colors when they start.
 	$effect.pre(() => {
 		applyLooks(theme, style);
+		document.documentElement.dataset.place = feel.backdrop;
 		document.documentElement.classList.toggle('calm', calm);
 	});
 	$effect(() => {
@@ -56,6 +60,12 @@
 	$effect(() => {
 		audio.setLevels(soundLevel, musicLevel);
 		audio.setMusic(musicLevel > 0);
+	});
+
+	$effect(() => {
+		void feel.sound.room;
+		void feel.sound.music;
+		audio.followSet();
 	});
 
 	// Sound needs one tap or key first. Then music follows the setting.
@@ -108,6 +118,11 @@
 		else goHome();
 	}
 
+	function open(next: 'rules' | 'lab') {
+		audio.play('page');
+		screen = next;
+	}
+
 	function goHome() {
 		if (screen !== 'title') audio.play('page');
 		paused = false;
@@ -140,7 +155,8 @@
 	}
 </script>
 
-<CharmDefs />
+<StoneDefs />
+{#if feel.backdrop === 'temple'}<Temple {calm} />{/if}
 <div class="app">
 	{#key screen === 'play' ? playCount : screen}
 		<div class="screen-fade">
@@ -150,15 +166,15 @@
 					{calm}
 					covered={settingsOpen}
 					onPlay={(mode) => play(mode, data.games[mode])}
-					onRules={() => {
-						audio.play('page');
-						screen = 'rules';
-					}}
+					onRules={() => open('rules')}
+					onLab={() => open('lab')}
 					onSettings={() => (settingsOpen = true)}
 					onInstall={installable ? () => void promptInstall().then(checkInstall) : undefined}
 				/>
 			{:else if screen === 'rules'}
 				<Rules onBack={goHome} />
+			{:else if screen === 'lab'}
+				<Lab {calm} looks={theme} muted={soundLevel <= 0} onBack={goHome} />
 			{:else if playing}
 				{@const mode = playing.mode}
 				<Play

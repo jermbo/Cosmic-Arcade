@@ -19,10 +19,10 @@ function runsInLine(board: Board, line: number[], across: boolean): Run[] {
 	const runs: Run[] = [];
 	let start = 0;
 	for (let end = 1; end <= line.length; end++) {
-		const charm = board[line[start]]?.charm;
-		const continues = end < line.length && charm != null && board[line[end]]?.charm === charm;
+		const stone = board[line[start]]?.stone;
+		const continues = end < line.length && stone != null && board[line[end]]?.stone === stone;
 		if (continues) continue;
-		if (charm != null && end - start >= 3) runs.push({ cells: line.slice(start, end), across });
+		if (stone != null && end - start >= 3) runs.push({ cells: line.slice(start, end), across });
 		start = end;
 	}
 	return runs;
@@ -72,14 +72,14 @@ export function findMatches(board: Board, moved: number[] = []): Match[] {
 }
 
 function matchesAt(board: Board, cell: number): boolean {
-	const charm = board[cell]?.charm;
-	if (charm == null) return false;
+	const stone = board[cell]?.stone;
+	if (stone == null) return false;
 	const lengthAlong = (rowStep: number, columnStep: number) => {
 		let length = 1;
 		for (const direction of [-1, 1]) {
 			let row = rowOf(cell) + rowStep * direction;
 			let column = columnOf(cell) + columnStep * direction;
-			while (row >= 0 && row < SIZE && column >= 0 && column < SIZE && board[cellAt(row, column)]?.charm === charm) {
+			while (row >= 0 && row < SIZE && column >= 0 && column < SIZE && board[cellAt(row, column)]?.stone === stone) {
 				length++;
 				row += rowStep * direction;
 				column += columnStep * direction;

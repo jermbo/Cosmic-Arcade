@@ -1,8 +1,8 @@
 /** The words the rules use. */
 
-/** The seven charms, in the order the board deals them. */
-export const CHARMS = ['sun', 'cloud', 'star', 'swirl', 'ringed', 'rocket', 'ufo'] as const;
-export type Charm = (typeof CHARMS)[number];
+/** The seven stones, in the order the board deals them. */
+export const STONES = ['garnet', 'sapphire', 'amber', 'jade', 'amethyst', 'copper', 'rose'] as const;
+export type Stone = (typeof STONES)[number];
 
 /** What a special piece does when it goes off. */
 export type Special = 'comet-row' | 'comet-column' | 'supernova' | 'moonstone';
@@ -10,8 +10,8 @@ export type Special = 'comet-row' | 'comet-column' | 'supernova' | 'moonstone';
 export interface Piece {
 	/** Stays the same while the piece moves, so the screen can follow it. */
 	id: number;
-	/** A moonstone has no charm: it matches nothing, and goes with everything. */
-	charm: Charm | null;
+	/** A moonstone has no stone: it matches nothing, and goes with everything. */
+	stone: Stone | null;
 	special: Special | null;
 }
 
