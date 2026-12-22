@@ -1,12 +1,15 @@
 import { RANK_SHORT, type Suit } from '../core/cards.ts';
 import { variantKey, type DealOptions, type ModeId } from '../core/types.ts';
 import { MODE_NAMES, variantName } from '../rules/index.ts';
+import { NUMBERS } from '../klonk/data/numbers.ts';
+import { tableName } from '../klonk/run.ts';
+import { getBests, loadRun } from '../klonk/save.ts';
 import { formatTime, getRecord } from '../store/bests.ts';
 import { loadGame } from '../store/savegame.ts';
 import { settings, updateSettings } from '../store/settings.ts';
 import { getTheme } from '../themes/themes.ts';
 import { spriteStyle } from './card-face.ts';
-import { picked } from './dialogs.ts';
+import { openDialog, picked } from './dialogs.ts';
 import { icon, pixelSuit, suitIcon } from './icons.ts';
 import { bindVersionDoor } from '@arcade/app-life';
 import { APP_VERSION } from '../version.ts';
@@ -59,7 +62,36 @@ function modeCardHtml(mode: ModeId, opts: DealOptions): string {
 		</article>`;
 }
 
+/** The Klonk card: a run mode, set apart from the three classic games. */
+function klonkCardHtml(): string {
+	const run = loadRun();
+	const bests = getBests();
+	const art = ([[7, 'D'], [13, 'C'], [1, 'H']] as [number, Suit][]).map(([rank, suit], index) => miniCard(rank, suit, index)).join('');
+	const best = bests.runs
+		? `Best: ${bests.bestTables} table${bests.bestTables === 1 ? '' : 's'} cleared · best streak ${bests.bestStreak}${bests.wins ? ` · ${bests.wins} run${bests.wins > 1 ? 's' : ''} won` : ''}`
+		: 'No runs yet';
+	const where = run ? (run.phase === 'shop' ? `Shop before ${tableName(run)}` : tableName(run)) : '';
+	return `
+		<article class="mode mode--klonk" data-klonk>
+			<div class="mode__art" aria-hidden="true">${art}</div>
+			<div class="klonk-card__text">
+				<p class="klonk-card__kicker">New · a run mode</p>
+				<h2 class="mode__name">Klonk</h2>
+				<p class="mode__blurb">Klondike with a score to beat and ${NUMBERS.passesPerTable} passes through the stock. Send cards home in streaks, cash out, and spend Coins on Charms, Tricks and upgrades. ${NUMBERS.runTables} tables, with bosses.</p>
+				<p class="mode__best">${best}</p>
+				<div class="klonk-card__actions">
+					${run ? `<button class="btn btn--primary" data-act="klonk-continue">Continue run <small>${where} · ${run.coins} Coins</small></button>` : ''}
+					<button class="btn ${run ? '' : 'btn--primary'}" data-act="klonk-new">New run</button>
+					<button class="btn btn--ghost" data-act="klonk-tutorial">Tutorial</button>
+				</div>
+			</div>
+		</article>`;
+}
+
 export interface TitleScreenActions {
+	playKlonk(): void;
+	klonkTutorial(): void;
+	continueKlonk(): void;
 	play(mode: ModeId, opts: DealOptions): void;
 	continueGame(): void;
 	howToPlay(): void;
@@ -99,13 +131,14 @@ export class TitleScreen {
 			<div class="modes">
 				${MODES.map((mode) => modeCardHtml(mode, opts)).join('')}
 			</div>
+			<div class="modes modes--klonk">${klonkCardHtml()}</div>
 			<footer class="title-foot">
 				<p class="arcade-version" role="status"></p>
 			</footer>`;
 		this.stopVersion?.();
 		const versionEl = this.el.querySelector<HTMLElement>('.arcade-version');
 		if (versionEl) this.stopVersion = bindVersionDoor(versionEl, APP_VERSION);
-		this.el.querySelectorAll<HTMLElement>('.mode').forEach((card) => {
+		this.el.querySelectorAll<HTMLElement>('.mode[data-mode]').forEach((card) => {
 			const mode = card.dataset.mode as ModeId;
 			card.addEventListener('change', () => {
 				const draw = picked(card, `draw-${mode}`);
@@ -122,6 +155,31 @@ export class TitleScreen {
 		this.el.querySelector('[data-act="how"]')!.addEventListener('click', () => this.actions.howToPlay());
 		this.el.querySelector('[data-act="settings"]')!.addEventListener('click', () => this.actions.openSettings());
 		this.el.querySelector('[data-act="continue"]')?.addEventListener('click', () => this.actions.continueGame());
+		this.el.querySelector('[data-act="klonk-tutorial"]')!.addEventListener('click', () => this.actions.klonkTutorial());
+		this.el.querySelector('[data-act="klonk-continue"]')?.addEventListener('click', () => this.actions.continueKlonk());
+		this.el.querySelector('[data-act="klonk-new"]')!.addEventListener('click', () => {
+			if (!loadRun()) {
+				this.actions.playKlonk();
+				return;
+			}
+			const dialog = openDialog({
+				title: 'Start a new run?',
+				body: `
+					<p class="dialog__lead">Your saved Klonk run will end.</p>
+					<div class="dialog__actions">
+						<button class="btn" data-a="keep" autofocus>Keep it</button>
+						<button class="btn btn--primary" data-a="new">New run</button>
+					</div>`,
+			});
+			dialog.el.addEventListener('click', (e) => {
+				const action = (e.target as HTMLElement).closest<HTMLElement>('[data-a]')?.dataset.a;
+				if (action === 'keep') dialog.close();
+				if (action === 'new') {
+					dialog.close();
+					this.actions.playKlonk();
+				}
+			});
+		});
 	}
 
 	focusPlay() {

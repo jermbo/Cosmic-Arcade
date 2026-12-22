@@ -254,6 +254,27 @@ export const sfx = {
 		chime(note(7), 0, 0.05, 0.8);
 		chime(note(9), 0.09, 0.045, 0.9);
 	},
+	/** Klonk: a streak cashes in. A wooden knock and a low, round note; a bigger streak rings higher. */
+	klonk(size = 1) {
+		if (!audio()) return;
+		if (!sample('shove', 0.5, 0.66, 0, 0.02)) brush(0, 0.12, 700, 0.3);
+		chime(note(0) / 2, 0, 0.11, 1.3);
+		const top = Math.min(12, 4 + Math.floor(size / 2));
+		chime(note(top), 0.07, 0.055, 1.1);
+	},
+	/** Klonk: Coins. Quick bright steps up. */
+	coins(count = 3) {
+		if (!audio()) return;
+		const steps = Math.min(5, Math.max(2, count));
+		for (let i = 0; i < steps; i++) chime(note(10 + i), i * 0.06, 0.04, 0.6);
+	},
+	/** Klonk: a Glass card breaks. A thin, high tinkle. */
+	crack() {
+		if (!audio()) return;
+		brush(0, 0.12, 5200, 0.12);
+		chime(note(13), 0.02, 0.035, 0.35);
+		chime(note(11), 0.08, 0.03, 0.3);
+	},
 	win() {
 		if (!audio()) return;
 		[5, 7, 8, 9, 10, 12].forEach((s, i) => chime(note(s), i * 0.12, 0.09, 1.8));

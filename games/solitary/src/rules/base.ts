@@ -1,5 +1,15 @@
 import { isRed, type CardDef, type Slot } from '../core/cards.ts';
-import { cloneState, type DealOptions, type Hint, type ModeId, type Move, type PileKind, type State } from '../core/types.ts';
+import {
+	cloneState,
+	type CheatId,
+	type DealOptions,
+	type Hint,
+	type ModeId,
+	type Move,
+	type PileKind,
+	type State,
+} from '../core/types.ts';
+import { CHEATS } from './cheats.ts';
 
 export interface StockResult {
 	state: State;
@@ -65,12 +75,59 @@ export abstract class Rules {
 		next.piles[move.to].push(...run);
 		const under = this.top(next, move.from);
 		if (under && !under.up && this.kind(move.from) === 'tableau') under.up = true;
+		if (next.wild != null && this.kind(move.to) === 'foundation' && run.some((c) => c.id === next.wild)) {
+			next.wild = null; // the wild card went home: it is a plain card again
+		}
 		if (byPlayer) {
 			const ids = new Set(run.map((c) => c.id));
 			next.noAuto = next.noAuto.filter((id) => !ids.has(id));
 			if (this.kind(move.from) === 'foundation') next.noAuto.push(...ids);
 		}
 		return next;
+	}
+
+	// ---------- hidden cheats: only Klondike has them ----------
+
+	readonly hasCheats: boolean = false;
+
+	/** Uses left of a cheat this game. */
+	cheatsLeft(state: State, id: CheatId): number {
+		if (!this.hasCheats) return 0;
+		return Math.max(0, CHEATS[id].uses - (state.used?.[id] ?? 0));
+	}
+
+	canTuck(_state: State, _pile: string): boolean {
+		return false;
+	}
+
+	tuck(_state: State, _pile: string): State | null {
+		return null;
+	}
+
+	canWild(_state: State, _pile: string, _index: number): boolean {
+		return false;
+	}
+
+	makeWild(_state: State, _pile: string, _index: number): State | null {
+		return null;
+	}
+
+	canReshuffle(_state: State): boolean {
+		return false;
+	}
+
+	reshuffle(_state: State, _seed: number): State | null {
+		return null;
+	}
+
+	/** No useful move on the table, and no card in a full turn of the stock can be played. */
+	isStuck(_state: State): boolean {
+		return false;
+	}
+
+	/** Where a stuck player should see a wiggle for a cheat they have not found. */
+	nudge(_state: State, _unfound: CheatId[]): { cheat: CheatId; pile: string; index: number } | null {
+		return null;
 	}
 
 	/** Piles where the run could go. */

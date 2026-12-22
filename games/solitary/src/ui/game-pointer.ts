@@ -3,6 +3,14 @@ import type { CardRef } from './card-ref.ts';
 import type { GamePlaySurface } from './game-play.ts';
 import { rectOverlap } from './rect.ts';
 
+/**
+ * How long a press must rest to count as a long press (the hidden cheats). It acts on release, so a
+ * player who rests a finger and then drags never sets a cheat off.
+ */
+const LONG_PRESS_MS = 520;
+/** A finger that slides further than this is not a long press. */
+const LONG_PRESS_SLOP = 10;
+
 interface PointerPress {
 	pointerId: number;
 	startX: number;
@@ -12,6 +20,10 @@ interface PointerPress {
 	dragging: boolean;
 	pile: string | null;
 	lastTime: number;
+	/** When the press began. */
+	startTime: number;
+	/** The finger slid too far to be a long press. */
+	slid: boolean;
 }
 
 /** Drag and tap-to-place on the card table. */
@@ -61,14 +73,30 @@ export class GamePointer {
 			dragging: false,
 			pile,
 			lastTime: performance.now(),
+			startTime: performance.now(),
+			slid: false,
 		};
 		if (cardIds.length) (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
 		e.preventDefault();
 	}
 
+	/** A still press held long enough: Wild on a card, Reshuffle on the stock. */
+	private longPress(press: PointerPress): boolean {
+		if (press.slid || performance.now() - press.startTime < LONG_PRESS_MS) return false;
+		this.play.flushAutoMoves();
+		const card = press.cardIds.length ? this.play.board.locate(press.cardIds[0]) : press.cardRef;
+		if (!this.play.canLongPress(card, press.pile) || !this.play.longPress(card, press.pile)) return false;
+		navigator.vibrate?.(15);
+		return true;
+	}
+
 	private queueMove(e: PointerEvent) {
 		const press = this.press;
-		if (!press || press.pointerId !== e.pointerId || !press.cardIds.length) return;
+		if (!press || press.pointerId !== e.pointerId) return;
+		if (!press.slid && Math.hypot(e.clientX - press.startX, e.clientY - press.startY) > LONG_PRESS_SLOP) {
+			press.slid = true;
+		}
+		if (!press.cardIds.length) return;
 		this.lastMove = { x: e.clientX, y: e.clientY };
 		this.moveFrame ||= requestAnimationFrame(() => this.applyMove());
 	}
@@ -124,7 +152,8 @@ export class GamePointer {
 			this.finishDrag(press, e, cancelled);
 			return;
 		}
-		if (!cancelled) this.tap(press);
+		if (cancelled) return;
+		if (!this.longPress(press)) this.tap(press);
 	}
 
 	private dropTarget(press: PointerPress, dx: number, dy: number): { bestPile: string | null; missed: boolean } {
@@ -156,8 +185,18 @@ export class GamePointer {
 		board.over = null;
 		board.targets.clear();
 		if (!cancelled && bestPile && this.play.tryMove({ from: from.pile, index: from.index, to: bestPile })) return;
+		// The hidden Tuck: a lone card let go over the stock. The stock never lights up as a target.
+		if (!cancelled && !bestPile && this.overStock(press, e) && this.play.tuck(from)) return;
 		if (!cancelled && missed) sfx.nope();
 		board.animateLayout();
+	}
+
+	private overStock(press: PointerPress, e: PointerEvent): boolean {
+		const { board, session } = this.play;
+		if (!session.state.piles.stock) return false;
+		const lead = board.placedRect(press.cardIds[0]);
+		const rect = { ...lead, x: lead.x + e.clientX - press.startX, y: lead.y + e.clientY - press.startY };
+		return rectOverlap(rect, board.catchRect('stock')) > 0;
 	}
 
 	private tap(press: PointerPress) {
@@ -181,6 +220,7 @@ export class GamePointer {
 				else this.play.cancelHold();
 				return;
 			}
+			if (rules.kind(pile) === 'stock' && this.play.tuck(held)) return;
 			const move = { from: held.pile, index: held.index, to: pile };
 			if (session.canMove(move)) {
 				this.play.tryMove(move);

@@ -444,7 +444,9 @@ export class Board {
 				pickable.add(cards[i].id);
 			}
 		}
+		const wild = state.wild ?? null;
 		for (const [id, el] of this.cards) {
+			el.classList.toggle('is-wild', id === wild);
 			el.classList.toggle('is-held', heldIds.has(id));
 			el.classList.toggle('is-hint', hintIds.has(id));
 			el.classList.toggle('can-pick', pickable.has(id) && !this.session.won);
@@ -514,6 +516,15 @@ export class Board {
 				: `Stock, ${cards.length} cards. Press Enter to draw.`;
 		}
 		if (!cards.length) return `${cap}, empty.`;
+		const wild = this.session.state.wild;
+		const wildNote = wild != null && cards.some((c) => c.id === wild) ? ` The ${cardName(rules.card(wild))} is wild.` : '';
+		return this.describeCards(pile, cap) + wildNote;
+	}
+
+	private describeCards(pile: string, cap: string): string {
+		const rules = this.session.rules;
+		const cards = this.session.state.piles[pile];
+		const kind = rules.kind(pile);
 		const top = rules.card(cards[cards.length - 1].id);
 		if (kind === 'tableau') {
 			const hidden = cards.filter((c) => !c.up).length;
@@ -531,6 +542,16 @@ export class Board {
 
 	slot(pile: string): HTMLElement {
 		return this.slots.get(pile)!;
+	}
+
+	/** A quiet wiggle: the nudge toward a hidden cheat. No text. */
+	wiggle(pile: string, index: number) {
+		const card = this.session.state.piles[pile][index];
+		const el = card ? this.cards.get(card.id)! : this.slots.get(pile)!;
+		el.classList.remove('is-nudged');
+		void el.offsetWidth;
+		el.classList.add('is-nudged');
+		window.setTimeout(() => el.classList.remove('is-nudged'), 1300);
 	}
 
 	shake(pile: string) {
