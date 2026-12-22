@@ -11,7 +11,7 @@
 import { writeFileSync } from 'node:fs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { LINES_SHAPES } from '../src/js/rules/lines/lines-shapes.js';
-import { COMBO_TRIES } from '../src/js/rules/lines/lines-game.js';
+import { COMBO_TRIES } from '../src/js/rules/lines/lines-board.js';
 import { pointsForLines, comboMultiplier, PLACED_BLOCK_POINTS } from '../src/js/rules/line-scoring.js';
 import { makeRng } from '../src/js/rules/random.js';
 

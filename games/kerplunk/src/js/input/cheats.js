@@ -4,15 +4,15 @@
 
 import { isColorMode } from '../rules/modes.js';
 import { MIN_GROUP_SIZE } from '../rules/scoring.js';
-import { chooseMove } from '../rules/bot.js';
+import { linkedSize } from '../rules/colors/matches.js';
+import { chooseMove } from '../rules/colors/bot.js';
 import { REMIX_STYLES, REMIX_STYLE_NAMES } from '../view/remix-styles.js';
 import { POWER_NAMES } from '../view/power-icons.js';
 import { newBlockVisual } from '../view/block-motion.js';
 import { store } from '../app/storage.js';
 import { state, view, save, waitFor, requestFrame } from '../play/session.js';
 import { bumpWallet } from '../screens/hud.js';
-import { dropPiece, DROP_START_BELOW_WELL } from '../play/move.js';
-import { useRemix } from '../play/use-power-ups.js';
+import { dropPiece, useRemix } from '../play/colors-play.js';
 
 const FILL_PAUSE_MS = 1500; // the wait for the blocks to rise before a Remix
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
@@ -53,8 +53,7 @@ const cheats = {
 			if (state.screen !== 'playing') break;
 			const move = chooseMove(state.game);
 			if (!move) break;
-			const piece = state.game.pieces[move.slot];
-			await dropPiece({ slot: move.slot, piece, col: move.x, left: move.x, top: state.game.rows + DROP_START_BELOW_WELL });
+			await dropPiece({ slot: move.slot, col: move.x });
 		}
 		const game = state.game;
 		return { screen: state.screen, score: game && game.score, stats: game && game.stats };
@@ -176,7 +175,7 @@ const cheats = {
 function colorWithNoMatch(game, x, y) {
 	const colors = [...Array(game.colors).keys()].sort(() => Math.random() - 0.5);
 	const colorAt = (index) => (game.grid[index] ? game.grid[index].color : null);
-	return colors.find((color) => game.linkedSize(colorAt, { x, y }, color) < MIN_GROUP_SIZE) ?? colors[0];
+	return colors.find((color) => linkedSize(game, colorAt, { x, y }, color) < MIN_GROUP_SIZE) ?? colors[0];
 }
 
 // Shift + a number key.

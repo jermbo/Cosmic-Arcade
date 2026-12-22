@@ -6,7 +6,16 @@ import { DANGER_RED } from './canvas-shapes.js';
 /** The names of every power-up: Endless and Timed, then Lines, then Rise. */
 export const POWER_NAMES = { prism: 'Prism', blast: 'Blast', remix: 'Remix', turn: 'Turn', single: 'Single', bomb: 'Bomb', slow: 'Slow', clear: 'Clear' };
 
-const DRAW_ICON = { prism: drawPrismIcon, blast: drawBlastIcon, remix: drawRemixIcon, turn: drawTurnIcon, single: drawSingleIcon, bomb: drawBombIcon, slow: drawSlowIcon, clear: drawClearIcon };
+const DRAW_ICON = {
+	prism: drawPrismIcon,
+	blast: drawBlastIcon,
+	remix: drawRemixIcon,
+	turn: drawTurnIcon,
+	single: drawSingleIcon,
+	bomb: drawBombIcon,
+	slow: drawSlowIcon,
+	clear: drawClearIcon,
+};
 
 /** Draws the icon of a power-up, centered at (x, y) and about `size` wide. */
 export function drawPowerIcon(ctx, kind, x, y, size, ink) {

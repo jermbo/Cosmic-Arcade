@@ -3,7 +3,7 @@
 //
 // The folders of js/:
 //   rules/    the game rules, with no page code (they also run in Node for the tests)
-//   play/     a game running in the page: the session, a move, power-ups, the end of a game
+//   play/     a game running in the page: the session, a turn, power-ups, the end of a game
 //   view/     drawing the game on the canvas
 //   screens/  the HTML screens: title, HUD, boosts, shop, settings, tutorial, game over
 //   input/    touch, mouse, keyboard, buttons and cheats
@@ -24,13 +24,13 @@ import { state, view, save, runWaiters, hasWaiters, setFrameRequester } from './
 import { updateHud, updateWallet, isCountingScore } from './screens/hud.js';
 import { checkEnd } from './play/game-end.js';
 import { pause } from './play/game-flow.js';
-import { runRise } from './play/rise-play.js';
+import { runRise, framesUntilFloat } from './play/rise-play.js';
 import { initTitle, buildLogo, updateBestLabels } from './screens/title.js';
 import { initSettings } from './screens/settings-screen.js';
 import { checkForUpdate } from './app/updates.js';
+import { runPointerMoves } from './input/pointer.js';
 // These files set up their own event listeners when they load.
 import './input/buttons.js';
-import './input/pointer.js';
 import './input/keyboard.js';
 import './input/rise-controls.js';
 import './app/install.js';
@@ -107,9 +107,10 @@ function resizeView() {
 function frame(seconds, now) {
 	const dt = Math.min(MAX_FRAME_SECONDS, seconds);
 	let resolved = 0;
+	runPointerMoves();
 	runClock(now);
 	if (!state.paused) {
-		runRise(dt);
+		runRise(seconds);
 		view.update(dt);
 		resolved = runWaiters();
 	}
@@ -130,13 +131,16 @@ function framesWanted(resolvedWaiters) {
 
 /** How many frames a second the game wants, and a short reason. */
 function whyFrames(resolvedWaiters) {
+	// First, because a pause can come in the middle of a move. The move waits, and so does the loop.
+	if (state.paused) return [0, ''];
 	// A move that just went on may start new motion before the next frame.
 	if (resolvedWaiters || hasWaiters()) return [Infinity, 'move'];
 	if (state.busy) return [Infinity, 'busy'];
-	if (state.paused) return [0, ''];
 	const motion = view.motion;
 	if (motion) return [Infinity, motion];
 	if (isCountingScore()) return [Infinity, 'score'];
+	const floatFps = framesUntilFloat();
+	if (floatFps) return [isClockRunning() ? Math.max(SLOW_FPS, floatFps) : floatFps, 'float'];
 	if (isClockRunning()) return [SLOW_FPS, 'clock'];
 	// The glows and blinks only matter while the board is in play, not behind the score screen.
 	if (state.screen === 'playing' && view.hasAmbient && !isIdle() && !batterySaver()) return [SLOW_FPS, 'glow'];

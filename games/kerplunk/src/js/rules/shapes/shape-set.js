@@ -1,5 +1,5 @@
-// A fixed set of shapes for one mode, and how to turn a shape.
-// (Endless and Timed use shape-list.js, because the shape lab can change their list.)
+// A fixed set of shapes for one game.
+// (Kersplat uses shape-list.js, because the shape lab can change their list.)
 
 import { parseArt } from './shape-list.js';
 
@@ -21,12 +21,6 @@ function pickByWeight(shapes, roll) {
 	if (!shapes.length) return null;
 	let left = roll * shapes.reduce((sum, shape) => sum + shape.weight, 0);
 	return (shapes.find((shape) => (left -= shape.weight) < 0) ?? shapes[shapes.length - 1]).cells;
-}
-
-/** The cells of a piece after a quarter turn to the right. */
-export function turnedCells(cells) {
-	const height = Math.max(...cells.map((cell) => cell.dy)) + 1;
-	return cells.map((cell) => ({ ...cell, dx: height - 1 - cell.dy, dy: cell.dx }));
 }
 
 /** True when both lists cover the same places. */

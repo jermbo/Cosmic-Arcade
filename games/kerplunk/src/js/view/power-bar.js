@@ -8,7 +8,7 @@ import { drawPowerIcon, POWER_NAMES } from './power-icons.js';
 const TOUCH_ROOM = 0.12; // cells around each button that still count as a tap on it
 
 /** The buttons of the bar: [{ type: 'chip' | 'color' | 'cancel', x, y, w, h, ... }]. */
-export function barButtons(view) {
+function barButtons(view) {
 	const { bar, cell, game, power } = view;
 	if (game.autoPowers) return [];
 	const gap = cell * 0.2;
@@ -43,10 +43,10 @@ function colorChoices(bar, gap, cancel, colorCount) {
 }
 
 /** The bar button under a point, or null. */
-export function hitBar(view, px, py) {
-	if (!view.game || !view.bar) return null;
+export function barButtonAt(view, point) {
+	if (!view.game) return null;
 	const room = view.cell * TOUCH_ROOM;
-	const isUnder = (button) => px >= button.x - room && px < button.x + button.w + room && py >= button.y - room && py < button.y + button.h + room;
+	const isUnder = ({ x, y, w, h }) => point.x >= x - room && point.x < x + w + room && point.y >= y - room && point.y < y + h + room;
 	return barButtons(view).find(isUnder) || null;
 }
 

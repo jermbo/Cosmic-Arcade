@@ -2,7 +2,6 @@
 
 import { SECOND_WIND_COST, EXTEND_COST } from '../shop/prices.js';
 import { canAfford } from '../shop/wallet.js';
-import { rulesOf } from '../rules/modes.js';
 import { store } from '../app/storage.js';
 import { $, showModal, setPlunkText, prefersStillness } from '../app/dom.js';
 import { audio } from '../audio/sound-player.js';
@@ -10,13 +9,15 @@ import { state, vibrate } from '../play/session.js';
 import { bestOf, updateWallet } from './hud.js';
 import { canOfferBoosts } from './boosts-screen.js';
 
-/** The stat of each game that shows how well the player combined clears: its label and number. */
-const BEST_RUN = {
-	colors: ({ bestChain }) => ['Longest chain', bestChain],
-	lines: ({ bestCombo }) => ['Longest combo', bestCombo],
-	rise: ({ bestLines }) => ['Most rows at once', bestLines],
+/**
+ * What each game says at its end. bestRun is the stat that shows how well the player combined clears: its label and number.
+ * keepGoing is what Keep going does. canReroll is true when new pieces can help.
+ */
+const ENDINGS = {
+	colors: { bestRun: ({ bestChain }) => ['Longest chain', bestChain], keepGoing: 'clear the bottom 4 rows', canReroll: true },
+	lines: { bestRun: ({ bestCombo }) => ['Longest combo', bestCombo], keepGoing: 'clear the middle', canReroll: true },
+	rise: { bestRun: ({ bestLines }) => ['Most rows at once', bestLines], keepGoing: 'clear the bottom 6 rows', canReroll: false },
 };
-const KEEP_GOING_TEXT = { lines: 'clear the middle', rise: 'clear the bottom 6 rows' };
 const COUNT_TIME = 0.9; // seconds for the final score to count up
 const COUNT_TICK_MS = 70; // a tick sound at most this often while it counts
 
@@ -72,7 +73,7 @@ function stampNewBest() {
 }
 
 function showStats(game) {
-	const [label, count] = BEST_RUN[rulesOf(state.mode)](game.stats);
+	const [label, count] = ENDINGS[game.rules].bestRun(game.stats);
 	$('over-chain-label').textContent = label;
 	$('over-chain').textContent = count ? `×${count}` : '–';
 	$('over-cleared').textContent = game.stats.cleared;
@@ -85,8 +86,9 @@ function showStats(game) {
 function showContinues(game, reason) {
 	const stuck = reason === 'stuck';
 	$('second-wind').hidden = !(stuck && game.canSecondWind);
-	$('second-wind-text').textContent = `Keep going · ${KEEP_GOING_TEXT[rulesOf(state.mode)] ?? 'clear the bottom 4 rows'}`;
-	$('reroll-over').hidden = !stuck || game.isSteered; // in Rise, new pieces would not make room
+	const { keepGoing, canReroll } = ENDINGS[game.rules];
+	$('second-wind-text').textContent = `Keep going · ${keepGoing}`;
+	$('reroll-over').hidden = !(stuck && canReroll);
 	$('extend-time').hidden = !(reason === 'time' && !game.extensionUsed);
 	showPrice('second-wind', SECOND_WIND_COST, ' · once per game');
 	showPrice('reroll-over', game.rerollCost, '');

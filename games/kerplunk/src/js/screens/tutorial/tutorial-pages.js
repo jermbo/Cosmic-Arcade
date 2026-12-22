@@ -1,7 +1,8 @@
 // The words of the tutorial. There is one guide for each game, and a short one for the puzzles.
 
-import { REWARD_CHAIN, REWARD_GROUP, POWER_KINDS } from '../../rules/power-ups.js';
-import { LINES_POWERS, REWARD_LINES, REWARD_COMBO, COMBO_TRIES, GEM_GLINTS } from '../../rules/lines/lines-game.js';
+import { REWARD_CHAIN, REWARD_GROUP, POWER_KINDS } from '../../rules/colors/color-powers.js';
+import { COMBO_TRIES } from '../../rules/lines/lines-board.js';
+import { LINES_POWERS, REWARD_LINES, REWARD_COMBO, GEM_GLINTS } from '../../rules/lines/lines-game.js';
 import { RISE_POWERS, SLOW_SECONDS } from '../../rules/rise/rise-game.js';
 import { MODES, isPuzzleMode } from '../../rules/modes.js';
 import { drawDropPicture, drawMatchPicture, drawPowerUpsPicture, drawEndPicture } from './tutorial-pictures.js';

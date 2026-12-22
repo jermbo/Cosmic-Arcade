@@ -1,5 +1,5 @@
 // Plays many games with bots to check balance. Run: node tools/sim.js
-import { Game } from '../src/js/rules/game.js';
+import { ColorsGame } from '../src/js/rules/colors/colors-game.js';
 import { DEFAULT_LAB } from '../src/js/rules/game-settings.js';
 
 function moves(game) {
@@ -68,7 +68,7 @@ const bots = {
 };
 
 function play(botName, lab, mode, seed, maxTurns = 400) {
-	const game = new Game({ mode, lab, seed });
+	const game = new ColorsGame({ mode, lab, seed });
 	let r = seed;
 	const rng = () => ((r = (r * 1103515245 + 12345) % 2147483648) / 2147483648);
 	const rewards = { prism: 0, blast: 0, remix: 0 };

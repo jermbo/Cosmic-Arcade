@@ -1,13 +1,10 @@
-// The well as a grid: which cells touch, which blocks link into groups, and how loose blocks rise.
-// Each function takes the game (anything with grid, cols, rows and the cell helpers of Game).
-//
-// The grid is one flat list of cells: index = row * cols + column. Row 0 is the ceiling.
-// A cell holds a block { id, color, kind, stamp } or null when it is empty.
+// The matches of Kersplat: which cells touch, which blocks link into groups, and how loose blocks rise.
+// Each function takes the game (see ../game.js for how its grid works).
 
-import { MIN_GROUP_SIZE } from './scoring.js';
+import { MIN_GROUP_SIZE } from '../scoring.js';
 
 /** The cells that touch a cell side to side. Diagonals do not count. */
-export function neighborsOf(game, index) {
+function neighborsOf(game, index) {
 	const x = game.columnOf(index);
 	const y = game.rowOf(index);
 	const neighbors = [];
@@ -34,6 +31,11 @@ export function floodFill(game, start, belongs) {
 		}
 	}
 	return linked;
+}
+
+/** The size of the group a block of this color would join at (x, y). colorAt(index) gives the color of a cell. */
+export function linkedSize(game, colorAt, { x, y }, color) {
+	return floodFill(game, game.index(x, y), (index) => colorAt(index) === color).size;
 }
 
 /** Finds the groups of MIN_GROUP_SIZE or more blocks of one color that touch side to side. */
@@ -66,7 +68,6 @@ export function liftLooseBlocks(game) {
 			if (nextFreeRow !== y) {
 				game.grid[game.index(x, nextFreeRow)] = block;
 				game.grid[game.index(x, y)] = null;
-				block.stamp = game.tick;
 				moves.push({ block, x, fromY: y, toY: nextFreeRow });
 			}
 			nextFreeRow++;

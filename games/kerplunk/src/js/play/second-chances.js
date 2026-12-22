@@ -9,7 +9,7 @@ import { state, view, save, vibrate, waitFor, canAct, cancelDrag } from './sessi
 import { bumpWallet } from '../screens/hud.js';
 import { checkEnd } from './game-end.js';
 import { continueGame } from './game-flow.js';
-import { bringNextPiece } from './rise-play.js';
+import { playOf } from './game-plays.js';
 
 /** The Reroll button during a game. */
 export function rerollTray() {
@@ -63,10 +63,7 @@ export async function secondWind() {
 	await waitFor(() => view.dying.length === 0);
 	if (state.game !== game) return;
 	await waitFor(() => view.settled);
-	if (game.isSteered) return bringNextPiece();
-	game.pieces.forEach((piece, slot) => piece && view.pieceSpawned(slot)); // Lines can swap the tray too
-	state.busy = false;
-	checkEnd();
+	playOf(game).goOn(game);
 }
 
 /** The cleared rows break apart from the ceiling down, with a shake and a boom. */

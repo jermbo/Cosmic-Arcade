@@ -72,10 +72,10 @@
 	color: #fff;
 	-webkit-text-stroke: 0.14em var(--block-ink);
 	paint-order: stroke fill;
-	/* The blocks drop in one after the other, then a hop runs along the name now and then. */
+	/* The blocks drop in one after the other, then a hop runs along the name 3 times. It ends, because each frame also draws the shadow again. */
 	animation:
 		tile-drop 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) both,
-		tile-hop 5s ease-in-out infinite;
+		tile-hop 5s ease-in-out 3;
 	animation-delay: calc(var(--i) * 60ms), calc(1.4s + var(--i) * 90ms);
 }
 

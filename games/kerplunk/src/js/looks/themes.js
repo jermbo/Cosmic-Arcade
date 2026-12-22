@@ -21,7 +21,7 @@ import { DEFAULT_STYLE, ON_COLOR, PALETTES, styleById, themeById } from '../../k
 
 export const BLOCK_NAMES = ['Ember', 'Amber', 'Moss', 'Tide', 'Dusk'];
 export const INK = '#111111';
-export const WHITE = '#FFFFFF';
+const WHITE = '#FFFFFF';
 
 /** The relative luminance of a #rrggbb color (the WCAG formula). */
 function luminance(hex) {
@@ -97,9 +97,9 @@ export const DARK = kitTheme('plum', 'bold');
 
 // The lists a Random roll picks from.
 export const RANDOM_BACKGROUNDS = ['#FFDE59', '#A0E7E5', '#FFAEBC', '#B4F8C8', '#C3B1E1', '#FBE7C6', '#90E0EF', '#FFC6A8', '#E4F4A5'];
-export const RANDOM_CARDS = ['#FF6B6B', '#FFD93D', '#6BCB77', '#4D96FF', '#C084FC', '#FF9F1C', '#2EC4B6', '#F72585', '#FFFFFF', '#111111'];
-export const RANDOM_WELLS = ['#FFFFFF', '#FFFDF5', '#111111'];
-export const RANDOM_BLOCK_SETS = [
+const RANDOM_CARDS = ['#FF6B6B', '#FFD93D', '#6BCB77', '#4D96FF', '#C084FC', '#FF9F1C', '#2EC4B6', '#F72585', '#FFFFFF', '#111111'];
+const RANDOM_WELLS = ['#FFFFFF', '#FFFDF5', '#111111'];
+const RANDOM_BLOCK_SETS = [
 	['#FF6B6B', '#FFD93D', '#6BCB77', '#4D96FF', '#C084FC'],
 	['#EF476F', '#FFD166', '#06D6A0', '#118AB2', '#9D4EDD'],
 	['#FF5C5C', '#FFB000', '#3DDC97', '#4CC9F0', '#F15BB5'],

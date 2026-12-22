@@ -1,11 +1,11 @@
 // The three games of Kerplunk and their modes. One place knows which rules each mode plays by.
 //
 // The code uses the first names of the games, and the player sees the final ones:
-//   colors  Kersplat   match colors (rules/game.js)
+//   colors  Kersplat   match colors (rules/colors/)
 //   lines   Kerblam    fill rows and columns (rules/lines/)
 //   rise    Kerfloat   steer floating pieces (rules/rise/)
 
-import { Game } from './game.js';
+import { ColorsGame } from './colors/colors-game.js';
 import { LinesGame } from './lines/lines-game.js';
 import { PuzzleGame } from './lines/puzzle-game.js';
 import { PUZZLES } from './lines/puzzle-list.js';
@@ -34,10 +34,10 @@ export const isColorMode = (mode) => rulesOf(mode) === 'colors';
 /** A best score of 0 for each mode that has one. A puzzle has stars instead. */
 export const noBests = () => Object.fromEntries(Object.keys(MODES).filter((mode) => !isPuzzleMode(mode)).map((mode) => [mode, 0]));
 
-/** A new game of a mode. The options are the ones of Game, puzzleNumber for a puzzle, and startLevel for Rise. */
+/** A new game of a mode. Each game takes the options it knows: puzzleNumber is for a puzzle, and startLevel for Kerfloat. */
 export function createModeGame(mode, { puzzleNumber = 0, ...options }) {
 	if (isPuzzleMode(mode)) return new PuzzleGame({ puzzle: PUZZLES[puzzleNumber], number: puzzleNumber });
 	if (rulesOf(mode) === 'lines') return new LinesGame(options);
 	if (rulesOf(mode) === 'rise') return new RiseGame(options);
-	return new Game({ ...options, mode });
+	return new ColorsGame({ ...options, mode });
 }

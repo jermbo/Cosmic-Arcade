@@ -13,13 +13,19 @@ export function pieceSize(cells) {
 	return { w, h };
 }
 
+/** The piece after a quarter turn to the right. */
+export function turnedPiece(piece) {
+	const cells = piece.cells.map((cell) => ({ ...cell, dx: piece.h - 1 - cell.dy, dy: cell.dx }));
+	return { ...piece, cells, w: piece.h, h: piece.w };
+}
+
 /** The same piece with every block in one color (what a Prism does). It keeps the old id. */
 export function paintedPiece(piece, color) {
 	return { ...piece, cells: piece.cells.map((cell) => ({ ...cell, color })) };
 }
 
 /** The cells of a piece, grouped by column, top cell first (it lands against the ceiling first). */
-export function cellsByColumn(piece) {
+function cellsByColumn(piece) {
 	const columns = new Map();
 	for (const cell of piece.cells) {
 		if (!columns.has(cell.dx)) columns.set(cell.dx, []);

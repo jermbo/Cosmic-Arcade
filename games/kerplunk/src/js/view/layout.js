@@ -5,28 +5,21 @@
 const PAGE_PADDING = 14;
 const MAX_CELL = 66;
 const MIN_CELL = 12;
-const TRAY_SCALE = 0.62; // a tray piece is at least this much of a well block
 const BAR_SPACE = 0.95; // the room for the power-up bar, in cells
 const NO_BAR_SPACE = 0.3; // Timed has no power-up bar, so the well gets its room
 const WELL_MARGIN = 0.4; // cells of room around the well
 const WELL_TO_TRAY = 0.45; // cells between the well and the tray
-const TRAY_PIECE_ROWS = 3; // the tray has room for a piece 3 blocks tall
 const TRAY_PADDING = 0.6; // cells of room around a tray piece
 
-// Lines has pieces up to 5 blocks long, so its tray blocks are smaller.
-const LONG_TRAY_SCALE = 0.4;
-const LONG_TRAY_ROWS = 5;
-
 /**
- * The layout for a screen of `width` × `height`.
+ * The layout of a game with a tray, for a screen of `width` × `height`.
+ * tray says how its pieces look: scale (a tray block is at least this much of a well block), pieceRows (the tallest
+ * piece that has room) and slotBlocks (a card is this many tray blocks wide, so the longest piece has room).
  * Returns { cell, boardX, boardY, boardW, boardH, bar, slots, trayCell }.
  */
-export function computeLayout({ width, height, cols, rows, slotCount, autoPowers, hasLongPieces }) {
-	const barSpace = autoPowers ? NO_BAR_SPACE : BAR_SPACE;
-	const trayScale = hasLongPieces ? LONG_TRAY_SCALE : TRAY_SCALE;
-	const pieceRows = hasLongPieces ? LONG_TRAY_ROWS : TRAY_PIECE_ROWS;
-	const slotBlocks = hasLongPieces ? 6.4 : 3.7; // a tray card is this many tray blocks wide, so the longest piece has room
-	const trayRows = trayScale * pieceRows + TRAY_PADDING;
+export function computeLayout({ width, height, cols, rows, slotCount, tray, hasBar }) {
+	const barSpace = hasBar ? BAR_SPACE : NO_BAR_SPACE;
+	const trayRows = tray.scale * tray.pieceRows + TRAY_PADDING;
 	const cellByWidth = (width - PAGE_PADDING * 2) / (cols + WELL_MARGIN);
 	const cellByHeight = (height - PAGE_PADDING * 2) / (rows + WELL_MARGIN + WELL_TO_TRAY + trayRows + barSpace);
 	const cell = Math.max(MIN_CELL, Math.floor(Math.min(cellByWidth, cellByHeight, MAX_CELL)));
@@ -43,18 +36,18 @@ export function computeLayout({ width, height, cols, rows, slotCount, autoPowers
 
 	// The power-up bar sits between the well and the tray.
 	const bar = { x: boardX, y: boardY + boardH + cell * 0.35, w: boardW, h: cell * 0.8 };
-	const tray = trayLayout({ width, height, cell, boardW, slotCount, trayH, trayScale, pieceRows, slotBlocks, top: boardY + boardH + cell * 0.2 + gap + cell * barSpace });
-	return { cell, boardX, boardY, boardW, boardH, bar, ...tray };
+	const trayTop = boardY + boardH + cell * 0.2 + gap + cell * barSpace;
+	return { cell, boardX, boardY, boardW, boardH, bar, ...trayLayout({ width, height, cell, boardW, slotCount, trayH, tray, top: trayTop }) };
 }
 
 /** The tray slots, side by side. Spare height makes the tray pieces bigger: they are easier to grab. */
-function trayLayout({ width, height, cell, boardW, slotCount, trayH, trayScale, pieceRows, slotBlocks, top }) {
+function trayLayout({ width, height, cell, boardW, slotCount, trayH, tray, top }) {
 	const trayW = Math.min(width - PAGE_PADDING * 2, Math.max(boardW + cell, cell * 3.6 * slotCount));
 	const trayX = (width - trayW) / 2;
 	const slotW = trayW / slotCount;
 	const roomH = height - PAGE_PADDING - top;
-	const trayCell = Math.max(cell * trayScale, Math.min(cell * 0.85, slotW / slotBlocks, (roomH - cell * TRAY_PADDING) / pieceRows));
-	const usedH = Math.min(roomH, trayCell * pieceRows + cell * TRAY_PADDING);
+	const trayCell = Math.max(cell * tray.scale, Math.min(cell * 0.85, slotW / tray.slotBlocks, (roomH - cell * TRAY_PADDING) / tray.pieceRows));
+	const usedH = Math.min(roomH, trayCell * tray.pieceRows + cell * TRAY_PADDING);
 	const slots = [];
 	for (let i = 0; i < slotCount; i++) slots.push({ x: trayX + i * slotW, y: top, w: slotW, h: Math.max(trayH, usedH) });
 	return { slots, trayCell };

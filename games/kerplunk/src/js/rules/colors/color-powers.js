@@ -1,24 +1,23 @@
-// Power-ups: how they are earned, and what each one does to the board.
+// The power-ups of Kersplat: how they are earned, and what each one does to the board.
 //
 // A turn earns one power-up when it makes a chain of REWARD_CHAIN steps or clears a linked
 // group of REWARD_GROUP blocks. Which power-up comes from a shuffled deck, so the same one
 // never shows up twice in a row. Earned power-ups wait in a bag until the player uses them.
 // In Timed, they act by themselves at once (see the "auto" functions below).
 //
-// Prism: paints a tray piece one color.  Blast: clears a 3x3 area.  Remix: shuffles the blocks.
+// Prism: paints a tray piece one color.  Blast: clears a 3x3 area (see ../blast.js).  Remix: shuffles the blocks.
 
-import { shuffleInPlace } from './random.js';
-import { floodFill } from './board.js';
-import { paintedPiece } from './pieces.js';
-import { MIN_GROUP_SIZE } from './scoring.js';
-import { MAX_COLORS } from './game-settings.js';
+import { shuffleInPlace } from '../random.js';
+import { floodFill } from './matches.js';
+import { paintedPiece } from '../pieces.js';
+import { MIN_GROUP_SIZE } from '../scoring.js';
+import { MAX_COLORS } from '../game-settings.js';
+import { blastArea, useBlast } from '../blast.js';
 
 export const POWER_KINDS = ['prism', 'blast', 'remix'];
 export const REWARD_CHAIN = 3;
 export const REWARD_GROUP = 6;
-export const BAG_SIZE = 3;
 
-const BLAST_RADIUS = 1; // 1 cell around the center: a 3x3 area
 const REMIX_TRIES = 25; // a Remix tries this many plans to find one that leaves no match
 
 // ---- earning ----
@@ -50,20 +49,7 @@ function newDeck(game) {
  */
 export function awardChain(game, chainLength, biggestGroup = 0) {
 	if (!earnsReward(chainLength, biggestGroup)) return null;
-	if (game.bag.length >= game.bagSize) return { kind: null, lost: true };
-	const kind = drawPower(game);
-	game.bag.push(kind);
-	game.stats.earned++;
-	return { kind, lost: false };
-}
-
-/** Takes one power-up of this kind out of the bag. Returns false when the bag has none. */
-export function takeFromBag(game, kind) {
-	const at = game.bag.indexOf(kind);
-	if (at < 0) return false;
-	game.bag.splice(at, 1);
-	game.stats.used++;
-	return true;
+	return game.earnPower(() => drawPower(game));
 }
 
 // ---- Prism ----
@@ -71,31 +57,8 @@ export function takeFromBag(game, kind) {
 /** Paints every cell of a tray piece one color. */
 export function usePrism(game, slot, color) {
 	const piece = game.pieces[slot];
-	if (!piece || !takeFromBag(game, 'prism')) return false;
+	if (!piece || !game.takeFromBag('prism')) return false;
 	game.pieces[slot] = { ...paintedPiece(piece, color), id: game.nextId++ };
-	return true;
-}
-
-// ---- Blast ----
-
-/** The filled cells in the 3x3 square around (x, y). */
-export function blastArea(game, x, y) {
-	const cells = [];
-	for (let by = y - BLAST_RADIUS; by <= y + BLAST_RADIUS; by++) {
-		for (let bx = x - BLAST_RADIUS; bx <= x + BLAST_RADIUS; bx++) {
-			const outside = bx < 0 || by < 0 || bx >= game.cols || by >= game.rows;
-			if (outside) continue;
-			if (game.get(bx, by)) cells.push(game.index(bx, by));
-		}
-	}
-	return cells;
-}
-
-/** Arms a blast at (x, y). The next resolveStep clears it. */
-export function useBlast(game, x, y) {
-	const cells = blastArea(game, x, y);
-	if (!cells.length || !takeFromBag(game, 'blast')) return false;
-	game.pendingBlast = { x, y, cells };
 	return true;
 }
 
@@ -108,7 +71,7 @@ export function useBlast(game, x, y) {
  */
 export function useRemix(game) {
 	const filled = filledCells(game);
-	if (!filled.length || !takeFromBag(game, 'remix')) return null;
+	if (!filled.length || !game.takeFromBag('remix')) return null;
 	return swapBlocks(game, filled, planRemixColors(game, filled));
 }
 
@@ -175,7 +138,6 @@ function swapBlocks(game, filled, plannedColors) {
 		const pick = options[Math.floor(game.rngMisc() * options.length)];
 		sameColor.splice(sameColor.indexOf(pick), 1);
 		newGrid[to] = pick.block;
-		pick.block.stamp = game.tick;
 		moves.push({ block: pick.block, from: pick.from, to });
 	}
 	game.grid = newGrid;
@@ -222,7 +184,7 @@ function mostClearedWithColor(game, color) {
 export function autoPrism(game) {
 	if (!game.pieces.some(Boolean) || !game.bag.includes('prism')) return null;
 	const color = bestPrismColor(game);
-	takeFromBag(game, 'prism');
+	game.takeFromBag('prism');
 	game.pieces = game.pieces.map((piece) => (piece ? { ...paintedPiece(piece, color), id: game.nextId++ } : piece));
 	return color;
 }

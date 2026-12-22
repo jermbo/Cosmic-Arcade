@@ -2,9 +2,9 @@
 // Each power-up needs a little more than the one before. The owner tunes the numbers here.
 
 /** What the rows cleared with one piece add. More rows than listed add the most. */
-export const METER_POINTS = { 1: 1, 2: 3, 3: 5, 4: 8 };
+const METER_POINTS = { 1: 1, 2: 3, 3: 5, 4: 8 };
 const MOST_LISTED_ROWS = 4;
-export const FIRST_METER_NEED = 10;
+const FIRST_METER_NEED = 10;
 const NEED_GROWTH = 2; // each power-up needs this much more than the last one
 const MOST_NEED = 20;
 

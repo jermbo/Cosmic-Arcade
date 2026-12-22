@@ -1,20 +1,19 @@
-// Power-ups that come by weight. Lines and Rise both use it.
-// A higher weight comes more often. The same power-up never comes twice in a row.
+// Power-ups that come by weight. Kerblam and Kerfloat both use it.
 
-/** Picks the next kind from { kind: weight }. */
+/** Picks the next kind from { kind: weight }. A higher weight comes more often. The same kind never comes twice in a row. */
 export function pickWeighted(game, weights) {
 	const kinds = Object.keys(weights).filter((kind) => kind !== game.lastPower);
-	let left = game.rngMisc() * kinds.reduce((sum, kind) => sum + weights[kind], 0);
-	const picked = kinds.find((kind) => (left -= weights[kind]) < 0) ?? kinds[kinds.length - 1];
-	game.lastPower = picked;
-	return picked;
+	const roll = game.rngMisc() * kinds.reduce((sum, kind) => sum + weights[kind], 0);
+	game.lastPower = kindAt(roll, kinds, weights);
+	return game.lastPower;
 }
 
-/** Puts an earned power-up in the bag. Returns { kind, lost }. A full bag loses it. */
-export function putInBag(game, weights) {
-	if (game.bag.length >= game.bagSize) return { kind: null, lost: true };
-	const kind = pickWeighted(game, weights);
-	game.bag.push(kind);
-	game.stats.earned++;
-	return { kind, lost: false };
+/** The weights lie one after the other on a line. This gives the kind that the roll lands on. */
+function kindAt(roll, kinds, weights) {
+	let end = 0;
+	for (const kind of kinds) {
+		end += weights[kind];
+		if (roll < end) return kind;
+	}
+	return kinds[kinds.length - 1];
 }

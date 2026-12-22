@@ -41,7 +41,7 @@ export function syncSettings() {
 }
 
 /** Puts the settings to work: sound, music and shake. */
-export function applySettings() {
+function applySettings() {
 	audio.setSfx(store.settings.sfx);
 	audio.setMusic(store.settings.music);
 	view.effects.shakeOn = store.settings.shake;

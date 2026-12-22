@@ -1,4 +1,5 @@
-// Touch and mouse on the well of Rise. The finger can start anywhere on the canvas:
+// Touch and mouse in Kerfloat. A tap on a power-up uses it, and a tap on the hold card holds.
+// Anywhere else on the canvas, the finger steers:
 //   drag sideways   the piece follows the finger, column by column
 //   drag up         the piece rises with the finger
 //   tap             turn
@@ -6,8 +7,11 @@
 //   flick down      hold
 // Each finger is on its own, so one can drag while another taps.
 
-import { state, view } from '../play/session.js';
+import { capturePointer } from '../app/dom.js';
+import { canvas, state, view } from '../play/session.js';
 import { dragPieceTo, liftPiece, steerPiece } from '../play/rise-play.js';
+import { isOnHoldCard } from '../view/rise-view.js';
+import { tapChip } from './power-bar-touch.js';
 
 const TAP_ROOM_PX = 9; // a touch that moves less than this is a tap
 const FLICK_WINDOW_MS = 100; // a flick is judged by the last part of the touch
@@ -18,7 +22,22 @@ const NEW_PIECE_GUARD_MS = 180; // a flick meant for the last piece must not sen
 
 const touches = new Map(); // pointer id: the touch (see newTouch)
 
-export function wellPointerDown(event, point) {
+export const riseTouch = { down: onDown, move: onMove, up: onUp, cancel: onCancel };
+
+/** A touch also counts while rows clear: it then takes the next piece as it comes in. */
+function onDown(event, point) {
+	if (state.screen !== 'playing' || state.paused) return;
+	event.preventDefault();
+	if (tapChip(event, point)) return;
+	if (isOnHoldCard(view, point)) {
+		steerPiece('hold');
+		return;
+	}
+	startTouch(event, point);
+	capturePointer(canvas, event.pointerId);
+}
+
+function startTouch(event, point) {
 	if (event.isPrimary) touches.clear(); // a first finger: nothing older can still be down
 	const touch = { startX: point.x, startY: point.y, moved: false, pieceId: null, samples: [] };
 	addSample(touch, event, point);
@@ -36,7 +55,7 @@ function grabPiece(touch, event, point) {
 	touch.anchorY = point.y;
 }
 
-export function wellPointerMove(event, point) {
+function onMove(event, point) {
 	const touch = touches.get(event.pointerId);
 	if (!touch) return;
 	const last = touch.samples[touch.samples.length - 1];
@@ -74,7 +93,7 @@ function followUp(touch, point) {
 	while (touch.anchorY - point.y >= view.cell && liftPiece()) touch.anchorY -= view.cell;
 }
 
-export function wellPointerUp(event, point) {
+function onUp(event, point) {
 	const touch = touches.get(event.pointerId);
 	if (!touch) return;
 	touches.delete(event.pointerId);
@@ -91,7 +110,7 @@ export function wellPointerUp(event, point) {
 	if (flick) steerPiece(flick);
 }
 
-export function wellPointerCancel(event) {
+function onCancel(event) {
 	touches.delete(event.pointerId);
 }
 

@@ -1,7 +1,7 @@
 // The small moving pictures of Lines and Rise for the tutorial (see tutorial-pictures.js).
 
 import { progressBetween, easeInOutQuad } from '../../view/easing.js';
-import { drawGem } from '../../view/draw-lines.js';
+import { drawGem } from '../../view/draw-gem.js';
 import { drawTile, drawMiniWell, drawClearing, drawSticker, drawFinger } from './tutorial-pictures.js';
 
 const SIZE = 22;

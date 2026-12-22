@@ -1,6 +1,6 @@
 // The menu of the title screen: three games, and then the modes of the game the player tapped.
 
-import { MODES, modesOf, isPuzzleMode } from '../rules/modes.js';
+import { MODES, modesOf, isPuzzleMode, isTimedMode } from '../rules/modes.js';
 import { START_SPEEDS } from '../rules/rise/rise-levels.js';
 import { save } from '../play/session.js';
 import { audio } from '../audio/sound-player.js';
@@ -80,13 +80,18 @@ function gameCard({ rules, name, text, board }) {
 	</button>`;
 }
 
+/** What the icon of a mode shows. */
+function kindOf(mode) {
+	if (isPuzzleMode(mode)) return 'puzzle';
+	return isTimedMode(mode) ? 'timed' : 'endless';
+}
+
 function modeCard(mode) {
-	const { name, text, isTimed } = MODES[mode];
+	const { name, text } = MODES[mode];
 	const isPuzzle = isPuzzleMode(mode);
-	const kind = isPuzzle ? 'puzzle' : isTimed ? 'timed' : 'endless';
 	const action = isPuzzle ? 'data-action="open-puzzles"' : `data-action="play" data-mode="${mode}"`;
 	return `<button class="menu-card menu-card--mode" type="button" ${action}>
-		${iconBlock(kind)}
+		${iconBlock(kindOf(mode))}
 		<span class="menu-card__words">
 			<span class="menu-card__name">${name}</span>
 			<span>${text}</span>

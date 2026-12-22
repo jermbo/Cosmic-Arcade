@@ -2,7 +2,7 @@
 // back to the tray after a drop that did not fit, and the hint for a first-time player.
 
 import { drawCard, drawDashedOutline, roundRect } from './canvas-shapes.js';
-import { drawGem } from './draw-lines.js';
+import { drawGem } from './draw-gem.js';
 import { drawPowerIcon } from './power-icons.js';
 import { easeInOutQuad, easeOutCubic } from './easing.js';
 
@@ -114,8 +114,8 @@ export function drawHint(view) {
 	const start = { x: from.x + from.size, y: from.y + from.size };
 	const end = { x: view.boardX + view.boardW / 2, y: view.boardY + view.boardH * 0.45 };
 	const loop = (view.time % 2.2) / 2.2; // 0 to 1 every 2.2 seconds
-	// Rest at the tray, move up, rest in the well, then fade out.
-	const moving = loop < 0.15 ? 0 : loop > 0.75 ? 1 : (loop - 0.15) / 0.6;
+	// Rest at the tray, move up from 0.15 to 0.75, rest in the well, then fade out.
+	const moving = Math.min(1, Math.max(0, (loop - 0.15) / 0.6));
 	const eased = easeInOutQuad(moving);
 	const x = start.x + (end.x - start.x) * eased;
 	const y = start.y + (end.y - start.y) * eased;

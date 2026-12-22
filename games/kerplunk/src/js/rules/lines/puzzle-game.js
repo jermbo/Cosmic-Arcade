@@ -1,41 +1,25 @@
-// The rules of a puzzle: a board with blocks on it, a set list of pieces, and one goal: clear the whole board.
+// A Kerblam puzzle: a board with blocks on it, a set list of pieces, and one goal: clear the whole board.
 // Nothing is random, so a retry is the same puzzle. It has no power-ups, no gems and no Plunks for lines,
 // because a retry is free. New stars pay the Plunks (see shop/wallet.js).
 
-import { LinesGame } from './lines-game.js';
+import { LinesBoard, TRAY_PIECES } from './lines-board.js';
 import { parseArt } from '../shapes/shape-list.js';
-import { pieceSize } from '../pieces.js';
 
-const TRAY_PIECES = 3;
-
-export class PuzzleGame extends LinesGame {
+export class PuzzleGame extends LinesBoard {
 	/** puzzle is an item of PUZZLES. number is its place in the list, and it also picks the colors. */
 	constructor({ puzzle, number }) {
 		super({ seed: number + 1, bagSize: 0 });
 		this.puzzle = puzzle;
 		this.number = number;
-		puzzle.board.forEach((row, y) => {
-			[...row].forEach((mark, x) => {
-				if (mark === '#') this.grid[this.index(x, y)] = this.makeBlock(this.randomColor());
-			});
-		});
-		this.waiting = puzzle.pieces.map((art) => this.pieceFromArt(art)); // the pieces that come later
-		this.pieces = Array(TRAY_PIECES).fill(null);
+		for (const [index, mark] of [...puzzle.board.join('')].entries()) {
+			if (mark === '#') this.grid[index] = this.makeBlock(this.randomColor());
+		}
+		this.waiting = puzzle.pieces.map((art) => this.pieceOf(parseArt(art.split('/')))); // the pieces that come later
 		this.refillTray();
 	}
 
-	pieceFromArt(art) {
-		const color = this.randomColor();
-		const cells = parseArt(art.split('/')).map(([dx, dy]) => ({ dx, dy, color }));
-		return { id: this.nextId++, cells, ...pieceSize(cells) };
-	}
-
-	get isPuzzle() {
-		return true;
-	}
-
-	get hasGems() {
-		return false;
+	get powerKinds() {
+		return [];
 	}
 
 	/** The next pieces of the list come when the tray is empty. */
@@ -49,7 +33,7 @@ export class PuzzleGame extends LinesGame {
 		return 0;
 	}
 
-	/** The combo works as in Lines, but it earns no power-up. */
+	/** The combo works as in Endless, but it earns no power-up. */
 	finishTurn(lineCount) {
 		if (!lineCount) this.useComboTry();
 		return null;

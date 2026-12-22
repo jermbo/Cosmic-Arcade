@@ -19,7 +19,17 @@ const DEFAULTS = {
 	perks: { bag: 0 }, // bag upgrades bought
 	// The looks: the owned and the active theme, block style, sound profile and animation style,
 	// and the last Random roll.
-	looks: { themes: ['oat', 'plum'], theme: 'oat', styles: ['patterns'], style: 'patterns', roll: null, sounds: ['wooden'], sound: 'wooden', motions: ['classic'], motion: 'classic' },
+	looks: {
+		themes: ['oat', 'plum'],
+		theme: 'oat',
+		styles: ['patterns'],
+		style: 'patterns',
+		roll: null,
+		sounds: ['wooden'],
+		sound: 'wooden',
+		motions: ['classic'],
+		motion: 'classic',
+	},
 	guidesSeen: [], // the how-to-play guides the player has seen: 'colors', 'lines', 'puzzle', 'rise'
 	iosHintDismissed: false,
 	hintDone: false, // the drag hint of a first game

@@ -33,7 +33,7 @@ The game starts in `src/js/main.js`. Each folder of `src/js/` has one job:
 | Folder     | What it does                                                                                     | Start with           |
 | ---------- | ------------------------------------------------------------------------------------------------ | -------------------- |
 | `rules/`   | The game rules. No page code, so they also run in Node for the tests and the sim.                | `game.js`            |
-| `play/`    | A game running in the page: the session, one move, power-ups, second chances, the end of a game. | `move.js`            |
+| `play/`    | A game running in the page: the session, one turn, power-ups, second chances, the end of a game. | `turn.js`            |
 | `view/`    | Drawing the game on the canvas, and the animations.                                              | `view.js`            |
 | `screens/` | The HTML screens: title, HUD, boosts, shop, settings, tutorial, game over.                       | `title.js`           |
 | `input/`   | Touch and mouse, keyboard, buttons, and the cheats.                                              | `pointer.js`         |
@@ -44,7 +44,17 @@ The game starts in `src/js/main.js`. Each folder of `src/js/` has one job:
 | `app/`     | Page plumbing: storage, install, updates, small DOM helpers, the version.                        | `storage.js`         |
 | `labs/`    | The code of the three lab pages. It is not part of the game.                                     | `lab-page.js`        |
 
-A good path to learn the game: `rules/game.js` (the board and a turn), then `play/move.js` (one move in the page, step by step), then `view/view.js` (how it is drawn).
+A good path to learn the game: `rules/game.js` (what the three games share), then `play/turn.js` (one turn in the page, step by step), then `view/view.js` (how it is drawn).
+
+Each of the three games has files of its own. The shared code asks the game for its part, so it has almost no "if this mode" checks:
+
+| Part | Kersplat | Kerblam | Kerfloat | Who picks it |
+| --- | --- | --- | --- | --- |
+| Rules | `rules/colors/` | `rules/lines/` | `rules/rise/` | `rules/modes.js` |
+| Play | `play/colors-play.js` | `play/lines-play.js` | `play/rise-play.js` | `play/game-plays.js` |
+| Drawing | `view/colors-view.js` | `view/lines-view.js` | `view/rise-view.js` | `view/game-views.js` |
+| Touch | `input/tray-touch.js` | `input/tray-touch.js` | `input/rise-touch.js` | `input/pointer.js` |
+| Keyboard | `input/tray-keys.js` | `input/tray-keys.js` | `input/rise-keys.js` | `input/keyboard.js` |
 
 The code follows the rules in [code-rules.md](code-rules.md).
 
@@ -63,9 +73,10 @@ Server notes:
 
 ## Release an update
 
-1. Change `VERSION` in `src/sw.js`, `src/js/app/version.js`, and `"version"` in `package.json` (keep all three the same). The release is **2.0.0**.
-2. If you add a file, add it to the `FILES` list in `src/sw.js`.
-3. Upload the new files.
+1. Change `VERSION` in `src/sw.js`, `src/js/app/version.js`, and `"version"` in `package.json` (keep all three the same).
+2. If you add, move or remove a file, change the `FILES` list in `src/sw.js` too.
+3. Run `npm test`. It checks the versions and the `FILES` list.
+4. Upload the new files.
 
 Players get the new service worker the next time they open the game. When it is ready, they see "Update ready, tap to reload". One tap loads the new files. The old cache is then deleted.
 
@@ -125,7 +136,8 @@ Both games are in play-test. The numbers to change are at the top of these files
 | --- | --- | --- |
 | Shapes and how often each comes | `rules/lines/lines-shapes.js` | `rules/rise/rise-shapes.js` |
 | How often each power-up comes | `rules/lines/lines-game.js` | `rules/rise/rise-game.js` |
-| Combo, gems, and when a fitting piece is sure to come | `rules/lines/lines-game.js` | – |
+| Gems, and when a fitting piece is sure to come | `rules/lines/lines-game.js` | – |
+| When a combo ends | `rules/lines/lines-board.js` | – |
 | Levels: speed, rows, points and starting speeds | – | `rules/rise/rise-levels.js` |
 | The meter that earns power-ups | – | `rules/rise/power-meter.js` |
 | Points and Plunks | `rules/line-scoring.js` | `rules/line-scoring.js` |
@@ -240,7 +252,7 @@ A turn earns one power-up if it makes a chain of 3 or more steps, or clears one 
 | Blast | Clears a 3×3 area of the well. |
 | Remix | The blocks rattle and glow, then every block flies on its own curve to a new cell. The same cells stay filled and every block keeps its color. It avoids leaving a match when it can. |
 
-The numbers are `REWARD_CHAIN` and `REWARD_GROUP` in `src/js/rules/power-ups.js`, and `GROUP_MULT_FROM` and `GROUP_MULT_MAX` in `src/js/rules/scoring.js`.
+The numbers are `REWARD_CHAIN` and `REWARD_GROUP` in `src/js/rules/colors/color-powers.js`, and `GROUP_MULT_FROM` and `GROUP_MULT_MAX` in `src/js/rules/scoring.js`.
 
 ### In Endless: you tap them
 
@@ -402,7 +414,11 @@ The title screen has no Daily button, and no game pays a daily bonus. The seed c
 
 ## Tools
 
-- `npm test` runs every `tools/*-test.js` file with Node's test runner: the engine, Lines, Rise, the shape list, the bot, the wallet, the Random roll, and the sound profiles and animation styles. A new test file only needs a name that ends in `-test.js`.
+- `npm test` runs every `tools/*-test.js` file with Node's test runner, in about a second. A new test file only needs a name that ends in `-test.js`.
+  - The rules of the three games, the power-ups, the puzzles, the bot, the modes, the wallet, the shapes, the themes and the feels.
+  - `touch-test.js` and `page-frames-test.js` run the real page code in a fake page (`fake-page.js`): a finger that drags and flicks, and how many frames each screen draws. A still screen must draw none.
+  - `offline-test.js` checks that the offline file list matches the disk, and that the version is the same in all three places.
+  - `test-boards.js` makes boards and pieces from rows of text.
 - `npm run sim` plays bots and prints game length and how often each chain length happens. Pass a variant name to run one, for example `node tools/sim.js default`.
 - `npm run fonts` copies the font files from the Fontsource packages to `src/fonts/`.
 - Cheats are on at `localhost` and for any page opened with `?debug`. They are off on a real host. Hold Shift and press `1` Prism, `2` Blast, `3` Remix, `4` all three, `5` drop 50 blocks, `6` fill the well, `7` next Remix style, `8` play that style again, `9` add 100 Plunks, `0` empty the bag.

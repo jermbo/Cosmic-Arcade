@@ -1,14 +1,38 @@
-// Draws what only Rise has: the floating piece, the place where it will stop, the held piece, and the words beside the well.
+// What only Kerfloat has on the canvas: the floating piece, the place where it will stop, the held piece, and the words beside the well.
 
 import { drawCard, drawDashedOutline, roundRect, MONO_FONT, DANGER_RED } from './canvas-shapes.js';
 import { BOMB_REACH } from '../rules/rise/rise-game.js';
+import { BASIC_VIEW } from './basic-view.js';
+import { computeRiseLayout } from './rise-layout.js';
 import { drawPieceAt } from './draw-tray.js';
 
 const USED_HOLD_ALPHA = 0.35; // the held piece is faded until it can come back
 const SLIDE_SPEED = 28; // how fast the drawn piece catches up with the real one
+const CLOSE_ENOUGH = 0.005; // cells: closer than this, the drawn piece snaps into place
+const FIRST_SLIDE_SECONDS = 1 / 60; // the first step of a slide: the loop may have rested before it, so its own time is too long
+const HOLD_TOUCH_ROOM = 0.3; // cells above the hold card that still count as a tap on it
+
+export const riseView = {
+	...BASIC_VIEW,
+	layout: computeRiseLayout,
+	update: updateFloating,
+	/** Between two steps the floating piece is still, and the main loop can rest. */
+	isMoving: (view) => Boolean(view.floating?.isSliding),
+	drawInWell: drawFloating,
+	drawBesideWell(view) {
+		drawHold(view);
+		drawLabels(view);
+	},
+};
+
+/** True when a point is on the card of the held piece. */
+export function isOnHoldCard({ holdBox, cell }, point) {
+	const { x, y, w, h } = holdBox;
+	return point.x >= x && point.x < x + w && point.y >= y - cell * HOLD_TOUCH_ROOM && point.y < y + h;
+}
 
 /** The drawn piece slides after the real one, so a step looks smooth. A new or turned piece jumps to its place. */
-export function updateFloating(view, dt) {
+function updateFloating(view, dt) {
 	const { active } = view.game;
 	if (!active) {
 		view.floating = null;
@@ -19,12 +43,18 @@ export function updateFloating(view, dt) {
 		view.floating = { id: active.id, cells: active.cells, x: active.x, y: active.y };
 		return;
 	}
-	const catchUp = Math.min(1, dt * SLIDE_SPEED);
-	floating.x += (active.x - floating.x) * catchUp;
-	floating.y += (active.y - floating.y) * catchUp;
+	const catchUp = Math.min(1, (floating.isSliding ? dt : Math.min(dt, FIRST_SLIDE_SECONDS)) * SLIDE_SPEED);
+	floating.x = slideToward(active.x, floating.x, catchUp);
+	floating.y = slideToward(active.y, floating.y, catchUp);
+	floating.isSliding = floating.x !== active.x || floating.y !== active.y;
 }
 
-export function drawFloating(view) {
+function slideToward(target, position, catchUp) {
+	const next = position + (target - position) * catchUp;
+	return Math.abs(target - next) < CLOSE_ENOUGH ? target : next;
+}
+
+function drawFloating(view) {
 	const { game, floating, cell } = view;
 	if (!game.active || !floating) return;
 	drawRestingPlace(view);
@@ -68,7 +98,7 @@ function drawBombArea(view, column, row) {
 }
 
 /** The held piece in its card, or an empty dashed card. */
-export function drawHold(view) {
+function drawHold(view) {
 	const { ctx, cell, game, theme, holdBox, trayCell } = view;
 	const { x, y, w, h } = holdBox;
 	const { held } = game;
@@ -81,7 +111,7 @@ export function drawHold(view) {
 }
 
 /** "Next" and "Hold" above their cards, and the time left of a Slow under the power-ups. */
-export function drawRiseLabels(view) {
+function drawLabels(view) {
 	const { ctx, cell, game, theme, slots, holdBox, bar } = view;
 	const middle = slots[0].x + slots[0].w / 2;
 	ctx.fillStyle = theme.text;

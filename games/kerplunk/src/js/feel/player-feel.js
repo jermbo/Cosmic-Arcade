@@ -10,7 +10,7 @@ const deepCopy = (value) => JSON.parse(JSON.stringify(value));
 const loadedTuning = deepCopy(tuning);
 
 /** The sound values of a profile, on top of the loaded tuning. */
-export function soundValues(id) {
+function soundValues(id) {
 	const values = {};
 	for (const key of PROFILE_KEYS) values[key] = loadedTuning.sound[key];
 	return { ...values, ...findSound(id).values };

@@ -1,17 +1,15 @@
-// The rules of Rise: steer one piece at a time as it floats up to the ceiling, and fill a row to clear it.
-// Row 0 is the ceiling. The floating piece is `active`, and the tray holds the next piece.
-//
-// It is a Game (see ../game.js) with its own way to move, clear and earn. Time comes from the page:
-// float(seconds) moves the piece on.
+// Kerfloat: steer one piece at a time as it floats up to the ceiling, and fill a row to clear it.
+// Row 0 is the ceiling. The floating piece is `active` (find-room.js finds places for it),
+// and the tray holds the next piece. Time comes from the page: float(seconds) moves the piece on.
 
 import { Game } from '../game.js';
-import { MAX_COLORS } from '../game-settings.js';
-import { pieceSize } from '../pieces.js';
-import { isAllClear } from '../scoring.js';
+import { turnedPiece } from '../pieces.js';
 import { pointsForLines, glintsForLines, PLACED_BLOCK_POINTS } from '../line-scoring.js';
-import { putInBag } from '../weighted-powers.js';
-import { turnedCells } from '../shapes/shape-set.js';
-import { useSecondWind } from '../second-wind.js';
+import { filledCellsNear } from '../blast.js';
+import { pickWeighted } from '../weighted-powers.js';
+import { lowestCells } from '../second-wind.js';
+import { hasRoom, restingRow, spotToTurn, nearestSpot } from './find-room.js';
+import { rowCells, fullRows, fullestRows, closeRows } from './well-rows.js';
 import { RISE_SHAPES } from './rise-shapes.js';
 import { levelAfter, stepSecondsAt, pointsMultiplierAt } from './rise-levels.js';
 import { PowerMeter } from './power-meter.js';
@@ -28,13 +26,10 @@ const KEEP_GOING_ROWS = 6;
 /** How often each power-up comes. The stronger one comes less often. */
 export const RISE_POWERS = { bomb: 4, slow: 3, clear: 2 };
 
-/** Places to try, in order, when a turned piece does not fit where it is: [columns, rows]. */
-const NUDGES = [[0, 0], [-1, 0], [1, 0], [0, 1], [-1, 1], [1, 1], [-2, 0], [2, 0], [0, 2]];
-
 export class RiseGame extends Game {
-	/** startLevel is the level of the starting speed the player picked. The other options are the ones of Game. */
-	constructor({ startLevel = 1, ...options }) {
-		super({ ...options, mode: 'rise', size: WELL_SIZE, slotCount: 1, banned: null });
+	/** startLevel is the level of the starting speed the player picked. */
+	constructor({ startLevel = 1, seed, bagSize }) {
+		super({ size: WELL_SIZE, slotCount: 1, seed, bagSize });
 		this.active = null; // the floating piece: { ...piece, x, y }
 		this.held = null; // the piece the player keeps for later
 		this.canHold = true; // false after a hold, until the next piece comes in
@@ -43,9 +38,9 @@ export class RiseGame extends Game {
 		this.rowsCleared = 0;
 		this.meter = new PowerMeter();
 		this.slowLeft = 0; // seconds of a Slow that are left
-		this.pendingBomb = null; // where a Bomb came to rest: it goes off in the next resolveStep
 		this.pendingRows = null; // rows that a Clear takes in the next resolveStep
 		this.restartTimers();
+		this.refillTray();
 	}
 
 	restartTimers() {
@@ -54,17 +49,12 @@ export class RiseGame extends Game {
 		this.lockResets = 0;
 	}
 
-	/** The player steers a floating piece. There is no tray to drag from. */
-	get isSteered() {
-		return true;
+	get rules() {
+		return 'rise';
 	}
 
 	get powerKinds() {
 		return Object.keys(RISE_POWERS);
-	}
-
-	get colors() {
-		return MAX_COLORS;
 	}
 
 	get level() {
@@ -82,16 +72,7 @@ export class RiseGame extends Game {
 	}
 
 	makePiece() {
-		const shape = RISE_SHAPES.pick(this.rng());
-		const color = this.randomColor();
-		const cells = shape.map(([dx, dy]) => ({ dx, dy, color }));
-		return { id: this.nextId++, cells, ...pieceSize(cells) };
-	}
-
-	/** How far down the stack of a column reaches. A column can have gaps here. */
-	height(x) {
-		for (let y = this.rows - 1; y >= 0; y--) if (this.get(x, y)) return y + 1;
-		return 0;
+		return this.pieceOf(RISE_SHAPES.pick(this.rng()));
 	}
 
 	/** The next piece is never faded: it has not come in yet. */
@@ -135,12 +116,8 @@ export class RiseGame extends Game {
 		return true;
 	}
 
-	hasRoom({ cells, x, y }) {
-		return cells.every(({ dx, dy }) => {
-			const column = x + dx;
-			const row = y + dy;
-			return column >= 0 && column < this.cols && row >= 0 && row < this.rows && !this.get(column, row);
-		});
+	hasRoom(spot) {
+		return hasRoom(this, spot);
 	}
 
 	/** Puts the floating piece in a new place, if it has room there. */
@@ -166,25 +143,20 @@ export class RiseGame extends Game {
 		return true;
 	}
 
-	/** Turns the piece a quarter to the right. It moves over a little when it has no room to turn. */
+	/** Turns the piece a quarter to the right. */
 	turnActive() {
-		if (!this.active) return false;
-		const cells = turnedCells(this.active.cells);
-		const size = pieceSize(cells);
-		// A piece that just came in moves up, so a tall one does not hang out of the bottom.
-		const y = Math.min(this.active.y, this.rows - size.h);
-		return this.moveToNearby({ ...this.active, cells, ...size, y });
+		const spot = this.active && spotToTurn(this, this.active);
+		return Boolean(spot) && this.moveTo(spot);
 	}
 
-	moveToNearby(spot) {
-		return NUDGES.some(([columns, rows]) => this.moveTo({ ...spot, x: spot.x + columns, y: spot.y + rows }));
+	/** True when the floating piece touches the stack or the ceiling. */
+	get isTouching() {
+		return !this.hasRoom({ ...this.active, y: this.active.y - 1 });
 	}
 
 	/** The row where the floating piece would stop. */
 	restingRow() {
-		let { y } = this.active;
-		while (this.hasRoom({ ...this.active, y: y - 1 })) y--;
-		return y;
+		return restingRow(this, this.active);
 	}
 
 	/** Sends the piece straight up. Call lock() after it. */
@@ -197,99 +169,69 @@ export class RiseGame extends Game {
 		if (!this.active) return false;
 		const isSlow = this.slowLeft > 0;
 		this.slowLeft = Math.max(0, this.slowLeft - seconds);
-		if (!this.hasRoom({ ...this.active, y: this.active.y - 1 })) {
+		if (this.isTouching) {
 			this.stepTimer = 0;
 			this.lockTimer += seconds;
 			return this.lockTimer >= LOCK_SECONDS;
 		}
 		this.lockTimer = 0;
 		this.stepTimer += seconds * (isSlow ? SLOW_FACTOR : 1);
-		while (this.stepTimer >= this.stepSeconds && this.hasRoom({ ...this.active, y: this.active.y - 1 })) {
+		while (this.stepTimer >= this.stepSeconds && !this.isTouching) {
 			this.stepTimer -= this.stepSeconds;
 			this.active = { ...this.active, y: this.active.y - 1 };
 		}
 		return false;
 	}
 
-	/** The floating piece becomes blocks of the stack. Returns them with their cells. */
+	/** The seconds until the floating piece moves up a row, or locks when it touches the stack. */
+	get secondsToNextMove() {
+		if (this.isTouching) return LOCK_SECONDS - this.lockTimer;
+		return (this.stepSeconds - this.stepTimer) / (this.slowLeft > 0 ? SLOW_FACTOR : 1);
+	}
+
+	/** The floating piece becomes blocks of the stack. A Bomb goes off in the next resolveStep. Returns the blocks with their cells. */
 	lock() {
 		const { cells, x, y } = this.active;
-		this.tick++;
-		const placed = cells.map(({ dx, dy, color, isBomb }) => {
-			const block = { ...this.makeBlock(color), isBomb };
-			if (isBomb) this.pendingBomb = { x: x + dx, y: y + dy };
-			this.grid[this.index(x + dx, y + dy)] = block;
-			return { block, x: x + dx, y: y + dy, dx, dy };
-		});
 		this.active = null;
-		this.score += placed.length * PLACED_BLOCK_POINTS;
-		this.turn++;
-		this.stats.turns++;
+		this.score += cells.length * PLACED_BLOCK_POINTS;
+		const placed = this.putBlocks(cells.map((cell) => ({ cell, x: x + cell.dx, y: y + cell.dy })));
+		if (cells[0].isBomb) this.pendingBlast = { x, y, reach: BOMB_REACH, cells: filledCellsNear(this, x, y, BOMB_REACH) };
 		return placed;
 	}
 
 	// ---- clearing ----
 
-	rowCells(y) {
-		return Array.from({ length: this.cols }, (_, x) => this.index(x, y));
-	}
-
-	fullRows() {
-		return [...Array(this.rows).keys()].filter((y) => this.rowCells(y).every((index) => this.grid[index]));
-	}
-
-	/** Clears the full rows, the rows of a Clear and the blocks around a Bomb. Returns what happened, or null when there is nothing to clear. */
-	resolveStep() {
-		const full = this.fullRows();
+	/** The full rows, the rows of a Clear, and the blocks around a Bomb. */
+	findClears() {
+		const full = fullRows(this);
 		const byPower = (this.pendingRows ?? []).filter((y) => !full.includes(y));
 		this.pendingRows = null;
 		const rows = [...full, ...byPower];
-		const blast = this.takeBlast();
-		if (!rows.length && !blast) return null;
-
-		this.tick++;
-		const blocksBefore = this.blockCount();
-		const groups = rows.map((y) => ({ cells: new Set(this.rowCells(y).filter((index) => this.grid[index])) }));
-		const rowBlocks = groups.slice(0, full.length).reduce((sum, group) => sum + group.cells.size, 0);
-		const cleared = this.clearCells(groups, blast);
-		const powerBlocks = cleared.length - rowBlocks;
-		const falls = this.closeRows(rows);
-		const allClear = isAllClear(blocksBefore, this.blockCount() === 0);
-		const points = Math.round(pointsForLines(full.length) * pointsMultiplierAt(this.level)) + powerBlocks * PLACED_BLOCK_POINTS;
-		const glints = glintsForLines(full.length, allClear);
-		this.glints += glints;
-		this.score += points;
-		this.rowsCleared += full.length;
-		this.stats.cleared += cleared.length;
-		this.stats.bestLines = Math.max(this.stats.bestLines, full.length);
-		return { chain: 1, lines: full.length, groups, cleared, blast, falls, points, allClear, biggest: 0, mult: 1, glints };
+		if (!rows.length && !this.pendingBlast) return null;
+		const groups = rows.map((y) => ({ cells: new Set(rowCells(this, y).filter((index) => this.grid[index])) }));
+		return { groups, blast: this.pendingBlast, rows, fullCount: full.length };
 	}
 
-	/** The Bomb that came to rest, as { x, y, reach, cells }, or null. It goes off only once. */
-	takeBlast() {
-		if (!this.pendingBomb) return null;
-		const { x, y } = this.pendingBomb;
-		this.pendingBomb = null;
-		const isNear = (index) => Math.abs(this.columnOf(index) - x) <= BOMB_REACH && Math.abs(this.rowOf(index) - y) <= BOMB_REACH;
-		const cells = [...this.grid.keys()].filter((index) => this.grid[index] && isNear(index));
-		return { x, y, reach: BOMB_REACH, cells };
+	closeGaps({ rows }) {
+		const falls = closeRows(this, rows);
+		this.keepActiveFree();
+		return falls;
 	}
 
-	/** The rows below each cleared row move up as they are. Blocks keep their gaps. */
-	closeRows(clearedRows) {
-		const moves = [];
-		let nextRow = 0;
-		for (let y = 0; y < this.rows; y++) {
-			if (clearedRows.includes(y)) continue;
-			for (let x = 0; x < this.cols && nextRow !== y; x++) {
-				const block = this.get(x, y);
-				this.grid[this.index(x, nextRow)] = block;
-				this.grid[this.index(x, y)] = null;
-				if (block) moves.push({ block, x, fromY: y, toY: nextRow });
-			}
-			nextRow++;
-		}
-		return moves;
+	/** A full row pays for the row. A block that only a power-up cleared pays for one block. */
+	payFor({ fullCount, cleared, allClear }) {
+		const powerBlocks = cleared.length - fullCount * this.cols;
+		const points = Math.round(pointsForLines(fullCount) * pointsMultiplierAt(this.level)) + powerBlocks * PLACED_BLOCK_POINTS;
+		this.rowsCleared += fullCount; // after the points: a clear pays by the level it was made in
+		this.stats.bestLines = Math.max(this.stats.bestLines, fullCount);
+		return { points, glints: glintsForLines(fullCount, allClear), lines: fullCount };
+	}
+
+	/** After a Clear, a row that moved up can sit where the piece floats. The piece then goes to the nearest place with room. */
+	keepActiveFree() {
+		if (!this.active || this.hasRoom(this.active)) return;
+		// A Clear empties 2 rows at the bottom, and every shape can lie flat in 2 rows. So one of the two has room.
+		this.active = nearestSpot(this, this.active) ?? nearestSpot(this, turnedPiece(this.active));
 	}
 
 	/** Ends a turn that cleared this many rows. Returns the power-up it earned ({ kind, lost }), or null. */
@@ -301,7 +243,7 @@ export class RiseGame extends Game {
 			return null;
 		}
 		this.meter.spend();
-		return putInBag(this, RISE_POWERS);
+		return this.earnPower(() => pickWeighted(this, RISE_POWERS));
 	}
 
 	// ---- power-ups ----
@@ -324,10 +266,9 @@ export class RiseGame extends Game {
 
 	/** Marks the fullest rows. The next resolveStep clears them. */
 	useClear() {
-		const blocksIn = (y) => this.rowCells(y).filter((index) => this.grid[index]).length;
-		const filled = [...Array(this.rows).keys()].filter((y) => blocksIn(y) > 0);
-		if (!filled.length || !this.takeFromBag('clear')) return false;
-		this.pendingRows = filled.sort((a, b) => blocksIn(b) - blocksIn(a) || b - a).slice(0, CLEAR_POWER_ROWS);
+		const rows = fullestRows(this, CLEAR_POWER_ROWS);
+		if (!rows.length || !this.takeFromBag('clear')) return false;
+		this.pendingRows = rows;
 		return true;
 	}
 
@@ -337,8 +278,8 @@ export class RiseGame extends Game {
 		return this.isBlocked;
 	}
 
-	/** Keep going: clears the rows closest to the bottom. Call spawn() after it. */
-	useSecondWind() {
-		return useSecondWind(this, KEEP_GOING_ROWS);
+	/** Keep going clears the rows closest to the bottom. Call spawn() after it. */
+	secondWindCells() {
+		return lowestCells(this, KEEP_GOING_ROWS);
 	}
 }

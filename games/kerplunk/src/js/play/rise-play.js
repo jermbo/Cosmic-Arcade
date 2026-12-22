@@ -1,22 +1,40 @@
-// Rise in the page: time moves the floating piece, the player steers it, and a piece that comes to rest
+// Kerfloat in the page: time moves the floating piece, the player steers it, and a piece that comes to rest
 // clears the full rows. (The rules are in rules/rise/rise-game.js.)
 
 import { $, bump } from '../app/dom.js';
 import { audio } from '../audio/sound-player.js';
-import { state, view, vibrate, waitFor, canAct } from './session.js';
-import { announceReward, resolveChain } from './move.js';
+import { state, view, vibrate, waitFor, canAct, requestFrame } from './session.js';
+import { announceReward, resolveChain } from './turn.js';
 import { checkEnd } from './game-end.js';
 import { isTimedMode } from '../rules/modes.js';
 import { RISE_TIME, timeForLines } from '../rules/timed-mode.js';
 import { addTime } from '../screens/hud.js';
 
+const LONGEST_REST = 0.1; // seconds: the main loop rests at most this long while a piece floats
+const LONGEST_STEP = 0.15; // seconds: a late frame never floats the piece on more than this
+
+/** What the page asks of a game (see game-plays.js). */
+export const risePlay = {
+	hasTray: false,
+	start: bringNextPiece,
+	goOn: bringNextPiece,
+	usePower,
+};
+
 /** Called every frame. Lets the piece float on, and locks it when it has come to rest. */
 export function runRise(seconds) {
 	if (!canSteer()) return;
-	if (state.game.float(seconds)) lockPiece();
+	if (state.game.float(Math.min(LONGEST_STEP, seconds))) lockPiece();
 }
 
-const canSteer = () => canAct() && state.game.isSteered && Boolean(state.game.active);
+/** How many frames a second a floating piece needs, so the next frame comes when it moves up a row. 0 when none floats. */
+export function framesUntilFloat() {
+	if (!canSteer()) return 0;
+	return 1 / Math.min(LONGEST_REST, Math.max(0.001, state.game.secondsToNextMove));
+}
+
+/** Only Kerfloat has an active piece, so this is false in the other games. */
+const canSteer = () => canAct() && Boolean(state.game.active);
 
 /** What each control does. Each one returns true when it did something. */
 const MOVES = {
@@ -28,6 +46,7 @@ const MOVES = {
 /** A control: 'left', 'right', 'turn', 'up' or 'hold'. */
 export function steerPiece(control) {
 	if (!canSteer()) return;
+	requestFrame(); // a button that is held down repeats from a timer, and that does not wake the loop
 	if (control === 'up') {
 		state.game.sendUp();
 		view.effects.shake(3);
@@ -89,22 +108,26 @@ function showLevelUp(game) {
 }
 
 /** The next piece comes in at the bottom. With no room for it, the game ends. */
-export function bringNextPiece() {
+function bringNextPiece() {
 	state.game.spawn();
 	view.pieceSpawned(0);
 	state.busy = false;
 	checkEnd();
 }
 
-/** A tap on a power-up of Rise. Each one acts at once. */
-export async function useRisePower(kind) {
+/** A tap on a power-up. Each one acts at once. */
+async function usePower(kind) {
 	const game = state.game;
 	if (!canSteer()) return;
-	const isUsed = { slow: () => game.useSlow(), bomb: () => game.useBomb(), clear: () => game.useClear() }[kind]();
-	if (!isUsed) return audio.deny();
+	if (!USE_POWER[kind](game)) return audio.deny();
 	audio.powerUpEarned();
 	vibrate(10);
-	if (kind !== 'clear') return;
+	if (kind === 'clear') await playClear(game);
+}
+
+const USE_POWER = { slow: (game) => game.useSlow(), bomb: (game) => game.useBomb(), clear: (game) => game.useClear() };
+
+async function playClear(game) {
 	state.busy = true;
 	view.effects.shake(8);
 	audio.blast();

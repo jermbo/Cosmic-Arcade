@@ -1,140 +1,201 @@
-// Checks the rules of Lines on hand-made boards. Run: node tools/lines-test.js
+// The rules of Kerblam: full rows and columns, combos, gems, power-ups and the end of a game.
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LinesGame, LINES_POWERS, REWARD_COMBO, COMBO_TRIES, GEM_GLINTS } from '../src/js/rules/lines/lines-game.js';
+import { LinesGame, LINES_POWERS, REWARD_COMBO, GEM_GLINTS } from '../src/js/rules/lines/lines-game.js';
+import { COMBO_TRIES } from '../src/js/rules/lines/lines-board.js';
 import { LINES_SHAPES, LONGEST_LINES_SHAPE } from '../src/js/rules/lines/lines-shapes.js';
+import { fillWell, pieceFrom, seedsUpTo } from './test-boards.js';
 
-/** rows are listed from the top down: '.' is empty, '#' is a block. */
-function board(rows, seed = 1) {
-	const game = new LinesGame({ seed });
-	rows.forEach((line, y) => [...line].forEach((mark, x) => mark === '#' && (game.grid[game.index(x, y)] = game.makeBlock(0))));
-	return game;
-}
-
-function pieceOf(...cells) {
-	const w = Math.max(...cells.map(([dx]) => dx)) + 1;
-	const h = Math.max(...cells.map(([, dy]) => dy)) + 1;
-	return { id: 900, cells: cells.map(([dx, dy]) => ({ dx, dy, color: 1 })), w, h };
-}
-const single = () => pieceOf([0, 0]);
 const FULL = '########';
-const ALMOST_FULL = '#######.';
+const GAP_AT_END = '#######.';
+const GAP_AT_START = '.#######';
 
-// Every shape has 2 or more blocks and is never too long.
-for (const { cells } of LINES_SHAPES.shapes) {
-	assert.ok(cells.length >= 2, 'no single block');
-	assert.ok(cells.every(([dx, dy]) => dx < LONGEST_LINES_SHAPE && dy < LONGEST_LINES_SHAPE));
+const board = (rows, seed = 1) => fillWell(new LinesGame({ seed }), rows);
+const singleBlock = () => pieceFrom(['#']);
+
+/** Places a piece and clears what is full. Returns the step. */
+function placeAndClear(game, piece, x, y) {
+	game.pieces[0] = piece;
+	assert.ok(game.placeAt(0, x, y), 'the piece fits');
+	return game.resolveStep();
 }
 
-// A piece goes to any open spot and stays there.
-let game = board([]);
-game.pieces[0] = pieceOf([0, 0], [1, 0]);
-assert.equal(game.placeAt(0, 7, 0), null, 'it does not hang over the edge');
-assert.equal(game.placeAt(0, 3, 5).length, 2);
-assert.ok(game.get(3, 5) && game.get(4, 5), 'it does not rise');
-assert.equal(game.score, 20);
-assert.equal(game.resolveStep(), null);
+// ---- placing ----
 
-// One row: 100 points, no Plunks, and the other blocks stay.
-game = board(['#.......', ALMOST_FULL]);
-game.pieces[0] = single();
-assert.equal(game.cellsClearedBy(game.pieces[0], 7, 1).size, 8, 'the preview sees the row');
-game.placeAt(0, 7, 1);
-let step = game.resolveStep();
-assert.deepEqual([step.lines, step.points, step.glints, step.cleared.length], [1, 100, 0, 8]);
-assert.ok(game.get(0, 0), 'a block outside the row stays');
+test('a piece goes on any open spot and stays there', () => {
+	const game = board([]);
+	game.pieces[0] = pieceFrom(['##']);
+	assert.equal(game.placeAt(0, 7, 0), null, 'not over the edge');
+	assert.equal(game.placeAt(0, 3, 5).length, 2);
+	assert.ok(game.get(3, 5) && game.get(4, 5));
+	assert.equal(game.score, 20);
+	assert.equal(game.resolveStep(), null);
+});
 
-// A row and a column with one block: 300 points, 1 Plunk, and an empty board pays 10 more.
-game = board([ALMOST_FULL, ...Array(7).fill('.......#')]);
-game.pieces[0] = single();
-game.placeAt(0, 7, 0);
-step = game.resolveStep();
-assert.deepEqual([step.lines, step.points, step.glints, step.cleared.length, step.allClear], [2, 300, 11, 15, true]);
+test('every shape has 2 or more blocks and is not too long', () => {
+	for (const { cells } of LINES_SHAPES.shapes) {
+		assert.ok(cells.length >= 2);
+		assert.ok(cells.every(([dx, dy]) => dx < LONGEST_LINES_SHAPE && dy < LONGEST_LINES_SHAPE));
+	}
+});
 
-// The combo multiplies the points of the lines, and ends after some pieces in a row with no clear.
-game = board([ALMOST_FULL, ALMOST_FULL.replace('#', '.')]);
-game.combo = 2;
-game.pieces[0] = single();
-game.placeAt(0, 7, 0);
-step = game.resolveStep();
-assert.deepEqual([step.combo, step.points], [3, 300], 'the third clear pays 3 times');
-assert.ok(game.finishTurn(1).kind, 'a combo of 3 earns a power-up');
-assert.equal(REWARD_COMBO, 3);
-for (let miss = 1; miss < COMBO_TRIES; miss++) assert.equal(game.finishTurn(0), null);
-assert.equal(game.combo, 3, 'the combo is still on');
-game.finishTurn(0);
-assert.equal(game.combo, 0);
-game = board([]);
-assert.ok(game.finishTurn(2).kind, 'two lines earn a power-up');
+// ---- clearing ----
 
-// A gem pays Plunks when its block clears.
-game = board([ALMOST_FULL, '#.......']);
-game.pieces[0] = { ...single(), cells: [{ dx: 0, dy: 0, color: 1, hasGem: true }] };
-game.placeAt(0, 7, 0);
-step = game.resolveStep();
-assert.deepEqual([step.gems, step.glints], [1, GEM_GLINTS]);
+test('a full row clears for 100 points, and the other blocks stay where they are', () => {
+	const game = board(['#.......', GAP_AT_END]);
+	assert.equal(game.cellsClearedBy(singleBlock(), 7, 1).size, 8, 'the preview sees the row');
+	const step = placeAndClear(game, singleBlock(), 7, 1);
+	assert.deepEqual([step.lines, step.points, step.glints, step.cleared.length], [1, 100, 0, 8]);
+	assert.ok(game.get(0, 0));
+});
 
-// On a full board, a new tray always has a piece that fits. The only gap here is 1 by 2.
-for (let seed = 1; seed < 40; seed++) {
-	game = board(['..######', ...Array(7).fill(FULL)], seed);
-	game.pieces = [null, null, null];
-	game.refillTray();
-	assert.ok(game.hasMove(), `seed ${seed}`);
-}
+test('a row and a column at once pay 300 points and 1 Plunk, and an empty board 10 Plunks more', () => {
+	const game = board([GAP_AT_END, ...Array(7).fill('.......#')]);
+	const step = placeAndClear(game, singleBlock(), 7, 0);
+	assert.deepEqual([step.lines, step.points, step.cleared.length, step.allClear, step.glints], [2, 300, 15, true, 1 + 10]);
+});
 
-// The strong power-ups come less often, and never twice in a row.
-game = board([], 7);
-const counts = { turn: 0, blast: 0, single: 0 };
-let last = null;
-game.combo = 1;
-for (let i = 0; i < 6000; i++) {
-	game.bag.length = 0;
-	const { kind } = game.finishTurn(2);
-	assert.notEqual(kind, last);
-	last = kind;
-	counts[kind]++;
-}
-assert.ok(counts.turn > counts.blast && counts.blast > counts.single * 1.5, JSON.stringify(counts));
-assert.deepEqual(Object.keys(LINES_POWERS), ['turn', 'blast', 'single']);
+// ---- the combo ----
 
-// Turn: the first turn spends it, more turns are free, and a square does not spend it.
-game = board([]);
-game.bag = ['turn'];
-game.pieces = [pieceOf([0, 0], [1, 0], [0, 1], [1, 1]), pieceOf([0, 0], [1, 0], [2, 0]), null];
-assert.equal(game.useTurn(0), false);
-assert.equal(game.turnPiece(1), false, 'no turning without a Turn');
-assert.equal(game.useTurn(1), true);
-assert.deepEqual([game.pieces[1].w, game.pieces[1].h, game.bag.length], [1, 3, 0]);
-assert.equal(game.turnPiece(1), true);
-assert.equal(game.pieces[1].w, 3);
+test('the combo multiplies the points of the lines, up to 8 times', () => {
+	const pointsWithCombo = (clearsBefore) => {
+		const game = board([GAP_AT_END, '#.......']);
+		game.combo = clearsBefore;
+		return placeAndClear(game, singleBlock(), 7, 0).points;
+	};
+	assert.deepEqual([0, 2, 7, 8, 30].map(pointsWithCombo), [100, 300, 800, 800, 800]);
+});
 
-// Single makes one block. Blast clears 3 by 3 and pays 10 a block.
-game.bag = ['single', 'blast'];
-assert.equal(game.useSingle(0), true);
-assert.equal(game.pieces[0].cells.length, 1);
-game = board(['###', '###', '###', '###']);
-game.bag = ['blast'];
-assert.equal(game.useBlast(1, 1), true);
-step = game.resolveStep();
-assert.deepEqual([step.cleared.length, step.points, step.lines], [9, 90, 0]);
+test('the combo ends after 3 pieces in a row with no clear', () => {
+	const game = board([GAP_AT_END, '#.......']);
+	placeAndClear(game, singleBlock(), 7, 0);
+	game.finishTurn(1);
+	for (let miss = 1; miss < COMBO_TRIES; miss++) game.finishTurn(0);
+	assert.equal(game.combo, 1);
+	game.finishTurn(0);
+	assert.equal(game.combo, 0);
+});
 
-// The game ends only when nothing can help. The board has one tall gap of 1 by 3.
-game = board(['.#######', '.#######', '.#######', ...Array(5).fill('#######.')].map((line, y) => (y > 2 ? FULL : line)));
-game.pieces = [pieceOf([0, 0], [1, 0], [2, 0]), null, null];
-assert.equal(game.stuck, true);
-game.bag = ['turn'];
-assert.equal(game.stuck, false, 'a turned piece fits');
-game.pieces = [pieceOf([0, 0], [1, 0], [2, 0], [3, 0]), null, null];
-assert.equal(game.stuck, true, 'a turned piece is too long');
-for (const kind of ['blast', 'single']) {
-	game.bag = [kind];
-	assert.equal(game.stuck, false);
-}
+// ---- gems ----
 
-// Keep going clears 4 by 4 in the middle, once, and always leaves a move.
-for (let seed = 1; seed < 40; seed++) {
-	game = board(Array(8).fill(FULL), seed);
-	assert.equal(game.useSecondWind().length, 16);
-	assert.ok(game.hasMove());
-	assert.equal(game.useSecondWind(), null);
-}
-console.log('Lines rules: ok');
+test('a gem pays Plunks when its block clears', () => {
+	const piece = singleBlock();
+	piece.cells[0].hasGem = true;
+	const step = placeAndClear(board([GAP_AT_END, '#.......']), piece, 7, 0);
+	assert.deepEqual([step.gems, step.glints], [1, GEM_GLINTS]);
+});
+
+test('about 1 in 6 pieces has a gem, and never more than one', () => {
+	const game = board([]);
+	const gemCounts = Array.from({ length: 6000 }, () => game.makePiece().cells.filter((cell) => cell.hasGem).length);
+	const withGem = gemCounts.filter((count) => count === 1).length;
+	assert.ok(gemCounts.every((count) => count <= 1));
+	assert.ok(withGem > 850 && withGem < 1150, `${withGem} of 6000`);
+});
+
+// ---- the tray ----
+
+const ONE_SMALL_GAP = ['..######', ...Array(7).fill(FULL)]; // only a flat piece of 2 fits
+
+test('on a full board, a new tray always has a piece that fits', () => {
+	for (const seed of seedsUpTo(40)) {
+		const game = board(ONE_SMALL_GAP, seed);
+		game.pieces = [null, null, null];
+		game.refillTray();
+		assert.ok(game.hasMove(), `seed ${seed}`);
+	}
+});
+
+test('a reroll always gives a piece that fits', () => {
+	for (const seed of seedsUpTo(40)) {
+		const game = board(ONE_SMALL_GAP, seed);
+		game.reroll();
+		assert.ok(game.hasMove(), `seed ${seed}`);
+	}
+});
+
+// ---- power-ups ----
+
+test('two lines at once, or every third clear of a combo, earn a power-up', () => {
+	const earns = (lines, combo) => {
+		const game = board([]);
+		game.combo = combo;
+		return Boolean(game.finishTurn(lines));
+	};
+	assert.equal(earns(1, 1), false);
+	assert.equal(earns(2, 1), true);
+	assert.equal(earns(1, REWARD_COMBO), true);
+	assert.equal(earns(1, REWARD_COMBO + 1), false);
+	assert.equal(earns(1, REWARD_COMBO * 2), true);
+	assert.equal(earns(0, REWARD_COMBO), false);
+});
+
+test('the stronger power-ups come less often, and never twice in a row', () => {
+	const game = board([], 7);
+	const counts = { turn: 0, blast: 0, single: 0 };
+	let last = null;
+	for (let i = 0; i < 6000; i++) {
+		game.bag = [];
+		const { kind } = game.finishTurn(2);
+		assert.notEqual(kind, last);
+		last = kind;
+		counts[kind]++;
+	}
+	assert.deepEqual(Object.keys(LINES_POWERS), Object.keys(counts));
+	assert.ok(counts.turn > counts.blast && counts.blast > counts.single * 1.5, JSON.stringify(counts));
+});
+
+test('a Turn is spent on the first turn, and more turns of that piece are free', () => {
+	const game = board([]);
+	game.bag = ['turn'];
+	game.pieces = [pieceFrom(['##', '##']), pieceFrom(['###']), null];
+	assert.equal(game.useTurn(0), false, 'a square is the same after a turn');
+	assert.equal(game.turnPiece(1), false, 'not without a Turn');
+	assert.equal(game.useTurn(1), true);
+	assert.deepEqual([game.pieces[1].w, game.pieces[1].h, game.bag.length], [1, 3, 0]);
+	assert.equal(game.turnPiece(1), true);
+	assert.equal(game.pieces[1].w, 3);
+});
+
+test('a Single makes a piece one block, and keeps its gem', () => {
+	const game = board([]);
+	game.pieces[0] = pieceFrom(['###']);
+	game.pieces[0].cells[2].hasGem = true;
+	game.bag = ['single'];
+	assert.equal(game.useSingle(0), true);
+	assert.equal(game.pieces[0].cells.length, 1);
+	assert.equal(game.pieces[0].cells[0].hasGem, true);
+});
+
+test('a Blast clears 3 by 3 blocks for 10 points each, and does not count as a line', () => {
+	const game = board(['###', '###', '###', '###']);
+	game.bag = ['blast'];
+	game.useBlast(1, 1);
+	const step = game.resolveStep();
+	assert.deepEqual([step.cleared.length, step.points, step.lines, game.combo], [9, 90, 0, 0]);
+});
+
+// ---- the end of a game ----
+
+test('the game is over only when no power-up in the bag can help', () => {
+	const game = board([GAP_AT_START, GAP_AT_START, GAP_AT_START, ...Array(5).fill(FULL)]); // a gap of 1 by 3
+	const isStuckWith = (art, ...bag) => {
+		game.pieces = [pieceFrom(art), null, null];
+		game.bag = bag;
+		return game.stuck;
+	};
+	assert.equal(isStuckWith(['###']), true);
+	assert.equal(isStuckWith(['###'], 'turn'), false);
+	assert.equal(isStuckWith(['####'], 'turn'), true, 'it is too long, also when it is turned');
+	assert.equal(isStuckWith(['####'], 'blast'), false);
+	assert.equal(isStuckWith(['####'], 'single'), false);
+});
+
+test('Keep going clears 4 by 4 blocks in the middle, once, and always leaves a move', () => {
+	for (const seed of seedsUpTo(40)) {
+		const game = board(Array(8).fill(FULL), seed);
+		assert.equal(game.useSecondWind().length, 16);
+		assert.ok(game.hasMove(), `seed ${seed}`);
+		assert.equal(game.useSecondWind(), null);
+	}
+});
