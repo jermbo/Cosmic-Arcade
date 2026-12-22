@@ -1,0 +1,319 @@
+/* Blocks that more than one component uses. */
+
+.button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-2);
+	min-height: var(--tap-size);
+	padding: var(--space-2) var(--space-4);
+	border: var(--line-w) solid var(--line);
+	border-radius: var(--radius-small);
+	background: var(--gloss), var(--win-alt);
+	box-shadow: var(--press);
+	color: var(--text);
+	font-family: var(--font-display);
+	font-size: var(--text-large);
+	font-weight: var(--display-weight);
+	line-height: 1.1;
+	text-align: center;
+	text-decoration: none;
+	cursor: pointer;
+	translate: 0 -2px;
+	transition: translate var(--quick), box-shadow var(--quick), filter var(--quick);
+}
+
+.button:active:not(:disabled) {
+	translate: 0 2px;
+	box-shadow: 0 0 0 transparent;
+}
+
+.button:disabled {
+	opacity: 0.55;
+}
+
+.button--primary {
+	background: var(--gloss), var(--accent);
+	color: var(--on-accent);
+}
+
+.button--quiet {
+	border-color: transparent;
+	background: none;
+	box-shadow: none;
+	font-family: var(--font-body);
+	font-size: var(--text-body);
+	text-decoration: underline;
+	translate: none;
+}
+
+.button--wide {
+	width: 100%;
+}
+
+.card {
+	display: grid;
+	gap: var(--space-2);
+	padding: var(--space-3);
+	border: var(--line-w) solid var(--line-soft);
+	border-radius: var(--radius);
+	background: var(--win-alt);
+}
+
+.card--locked {
+	grid-template-columns: auto 1fr;
+	align-items: center;
+	border-style: dashed;
+	background: transparent;
+	color: var(--muted);
+}
+
+.card__head {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+}
+
+.card__art {
+	flex: none;
+	width: 48px;
+	height: 48px;
+}
+
+.card__names {
+	flex: 1;
+	min-width: 0;
+}
+
+.card__title {
+	font-family: var(--font-display);
+	font-size: var(--text-large);
+	line-height: 1.15;
+}
+
+.card__note {
+	color: var(--muted);
+	font-size: var(--text-small);
+	line-height: 1.35;
+}
+
+.card__count {
+	font-family: var(--font-number);
+	font-size: var(--text-title);
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+	text-align: end;
+}
+
+.meter {
+	position: relative;
+	height: 8px;
+	overflow: hidden;
+	border-radius: 99px;
+	background: var(--track);
+	box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+
+.meter__fill {
+	position: absolute;
+	inset: 0;
+	background: var(--accent);
+	transform-origin: left;
+	transition: transform var(--move) ease-out;
+}
+
+.meter__fill--code {
+	background: var(--code);
+}
+
+.meter__fill--good {
+	background: var(--good);
+}
+
+.meter-row {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-items: center;
+	gap: var(--space-2);
+	color: var(--muted);
+	font-size: var(--text-small);
+}
+
+.section-title {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+	min-height: var(--tap-size);
+	font-family: var(--font-display);
+	font-size: var(--text-large);
+}
+
+.segmented {
+	display: inline-flex;
+	border: var(--line-w) solid var(--line);
+	border-radius: var(--radius-small);
+	overflow: hidden;
+}
+
+.segmented__option {
+	min-width: var(--tap-size);
+	min-height: 40px;
+	padding: 0 var(--space-3);
+	font-family: var(--font-number);
+	font-size: var(--text-body);
+	font-weight: 700;
+}
+
+.segmented__option[aria-pressed='true'] {
+	background: var(--accent);
+	color: var(--on-accent);
+}
+
+.stack {
+	display: grid;
+	gap: var(--space-3);
+	align-content: start;
+}
+
+.cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+	gap: var(--space-3);
+}
+
+.number {
+	font-family: var(--font-number);
+	font-variant-numeric: tabular-nums;
+}
+
+.number--money {
+	color: var(--money);
+}
+
+.number--code {
+	color: var(--code);
+}
+
+/* The particles of fx.ts. */
+
+.fx {
+	position: absolute;
+	inset: 0;
+	z-index: 60;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.fx__float,
+.fx__bit,
+.fx__splat,
+.fx__paper {
+	position: absolute;
+	white-space: nowrap;
+	will-change: transform, opacity;
+}
+
+.fx__float,
+.fx__bit {
+	font-family: 'Space Grotesk', sans-serif;
+	font-weight: 700;
+	text-shadow:
+		2px 0 #14101f,
+		-2px 0 #14101f,
+		0 2px #14101f,
+		0 -2px #14101f;
+}
+
+.fx__float {
+	font-size: 1.35rem;
+}
+
+.fx__float--code {
+	color: #8ff7e2;
+}
+
+.fx__float--money {
+	color: #ffe45c;
+}
+
+.fx__float--word {
+	color: #ff8cc2;
+	font-size: 1.6rem;
+}
+
+.fx__float--big {
+	color: #ffffff;
+	font-size: 2rem;
+}
+
+.fx__bit {
+	font-size: 1.1rem;
+}
+
+.fx__bit--code {
+	color: #8ff7e2;
+}
+
+.fx__bit--spark {
+	color: #ffe45c;
+}
+
+.fx__bit--money {
+	color: #ffe45c;
+}
+
+.fx__bit--bug {
+	color: var(--bug-body);
+}
+
+.fx__splat {
+	width: 62px;
+	height: 62px;
+	background: var(--bug-body);
+	clip-path: polygon(50% 0, 59% 24%, 82% 9%, 76% 35%, 100% 38%, 79% 52%, 96% 76%, 68% 70%, 66% 100%, 50% 76%, 31% 94%, 32% 69%, 4% 78%, 22% 54%, 0 37%, 27% 34%, 18% 10%, 41% 24%);
+}
+
+.fx__paper {
+	width: 9px;
+	height: 14px;
+	border: 1px solid #14101f;
+}
+
+.fx__paper--0 {
+	background: var(--mine);
+}
+
+.fx__paper--1 {
+	background: var(--theirs);
+}
+
+.fx__paper--2 {
+	background: #ffe45c;
+}
+
+.fx__paper--3 {
+	background: #8fa8ff;
+}
+
+.fx__paper--4 {
+	background: #ffffff;
+}
+
+/* Calm motion: things change with no movement. */
+
+.calm *,
+.calm *::before,
+.calm *::after {
+	animation-duration: 1ms !important;
+	animation-iteration-count: 1 !important;
+	transition-duration: 1ms !important;
+}
+
+/* Bugs keep walking, but slowly: a still bug is easy to miss. */
+.calm .bug {
+	animation-duration: 14s !important;
+	animation-iteration-count: infinite !important;
+}

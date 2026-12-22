@@ -1,0 +1,21 @@
+{
+	"lang": "en",
+	"dir": "ltr",
+	"name": "Merge Conflict",
+	"short_name": "Merge",
+	"description": "An idle game: grow a software startup from a garage into a tech giant. Works offline.",
+	"id": "./",
+	"start_url": "./",
+	"scope": "./",
+	"display": "standalone",
+	"orientation": "any",
+	"background_color": "#1b1730",
+	"theme_color": "#140c03",
+	"categories": ["games", "entertainment"],
+	"icons": [
+		{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+		{ "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+		{ "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+		{ "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+	]
+}

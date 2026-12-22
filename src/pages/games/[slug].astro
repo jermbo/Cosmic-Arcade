@@ -1,108 +1,480 @@
 ---
-import { getCollection, getEntry, render } from 'astro:content';
+import { render } from 'astro:content';
 import Base from '../../layouts/base.astro';
-import { kindLabel } from '../../games/game-fields';
-import { playPath } from '../../games/game-urls';
+import PaletteArt from '../../components/PaletteArt.astro';
+import GameListItem from '../../components/GameListItem.astro';
+import GameBadges from '../../components/GameBadges.astro';
+import RulesList from '../../components/RulesList.astro';
+import { loadGameCatalog, neighborsInCatalog } from '../../games/catalog';
+import { AI_PATH, GAMES_PATH, INSTALL_PATH, playPath, rulesPath } from '../../games/game-urls';
+import { loadRules } from '../../games/rules';
 
 export async function getStaticPaths() {
-	const entries = await getCollection('games');
-	return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+	const catalog = await loadGameCatalog();
+	return catalog.map((current) => ({
+		params: { slug: current.slug },
+		props: { current, related: neighborsInCatalog(catalog, current.slug, 4) },
+	}));
 }
 
-const { entry } = Astro.props;
-const { Content } = await render(entry);
+const { current, related } = Astro.props;
+const { entry } = current;
 const game = entry.data;
-const build = game.kind === 'video' && game.build ? await getEntry(game.build) : undefined;
+const { Content, headings } = await render(entry);
+
+const chapters = await loadRules(entry);
+const printable = game.kind === 'tabletop' ? game.printable : undefined;
+// A tabletop game's build is a helper for the table, not the game itself.
+const playLabel = game.kind === 'tabletop' ? 'Open the table helper' : `Play ${game.title}`;
+
+const toc = [
+	{ id: 'intro', label: 'About' },
+	...headings.filter((heading) => heading.depth === 2).map((heading) => ({ id: heading.slug, label: heading.text })),
+	...(chapters.length ? [{ id: 'rules', label: 'Rules' }] : []),
+	...(game.built ? [{ id: 'built', label: 'How it was built' }] : []),
+];
+
+const VERSION_FACTS = {
+	ready: `v${current.version}`,
+	prototype: `v${current.version}, prototype`,
+	idea: 'Idea, no build yet',
+};
+
+const factRows: { label: string; value: string }[] = [
+	{ label: 'Kind', value: current.kind },
+	{ label: 'Version', value: VERSION_FACTS[current.readiness] },
+	{ label: 'Categories', value: current.categories.join(', ') },
+];
+if (current.engine) factRows.push({ label: 'Engine', value: current.engine });
+if (current.platforms?.length)
+	factRows.push({ label: 'Platforms', value: current.platforms.join(', ') });
+if (current.inputs?.length) factRows.push({ label: 'Inputs', value: current.inputs.join(', ') });
+if (current.hasPlay) factRows.push({ label: 'Installable', value: current.installable ? 'Yes' : 'No' });
 ---
 
-<Base title={game.title} description={game.tagline}>
-	<article class="game">
-		<header class="game__header">
-			<h1 class="game__title">{game.title}</h1>
-			{build && <a class="game__play" href={playPath(entry.id)}>Play</a>}
+<Base title={game.title} description={game.tagline} fullBleed compactHeader>
+	<article
+		class="game-page"
+		style={`--section-bar: ${game.palette.base}; --game-base: ${game.palette.base}; --game-ink: ${game.palette.ink};`}
+	>
+		<header class="game-mast">
+			<div class="game-mast__stage">
+				<div class="game-mast__art" aria-hidden="true">
+					<PaletteArt palette={game.palette} art={game.art} variant="hero" alt="" />
+				</div>
+				<div class="game-mast__card">
+					<p class="label game-mast__meta">
+						{current.number} ·{' '}
+						<span class:list={[current.readiness === 'ready' && 'version']}>{current.readinessLabel}</span> ·{' '}
+						{current.kind}
+						{current.engine ? ` · ${current.engine}` : ''}
+					</p>
+					<div class="game-mast__badges">
+						<GameBadges game={current} />
+					</div>
+					<h1 class="game-mast__title">{game.title}</h1>
+					<p class="game-mast__tagline">{game.tagline}</p>
+					{
+						(current.hasPlay || chapters.length > 0) && (
+							<div class="game-mast__play">
+								{current.hasPlay && (
+									<a class="btn" href={playPath(entry.id)}>
+										{playLabel}
+									</a>
+								)}
+								{chapters.length > 0 && (
+									<a class="game-mast__rules" href={rulesPath(entry.id)}>
+										Read the rules
+									</a>
+								)}
+								{current.hasPlay && <span class="game-mast__note">Opens full screen.</span>}
+								{current.installable && (
+									<span class="game-mast__note">
+										It works offline from your home screen.{' '}
+										<a class="game-mast__install" href={INSTALL_PATH}>How to add it</a>
+									</span>
+								)}
+							</div>
+						)
+					}
+				</div>
+			</div>
 		</header>
-		<p class="game__tagline">{game.tagline}</p>
 
-		<dl class="game__facts">
-			<dt>Kind</dt>
-			<dd>{kindLabel(game.kind)}</dd>
-			<dt>Status</dt>
-			<dd>{game.status}</dd>
-			{
-				build && (
-					<>
-						<dt>Engine</dt>
-						<dd>{build.data.engine}</dd>
-					</>
-				)
-			}
-			{
-				game.kind === 'video' && game.platforms && (
-					<>
-						<dt>Platforms</dt>
-						<dd>{game.platforms.join(', ')}</dd>
-					</>
-				)
-			}
-			{
-				game.kind === 'video' && game.inputs && (
-					<>
-						<dt>Inputs</dt>
-						<dd>{game.inputs.join(', ')}</dd>
-					</>
-				)
-			}
-		</dl>
+		<div class="game-main">
+			<div class="game-main__content">
+				<section id="intro" class="game-section">
+					<div class="game-markdown">
+						<Content />
+					</div>
+				</section>
 
-		<div class="game__body">
-			<Content />
+				{
+					chapters.length > 0 && (
+						<section id="rules" class="game-rules">
+							<h2 class="game-rules__title">Rules</h2>
+							<RulesList slug={entry.id} chapters={chapters} printable={printable} />
+						</section>
+					)
+				}
+
+				{
+					game.built && (
+						<section
+							id="built"
+							class="game-built"
+							style={`background: ${game.palette.base}; color: ${game.palette.ink};`}
+						>
+							<h2 class="game-built__title">How it was built</h2>
+							<div class="game-built__cards">
+								<div class="game-built__card">
+									<h3 class="label">AI helped</h3>
+									<p>{game.built.helped}</p>
+								</div>
+								<div class="game-built__card">
+									<h3 class="label">AI missed</h3>
+									<p>{game.built.missed}</p>
+								</div>
+								<div class="game-built__card">
+									<h3 class="label">By hand</h3>
+									<p>{game.built.hand}</p>
+								</div>
+							</div>
+							<p class="game-built__foot">
+								<a class="game-built__link" href={AI_PATH}>How I use AI</a>
+							</p>
+						</section>
+					)
+				}
+			</div>
+
+			<aside class="game-main__aside" aria-label="Facts and sections">
+				<div
+					class="game-aside__stripe"
+					style={`background: linear-gradient(90deg, ${game.palette.base}, ${game.palette.shape}, ${game.palette.ink})`}
+				></div>
+				<dl class="game-aside__facts">
+					{
+						factRows.map((row) => (
+							<div>
+								<dt class="label">{row.label}</dt>
+								<dd>{row.value}</dd>
+							</div>
+						))
+					}
+				</dl>
+				<nav class="game-aside__toc" aria-labelledby="toc-heading">
+					<h2 id="toc-heading" class="label">On this page</h2>
+					<ul>
+						{
+							toc.map((item) => (
+								<li>
+									<a href={`#${item.id}`}>{item.label}</a>
+								</li>
+							))
+						}
+					</ul>
+				</nav>
+			</aside>
 		</div>
+
+		<section class="game-related" aria-labelledby="related-heading">
+			<div class="game-related__head">
+				<h2 id="related-heading">More games</h2>
+				<a class="link-quiet" href={GAMES_PATH}>All games</a>
+			</div>
+			<ol class="game-related__list">
+				{related.map((item) => (
+					<GameListItem game={item} compact />
+				))}
+			</ol>
+		</section>
 	</article>
 </Base>
 
 <style>
-	.game__header {
+	.game-page {
+		padding-bottom: var(--space-4);
+	}
+
+	.game-mast {
+		padding: var(--space-3) var(--space-3) 0;
+		max-width: 72rem;
+		margin-inline: auto;
+	}
+
+	.game-mast__stage {
+		position: relative;
+		border-radius: var(--radius);
+		overflow: hidden;
+		border: 1px solid var(--border);
+		min-height: min(52vh, 26rem);
+		display: flex;
+		align-items: flex-end;
+	}
+
+	.game-mast__art {
+		position: absolute;
+		inset: 0;
+	}
+
+	.game-mast__art::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(
+			to top,
+			color-mix(in srgb, var(--page) 92%, transparent) 0%,
+			color-mix(in srgb, var(--page) 35%, transparent) 55%,
+			transparent 100%
+		);
+		pointer-events: none;
+		z-index: 1;
+	}
+
+	.game-mast__card {
+		position: relative;
+		z-index: 2;
+		width: 100%;
+		max-width: 40rem;
+		padding: var(--space-4) var(--space-3);
+	}
+
+	.game-mast__meta {
+		margin: 0 0 var(--space-2);
+		color: var(--muted);
+	}
+
+	.game-mast__badges {
+		margin-block-end: var(--space-2);
+	}
+
+	.game-mast__install {
+		color: var(--text);
+		font-weight: 600;
+	}
+
+	.game-mast__title {
+		margin: 0;
+		font-size: var(--text-display);
+		font-weight: 700;
+		line-height: 1.05;
+	}
+
+	.game-mast__tagline {
+		margin: var(--space-2) 0 0;
+		font-size: 1.125rem;
+		color: var(--muted);
+		max-width: 36ch;
+	}
+
+	.game-mast__play {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-body);
+		gap: var(--space-2);
+		margin-top: var(--space-3);
 	}
 
-	.game__title {
-		margin: 0;
-		font-size: var(--text-title);
+	.game-mast__note {
+		color: var(--muted);
+		font-size: 0.9375rem;
 	}
 
-	.game__play {
+	.game-main {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 16.5rem;
+		gap: var(--space-4);
+		max-width: 72rem;
+		margin-inline: auto;
+		padding: var(--space-4) var(--space-3) 0;
+		align-items: start;
+	}
+
+	.game-main__content {
+		min-width: 0;
+		max-width: 66ch;
+	}
+
+	.game-markdown :global(h2) {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		font-size: var(--text-heading);
+		margin-block: var(--space-4) var(--space-2);
+	}
+
+	.game-markdown :global(h2::before) {
+		content: '';
+		width: 0.35rem;
+		height: 1.1em;
+		border-radius: 2px;
+		background: var(--section-bar);
+		flex-shrink: 0;
+	}
+
+	.game-mast__rules {
 		display: inline-flex;
 		align-items: center;
 		min-height: 44px;
-		padding-inline: var(--space-body);
-		border-radius: var(--corner-card);
-		background: var(--color-accent);
-		color: var(--color-on-accent);
-		font-weight: 700;
+		font-weight: 600;
+		color: var(--text);
+	}
+
+	.game-rules {
+		margin-top: var(--space-4);
+	}
+
+	.game-rules__title {
+		margin: 0 0 var(--space-2);
+		font-size: var(--text-heading);
+	}
+
+	.game-built {
+		margin-top: var(--space-4);
+		padding: var(--space-3);
+		border-radius: var(--radius);
+	}
+
+	.game-built__title {
+		margin: 0 0 var(--space-3);
+		font-size: var(--text-heading);
+	}
+
+	.game-built__cards {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	.game-built__card {
+		padding: var(--space-2) var(--space-3);
+		border-radius: var(--radius);
+		background: var(--page);
+		color: var(--text);
+	}
+
+	.game-built__card h3 {
+		margin: 0 0 var(--space-1);
+		color: var(--muted);
+	}
+
+	.game-built__card p {
+		margin: 0;
+	}
+
+	.game-built__foot {
+		margin: var(--space-3) 0 0;
+	}
+
+	.game-built__link {
+		color: inherit;
+		font-weight: 600;
+	}
+
+	.game-main__aside {
+		position: sticky;
+		top: calc(var(--space-3) + 3rem);
+		padding: var(--space-3);
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--surface);
+	}
+
+	.game-aside__stripe {
+		height: 0.35rem;
+		border-radius: 999px;
+		margin-block-end: var(--space-3);
+	}
+
+	.game-aside__facts {
+		margin: 0 0 var(--space-3);
+	}
+
+	.game-aside__facts div {
+		margin-block-end: var(--space-2);
+	}
+
+	.game-aside__facts dt {
+		margin: 0;
+		color: var(--muted);
+	}
+
+	.game-aside__facts dd {
+		margin: 0.15rem 0 0;
+	}
+
+	.game-aside__toc ul {
+		margin: var(--space-2) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.game-aside__toc a {
+		display: inline-flex;
+		min-height: 44px;
+		align-items: center;
+		color: var(--text);
 		text-decoration: none;
 	}
 
-	.game__tagline {
-		color: var(--color-text-muted);
+	.game-aside__toc a:hover {
+		color: var(--accent);
 	}
 
-	.game__facts {
-		display: grid;
-		grid-template-columns: max-content 1fr;
-		gap: var(--space-small) var(--space-body);
-		font-size: var(--text-small);
+	.game-related {
+		max-width: 42rem;
+		margin: var(--space-4) auto 0;
+		padding: var(--space-4) var(--space-3) 0;
+		border-top: 1px solid var(--border);
 	}
 
-	.game__facts dt {
-		color: var(--color-text-muted);
+	.game-related__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: var(--space-2);
+		margin-block-end: var(--space-3);
 	}
 
-	.game__facts dd {
+	.game-related__head h2 {
 		margin: 0;
-		text-transform: capitalize;
+		font-size: var(--text-heading);
+	}
+
+	.game-related__list {
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	@media (max-width: 900px) {
+		.game-main {
+			grid-template-columns: 1fr;
+		}
+
+		.game-main__aside {
+			position: static;
+		}
+	}
+
+	@media (max-width: 640px) {
+		.game-mast__stage {
+			min-height: 20rem;
+		}
+
+		.game-mast__badges {
+		margin-block-end: var(--space-2);
+	}
+
+	.game-mast__install {
+		color: var(--text);
+		font-weight: 600;
+	}
+
+	.game-mast__title {
+			font-size: var(--text-heading);
+		}
 	}
 </style>

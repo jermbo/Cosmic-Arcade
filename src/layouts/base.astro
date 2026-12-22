@@ -1,13 +1,27 @@
 ---
+import '../styles/fonts.css';
 import '../styles/tokens.css';
-import { GAMES_PATH } from '../games/game-urls';
+import soraRegular from '@fontsource/sora/files/sora-latin-400-normal.woff2?url';
+import '../styles/global.css';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import Gus from '../components/Gus.astro';
+import { GAGS } from '../scripts/gus';
+import { themeBootScript } from '../scripts/theme';
+
+// Gus's bits and their lengths, for the page-change script in <head>.
+const gusLengths = Object.fromEntries(Object.entries(GAGS).map(([name, gag]) => [name, gag.duration]));
 
 interface Props {
 	title: string;
 	description?: string;
+	fullBleed?: boolean;
+	compactHeader?: boolean;
+	hideHeader?: boolean;
+	hideFooter?: boolean;
 }
 
-const { title, description } = Astro.props;
+const { title, description, fullBleed = false, compactHeader = false, hideHeader = false, hideFooter = false } = Astro.props;
 ---
 
 <html lang="en">
@@ -15,58 +29,86 @@ const { title, description } = Astro.props;
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
+		<link rel="preload" href={soraRegular} as="font" type="font/woff2" crossorigin />
 		{description && <meta name="description" content={description} />}
 		<title>{title} · Cosmic Arcade</title>
+		<!-- Applies the saved theme before the first paint. -->
+		<script is:inline set:html={themeBootScript} />
+		<!--
+			Gus, the page transition. This runs on the new page before it first paints: it catches
+			the browser's page transition, picks one of Gus's bits (never the same one twice in a
+			row), and hands it to src/scripts/gus.ts. Reduced motion skips the transition.
+		-->
+		<script is:inline define:vars={{ gusLengths }}>
+			addEventListener('pagereveal', function (event) {
+				var transition = event.viewTransition;
+				if (!transition) return;
+				if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+					transition.skipTransition();
+					return;
+				}
+				var last = null;
+				try {
+					last = sessionStorage.getItem('gus-last');
+				} catch (e) {}
+				var names = Object.keys(gusLengths).filter(function (name) {
+					return name !== last;
+				});
+				var gag = names[Math.floor(Math.random() * names.length)];
+				try {
+					sessionStorage.setItem('gus-last', gag);
+				} catch (e) {}
+				var root = document.documentElement;
+				root.style.setProperty('--gus-length', gusLengths[gag] + 'ms');
+				root.classList.add('is-gus');
+				var handoff = { transition: transition, gag: gag, start: null };
+				window.__gus = handoff;
+				// A skipped transition rejects `ready`. There is nothing to do then.
+				transition.ready.then(
+					function () {
+						handoff.start = performance.now();
+					},
+					function () {},
+				);
+				// Clean up only if this is still the current transition.
+				transition.finished.finally(function () {
+					if (window.__gus !== handoff) return;
+					root.classList.remove('is-gus');
+					window.__gus = null;
+				});
+				dispatchEvent(new Event('gus'));
+			});
+		</script>
 	</head>
-	<body class="site">
-		<header class="site__header">
-			<a class="site__home" href={GAMES_PATH}>Cosmic Arcade</a>
-		</header>
+	<body class:list={['site', fullBleed && 'site--bleed']}>
+		{!hideHeader && <SiteHeader compact={compactHeader} />}
 		<main class="site__main">
 			<slot />
 		</main>
+		{!hideFooter && <SiteFooter />}
+		<Gus />
 	</body>
 </html>
 
-<style is:global>
+<style>
 	.site {
-		margin: 0;
-		background: var(--color-page);
-		color: var(--color-text);
-		font-family: system-ui, sans-serif;
-		font-size: var(--text-body);
-		line-height: 1.5;
+		min-height: 100dvh;
+		display: flex;
+		flex-direction: column;
 	}
 
-	.site__header,
 	.site__main {
-		max-width: 60rem;
+		flex: 1;
+		width: 100%;
+	}
+
+	.site:not(.site--bleed) .site__main {
+		max-width: 72rem;
 		margin-inline: auto;
-		padding-inline: var(--space-body);
+		padding: var(--space-3);
 	}
 
-	.site__header {
-		padding-block: var(--space-body);
-	}
-
-	.site__home {
-		color: var(--color-text);
-		font-weight: 700;
-		text-decoration: none;
-	}
-
-	.site__home:focus-visible,
-	.site a:focus-visible {
-		outline: 2px solid var(--color-accent);
-		outline-offset: 2px;
-	}
-
-	.site__main {
-		padding-block-end: var(--space-large);
-	}
-
-	.site a {
-		color: var(--color-accent);
+	.site--bleed .site__main {
+		padding: 0;
 	}
 </style>

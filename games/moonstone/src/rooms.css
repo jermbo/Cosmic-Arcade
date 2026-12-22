@@ -1,0 +1,319 @@
+/*
+ * The look of each room, on <html data-room="...">: its colors in the dark and the light, and the shape of its slabs.
+ * The first room (gate) has its colors in temple.css. The scenes themselves are in src/rooms.
+ */
+
+[data-place='temple'][data-room='well'][data-tone='dark'] {
+	--bg: #03161f;
+	--glow: #0c5a6b;
+	--surface: #12404c;
+	--surface-2: #1a5361;
+	--board: #1b5563;
+	--well: #08232c;
+	--line: #2b6b78;
+	--muted: #a3cdd2;
+	--sky-top: #06303f;
+	--sky-low: #14667a;
+	--sky-muted: #b4e0e4;
+	--accent: #7fe3d2;
+	--far: #0a3b49;
+	--mid: #072a36;
+	--near: #041a23;
+	--ring: #1c5c69;
+	--mouth: #a9f0ee;
+	--beam: #8df3ea;
+	--plant: #0d4d4b;
+	--lamp: #7ff5e2;
+	--moonlight: rgb(130 245 235 / 0.3);
+	--sign-glow: #8ff5e6;
+	--sign-lit: #c9fff6;
+	--door-sign: #7fd8cc;
+}
+
+[data-place='temple'][data-room='well'][data-tone='light'] {
+	--bg: #a9d6d9;
+	--glow: #e2f6f3;
+	--surface: #e3f4f2;
+	--surface-2: #cbe7e6;
+	--board: #7fb3b8;
+	--well: #d3e9e8;
+	--line: #95c3c6;
+	--muted: #3f6469;
+	--sky-top: #0f5468;
+	--sky-low: #2b8296;
+	--sky-muted: #cdeef0;
+	--accent: #ffd27a;
+	--far: #93c8cc;
+	--mid: #74b1b8;
+	--near: #4f929c;
+	--ring: #b9dedd;
+	--mouth: #ffffff;
+	--beam: #ffffff;
+	--plant: #3f8f86;
+	--lamp: #fff3b0;
+	--moonlight: rgb(255 255 255 / 0.6);
+	--sign-glow: #2fb5a5;
+	--sign-lit: #0b6e66;
+	--door-sign: #2c7d79;
+}
+
+[data-place='temple'][data-room='garden'][data-tone='dark'] {
+	--bg: #0a1a1c;
+	--glow: #1d3a5c;
+	--surface: #263d2c;
+	--surface-2: #32503a;
+	--board: #3a4a2e;
+	--well: #131f18;
+	--line: #48644a;
+	--muted: #b5c9ae;
+	--sky-top: #14263f;
+	--sky-low: #2c4f4c;
+	--sky-muted: #c2d8c8;
+	--accent: #c6e07a;
+	--far: #1b3b48;
+	--mid: #17332f;
+	--near: #08140f;
+	--plant: #26543a;
+	--bloom: #e79ac4;
+	--lamp: #ffe58a;
+	--star-ink: #dfe9ff;
+	--moonlight: rgb(180 210 255 / 0.26);
+	--sign-glow: #d9f28a;
+	--sign-lit: #efffb8;
+	--door-sign: #b9d684;
+}
+
+[data-place='temple'][data-room='garden'][data-tone='light'] {
+	--bg: #c5dcb4;
+	--glow: #ffe9d2;
+	--surface: #f3f5e2;
+	--surface-2: #dde6c6;
+	--board: #9db384;
+	--well: #e3ead0;
+	--line: #b1c49a;
+	--muted: #50603f;
+	--sky-top: #3f5f7a;
+	--sky-low: #76a08c;
+	--sky-muted: #e2efe2;
+	--accent: #ffd27a;
+	--far: #b9d3bd;
+	--mid: #94b793;
+	--near: #557a4c;
+	--plant: #6f9d5c;
+	--bloom: #e27aa9;
+	--lamp: #ffb52e;
+	--star-ink: #ffffff;
+	--moonlight: rgb(255 240 215 / 0.7);
+	--sign-glow: #8bb52c;
+	--sign-lit: #4e7410;
+	--door-sign: #6b8a3a;
+}
+
+[data-place='temple'][data-room='stars'][data-tone='dark'] {
+	--bg: #06040f;
+	--glow: #140b2e;
+	--surface: #1c1734;
+	--surface-2: #292148;
+	--board: #2a2347;
+	--well: #0e0b1b;
+	--line: #443a6b;
+	--muted: #bdb3dc;
+	--sky-top: #0d0a24;
+	--sky-low: #33225e;
+	--sky-muted: #cfc4ee;
+	--accent: #e6bd74;
+	--mid: #3a2f63;
+	--near: #17112e;
+	--brass: #d2a65a;
+	--brass-dark: #5b4320;
+	--lamp: #b99aff;
+	--star-ink: #f3eeff;
+	--cloud-a: #4b1f8a;
+	--cloud-b: #0f4a86;
+	--cloud-c: #8a2468;
+	--moonlight: rgb(190 160 255 / 0.2);
+	--sign-glow: #cdb2ff;
+	--sign-lit: #efe4ff;
+	--door-sign: #d2a65a;
+}
+
+[data-place='temple'][data-room='stars'][data-tone='light'] {
+	--bg: #cfc6ea;
+	--glow: #f4e6f5;
+	--surface: #f5f1fc;
+	--surface-2: #e4dcf4;
+	--board: #a99bd0;
+	--well: #e8e2f4;
+	--line: #c0b3de;
+	--muted: #5b4f7c;
+	--sky-top: #3a2c70;
+	--sky-low: #6a58ad;
+	--sky-muted: #e4dcf8;
+	--accent: #ffd27a;
+	--mid: #b9a9df;
+	--near: #efe9fa;
+	--brass: #b07f2c;
+	--brass-dark: #e8d2a4;
+	--lamp: #ff9d5c;
+	--star-ink: #ffffff;
+	--cloud-a: #d9b8f5;
+	--cloud-b: #b5d3fa;
+	--cloud-c: #ffc9dc;
+	--moonlight: rgb(255 255 255 / 0.5);
+	--sign-glow: #8e6ae0;
+	--sign-lit: #5a37b0;
+	--door-sign: #8a6fc4;
+}
+
+[data-place='temple'][data-room='shrine'][data-tone='dark'] {
+	--bg: #1c0a08;
+	--glow: #5a1f10;
+	--surface: #4a211a;
+	--surface-2: #5f2d22;
+	--board: #6a3420;
+	--well: #241110;
+	--line: #83452e;
+	--muted: #e0bda4;
+	--sky-top: #360f12;
+	--sky-low: #7c2f1d;
+	--sky-muted: #f0cdb0;
+	--accent: #ffc65c;
+	--far: #5c2015;
+	--mid: #48160f;
+	--near: #2a0d0a;
+	--pillar: #7a2618;
+	--flute: rgb(20 2 0 / 0.32);
+	--gold-line: #e8b455;
+	--gold-mid: #a8702a;
+	--gold-dim: #6b3d18;
+	--lamp: #ffb648;
+	--moonlight: rgb(255 190 110 / 0.26);
+	--sign-glow: #ffc766;
+	--sign-lit: #ffe7b0;
+	--door-sign: #e8b455;
+}
+
+[data-place='temple'][data-room='shrine'][data-tone='light'] {
+	--bg: #f0cfa6;
+	--glow: #fff0d2;
+	--surface: #fff3df;
+	--surface-2: #f8e0bf;
+	--board: #d59a66;
+	--well: #f7e6ce;
+	--line: #deb88e;
+	--muted: #7a5138;
+	--sky-top: #8a2f22;
+	--sky-low: #c8623a;
+	--sky-muted: #ffe6d0;
+	--accent: #ffd27a;
+	--far: #e8b98a;
+	--mid: #f3cf9e;
+	--near: #c9744a;
+	--pillar: #d2603c;
+	--flute: rgb(120 30 0 / 0.16);
+	--gold-line: #b9781c;
+	--gold-mid: #dca548;
+	--gold-dim: #f0cd8a;
+	--lamp: #ff9a1f;
+	--moonlight: rgb(255 246 220 / 0.7);
+	--sign-glow: #e08a14;
+	--sign-lit: #a34f06;
+	--door-sign: #b9781c;
+}
+
+/* ============================================================ the slabs: each room is built of something else */
+
+[data-place='temple']:is([data-room='well'], [data-room='garden'], [data-room='stars']) :is(.btn:not(.ghost), .icon-btn, .card, .big-card, .sheet, .board, .coin-chip, .lab-set) {
+	--cut: 0px;
+	border-radius: var(--round);
+	clip-path: inset(0 round var(--round));
+}
+
+/* The well: rock that water made round and smooth. */
+[data-room='well'] { --round: 20px; --slab-paint: linear-gradient(160deg, rgb(255 255 255 / 0.1), transparent 45%), var(--face); }
+/* The garden: slabs like leaves, soft with moss. */
+[data-room='garden'] { --round: 26px 7px 26px 7px; }
+/* The stars: thin polished plates with an edge of brass. */
+[data-room='stars'] { --round: 4px; --slab-paint: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.07) 31% 44%, transparent 45%), var(--face); }
+/* The shrine: big cut corners and red lacquer. */
+[data-room='shrine'] { --slab-paint: linear-gradient(rgb(255 255 255 / 0.09), transparent 40%), var(--face); }
+[data-place='temple'][data-room='shrine'] :is(.board, .sky, .sheet) { --cut: 18px; }
+
+[data-place='temple']:is([data-room='stars'], [data-room='shrine']) :is(.board, .sky, .sheet, .icon-btn, .big-card) {
+	--edge-light: var(--door-sign);
+	--edge-shade: color-mix(in oklab, var(--door-sign) 55%, #0a0510);
+}
+
+[data-place='temple']:is([data-room='well'], [data-room='stars'], [data-room='shrine']) :is(.card, .big-card, .sheet, .board, .btn:not(.ghost, .primary, .bad), .icon-btn, .coin-chip, .lab-set:not(.on)):not(.sky) { --face-paint: var(--slab-paint); }
+
+[data-place='temple'][data-room='well'] .moon-setting { fill: #2c7480; }
+[data-place='temple'][data-room='garden'] .moon-setting { fill: #5c7a4a; }
+[data-place='temple'][data-room='stars'] .moon-setting { fill: #b98c42; }
+[data-place='temple'][data-room='shrine'] .moon-setting { fill: #b4452a; }
+
+/* ============================================================ the scenes */
+
+/* Each phase of the moon brings the scene a bit nearer. A layer grows from the edge it holds on to, so nothing slides off the screen. */
+.scene { inset: 0; }
+.scene :is(.layer, .temple-wall, .temple-door) { scale: var(--closer); transform-origin: 50% 0; transition: scale 1.5s cubic-bezier(0.45, 0, 0.2, 1); }
+.scene .layer.at-bottom { transform-origin: 50% 100%; }
+.scene .layer.at-all { transform-origin: 50% 40%; }
+.scene.calm * { transition: none; }
+.scene > *, .awake-part > * { position: absolute; }
+.awake-part { inset: 0; transition: opacity 1.2s ease; }
+
+.layer { left: 50%; width: max(100%, 50dvh); aspect-ratio: 1; translate: -50% 0; overflow: visible; }
+.layer.at-top { top: 0; }
+.layer.at-bottom { bottom: 0; }
+.layer.at-all { inset: 0; width: 100%; height: 100%; aspect-ratio: auto; translate: none; }
+
+.lamp-body { fill: color-mix(in oklab, var(--lamp) 26%, var(--near)); transition: fill 0.9s ease; }
+.lamp-lines { fill: none; stroke: color-mix(in oklab, var(--lamp) 40%, var(--near)); stroke-width: 4; stroke-linecap: round; }
+.lamp-glow { opacity: 0; transition: opacity 0.9s ease; }
+.lamp.lit .lamp-body { fill: color-mix(in oklab, var(--lamp) 85%, #fff); }
+.lamp.lit .lamp-glow { opacity: 1; }
+
+.bubble { fill: rgb(255 255 255 / 0.05); stroke: rgb(255 255 255 / 0.3); stroke-width: 1.6; }
+
+.nebula {
+	inset: 0;
+	background:
+		radial-gradient(ellipse 55% 34% at 18% 40%, color-mix(in srgb, var(--cloud-a) 70%, transparent), transparent),
+		radial-gradient(ellipse 60% 30% at 88% 24%, color-mix(in srgb, var(--cloud-b) 65%, transparent), transparent),
+		radial-gradient(ellipse 50% 26% at 70% 68%, color-mix(in srgb, var(--cloud-c) 50%, transparent), transparent);
+}
+
+.nebula.bright { filter: saturate(1.4) brightness(1.5); }
+
+.hall-glow { background: radial-gradient(ellipse 70% 50% at 50% 34%, color-mix(in srgb, var(--lamp) 42%, transparent), transparent); }
+
+/* The sun of the gate: cut in the wall, and filled with light as the moon fills. */
+.carving { transition: opacity 1.2s ease; }
+.carving :is(path, circle) { fill: none; stroke: var(--wall-line); stroke-width: 5; stroke-linecap: round; }
+.carving.awake :is(path, circle) { stroke: var(--joint); stroke-width: 3.5; }
+
+/* ============================================================ the phases of the moon, at the top of a game */
+
+.phases {
+	display: grid;
+	flex: 1;
+	justify-items: center;
+	gap: 3px;
+	min-width: 0;
+}
+
+.phases svg { width: min(100%, 220px); height: 34px; overflow: visible; }
+.phases p { margin: 0; font-size: 0.85rem; font-weight: 700; line-height: 1.2; text-align: center; text-shadow: 0 0 3px var(--bg), 0 0 6px var(--bg), 0 0 12px var(--bg), 0 0 18px var(--bg); }
+.phase-ring { fill: color-mix(in oklab, var(--bg) 70%, transparent); stroke: var(--door-sign, var(--gold-ink)); stroke-opacity: 0.55; stroke-width: 1.6; }
+.phase-moon { fill: var(--door-sign, var(--gold-ink)); fill-opacity: 0.32; transition: fill-opacity 0.8s ease; }
+.phase.done .phase-moon { fill: var(--sign-lit, var(--gold-ink)); fill-opacity: 1; animation: phase-lit 0.9s ease both; }
+.phase.here .phase-ring { stroke-opacity: 1; stroke-width: 2.4; }
+.phase-here { fill: none; stroke: var(--gold-ink); stroke-width: 1.8; stroke-dasharray: 3 4.4; }
+
+@keyframes phase-lit {
+	0% { transform: scale(0.6); }
+	40% { transform: scale(1.7); }
+	100% { transform: none; }
+}
+
+.calm .phase.done .phase-moon { animation: none; }

@@ -1,43 +1,19 @@
-# Astro Starter Kit: Minimal
+# Cosmic Arcade
 
-```sh
-npm create astro@latest -- --template minimal
-```
+<!-- shared -->
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+I was looking at the games on my phone and wishing they were slightly different. What if this game had power-ups? What if that game was mashed up with another genre? I've had that kind of list in the back of my head for years.
 
-## 🚀 Project Structure
+As a developer who's forced to use AI all the time at work, I wondered whether it's possible to have fun with the technology. Work isn't a great place to find out. There's always a deadline and something on the line. Games felt like the right sandbox. This site is my playground: a personal arcade in the browser where I finally build the things I always meant to make, in public. Different genres pull on different muscles, different engines make me think differently, and nobody gets hurt if I break something.
 
-Inside of your Astro project, you'll see the following folders and files:
+I'm still learning what AI is actually good at and where it falls flat. If a game stops being fun to make, I set it down and pick up something else.
 
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
-```
+<!-- /shared -->
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+I wrote more about [how I use AI](src/pages/how-i-use-ai.astro), including the stuff I'm still torn about. The [vision](docs/vision.md) says who this is for and what it isn't.
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+## How I work here
 
-Any static assets, like images, can be placed in the `public/` directory.
+I give AI direction, it builds something I can react to, I push back, and we iterate. When a game needs more than vibes, I write it down first: a small [plan](docs/initiatives/) becomes a spec and bite-sized stories, and the choices that matter end up in a decision log so I don't forget why I picked one path over another. Not every game gets that stack. The messy parts of the loop are on the site; the plans and logs live in `docs/` when I need them.
 
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+That's the experiment. I'm not trying to ship a product line. I'm trying to see what sticks, stay honest about how it got built, and keep the copycats and dumb ideas out of the way so the good ones have room.

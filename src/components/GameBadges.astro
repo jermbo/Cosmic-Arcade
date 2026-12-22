@@ -1,0 +1,59 @@
+---
+import type { CatalogGame } from '../games/catalog';
+
+interface Props {
+	game: CatalogGame;
+}
+
+const { game } = Astro.props;
+---
+
+<ul class="game-badges" aria-label="Badges">
+	{/* Filled in by the script on the day of the visit. Hidden with no script. */}
+	<li
+		class="game-badges__badge game-badges__badge--fresh label"
+		data-fresh
+		data-added={game.date}
+		data-updated={game.updated}
+		hidden
+	>
+	</li>
+	{game.mobileReady && <li class="game-badges__badge label">Mobile ready</li>}
+	{game.installable && <li class="game-badges__badge label">Installable</li>}
+</ul>
+
+<script>
+	import { showFreshBadges } from '../scripts/fresh-badges';
+
+	showFreshBadges(document);
+</script>
+
+<style>
+	.game-badges {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.35rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.game-badges__badge {
+		padding: 0.2rem 0.5rem;
+		border-radius: 999px;
+		box-shadow: inset 0 0 0 1px var(--border);
+		color: var(--text);
+		white-space: nowrap;
+	}
+
+	.game-badges__badge--fresh {
+		background: var(--accent);
+		box-shadow: none;
+		color: var(--on-accent);
+	}
+
+	.game-badges__badge[hidden] {
+		display: none;
+	}
+</style>

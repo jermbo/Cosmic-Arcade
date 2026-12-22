@@ -1,18 +1,20 @@
 {
 	"name": "tower-defense",
 	"private": true,
-	"version": "0.0.0",
+	"version": "1.0.0",
 	"type": "module",
 	"scripts": {
 		"dev": "vite --open --port 4001",
 		"build": "tsc && vite build",
+		"validate-maps": "node scripts/validate-official.mjs",
 		"preview": "vite preview"
 	},
 	"arcade": {
-		"engine": "three",
+		"engine": "three.js",
 		"outDir": "dist"
 	},
 	"dependencies": {
+		"@arcade/app-life": "1.0.0",
 		"three": "0.186.0"
 	},
 	"devDependencies": {

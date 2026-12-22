@@ -1,0 +1,88 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+	palette: CollectionEntry<'games'>['data']['palette'];
+	art?: CollectionEntry<'games'>['data']['art'];
+	variant?: 'strip' | 'hero';
+	alt?: string;
+}
+
+const { palette, art, variant = 'strip', alt = '' } = Astro.props;
+const artPath = variant === 'hero' ? art?.wide ?? art?.tall : art?.tall ?? art?.wide;
+---
+
+<div
+	class:list={['palette-art', `palette-art--${variant}`]}
+	style={`--art-base: ${palette.base}; --art-shape: ${palette.shape}; --art-ink: ${palette.ink};`}
+>
+	{
+		artPath ? (
+			<img class="palette-art__image" src={artPath} alt={alt} loading="lazy" decoding="async" />
+		) : null
+	}
+</div>
+
+<style>
+	.palette-art {
+		position: relative;
+		overflow: hidden;
+		background: var(--art-base);
+		isolation: isolate;
+	}
+
+	.palette-art--strip,
+	.palette-art--hero {
+		width: 100%;
+		height: 100%;
+	}
+
+	.palette-art::before {
+		content: '';
+		position: absolute;
+		bottom: -18%;
+		left: -12%;
+		width: 72%;
+		aspect-ratio: 1;
+		border-radius: 50%;
+		background: var(--art-shape);
+	}
+
+	.palette-art::after {
+		content: '';
+		position: absolute;
+		top: 8%;
+		right: 10%;
+		width: 0.65rem;
+		height: 0.65rem;
+		border-radius: 50%;
+		background: var(--art-ink);
+		box-shadow:
+			1px 1px 0 color-mix(in srgb, var(--art-ink) 35%, transparent),
+			2px 2px 0 color-mix(in srgb, var(--art-ink) 20%, transparent);
+	}
+
+	.palette-art {
+		background-image: repeating-linear-gradient(
+			125deg,
+			color-mix(in srgb, var(--art-ink) 7%, transparent) 0,
+			color-mix(in srgb, var(--art-ink) 7%, transparent) 1px,
+			transparent 1px,
+			transparent 12px
+		);
+		background-color: var(--art-base);
+	}
+
+	.palette-art__image {
+		position: relative;
+		z-index: 1;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.palette-art:not(:has(.palette-art__image))::before,
+	.palette-art:not(:has(.palette-art__image))::after {
+		z-index: 0;
+	}
+</style>

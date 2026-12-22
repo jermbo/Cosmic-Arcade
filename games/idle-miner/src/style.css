@@ -1224,9 +1224,9 @@ svg {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	justify-content: center;
+	justify-content: flex-start;
 	gap: 36px;
-	padding: 24px;
+	padding: clamp(48px, 14vh, 120px) 24px calc(20px + env(safe-area-inset-bottom, 0px));
 	background: radial-gradient(ellipse 70% 55% at 50% 48%, rgba(7, 10, 20, 0.82) 0%, rgba(7, 10, 20, 0.55) 55%, rgba(7, 10, 20, 0.15) 100%);
 	z-index: 8;
 	text-align: center;

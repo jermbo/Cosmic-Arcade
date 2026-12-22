@@ -3,6 +3,7 @@
 import '@fontsource/chakra-petch/latin-500.css';
 import '@fontsource/chakra-petch/latin-700.css';
 import './style.css';
+import { onLife } from '@arcade/app-life';
 
 import { sfx, suspendAudio } from './audio.ts';
 import { PLANETS } from './content/planets.ts';
@@ -266,8 +267,8 @@ window.addEventListener('unhandledrejection', (e) => {
 
 // ---------- page life ----------
 
-document.addEventListener('visibilitychange', () => {
-	if (document.hidden) {
+onLife((asleep) => {
+	if (asleep) {
 		if (session.started && !crashed) saveGame(session.g);
 		suspendAudio(true);
 	} else {

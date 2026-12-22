@@ -1,43 +1,68 @@
-/* Primitive */
-:root {
-	--ink-900: #16131f;
-	--ink-600: #5c566b;
-	--ink-200: #d9d5e3;
-	--ink-50: #f7f6fb;
-	--night-950: #0d0b14;
-	--night-800: #1d1a29;
-	--night-600: #3a3550;
-	--night-300: #a9a3bd;
-	--night-100: #ece9f5;
-	--violet-600: #6b3fd4;
-	--violet-300: #b9a3f5;
-	--white: #ffffff;
+/* Strips design — semantic tokens. Each colour is light-dark(light, dark). */
 
-	--size-0875: 0.875rem;
-	--size-1: 1rem;
-	--size-2: 2rem;
-	--size-05: 0.5rem;
-}
-
-/* Semantic */
 :root {
+	/* Follows the system. data-theme on <html> overrides it (see src/scripts/theme.ts). */
 	color-scheme: light dark;
 
-	--color-page: light-dark(var(--ink-50), var(--night-950));
-	--color-surface: light-dark(var(--white), var(--night-800));
-	--color-text: light-dark(var(--ink-900), var(--night-100));
-	--color-text-muted: light-dark(var(--ink-600), var(--night-300));
-	--color-border: light-dark(var(--ink-200), var(--night-600));
-	--color-accent: light-dark(var(--violet-600), var(--violet-300));
-	--color-on-accent: light-dark(var(--white), var(--night-950));
+	--page: light-dark(#f4f1ea, #0c0d12);
+	--surface: light-dark(#ffffff, #15161d);
+	--text: light-dark(#15151a, #f2eee6);
+	--muted: light-dark(#5c5a66, #a3a0ae);
+	--border: light-dark(#ddd8ce, #2a2b35);
+	--accent: light-dark(#c2410c, #ff7a3d);
+	--on-accent: light-dark(#ffffff, #1a0a02);
 
-	--text-small: var(--size-0875);
-	--text-body: var(--size-1);
-	--text-title: var(--size-2);
+	--font-sans: "Sora", "Sora Fallback", system-ui, sans-serif;
+	--font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-	--space-small: var(--size-05);
-	--space-body: var(--size-1);
-	--space-large: var(--size-2);
+	--text-display: 3.5rem;
+	--text-heading: 2rem;
+	--text-body: 1.0625rem;
+	--text-label: 0.75rem;
+	--line-body: 1.55;
 
-	--corner-card: var(--size-05);
+	--space-1: 0.5rem;
+	--space-2: 1rem;
+	--space-3: 1.5rem;
+	--space-4: 2.5rem;
+
+	--radius: 14px;
+
+	--focus-ring: 3px solid var(--accent);
+	--focus-offset: 3px;
+
+	--strip-closed: 4.75rem;
+	--strip-open: 33.75rem;
+	--strip-height: clamp(26rem, 74dvh, 40rem);
+	--strip-gap: 6px;
+	--hero-width: 32rem;
+}
+
+:root[data-theme="light"] {
+	color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+	color-scheme: dark;
+}
+
+@media (min-width: 641px) and (max-width: 1024px) {
+	:root {
+		--text-display: 3rem;
+		--strip-closed: 4rem;
+		--strip-open: 26rem;
+		--strip-height: clamp(24rem, 58dvh, 34rem);
+		--hero-width: 100%;
+	}
+}
+
+@media (max-width: 640px) {
+	:root {
+		--text-display: 2.5rem;
+		--text-heading: 1.625rem;
+		--strip-closed: 3.75rem;
+		--strip-open: 100%;
+		--strip-height: clamp(22rem, 64dvh, 30rem);
+		--hero-width: 100%;
+	}
 }

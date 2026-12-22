@@ -6,7 +6,7 @@ const GAMES_FOLDER = 'games';
 /**
  * Reads each game project in `games/` that has an `arcade` block in its package.json.
  * @param {string} [root] The folder of the repo.
- * @returns {{ id: string, engine: string, outDir: string, folder: string }[]}
+ * @returns {{ id: string, engine: string, outDir: string, folder: string, version: string, installable: boolean, updated?: string }[]}
  */
 export function readGameProjects(root = process.cwd()) {
 	const gamesFolder = join(root, GAMES_FOLDER);
@@ -33,5 +33,8 @@ function readGameProject(root, folder) {
 		engine: manifest.arcade.engine,
 		outDir: manifest.arcade.outDir,
 		folder,
+		version: manifest.version ?? '0.0.0',
+		installable: manifest.arcade.installable === true,
+		updated: manifest.arcade.updated,
 	};
 }

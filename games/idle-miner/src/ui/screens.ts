@@ -1,5 +1,8 @@
 // Which screen shows: the title, the space map, or a planet. Also fits the views to the free room on the screen.
 
+import { bindVersionDoor } from '@arcade/app-life';
+import { APP_VERSION } from '../version.ts';
+
 import { initAudio, setVolumes, sfx } from '../audio.ts';
 import { PLANETS } from '../content/planets.ts';
 import { boughtPlots, viewBounds } from '../core/grid.ts';
@@ -226,6 +229,7 @@ export function toPlanet(pi: number) {
 
 /** Adds the listeners. main.ts calls it once, at boot. */
 export function initScreens() {
+	bindVersionDoor($('title-version'), APP_VERSION);
 	railQuery.addEventListener('change', resize);
 
 	ui.play.addEventListener('click', startGame);

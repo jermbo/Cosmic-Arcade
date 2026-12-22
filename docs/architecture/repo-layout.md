@@ -46,7 +46,14 @@ An npm workspace is a package in a sub-folder that npm installs together with th
 - The site builds one game with `npm run build -w <package name>`.
 - Each game still has its own `package.json` and its own dependencies.
 
-The repo has no folder for shared code. Each game owns its helpers. A change in one game cannot break a different game.
+Most code is not shared. Each game owns its helpers, so a change in one game cannot break a different game.
+
+A few small packages in `games/` are shared on purpose. They have no `arcade` block, so the site does not publish them as games:
+
+- `games/cozy-kit`: the themes, styles and fonts of the cozy puzzle games.
+- `games/app-life`: stops sound and timers when a game goes to the background. See [Background pause](../initiatives/arcade/background-pause/README.md).
+
+A change to a shared package changes every game that uses it. Keep them small, and build all the games after a change.
 
 ## An example
 

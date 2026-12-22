@@ -1,12 +1,16 @@
 ---
 title: Crystal Siege
 tagline: Hold the road. Save the Heart Crystal from the UFO fleet.
-status: prototype
+date: 2026-11-22
+palette:
+  base: "#2B1B6B"
+  shape: "#5B3FD6"
+  ink: "#9EF0FF"
 kind: video
 build: "tower-defense"
 platforms: [desktop, mobile]
 inputs: [mouse, keyboard, touch, gamepad]
-tags: [tower defense, 3d]
+categories: [Strategy, Action]
 ---
 
 A UFO fleet wants your Heart Crystal. Build towers along the road and stop them before they reach it.
@@ -18,6 +22,7 @@ A UFO fleet wants your Heart Crystal. Build towers along the road and stop them 
 - Earn gold for each UFO you shoot down. Spend it on more towers and upgrades.
 - At level 3, each tower picks one of two branches. The choice is final.
 - Win a map to unlock the next one. Keep all 20 lives for 3 stars.
+- The campaign has **12 official maps** (4 easy, 4 medium, 4 hard).
 
 ## Towers
 

@@ -1,0 +1,19 @@
+/* Site fonts, served from @fontsource (latin only). */
+@import "@fontsource/sora/latin-400.css";
+@import "@fontsource/sora/latin-600.css";
+@import "@fontsource/sora/latin-700.css";
+@import "@fontsource/jetbrains-mono/latin-500.css";
+
+/*
+ * Arial scaled to Sora's size, shown while Sora loads, so the text does not jump.
+ * Sora: 0.502 em average letter width, ascent 970, descent 290 (per 1000).
+ * Arial: 0.441 em. size-adjust = 0.502 / 0.441.
+ */
+@font-face {
+	font-family: "Sora Fallback";
+	src: local("Arial"), local("ArialMT"), local("Helvetica");
+	size-adjust: 113.76%;
+	ascent-override: 85.27%;
+	descent-override: 25.49%;
+	line-gap-override: 0%;
+}

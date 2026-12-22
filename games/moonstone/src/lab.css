@@ -1,0 +1,129 @@
+/* The lab: the board stays in view, and the sets scroll beside or below it. */
+
+.menu.page:has(.lab) { max-width: none; }
+
+.lab {
+	display: grid;
+	gap: 14px;
+}
+
+.lab-top {
+	position: sticky;
+	top: 0;
+	z-index: 5;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 10px;
+	justify-items: center;
+	margin: 0 -14px;
+	padding: 6px 14px 10px;
+	background: var(--bg);
+	border-bottom: 1px solid var(--line);
+}
+
+.lab-stage {
+	--board-size: min(100cqw - 90px, 36dvh);
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.lab-moon { width: 74px; flex: none; }
+
+.lab-panel {
+	display: grid;
+	gap: 12px;
+	align-content: start;
+	min-width: 0;
+}
+
+.lab-panel h2 { margin: 12px 0 0; font-size: 1.15rem; }
+.lab-choice h3 { margin: 0 0 6px; font-size: 0.9rem; color: var(--muted); }
+.lab-now { margin: 0; font-size: 0.9rem; }
+.lab-now b { color: var(--ink); }
+.lab-note { margin: 0; font-weight: 700; color: var(--bad); }
+
+.lab-sets {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.lab-sets li { display: flex; align-items: center; gap: 2px; }
+
+.lab-set {
+	display: grid;
+	flex: 1;
+	align-self: stretch;
+	align-content: center;
+	gap: 1px;
+	min-width: 0;
+	padding: 10px 14px 13px;
+	text-align: left;
+	line-height: 1.3;
+}
+
+.lab-set span { font-size: 0.88rem; color: var(--muted); }
+.lab-set.on { --face: var(--accent); color: var(--accent-ink); }
+.lab-set.on span { color: inherit; }
+
+.lab-like {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	flex: none;
+	border: 0;
+	background: none;
+}
+
+.lab-like path { fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linejoin: round; }
+.lab-like[aria-pressed='true'] path { fill: var(--gold-ink); stroke: var(--gold-ink); }
+
+.lab-wake { display: grid; gap: 6px; font-size: 0.9rem; color: var(--muted); }
+.lab-wake input { width: 100%; min-height: 32px; accent-color: var(--accent); }
+
+.lab-options { display: flex; flex-wrap: wrap; gap: 6px; }
+/* On a phone the scenes are one row that slides, so the sets below get the room. */
+.lab-scenes { flex-wrap: nowrap; width: 100%; padding-bottom: 2px; overflow-x: auto; scrollbar-width: none; }
+.lab-scenes button { flex: none; }
+
+.lab-options button {
+	min-height: 40px;
+	padding: 0 12px;
+	border: 1.5px solid var(--line);
+	border-radius: 5px;
+	background: var(--surface);
+	font-size: 0.92rem;
+	font-weight: 700;
+}
+
+.lab-options button[aria-pressed='true'] {
+	border-color: var(--accent);
+	background: var(--accent);
+	color: var(--accent-ink);
+}
+
+.lab-options .tool { border-style: dashed; }
+
+.lab-copy {
+	width: 100%;
+	padding: 10px;
+	border: 1px solid var(--line);
+	border-radius: 5px;
+	background: var(--well);
+	color: var(--ink);
+	font: 0.8rem ui-monospace, monospace;
+}
+
+/* Wide: the board on the left, the sets on the right. */
+@container (min-width: 760px) {
+	.lab { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+	.lab-top { top: 12px; margin: 0; padding: 0; border: 0; background: none; }
+	.lab-stage { --board-size: min(50cqw - 24px, 100dvh - 270px); flex-direction: column; }
+	.lab-moon { width: 96px; }
+	.lab-scenes { flex-wrap: wrap; justify-content: center; }
+}

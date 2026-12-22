@@ -25,7 +25,7 @@ The [repo layout](architecture/repo-layout.md) shows where each half lives.
 
 ## How a game joins the arcade
 
-A game joins when you add an entry to the games collection of the site. The entry is a Markdown page. Its metadata gives the title, the status and the platforms. Its body is the landing page of the game.
+A game joins when you add an entry to the games collection of the site. The entry is a Markdown page. Its metadata gives the title, the categories and the platforms. Its body is the landing page of the game.
 
 When the game has a build, the entry points to the game project by its package name. The site then publishes the build next to the landing page. Thus "Ember Keep" has its page at `/games/ember-keep/`, and you play it at `/games/ember-keep/play/`.
 
@@ -40,4 +40,5 @@ flowchart LR
 
 ## Further reading
 
+- [Glossary](glossary.md): the words of the arcade.
 - [Project facts](standards/project.md): the facts that each workflow skill reads before it starts.

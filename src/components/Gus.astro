@@ -1,0 +1,459 @@
+---
+/**
+ * Gus, the night janitor. On a page change he rolls in, does one of his bits, and sweeps
+ * the old page away with his broom. See src/scripts/gus.ts for the acting, and the page
+ * transition setup in base.astro.
+ *
+ * The layer is hidden except during a page transition. It gets its own view-transition
+ * name then, so it draws above the old page while it is swept away.
+ */
+---
+
+<div class="gus-layer" aria-hidden="true" data-gus-layer>
+	<!-- Faces left. The broom head is his left edge, and it is the edge of the sweep. -->
+	<div class="gus" data-gus>
+		<svg viewBox="0 0 170 150" class="gus__svg">
+			<ellipse class="gus__shadow" cx="108" cy="146" rx="48" ry="4"></ellipse>
+
+			<g class="gus__bot" data-rig="bot">
+				<!-- Neck and body -->
+				<rect x="102" y="54" width="14" height="10" class="gus__dark"></rect>
+				<rect x="76" y="62" width="66" height="60" rx="14" class="gus__body"></rect>
+				<path d="M126 62.5q5 7 12 4" class="gus__dent"></path>
+				<rect x="88" y="78" width="36" height="30" rx="7" class="gus__panel"></rect>
+				<rect x="103" y="84" width="6" height="18" rx="3" class="gus__slot" data-rig="slot"></rect>
+				<circle cx="93" cy="83" r="1.6" class="gus__dark"></circle>
+				<circle cx="119" cy="83" r="1.6" class="gus__dark"></circle>
+				<circle cx="93" cy="103" r="1.6" class="gus__dark"></circle>
+				<circle cx="119" cy="103" r="1.6" class="gus__dark"></circle>
+
+				<!-- Head: tilts on the neck -->
+				<g class="gus__head-group" data-rig="head">
+					<g class="gus__antenna-group" data-rig="antenna">
+						<path d="M126 20 L128 9 L136 5" class="gus__antenna"></path>
+						<circle cx="137" cy="5" r="3.5" class="gus__antenna-tip"></circle>
+					</g>
+					<g class="gus__steam" data-rig="steam">
+						<circle cx="104" cy="14" r="3.5"></circle>
+						<circle cx="98" cy="8" r="2.6"></circle>
+					</g>
+					<rect x="80" y="20" width="60" height="38" rx="12" class="gus__head"></rect>
+					<rect x="100" y="17" width="12" height="4" rx="2" class="gus__dark"></rect>
+					<circle cx="141" cy="40" r="4" class="gus__dark"></circle>
+					<rect x="85" y="28" width="40" height="20" rx="10" class="gus__visor"></rect>
+					<g class="gus__eye-group" data-rig="eye">
+						<circle cx="97" cy="39" r="9" class="gus__eye-glow"></circle>
+						<circle cx="97" cy="39" r="5" class="gus__eye"></circle>
+					</g>
+					<!-- Bottom lid (visor color): rises for a happy squint. -->
+					<rect x="85" y="39" width="40" height="9" class="gus__lower-lid" data-rig="lower"></rect>
+					<!-- Top lid: half shut by default. Droops, closes, or tilts into a brow. -->
+					<rect x="84" y="26" width="42" height="10.5" rx="2" class="gus__lid" data-rig="lid"></rect>
+				</g>
+
+				<!-- Arms and broom: shrug together -->
+				<g class="gus__arms" data-rig="arms">
+					<line x1="12" y1="136" x2="78" y2="78" class="gus__handle"></line>
+					<rect x="0" y="131" width="30" height="8" rx="3" class="gus__broom-head"></rect>
+					<rect x="2" y="138" width="26" height="8" rx="1.5" class="gus__bristles"></rect>
+					<path d="M7 139v7M12 139v7M17 139v7M22 139v7" class="gus__bristle-lines"></path>
+					<path d="M90 76 L64 88" class="gus__arm"></path>
+					<path d="M98 84 L52 99" class="gus__arm"></path>
+					<circle cx="64" cy="88" r="5.5" class="gus__hand"></circle>
+					<circle cx="52" cy="99" r="5.5" class="gus__hand"></circle>
+				</g>
+			</g>
+
+			<!-- Treads -->
+			<rect x="74" y="118" width="72" height="24" rx="12" class="gus__tread"></rect>
+			<g class="gus__wheel" style="transform-origin: 90px 130px">
+				<circle cx="90" cy="130" r="7" class="gus__hub"></circle>
+				<path d="M85 130h10" class="gus__spoke"></path>
+			</g>
+			<g class="gus__wheel" style="transform-origin: 110px 130px">
+				<circle cx="110" cy="130" r="7" class="gus__hub"></circle>
+				<path d="M105 130h10" class="gus__spoke"></path>
+			</g>
+			<g class="gus__wheel" style="transform-origin: 130px 130px">
+				<circle cx="130" cy="130" r="7" class="gus__hub"></circle>
+				<path d="M125 130h10" class="gus__spoke"></path>
+			</g>
+
+			<!-- Dust kicked up at the broom -->
+			<g class="gus__dust">
+				<circle cx="10" cy="140" r="3"></circle>
+				<circle cx="18" cy="138" r="2.4"></circle>
+				<circle cx="4" cy="136" r="2"></circle>
+			</g>
+		</svg>
+	</div>
+
+	<!-- Props for his bits -->
+	<span class="gus-bubble" data-gus-prop="bubble"></span>
+	<div class="gus-wet" data-gus-prop="wet">
+		<svg viewBox="0 0 40 52">
+			<path d="M6 50 L20 4 L34 50" class="gus-wet__frame"></path>
+			<path d="M11 40 L20 10 L29 40 Z" class="gus-wet__face"></path>
+			<text x="20" y="35" class="gus-wet__text">!</text>
+		</svg>
+	</div>
+	<span class="gus-coin" data-gus-prop="coin"></span>
+	<span class="gus-zzz" data-gus-prop="zzz">z</span>
+</div>
+
+<script>
+	import { startGus } from '../scripts/gus';
+
+	import type { GagName } from '../scripts/gus';
+	import { GAGS } from '../scripts/gus';
+
+	const layer = document.querySelector<HTMLElement>('[data-gus-layer]');
+	if (layer) {
+		// The head script announces each page change. It can fire before this script runs, so
+		// also check once now. It fires again when Back restores this page from memory.
+		addEventListener('gus', () => startGus(layer));
+		startGus(layer);
+	}
+
+	// Dev only: `__gusTest('coin')` in the console plays a bit on this page with a same-page
+	// view transition, so Gus can be checked without a page change. Pass a change (for
+	// example flipping the theme) to see the sweep reveal something new.
+	if (import.meta.env.DEV && layer) {
+		(window as unknown as { __gusTest: (gag: GagName, change?: () => void) => void }).__gusTest = (gag, change) => {
+			const root = document.documentElement;
+			root.style.setProperty('--gus-length', `${GAGS[gag].duration}ms`);
+			root.classList.add('is-gus');
+			const transition = document.startViewTransition(() => {
+				document.body.dataset.gusTest = String(Date.now());
+				change?.();
+			});
+			const handoff = { transition, gag, start: null as number | null };
+			window.__gus = handoff;
+			transition.ready.then(
+				() => (handoff.start = performance.now()),
+				() => {},
+			);
+			transition.finished.finally(() => {
+				if (window.__gus !== handoff) return;
+				root.classList.remove('is-gus');
+				window.__gus = null;
+			});
+			startGus(layer);
+		};
+	}
+</script>
+
+<style>
+	.gus-layer {
+		position: fixed;
+		inset: 0;
+		z-index: 10000;
+		display: none;
+		pointer-events: none;
+	}
+
+	/* Only during a page change. The name lifts the layer above the old page's snapshot. */
+	:global(html.is-gus) .gus-layer {
+		display: block;
+		view-transition-name: gus;
+	}
+
+	.gus {
+		position: absolute;
+		left: 0;
+		bottom: 8px;
+		width: 10.5rem;
+		transform: translateX(-200%);
+	}
+
+	.gus__svg {
+		display: block;
+		width: 100%;
+		height: auto;
+		overflow: visible;
+	}
+
+	/* Rig pivots, in the SVG's own units. */
+	.gus__svg g,
+	.gus__svg rect {
+		transform-box: view-box;
+	}
+
+	.gus__bot {
+		transform-origin: 110px 120px;
+	}
+
+	.gus__head-group {
+		transform-origin: 109px 58px;
+	}
+
+	.gus__antenna-group {
+		transform-origin: 126px 20px;
+	}
+
+	.gus__eye-group {
+		transform-origin: 97px 39px;
+		/* The eye-light flickers now and then. It's an old bulb. */
+		animation: gus-flicker 5s steps(1, end) infinite;
+	}
+
+	.gus__lid {
+		transform-origin: 105px 26px;
+	}
+
+	.gus__lower-lid {
+		transform-origin: 105px 48px;
+		transform: scaleY(0);
+	}
+
+	.gus__arms {
+		transform-origin: 94px 80px;
+	}
+
+	.gus__shadow {
+		fill: #000;
+		opacity: 0.25;
+	}
+
+	.gus__body {
+		fill: #9db4c0;
+	}
+
+	.gus__head,
+	.gus__lid,
+	.gus__hand {
+		fill: #b7cad3;
+	}
+
+	.gus__panel {
+		fill: #7e97a4;
+	}
+
+	.gus__dark,
+	.gus__hub {
+		fill: #5d7380;
+	}
+
+	.gus__visor,
+	.gus__lower-lid {
+		fill: #1a1220;
+	}
+
+	.gus__eye {
+		fill: #ffc857;
+	}
+
+	.gus__eye-glow {
+		fill: #ffc857;
+		opacity: 0.22;
+	}
+
+	.gus__slot {
+		fill: #1a1220;
+		stroke: #7556ec;
+		stroke-width: 2;
+	}
+
+	.gus__dent {
+		fill: none;
+		stroke: #7e97a4;
+		stroke-width: 2;
+		stroke-linecap: round;
+	}
+
+	.gus__antenna {
+		fill: none;
+		stroke: #5d7380;
+		stroke-width: 3;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.gus__antenna-tip {
+		fill: #ff6f59;
+	}
+
+	.gus__steam {
+		fill: #cfd8dc;
+		opacity: 0;
+	}
+
+	.gus__arm {
+		fill: none;
+		stroke: #6e8794;
+		stroke-width: 8;
+		stroke-linecap: round;
+	}
+
+	.gus__handle {
+		stroke: #a0703f;
+		stroke-width: 5;
+		stroke-linecap: round;
+	}
+
+	.gus__broom-head {
+		fill: #c98b4a;
+	}
+
+	.gus__bristles {
+		fill: #e9d49b;
+	}
+
+	.gus__bristle-lines {
+		stroke: #c9a85e;
+		stroke-width: 1;
+	}
+
+	.gus__tread {
+		fill: #2e3a42;
+	}
+
+	.gus__spoke {
+		stroke: #2e3a42;
+		stroke-width: 2;
+		stroke-linecap: round;
+	}
+
+	.gus__dust {
+		fill: #c9b892;
+		opacity: 0;
+	}
+
+	/* While rolling: wheels turn, the antenna wobbles, dust kicks up behind the broom. */
+	.is-rolling .gus__wheel {
+		animation: gus-wheel 260ms linear infinite reverse;
+	}
+
+	.is-rolling .gus__antenna-group {
+		animation: gus-wobble 240ms ease-in-out infinite alternate;
+	}
+
+	.is-rolling .gus__dust {
+		animation: gus-dust 300ms ease-out infinite;
+	}
+
+	@keyframes gus-wheel {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+
+	@keyframes gus-wobble {
+		from {
+			rotate: -8deg;
+		}
+		to {
+			rotate: 10deg;
+		}
+	}
+
+	@keyframes gus-dust {
+		0% {
+			opacity: 0.8;
+			transform: translate(0, 0) scale(0.6);
+		}
+		100% {
+			opacity: 0;
+			transform: translate(22px, -12px) scale(1.4);
+		}
+	}
+
+	@keyframes gus-flicker {
+		0%,
+		93%,
+		97%,
+		100% {
+			opacity: 1;
+		}
+		94%,
+		96% {
+			opacity: 0.25;
+		}
+	}
+
+	/* ---------- Props ---------- */
+
+	.gus-bubble {
+		position: absolute;
+		left: 0;
+		bottom: 0;
+		min-width: 2.2rem;
+		padding: 0.25rem 0.55rem;
+		border-radius: 10px;
+		background: var(--surface);
+		box-shadow: 0 0 0 1.5px var(--border);
+		color: var(--text);
+		font: 700 1rem var(--font-mono);
+		text-align: center;
+		white-space: nowrap;
+		opacity: 0;
+	}
+
+	/* A little tail pointing down at Gus. */
+	.gus-bubble::after {
+		content: '';
+		position: absolute;
+		left: 0.7rem;
+		bottom: -5px;
+		width: 10px;
+		height: 10px;
+		background: var(--surface);
+		box-shadow: 1.5px 1.5px 0 0 var(--border);
+		rotate: 45deg;
+	}
+
+	.gus-wet {
+		position: absolute;
+		left: 0;
+		bottom: 10px;
+		width: 2.6rem;
+		opacity: 0;
+	}
+
+	.gus-wet__frame {
+		fill: none;
+		stroke: #2e3a42;
+		stroke-width: 3;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.gus-wet__face {
+		fill: #f2c14e;
+	}
+
+	.gus-wet__text {
+		font: 700 16px var(--font-sans);
+		fill: #2e3a42;
+		text-anchor: middle;
+	}
+
+	.gus-coin {
+		position: absolute;
+		left: 0;
+		bottom: 0;
+		width: 16px;
+		height: 16px;
+		border-radius: 50%;
+		background: #f2c14e;
+		box-shadow:
+			inset 0 0 0 2px #c9962a,
+			0 0 0 1px #6b4a10;
+		opacity: 0;
+	}
+
+	.gus-zzz {
+		position: absolute;
+		left: 0;
+		bottom: 0;
+		font: 700 1.1rem var(--font-mono);
+		color: var(--muted);
+		opacity: 0;
+	}
+
+	@media (max-width: 640px) {
+		.gus {
+			width: 8rem;
+		}
+	}
+</style>

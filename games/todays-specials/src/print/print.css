@@ -1,0 +1,1359 @@
+/*
+ * The printed book: a messy sketchbook on paper. A sheet is 7.1 by 9.8 inches, which fits
+ * Letter and A4 with a margin. Everything inside a sheet is sized from the sheet's own width
+ * (cqw and em), so the preview on any screen is the same as the paper.
+ */
+
+:root {
+	--ink: #2b2733;
+	--soft: #5a5366;
+	--card: #fffdf7;
+	--lamp: #f2b134;
+	--tomato: #e4572e;
+	--tape: rgb(242 188 74 / 0.6);
+	--tint: color-mix(in srgb, var(--part) 9%, #fff);
+	--head: 'Caveat', 'Comic Sans MS', cursive;
+	--body: 'Patrick Hand', 'Comic Sans MS', sans-serif;
+	--wobble: 255px 15px 225px 15px / 15px 225px 15px 255px;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+	-webkit-print-color-adjust: exact;
+	print-color-adjust: exact;
+}
+
+html {
+	-webkit-text-size-adjust: none;
+	text-size-adjust: none;
+}
+
+body {
+	margin: 0;
+	background: #5c5666;
+	color: var(--ink);
+	font-family: var(--body);
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ol,
+ul,
+caption,
+blockquote,
+pre {
+	margin: 0;
+	padding: 0;
+}
+
+h1,
+h2,
+h3,
+h4,
+caption {
+	font-family: var(--head);
+	font-weight: 700;
+	line-height: 1;
+}
+
+/* ============================================================ the bar (screen only) */
+
+/* With room to spare the bar stays in view. On a phone it would hide the pages. */
+#root {
+	container: shell / inline-size;
+}
+
+@container shell (min-width: 46rem) {
+	.bar {
+		position: sticky;
+		top: 0;
+	}
+}
+
+.bar {
+	z-index: 10;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 8px 18px;
+	padding: 10px 14px;
+	background: #f4ecd8;
+	box-shadow: 0 3px 12px rgb(0 0 0 / 0.3);
+	font-size: 1.05rem;
+}
+
+.bar a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	color: #1f5fae;
+}
+
+.bar div {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 6px;
+}
+
+.bar button {
+	min-height: 44px;
+	padding: 4px 14px;
+	border: 2.5px solid var(--ink);
+	border-radius: var(--wobble);
+	background: var(--card);
+	color: var(--ink);
+	font: inherit;
+	cursor: pointer;
+}
+
+.bar button[aria-pressed='true'] {
+	background: var(--lamp);
+}
+
+.bar button.go {
+	background: #bd3d0b;
+	box-shadow: 2px 3px 0 var(--ink);
+	color: #fff;
+	font-size: 1.2rem;
+}
+
+.bar label {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 44px;
+}
+
+.bar input {
+	width: 20px;
+	height: 20px;
+}
+
+.bar p {
+	flex-basis: 100%;
+	color: var(--soft);
+	font-size: 0.95rem;
+	text-align: center;
+}
+
+/* ============================================================ a sheet */
+
+.book {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+	padding: 24px 12px 48px;
+}
+
+.slot {
+	display: flex;
+	justify-content: center;
+}
+
+.sheet {
+	width: min(100%, 7.1in);
+	aspect-ratio: 71 / 98;
+	overflow: hidden;
+	background: #fff;
+	box-shadow: 0 6px 24px rgb(0 0 0 / 0.35);
+	container: sheet / inline-size;
+}
+
+.paper {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	padding: 2.6cqw 2.8cqw 1.6cqw;
+	font-size: calc(2cqw * var(--fit, 1));
+	line-height: 1.28;
+}
+
+.head {
+	position: relative;
+	margin-bottom: 0.7em;
+	padding: 0.1em 8em 0.45em 0;
+	border-bottom: 0.18em solid var(--ink);
+	border-radius: 0 0 50% 50% / 0 0 0.3em 0.25em;
+}
+
+.head h2 {
+	font-size: 2.65em;
+}
+
+.head .kicker {
+	color: var(--part);
+	font-family: var(--head);
+	font-size: 1.35em;
+	line-height: 1.1;
+}
+
+/* The colored index tab, like a divider in a binder. */
+.tab {
+	position: absolute;
+	top: 0;
+	right: -0.4em;
+	min-width: 6.5em;
+	padding: 0.25em 0.9em 0.3em;
+	border: 0.14em solid var(--ink);
+	border-radius: var(--wobble);
+	background: var(--part);
+	color: #fff;
+	font-size: 1.05em;
+	text-align: center;
+	rotate: 2.5deg;
+}
+
+.content {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 0.75em;
+	min-height: 0;
+	/* A little room at the sides, for tilted cards and their shadows. */
+	padding-inline: 0.45em;
+	overflow: hidden;
+}
+
+.content > * {
+	flex-shrink: 0;
+}
+
+.content > h3,
+.prose h3 {
+	color: var(--part);
+	font-size: 1.75em;
+}
+
+.prose h4 {
+	font-size: 1.4em;
+}
+
+.folio {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding-top: 0.4em;
+	color: var(--soft);
+	font-family: var(--head);
+	font-size: 1.15em;
+}
+
+.folio b {
+	display: grid;
+	place-items: center;
+	width: 1.9em;
+	aspect-ratio: 1;
+	border: 0.12em solid var(--ink);
+	border-radius: 50%;
+	box-shadow: 0 0 0 0.16em #fff, 0 0 0 0.26em var(--ink);
+	color: var(--ink);
+}
+
+.prose {
+	display: flex;
+	flex-direction: column;
+	gap: 0.55em;
+}
+
+.prose ol,
+.prose ul {
+	padding-inline-start: 1.4em;
+}
+
+.prose blockquote {
+	padding: 0.5em 0.9em;
+	border-radius: 0.5em;
+	background: var(--tint);
+	border-inline-start: 0.3em solid var(--part);
+}
+
+.prose pre {
+	font-family: var(--body);
+	white-space: pre-wrap;
+}
+
+.prose.two {
+	display: block;
+	columns: 2;
+	column-gap: 2em;
+	column-rule: 0.12em dashed rgb(43 39 51 / 0.25);
+}
+
+.prose.two > * {
+	margin-bottom: 0.55em;
+}
+
+.prose.two h3,
+.prose.two h4 {
+	break-after: avoid;
+}
+
+.prose.story {
+	font-size: 1.07em;
+}
+
+.prose.drop p:first-child::first-letter {
+	float: left;
+	padding-right: 0.1em;
+	color: var(--part);
+	font-family: var(--head);
+	font-size: 3.7em;
+	line-height: 0.78;
+}
+
+.hint {
+	color: var(--soft);
+	font-size: 0.95em;
+}
+
+/* ============================================================ pictures */
+
+.vista {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 4 / 3;
+}
+
+.vista > svg:first-child {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.vista > svg:first-child path {
+	fill: none;
+	stroke: var(--soft);
+	stroke-width: 2.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.vista .diner {
+	position: absolute;
+	bottom: 8%;
+	left: 22%;
+	width: 56%;
+	overflow: visible;
+}
+
+.vista .diner .speed {
+	display: none;
+}
+
+/* A drawing in the room that is left at the foot of a page. */
+.content > .foot-art {
+	flex: 1 1 0;
+	align-self: center;
+	width: auto;
+	max-width: 100%;
+	min-height: 9em;
+	max-height: 18em;
+	margin-top: auto;
+}
+
+.icon {
+	width: 3.4em;
+	flex: none;
+}
+
+.icon path {
+	fill: none;
+	stroke: var(--ink);
+	stroke-width: 3.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.loose {
+	position: absolute;
+	z-index: 1;
+	display: grid;
+	place-items: center;
+	width: 5.6em;
+	aspect-ratio: 5 / 7;
+	border: 0.18em solid var(--ink);
+	border-radius: 0.6em;
+	background: #fff;
+	box-shadow: 0.25em 0.35em 0 rgb(43 39 51 / 0.2);
+}
+
+.loose b {
+	position: absolute;
+	top: 0.15em;
+	left: 0.4em;
+	font-family: var(--head);
+	font-size: 1.5em;
+}
+
+.loose.red {
+	color: #b92a17;
+}
+
+.loose .suit {
+	width: 52%;
+}
+
+/* ============================================================ tables */
+
+.tbl {
+	width: 100%;
+	border-collapse: collapse;
+	line-height: 1.18;
+}
+
+.tbl caption {
+	padding-bottom: 0.2em;
+	color: var(--part);
+	font-size: 1.55em;
+	text-align: start;
+}
+
+.tbl thead th {
+	padding: 0.15em 0.5em 0.25em;
+	border-bottom: 0.14em solid var(--ink);
+	color: var(--soft);
+	font-weight: 400;
+	font-size: 0.92em;
+	text-align: start;
+}
+
+.tbl thead .suit {
+	width: 1.15em;
+}
+
+.tbl tbody tr:nth-child(odd) {
+	background: var(--tint);
+}
+
+.tbl td,
+.tbl tbody th {
+	padding: 0.2em 0.5em;
+	border-bottom: 0.08em dashed rgb(43 39 51 / 0.3);
+	text-align: start;
+	vertical-align: middle;
+}
+
+.tbl tbody th {
+	width: 2.6em;
+	padding-inline: 0.2em;
+}
+
+.tbl td.aside {
+	color: var(--soft);
+}
+
+.tbl.roomy td {
+	padding-block: 0.36em;
+}
+
+.tbl.wide td {
+	padding-block: 0.42em;
+}
+
+.tbl.wide td:first-of-type {
+	width: 40%;
+}
+
+/* The rank, on a tiny playing card. */
+.rank {
+	display: grid;
+	place-items: center;
+	width: 1.65em;
+	height: 1.9em;
+	margin-inline: auto;
+	border: 0.11em solid var(--ink);
+	border-radius: 0.35em;
+	background: #fff;
+	box-shadow: 0.1em 0.13em 0 var(--part);
+	font-family: var(--head);
+	font-size: 1.1em;
+	font-weight: 700;
+	line-height: 1;
+	rotate: -3deg;
+}
+
+.names {
+	font-size: 0.95em;
+}
+
+.names td {
+	width: 23.5%;
+}
+
+.names td,
+.names tbody th {
+	padding-block: 0.08em;
+}
+
+.pair {
+	display: grid;
+	grid-template-columns: 2fr 3fr;
+	gap: 1.2em;
+	align-items: start;
+}
+
+.pair .tbl tbody tr {
+	height: 3.1em;
+}
+
+.meets {
+	display: flex;
+	flex-direction: column;
+	gap: 0.6em;
+	list-style: none;
+}
+
+.meets li {
+	display: grid;
+	grid-template-columns: 2.6em 1fr 1fr;
+	gap: 0.15em 0.8em;
+	padding: 0.45em 0.7em 0.5em 0.3em;
+	border: 0.12em solid var(--ink);
+	border-radius: 1.2em 0.4em 1.1em 0.45em / 0.45em 1.1em 0.4em 1.2em;
+	line-height: 1.16;
+}
+
+.meets .rank {
+	grid-row: span 3;
+	align-self: center;
+	font-size: 1.3em;
+}
+
+.scene-text,
+.question {
+	grid-column: 2 / -1;
+}
+
+.way {
+	display: flex;
+	gap: 0.4em;
+	align-items: baseline;
+	color: var(--soft);
+}
+
+.way .suit {
+	flex: none;
+	width: 0.85em;
+}
+
+.question {
+	width: fit-content;
+	padding: 0 0.5em;
+	border-radius: 0.4em;
+	background: var(--tint);
+	color: var(--part);
+}
+
+/* ============================================================ the cover */
+
+.cover .paper {
+	padding: 4cqw;
+	border: 1.2cqw solid #fff;
+	text-align: center;
+}
+
+.cover .content {
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.6em;
+	padding: 1.2em;
+	border: 0.22em solid var(--ink);
+	border-radius: 3em 0.8em 2.6em 0.9em / 0.9em 2.6em 0.8em 3em;
+	background: radial-gradient(rgb(43 39 51 / 0.17) 0.06em, transparent 0.09em) 0 0 / 1.4em 1.4em;
+}
+
+.stamp {
+	padding: 0.15em 1.4em 0.25em;
+	background: var(--tape);
+	font-family: var(--head);
+	font-size: 1.8em;
+	rotate: -2.5deg;
+}
+
+.cover h1 {
+	font-size: 8em;
+	line-height: 0.82;
+	rotate: -2deg;
+}
+
+.cover h1 span {
+	display: block;
+	color: #bd3d0b;
+	text-decoration: underline wavy var(--lamp) 0.035em;
+	text-underline-offset: 0.16em;
+}
+
+.cover-art {
+	position: relative;
+	width: 92%;
+}
+
+.cover-art .vista {
+	width: 84%;
+	margin-inline: auto;
+}
+
+.pitch {
+	max-width: 28em;
+	font-size: 1.45em;
+}
+
+.badges {
+	display: flex;
+	justify-content: center;
+	gap: 1.2em;
+	list-style: none;
+}
+
+.badges li {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	width: 7.6em;
+	height: 5.2em;
+	border: 0.16em solid var(--ink);
+	border-radius: 50%;
+	background: var(--lamp);
+	box-shadow: 0.18em 0.24em 0 var(--ink);
+	rotate: -4deg;
+}
+
+.badges li:nth-child(2) {
+	background: #fff;
+	rotate: 3deg;
+}
+
+.badges b {
+	font-family: var(--head);
+	font-size: 2em;
+	line-height: 0.9;
+}
+
+.small-print {
+	color: var(--soft);
+}
+
+/* ============================================================ contents, map, world */
+
+.contents {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3em;
+	font-size: 1.25em;
+	list-style: none;
+}
+
+.contents li {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5em;
+}
+
+.contents i {
+	flex: 1;
+	border-bottom: 0.14em dotted var(--soft);
+}
+
+.contents b {
+	font-family: var(--head);
+	font-size: 1.3em;
+}
+
+.taped-note {
+	position: relative;
+	margin: 0.8em 0.6em;
+	padding: 1.1em 1.3em;
+	border: 0.14em solid var(--ink);
+	background: var(--tint);
+	box-shadow: 0.3em 0.4em 0 rgb(43 39 51 / 0.18);
+	font-size: 1.12em;
+	rotate: -0.8deg;
+}
+
+.taped-note::before,
+.sign-frame::before {
+	content: '';
+	position: absolute;
+	top: -0.7em;
+	left: calc(50% - 3em);
+	width: 6em;
+	height: 1.4em;
+	background: var(--tape);
+	rotate: -3deg;
+}
+
+.folds {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3em;
+	padding-inline-start: 1.4em;
+}
+
+.route {
+	position: relative;
+	display: flex;
+	flex: 1 0 auto !important;
+	flex-direction: column;
+	justify-content: space-around;
+	list-style: none;
+}
+
+/* The dashed road between the four stops. */
+.route::before {
+	content: '';
+	position: absolute;
+	top: 8%;
+	bottom: 8%;
+	left: 3.6em;
+	border-left: 0.28em dashed var(--part);
+}
+
+.route li {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 1.4em;
+}
+
+.route li:nth-child(even) {
+	margin-left: 2.2em;
+}
+
+.stop {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 7.4em;
+	aspect-ratio: 1;
+	border: 0.2em solid var(--ink);
+	border-radius: 48% 52% 50% 50% / 52% 48% 52% 48%;
+	background: #fff;
+	box-shadow: 0.25em 0.35em 0 var(--lamp);
+}
+
+.stop .icon {
+	width: 4.6em;
+}
+
+.route h3 {
+	font-size: 2.3em;
+}
+
+.route h3 small {
+	margin-left: 0.4em;
+	color: var(--part);
+	font-size: 0.58em;
+}
+
+.route p {
+	max-width: 22em;
+	font-size: 1.2em;
+}
+
+.deck-note {
+	display: flex;
+	gap: 1em;
+	align-items: center;
+	padding: 0.8em 1.1em;
+	border: 0.14em dashed var(--ink);
+	border-radius: var(--wobble);
+}
+
+.deck-note h3 {
+	font-size: 1.6em;
+}
+
+.seed {
+	position: relative;
+	padding: 0.7em 1.1em 0.85em;
+}
+
+.seed h3 {
+	margin-bottom: 0.2em;
+	font-size: 1.65em;
+}
+
+.seed.recipe {
+	border: 0.12em solid var(--ink);
+	border-radius: 0.3em;
+	background: linear-gradient(transparent 2.5em, rgb(205 70 50 / 0.5) 2.5em 2.62em, transparent 2.62em), var(--card);
+	box-shadow: 0.3em 0.35em 0 rgb(43 39 51 / 0.18);
+	rotate: -0.7deg;
+}
+
+.seed.order {
+	margin-bottom: 0.4em;
+	padding-bottom: 1.2em;
+	background: #f1eee6;
+	/* A torn ticket. */
+	clip-path: polygon(0 0, 100% 0, 100% 92%, 95% 100%, 90% 92%, 85% 100%, 80% 92%, 75% 100%, 70% 92%, 65% 100%, 60% 92%, 55% 100%, 50% 92%, 45% 100%, 40% 92%, 35% 100%, 30% 92%, 25% 100%, 20% 92%, 15% 100%, 10% 92%, 5% 100%, 0 92%);
+	rotate: 0.6deg;
+}
+
+.slate {
+	border: 0.5em solid #8a5a36;
+	border-radius: 0.5em;
+	background: #22362d;
+	color: #f3f1e4;
+}
+
+.seed.slate h3 {
+	color: #ffd773;
+}
+
+/* ============================================================ crew and job */
+
+.sign-frame {
+	position: relative;
+	display: flex;
+	flex: 1 1 0 !important;
+	align-items: flex-end;
+	justify-content: center;
+	min-height: 18em;
+	padding: 0.6em;
+	border: 0.16em dashed var(--ink);
+	border-radius: 0.8em;
+	color: var(--soft);
+}
+
+.classes {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 0.8em;
+	list-style: none;
+}
+
+.classes li {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.35em;
+	padding: 0.8em 0.6em;
+	border: 0.15em solid var(--ink);
+	border-radius: 0.8em;
+	box-shadow: 0.25em 0.3em 0 var(--part);
+	font-size: 0.95em;
+	text-align: center;
+}
+
+.classes li:nth-child(odd) {
+	rotate: -1.2deg;
+}
+
+.classes li:nth-child(even) {
+	rotate: 1.2deg;
+}
+
+.classes .suit {
+	width: 2.8em;
+}
+
+.classes h4 {
+	font-size: 1.7em;
+}
+
+.flips {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.8em;
+	list-style: none;
+}
+
+.flips li {
+	padding: 0.5em 0.9em 0.7em;
+	border: 0.14em solid var(--ink);
+	border-radius: 1.2em 0.4em 1.1em 0.45em / 0.45em 1.1em 0.4em 1.2em;
+	background: var(--tint);
+}
+
+.flips h3 {
+	margin-bottom: 0.2em;
+	color: var(--part);
+	font-size: 1.4em;
+}
+
+.index-card {
+	align-self: center;
+	width: 78%;
+	padding: 0.8em 1.4em 1.2em;
+	border: 0.14em solid var(--ink);
+	background: linear-gradient(transparent 3em, rgb(205 70 50 / 0.55) 3em 3.12em, transparent 3.12em), var(--card);
+	box-shadow: 0.35em 0.45em 0 rgb(43 39 51 / 0.2);
+	rotate: -1deg;
+}
+
+.index-card h3 {
+	font-size: 2em;
+}
+
+.blank {
+	display: flex;
+	align-items: flex-end;
+	min-height: 2.3em;
+	border-bottom: 0.09em solid #8fb0d8;
+	color: var(--soft);
+	font-size: 0.92em;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.blank.tall {
+	min-height: 3.2em;
+}
+
+.clocks {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 0.9em;
+	list-style: none;
+}
+
+.clocks li {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 0.5em;
+	border: 0.16em solid var(--ink);
+	border-radius: var(--wobble);
+	background: var(--tint);
+}
+
+.clocks b {
+	font-family: var(--head);
+	font-size: 3em;
+	line-height: 0.95;
+}
+
+/* ============================================================ explore and cook */
+
+.suit-guide {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.7em;
+	list-style: none;
+}
+
+.suit-guide li {
+	display: flex;
+	flex-direction: column;
+	padding: 0.5em 0.9em;
+	border: 0.14em solid var(--ink);
+	border-radius: var(--wobble);
+	background: var(--tint);
+}
+
+.suit-guide b {
+	font-family: var(--head);
+	font-size: 1.5em;
+}
+
+.suit-guide small {
+	color: var(--soft);
+	font-size: 0.95em;
+}
+
+.bag-lines {
+	display: grid;
+	flex: 1 1 0 !important;
+	grid-template-columns: 1fr 1fr;
+	grid-auto-rows: 1fr;
+	gap: 0 2em;
+	min-height: 12em;
+	padding-inline-start: 1.6em !important;
+}
+
+.bag-lines li {
+	align-self: end;
+	height: 100%;
+	border-bottom: 0.09em solid #8fb0d8;
+}
+
+.big-thirty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 1.5em;
+	padding: 0.8em;
+}
+
+.big-thirty .icon {
+	width: 8em;
+}
+
+.big-thirty p {
+	font-family: var(--head);
+	font-size: 2.6em;
+	line-height: 1;
+}
+
+.big-thirty b {
+	display: block;
+	color: var(--part);
+	font-size: 2.6em;
+	line-height: 0.85;
+}
+
+.examples {
+	font-size: 0.98em;
+}
+
+.examples hr {
+	display: none;
+}
+
+/* ============================================================ cut-outs */
+
+.cutouts .content {
+	align-items: center;
+	justify-content: space-between;
+	gap: 0;
+}
+
+/* A real index card: 5 by 3 inches on paper. Cut on the dashes. */
+.cut-card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	width: 70.4cqw;
+	height: 42.25cqw;
+	padding: 1.8cqw 2.4cqw;
+	border: 0.12em dashed var(--soft);
+}
+
+.cut-card h3 {
+	padding-bottom: 0.12em;
+	border-bottom: 0.12em solid #c9442f;
+	font-size: 2em;
+}
+
+.cut-card .blank {
+	flex: 1;
+	min-height: 0;
+}
+
+.boxes {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding-top: 0.6em;
+	color: var(--soft);
+}
+
+.boxes i {
+	display: grid;
+	place-items: center;
+	width: 4.5cqw;
+	aspect-ratio: 1;
+	border: 0.1em solid var(--ink);
+	border-radius: 35%;
+	font-size: 0.85em;
+	font-style: normal;
+}
+
+.portrait {
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	padding: 0.4em;
+	border: 0.1em solid var(--soft);
+	border-radius: 0.7em;
+	color: var(--soft);
+	font-size: 0.9em;
+}
+
+.cook-card {
+	display: grid;
+	grid-template-columns: 1fr 22cqw;
+	grid-template-rows: auto repeat(5, 1fr);
+	column-gap: 2cqw;
+}
+
+.cook-card h3 {
+	grid-column: 1 / -1;
+}
+
+.cook-card .portrait {
+	grid-area: 2 / 2 / -1 / 3;
+	margin-top: 1cqw;
+}
+
+.cook-card .blank {
+	grid-column: 1;
+}
+
+.house-card .blank {
+	flex: 0 0 auto;
+	min-height: 2.4em;
+}
+
+.house-card .portrait {
+	flex: 1;
+	margin-top: 1cqw;
+}
+
+.menu-sheet {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	width: 100%;
+	padding-top: 1.5em;
+}
+
+.menu-sheet h3 {
+	font-size: 3em;
+	text-align: center;
+}
+
+.menu-line {
+	display: grid;
+	flex: 1;
+	grid-template-columns: 3fr 2fr;
+	gap: 2em;
+}
+
+.menu-line .blank {
+	min-height: 0;
+}
+
+.dish-page .content {
+	gap: 0.4em;
+}
+
+.dish-page h2 {
+	color: #bd3d0b;
+	font-size: 3.4em;
+	text-align: center;
+}
+
+.plate-area {
+	display: grid;
+	flex: 1 1 0 !important;
+	place-items: center;
+	min-height: 0;
+}
+
+.plate-area svg {
+	width: 100%;
+	height: 100%;
+}
+
+.plate-area ellipse {
+	fill: none;
+	stroke: #b9b3c2;
+	stroke-width: 1.5;
+}
+
+/* ============================================================ the pocket guide */
+
+.pocket {
+	position: relative;
+}
+
+/* Eight pages in a 4 by 2 grid, lying on its side across the whole sheet. */
+.spread {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	grid-template-rows: repeat(2, 1fr);
+	width: 138.02cqw;
+	height: 100cqw;
+	translate: -50% -50%;
+	rotate: 90deg;
+}
+
+.mini {
+	display: flex;
+	flex-direction: column;
+	gap: 1cqw;
+	min-width: 0;
+	min-height: 0;
+	padding: 3cqw;
+	overflow: hidden;
+	font-size: 2.35cqw;
+	line-height: 1.18;
+}
+
+/* Where each page sits on the unfolded sheet. The top row is upside down. */
+.mini-1 { grid-area: 2 / 4; }
+.mini-2 { grid-area: 1 / 4; }
+.mini-3 { grid-area: 1 / 3; }
+.mini-4 { grid-area: 1 / 2; }
+.mini-5 { grid-area: 1 / 1; }
+.mini-6 { grid-area: 2 / 1; }
+.mini-7 { grid-area: 2 / 2; }
+.mini-8 { grid-area: 2 / 3; }
+
+.mini-2,
+.mini-3,
+.mini-4,
+.mini-5 {
+	rotate: 180deg;
+}
+
+.mini h2 {
+	font-size: 6.4cqw;
+	line-height: 0.85;
+	text-align: center;
+}
+
+.mini h2 span {
+	display: block;
+	color: #bd3d0b;
+}
+
+.mini h3 {
+	display: flex;
+	align-items: center;
+	gap: 1cqw;
+	padding-bottom: 0.6cqw;
+	border-bottom: 0.4cqw solid var(--ink);
+	font-size: 4.4cqw;
+}
+
+.mini .icon {
+	width: 5cqw;
+}
+
+.mini .vista {
+	margin-block: auto;
+}
+
+.center {
+	font-family: var(--head);
+	font-size: 1.5em;
+	text-align: center;
+}
+
+.mini-suits,
+.mini-clock {
+	display: grid;
+	gap: 0.4cqw;
+	list-style: none;
+}
+
+.mini-suits li {
+	display: flex;
+	align-items: center;
+	gap: 1cqw;
+}
+
+.mini-suits .suit {
+	width: 2.8cqw;
+}
+
+.mini-clock {
+	grid-template-columns: 1fr 1fr;
+}
+
+.mini-clock li {
+	display: flex;
+	justify-content: space-between;
+	padding: 0 1cqw;
+	border: 0.3cqw solid var(--ink);
+	border-radius: 1cqw;
+}
+
+.mini .slate {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	justify-content: center;
+	gap: 1.5cqw;
+	padding: 2cqw;
+	border-width: 1cqw;
+	font-family: var(--head);
+	font-size: 1.55em;
+	text-align: center;
+}
+
+.cut-line {
+	position: absolute;
+	top: 50%;
+	left: 25%;
+	width: 50%;
+	border-top: 0.35cqw dashed var(--ink);
+}
+
+.cut-line span {
+	position: absolute;
+	top: -1.4cqw;
+	left: calc(50% - 2.5cqw);
+	padding: 0 1cqw;
+	background: #fff;
+	font-size: 1.8cqw;
+}
+
+/* ============================================================ save ink */
+
+[data-ink='saver'] .sheet {
+	--tint: transparent;
+	--tape: transparent;
+	--lamp: #fff;
+	--tomato: #fff;
+	--card: #fff;
+}
+
+[data-ink='saver'] .tab,
+[data-ink='saver'] .slate,
+[data-ink='saver'] .seed.order {
+	background: #fff;
+	color: var(--ink);
+}
+
+[data-ink='saver'] .slate {
+	border-color: var(--ink);
+}
+
+[data-ink='saver'] .seed.slate h3 {
+	color: var(--ink);
+}
+
+/* ============================================================ on paper */
+
+@page {
+	size: auto;
+	margin: 0.35in;
+}
+
+@media print {
+	body {
+		background: #fff;
+	}
+
+	.bar {
+		display: none;
+	}
+
+	.book {
+		display: block;
+		padding: 0;
+	}
+
+	.slot {
+		display: block;
+		break-after: page;
+	}
+
+	.slot:last-child {
+		break-after: auto;
+	}
+
+	.sheet {
+		width: 7.1in;
+		height: 9.8in;
+		margin: 0 auto;
+		box-shadow: none;
+		break-inside: avoid;
+	}
+}
