@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Comet flight prototype</title>
+<meta name="claude:search" content="A rough playable prototype of a one-button space runner. You are a comet: hold to circle a planet, let go to fly to the next one. Three flight styles, Swing, Lasso and Whip, can be switched while playing. Flat teal night sky, sleepy planets and a tail of moons, socks and teapots.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root { color-scheme: dark; --ink: #0e2a30; --cream: #fff3d6; --sun: #ffc94d; --panel: #0e2a30e0; }
+  * { box-sizing: border-box; min-width: 0; }
+  html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+  body {
+    background: #17505a; color: var(--cream);
+    font: 600 15px/1.35 ui-rounded, "SF Pro Rounded", "Nunito", "Trebuchet MS", system-ui, sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  header, footer { position: fixed; left: 0; right: 0; display: flex; gap: 10px; pointer-events: none; }
+  header {
+    top: 0; justify-content: space-between; align-items: flex-start;
+    padding: calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left));
+  }
+  h1, dl, footer p { -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
+  h1 { margin: 0 0 6px; font-size: 14px; font-weight: 600; max-width: 34ch; }
+  dl { display: flex; gap: 16px; margin: 0; }
+  dl div { display: flex; flex-direction: column-reverse; }
+  dt { font-size: 13px; }
+  dd { margin: 0; font-size: 25px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  footer {
+    bottom: 0; flex-direction: column; align-items: center;
+    padding: 0 12px calc(12px + env(safe-area-inset-bottom));
+  }
+  footer p { margin: 0; text-align: center; font-size: 14px; max-width: 46ch; text-wrap: balance; }
+  nav { display: flex; gap: 4px; padding: 4px; border-radius: 18px; background: var(--panel); pointer-events: auto; }
+  button {
+    min-height: 44px; min-width: 44px; padding: 0 18px; border: 0; border-radius: 14px;
+    background: transparent; color: var(--cream); font: inherit; cursor: pointer; touch-action: manipulation;
+  }
+  button:hover { background: #ffffff1c; }
+  nav button[aria-pressed="true"] { background: var(--sun); color: var(--ink); }
+  button:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
+  .tools { display: flex; gap: 6px; pointer-events: auto; }
+  .tools { flex: none; }
+  .tools button { background: var(--panel); padding: 0 14px; }
+  .tools button[aria-pressed="false"] { text-decoration: line-through; opacity: 0.75; }
+</style>
+</head>
+<body>
+<canvas id="sky" aria-label="Comet flight. Hold anywhere, or hold Space, to circle a planet."></canvas>
+
+<header>
+  <div>
+    <h1>Prototype: which flight is the most fun?</h1>
+    <dl>
+      <div><dt>distance</dt><dd id="distance">0</dd></div>
+      <div><dt>tail</dt><dd id="tail">0</dd></div>
+      <div><dt>in a row</dt><dd id="streak">0</dd></div>
+    </dl>
+  </div>
+  <div class="tools">
+    <button id="sound" type="button" aria-pressed="false">Sound</button>
+    <button id="restart" type="button">Restart</button>
+  </div>
+</header>
+
+<footer>
+  <p id="about"></p>
+  <nav id="modes" aria-label="Flight style"></nav>
+</footer>
+
+<!-- THE FLIGHT MODEL. Pure rules: it knows nothing about the page. -->
+<script id="flight-model">
+const FlightModel = (() => {
+  const FULL_TURN = Math.PI * 2;
+
+  const MODES = {
+    swing: {
+      name: "Swing",
+      about: "Hold to circle a planet, let go to fly on. Quick clean hops make you faster.",
+      starsBetweenPlanets: true, hopsGrowTail: true,
+    },
+    lasso: {
+      name: "Lasso",
+      about: "Go all the way around to rope something in. Each loop pulls harder, so leaving gets trickier.",
+      loopsCatchThings: true,
+    },
+    whip: {
+      name: "Whip",
+      about: "Lasso, but your tail swings wide. Smash the ice rocks with it to free the stars inside.",
+      loopsCatchThings: true, tailSmashesRocks: true,
+    },
+  };
+
+  const TUNING = {
+    cruiseSpeed: 300,
+    lostSpeed: 130,           // drifting is slow, so catching a planet always feels better
+    orbitGap: 40,             // from the planet's surface to the circling path
+    grabGap: 96,              // from the planet's surface to the edge of its pull
+    loopSpeedUp: 0.17,        // Lasso: extra speed for each full loop
+    loopPullIn: 6,            // Lasso: how much each full loop tightens the circle
+    streakSpeedUp: 0.03,      // Swing: extra speed for each clean hop
+    aimReach: 560,
+    aimForgiveness: 46,       // a miss this small still gets bent into a hit
+    lostAfterSeconds: 1.7,
+    steerHomeAfterSeconds: 0.8,
+    tailSpacing: 27,
+    tailSquash: 0.85,         // how close two things on the tail may bunch up
+    tailLimit: 34,
+    starReach: 40,
+    rockSize: 17,
+  };
+
+  const CATCHES = ["moon", "sock", "duck", "teapot", "satellite", "ringling", "star"];
+
+  const length = (vector) => Math.hypot(vector.along, vector.across);
+  const between = (from, to) => ({ along: to.along - from.along, across: to.across - from.across });
+  const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+  const headingOf = (vector) => Math.atan2(vector.across, vector.along);
+  const fromHeading = (heading, size) => ({ along: Math.cos(heading) * size, across: Math.sin(heading) * size });
+  const angleGap = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
+  const easeToward = (value, goal, rate, seconds) => goal + (value - goal) * Math.exp(-rate * seconds);
+
+  function createRandom(seed) {
+    let state = seed >>> 0;
+    return () => {
+      state = (state + 0x6d2b79f5) >>> 0;
+      let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+      mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+      return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function createFlight(modeId, seed = 1) {
+    const flight = {
+      mode: MODES[modeId],
+      random: createRandom(seed),
+      comet: { along: 0, across: 0, velocity: { along: TUNING.cruiseSpeed, across: 0 } },
+      orbit: null,
+      lastPlanet: null,
+      planets: [], stars: [], rocks: [], tail: [],
+      flyingSeconds: 0,
+      seconds: 0,
+      streak: 0, bestDistance: 0, catches: 0,
+      hasHeld: false, isLost: false,
+      events: [],
+    };
+    growWorld(flight);
+    return flight;
+  }
+
+  // --- The world ahead -------------------------------------------------
+
+  function growWorld(flight) {
+    const horizon = flight.comet.along + 2400;
+    while (!flight.planets.length || flight.planets.at(-1).along < horizon) addPlanet(flight);
+    const behind = flight.comet.along - 1500;
+    flight.planets = flight.planets.filter((planet) => planet.along > behind);
+    flight.stars = flight.stars.filter((star) => star.along > behind);
+    flight.rocks = flight.rocks.filter((rock) => rock.along > behind);
+  }
+
+  function addPlanet(flight) {
+    const { random, planets, mode } = flight;
+    const previous = planets.at(-1);
+    const side = previous ? -Math.sign(previous.across) : 1;
+    const planet = {
+      id: previous ? previous.id + 1 : 0,
+      along: previous ? previous.along + 330 + random() * 100 : 380,
+      across: side * (previous ? 50 + random() * 95 : 70),
+      radius: 36 + random() * 24,
+      look: Math.floor(random() * 1000),
+      loot: [],
+    };
+    planets.push(planet);
+    if (mode.loopsCatchThings) planet.loot = pickLoot(random);
+    if (mode.starsBetweenPlanets && previous) addStars(flight, previous, planet);
+    if (mode.tailSmashesRocks) addRocks(flight, planet);
+  }
+
+  function pickLoot(random) {
+    const count = 1 + Math.floor(random() * 3.4);
+    return Array.from({ length: count }, () => CATCHES[Math.floor(random() * CATCHES.length)]);
+  }
+
+  function addStars(flight, from, to) {
+    const side = flight.random() < 0.5 ? -1 : 1;
+    for (let step = 1; step <= 4; step++) {
+      const part = 0.26 + step * 0.1;
+      flight.stars.push({
+        along: from.along + (to.along - from.along) * part,
+        across: from.across + (to.across - from.across) * part + side * 50 * (1 - part),
+        isFree: false,
+      });
+    }
+  }
+
+  function addRocks(flight, planet) {
+    const count = 2 + Math.floor(flight.random() * 2);
+    const firstAngle = flight.random() * FULL_TURN;
+    for (let index = 0; index < count; index++) {
+      const angle = firstAngle + (index / count) * FULL_TURN + flight.random() * 0.5;
+      const offset = fromHeading(angle, planet.radius + 84 + flight.random() * 22);
+      flight.rocks.push({ along: planet.along + offset.along, across: planet.across + offset.across });
+    }
+  }
+
+  // --- One step of time ------------------------------------------------
+
+  function stepFlight(flight, isHolding, seconds) {
+    flight.seconds += seconds;
+    if (isHolding) flight.hasHeld = true;
+    if (flight.orbit && !isHolding) leaveOrbit(flight);
+    if (!flight.orbit && isHolding) tryToGrab(flight);
+
+    if (flight.orbit) moveInOrbit(flight, seconds);
+    else moveInFlight(flight, seconds);
+
+    moveTail(flight, seconds);
+    collectStars(flight, seconds);
+    if (flight.mode.tailSmashesRocks) smashRocks(flight);
+    flight.bestDistance = Math.max(flight.bestDistance, flight.comet.along);
+    growWorld(flight);
+  }
+
+  const planetInReach = (flight) =>
+    flight.planets.find((planet) => length(between(planet, flight.comet)) < planet.radius + TUNING.grabGap);
+
+  function tryToGrab(flight) {
+    const planet = planetInReach(flight);
+    if (!planet) return;
+    const { comet } = flight;
+    const offset = between(planet, comet);
+    const distance = length(offset);
+    const angle = headingOf(offset);
+    const speed = length(comet.velocity);
+    const turn = offset.along * comet.velocity.across - offset.across * comet.velocity.along;
+    const outwardSpeed = (offset.along * comet.velocity.along + offset.across * comet.velocity.across) / distance;
+    flight.orbit = {
+      planet, angle, distance, outwardSpeed,
+      direction: turn >= 0 ? 1 : -1,
+      speed: Math.abs(turn) / distance,
+      entrySpeed: Math.max(speed, TUNING.cruiseSpeed),
+      swept: 0, loops: 0,
+    };
+    if (flight.lastPlanet !== planet && !flight.isLost) countCleanHop(flight, planet);
+    flight.lastPlanet = planet;
+    flight.isLost = false;
+    flight.events.push({ type: "grab", planet });
+  }
+
+  function countCleanHop(flight) {
+    flight.streak += 1;
+    if (flight.mode.hopsGrowTail) addToTail(flight, "star");
+  }
+
+  function orbitGoal(flight) {
+    const { orbit, mode, streak } = flight;
+    const base = orbit.planet.radius + TUNING.orbitGap;
+    if (!mode.loopsCatchThings) {
+      return { distance: base, speed: TUNING.cruiseSpeed * (1 + Math.min(streak, 14) * TUNING.streakSpeedUp) };
+    }
+    const pull = Math.min(orbit.loops, 5);
+    return {
+      distance: Math.max(orbit.planet.radius + 20, base - pull * TUNING.loopPullIn),
+      speed: TUNING.cruiseSpeed * (1 + pull * TUNING.loopSpeedUp),
+    };
+  }
+
+  function moveInOrbit(flight, seconds) {
+    const { orbit, comet } = flight;
+    const goal = orbitGoal(flight);
+    orbit.speed = easeToward(orbit.speed, goal.speed, 7, seconds);
+    orbit.outwardSpeed += ((goal.distance - orbit.distance) * 90 - orbit.outwardSpeed * 17) * seconds;
+    orbit.distance = Math.max(orbit.planet.radius + 15, orbit.distance + orbit.outwardSpeed * seconds);
+
+    const turned = (orbit.speed / orbit.distance) * seconds;
+    orbit.angle += turned * orbit.direction;
+    orbit.swept += turned;
+
+    const offset = fromHeading(orbit.angle, orbit.distance);
+    comet.along = orbit.planet.along + offset.along;
+    comet.across = orbit.planet.across + offset.across;
+    comet.velocity = fromHeading(orbit.angle + orbit.direction * Math.PI / 2, orbit.speed);
+
+    const loops = Math.floor(orbit.swept / FULL_TURN);
+    if (loops > orbit.loops) finishLoop(flight, loops);
+  }
+
+  function finishLoop(flight, loops) {
+    const { orbit } = flight;
+    orbit.loops = loops;
+    if (!orbit.planet.loot.length) return;
+    const kind = orbit.planet.loot.shift();
+    addToTail(flight, kind);
+    flight.catches += 1;
+    flight.events.push({ type: "catch", kind, isLast: !orbit.planet.loot.length, planet: orbit.planet });
+  }
+
+  function leaveOrbit(flight) {
+    const target = aimedPlanet(flight);
+    if (target) bendPast(flight.comet, target, 1);
+    flight.events.push({ type: "release", isOnTarget: Boolean(target), loops: flight.orbit.loops });
+    flight.orbit = null;
+    flight.flyingSeconds = 0;
+  }
+
+  function moveInFlight(flight, seconds) {
+    const { comet } = flight;
+    flight.flyingSeconds += seconds;
+    const wantedSpeed = flight.isLost ? TUNING.lostSpeed : TUNING.cruiseSpeed;
+    const speed = easeToward(length(comet.velocity), wantedSpeed, flight.isLost ? 2 : 0.7, seconds);
+    comet.velocity = fromHeading(headingOf(comet.velocity), speed);
+    if (flight.flyingSeconds > TUNING.steerHomeAfterSeconds) steerHome(flight, seconds);
+    if (flight.flyingSeconds > TUNING.lostAfterSeconds && !planetInReach(flight)) getLost(flight);
+    comet.along += comet.velocity.along * seconds;
+    comet.across += comet.velocity.across * seconds;
+    bounceOffPlanets(flight);
+  }
+
+  // Nobody is ever stuck: a comet that missed curves gently back to the next planet.
+  function steerHome(flight, seconds) {
+    const { comet } = flight;
+    const next = flight.planets.find((planet) => planet.along > comet.along + 30 && planet !== flight.lastPlanet);
+    if (next && !planetInReach(flight)) bendPast(comet, next, 1 - Math.exp(-2.4 * seconds));
+  }
+
+  function getLost(flight) {
+    if (flight.isLost) return;
+    flight.isLost = true;
+    flight.streak = 0;
+    dropFromTail(flight, 2);
+    flight.events.push({ type: "lost" });
+  }
+
+  function bounceOffPlanets(flight) {
+    const { comet } = flight;
+    const planet = flight.planets.find((candidate) => length(between(candidate, comet)) < candidate.radius + 13);
+    if (!planet) return;
+    const offset = between(planet, comet);
+    const outward = fromHeading(headingOf(offset), 1);
+    const inwardSpeed = outward.along * comet.velocity.along + outward.across * comet.velocity.across;
+    comet.along = planet.along + outward.along * (planet.radius + 14);
+    comet.across = planet.across + outward.across * (planet.radius + 14);
+    if (inwardSpeed >= 0) return;
+    comet.velocity.along -= outward.along * inwardSpeed * 1.8;
+    comet.velocity.across -= outward.across * inwardSpeed * 1.8;
+    flight.streak = 0;
+    dropFromTail(flight, 1);
+    flight.events.push({ type: "bump", planet });
+  }
+
+  // --- Aiming ----------------------------------------------------------
+
+  // How far to the side of the planet the comet would pass on this heading.
+  function passBy(comet, planet) {
+    const offset = between(comet, planet);
+    const heading = headingOf(comet.velocity);
+    return {
+      distance: length(offset),
+      ahead: offset.along * Math.cos(heading) + offset.across * Math.sin(heading),
+      miss: offset.across * Math.cos(heading) - offset.along * Math.sin(heading),
+    };
+  }
+
+  function aimedPlanet(flight) {
+    const { comet, orbit } = flight;
+    return flight.planets.find((planet) => {
+      if (planet === orbit?.planet || planet.along < comet.along - 40) return false;
+      const { ahead, miss } = passBy(comet, planet);
+      const reach = planet.radius + TUNING.grabGap + TUNING.aimForgiveness;
+      return ahead > 0 && ahead < TUNING.aimReach && Math.abs(miss) < reach;
+    });
+  }
+
+  // Turn the comet so that it skims the planet: close enough to grab, never a crash.
+  function bendPast(comet, planet, share) {
+    const { distance, miss } = passBy(comet, planet);
+    const side = miss < 0 ? -1 : 1;
+    const wantedMiss = side * clamp(Math.abs(miss), planet.radius + 26, planet.radius + TUNING.grabGap - 26);
+    const towardPlanet = headingOf(between(comet, planet));
+    const wantedHeading = towardPlanet - Math.asin(clamp(wantedMiss / distance, -1, 1));
+    const heading = headingOf(comet.velocity);
+    comet.velocity = fromHeading(heading + angleGap(heading, wantedHeading) * share, length(comet.velocity));
+  }
+
+  // The aim line gets shorter as the pull gets stronger.
+  function aimLineLength(flight) {
+    if (!flight.orbit) return 0;
+    if (!flight.mode.loopsCatchThings) return 210;
+    return Math.max(70, 210 - flight.orbit.loops * 40);
+  }
+
+  // --- The tail --------------------------------------------------------
+
+  function addToTail(flight, kind) {
+    const end = flight.tail.at(-1) ?? flight.comet;
+    flight.tail.push({ kind, along: end.along, across: end.across, wasAlong: end.along, wasAcross: end.across, age: 0 });
+    if (flight.tail.length > TUNING.tailLimit) flight.events.push({ type: "drop", dropped: [flight.tail.shift()] });
+  }
+
+  function dropFromTail(flight, count) {
+    const dropped = flight.tail.splice(Math.max(0, flight.tail.length - count));
+    if (dropped.length) flight.events.push({ type: "drop", dropped });
+  }
+
+  function moveTail(flight, seconds) {
+    const { tail, mode, orbit } = flight;
+    const glide = Math.exp(-(mode.tailSmashesRocks ? 1.1 : 3.2) * seconds);
+    const flingForce = mode.tailSmashesRocks && orbit ? 1500 : 0;
+    for (const item of tail) {
+      const step = { along: (item.along - item.wasAlong) * glide, across: (item.across - item.wasAcross) * glide };
+      item.wasAlong = item.along;
+      item.wasAcross = item.across;
+      item.along += step.along;
+      item.across += step.across;
+      item.age += seconds;
+      if (flingForce) flingOutward(item, orbit.planet, flingForce * seconds * seconds);
+    }
+    for (let pass = 0; pass < 5; pass++) pullTailTogether(flight);
+  }
+
+  function flingOutward(item, planet, push) {
+    const offset = fromHeading(headingOf(between(planet, item)), push);
+    item.along += offset.along;
+    item.across += offset.across;
+  }
+
+  function pullTailTogether(flight) {
+    let leader = flight.comet;
+    for (const item of flight.tail) {
+      const gap = between(leader, item);
+      const distance = length(gap);
+      const spacing = TUNING.tailSpacing + (leader === flight.comet ? 14 : 0);
+      const wantedDistance = clamp(distance, spacing * TUNING.tailSquash, spacing);
+      if (distance === 0) item.along = leader.along - wantedDistance;
+      else if (distance !== wantedDistance) {
+        item.along = leader.along + (gap.along / distance) * wantedDistance;
+        item.across = leader.across + (gap.across / distance) * wantedDistance;
+      }
+      keepOutOfPlanets(flight, item);
+      leader = item;
+    }
+  }
+
+  function keepOutOfPlanets(flight, item) {
+    for (const planet of flight.planets) {
+      const offset = between(planet, item);
+      const distance = length(offset);
+      const edge = planet.radius + 10;
+      if (distance >= edge || distance === 0) continue;
+      item.along = planet.along + (offset.along / distance) * edge;
+      item.across = planet.across + (offset.across / distance) * edge;
+    }
+  }
+
+  // --- Stars and rocks -------------------------------------------------
+
+  function collectStars(flight, seconds) {
+    const { comet } = flight;
+    flight.stars = flight.stars.filter((star) => {
+      const gap = between(star, comet);
+      const distance = length(gap);
+      if (star.isFree) moveFreeStar(star, gap, distance, seconds);
+      if (distance > TUNING.starReach) return true;
+      flight.catches += 1;
+      flight.events.push({ type: "star", at: { along: star.along, across: star.across } });
+      return false;
+    });
+  }
+
+  function moveFreeStar(star, gap, distance, seconds) {
+    star.age += seconds;
+    const pull = Math.min(1, star.age * 1.4) * 620;
+    const drift = Math.exp(-3 * star.age);
+    star.along += ((gap.along / distance) * pull + star.burst.along * drift) * seconds;
+    star.across += ((gap.across / distance) * pull + star.burst.across * drift) * seconds;
+  }
+
+  function smashRocks(flight) {
+    flight.rocks = flight.rocks.filter((rock) => {
+      const isHit = flight.tail.some((item) => length(between(item, rock)) < TUNING.rockSize + 13);
+      if (!isHit) return true;
+      flight.events.push({ type: "smash", at: rock });
+      for (let index = 0; index < 3; index++) {
+        const burst = fromHeading(flight.random() * FULL_TURN, 260);
+        flight.stars.push({ along: rock.along, across: rock.across, isFree: true, age: 0, burst });
+      }
+      return false;
+    });
+  }
+
+  return { MODES, TUNING, createFlight, stepFlight, aimedPlanet, aimLineLength, planetInReach };
+})();
+</script>
+
+<!-- THE PICTURE, THE SOUND AND THE BUTTONS -->
+<script>
+{
+const { MODES, TUNING, createFlight, stepFlight, aimedPlanet, aimLineLength, planetInReach } = FlightModel;
+const FULL_TURN = Math.PI * 2;
+const INK = "#0e2a30", CREAM = "#fff3d6", SUN = "#ffc94d";
+const SKIES = ["#17505a", "#2c4f7c", "#6b4a7a", "#a8505f", "#c9743f", "#2f7a6b"];
+const SKY_LENGTH = 3600;
+const PLANET_COLORS = [
+  ["#ff7f5c", "#d9583d"], ["#ffc04a", "#e0952a"], ["#8fdcc0", "#5bb498"],
+  ["#ffa8b8", "#e37b92"], ["#f7e3b5", "#d9b981"], ["#9cc9f2", "#6b9fd2"],
+];
+const STEP = 1 / 120;
+const isCalm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const element = (id) => document.getElementById(id);
+const canvas = element("sky");
+const pen = canvas.getContext("2d");
+
+const view = { width: 0, height: 0, scale: 1, isLandscape: false, cameraAlong: 0, cameraAcross: 0 };
+const input = { pointers: new Set(), isKeyDown: false };
+let modeId = "swing";
+let flight = createFlight(modeId, 7);
+let glowTrail = [];
+let particles = [];
+let messages = [];
+let planetMoods = new Map();
+let leftoverSeconds = 0;
+let lastFrameTime = 0;
+let releases = 0;
+
+// --- Sound: a soft electric piano, always in one friendly scale ---------
+
+const NOTES = [261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3, 784, 880, 1046.5];
+const sound = { context: null, output: null, isOn: true };
+
+function wakeSound() {
+  if (!sound.context) buildSound();
+  if (sound.context?.state === "suspended") sound.context.resume().catch(() => {});
+}
+
+function buildSound() {
+  const AudioEngine = window.AudioContext || window.webkitAudioContext;
+  if (!AudioEngine) return;
+  const context = new AudioEngine();
+  const output = context.createGain();
+  const softener = new BiquadFilterNode(context, { type: "lowpass", frequency: 2600 });
+  const room = new ConvolverNode(context, { buffer: createRoomEcho(context) });
+  const roomLevel = new GainNode(context, { gain: 0.35 });
+  output.connect(softener);
+  softener.connect(context.destination);
+  softener.connect(room).connect(roomLevel).connect(context.destination);
+  output.gain.value = sound.isOn ? 0.5 : 0;
+  Object.assign(sound, { context, output });
+}
+
+function createRoomEcho(context) {
+  const size = Math.floor(context.sampleRate * 1.8);
+  const buffer = context.createBuffer(2, size, context.sampleRate);
+  for (let channel = 0; channel < 2; channel++) {
+    const samples = buffer.getChannelData(channel);
+    for (let index = 0; index < size; index++) samples[index] = (Math.random() * 2 - 1) * (1 - index / size) ** 3 * 0.3;
+  }
+  return buffer;
+}
+
+function playNote(step, level = 0.16, delay = 0, seconds = 0.9) {
+  const { context, output } = sound;
+  if (!context || !sound.isOn) return;
+  const start = context.currentTime + delay;
+  const frequency = NOTES[Math.min(step, NOTES.length - 1)];
+  const tone = new OscillatorNode(context, { frequency });
+  const shimmer = new OscillatorNode(context, { frequency: frequency * 2 });
+  const shimmerDepth = new GainNode(context, { gain: frequency * 0.9 });
+  const envelope = new GainNode(context, { gain: 0 });
+  shimmer.connect(shimmerDepth).connect(tone.frequency);
+  tone.connect(envelope).connect(output);
+  shimmerDepth.gain.setTargetAtTime(0, start, 0.12);
+  envelope.gain.setValueAtTime(0, start);
+  envelope.gain.linearRampToValueAtTime(level, start + 0.012);
+  envelope.gain.setTargetAtTime(0, start + 0.02, seconds / 4);
+  for (const oscillator of [tone, shimmer]) { oscillator.start(start); oscillator.stop(start + seconds + 0.4); }
+}
+
+// --- What the player sees and hears when something happens --------------
+
+const reactions = {
+  grab({ planet }) { playNote(flight.streak % 5, 0.11); moodOf(planet).squash = 1; },
+  release({ isOnTarget }) { releases += 1; playNote(isOnTarget ? 5 : 2, 0.07, 0, 0.5); },
+  star({ at }) { playNote(5 + (flight.catches % 5), 0.07, 0, 0.5); burst(at, SUN, 5); },
+  catch({ kind, isLast, planet }) {
+    const step = Math.min(flight.orbit.loops + 1, 6);
+    playNote(step, 0.16);
+    playNote(step + 2, 0.12, 0.09);
+    if (isLast) playNote(step + 4, 0.12, 0.18);
+    burst(flight.comet, CREAM, 12);
+    say(isLast ? `${kind}! That's everything` : `${kind}!`, planet);
+  },
+  smash({ at }) { playNote(7, 0.08, 0, 0.4); playNote(9, 0.06, 0.05, 0.4); burst(at, "#d4f3ff", 14); },
+  bump({ planet }) { playNote(0, 0.15, 0, 0.6); moodOf(planet).squash = 1.6; burst(flight.comet, CREAM, 10); say("boing", planet); },
+  drop({ dropped }) { dropped.forEach(tossAway); },
+  lost() { playNote(3, 0.08); playNote(1, 0.08, 0.14); },
+};
+
+function moodOf(planet) {
+  if (!planetMoods.has(planet.id)) planetMoods.set(planet.id, { squash: 0, awake: 0 });
+  return planetMoods.get(planet.id);
+}
+
+function burst(at, color, count) {
+  if (isCalm) return;
+  for (let index = 0; index < count; index++) {
+    const angle = Math.random() * FULL_TURN, speed = 50 + Math.random() * 170;
+    particles.push({ along: at.along, across: at.across, speedAlong: Math.cos(angle) * speed, speedAcross: Math.sin(angle) * speed, color, age: 0, life: 0.4 + Math.random() * 0.4 });
+  }
+}
+
+function tossAway(item) {
+  particles.push({ along: item.along, across: item.across, speedAlong: -60, speedAcross: (Math.random() - 0.5) * 160, kind: item.kind, age: 0, life: 1.4 });
+}
+
+function say(text, planet) {
+  messages.push({ text: text[0].toUpperCase() + text.slice(1), along: planet.along, across: planet.across, lift: planet.radius + 34, age: 0 });
+}
+
+// --- Time ----------------------------------------------------------------
+
+const isHolding = () => input.pointers.size > 0 || input.isKeyDown;
+
+// Slow down at the very first planet until the player tries to hold.
+const timeScale = () => (!flight.hasHeld && planetInReach(flight) ? 0.18 : 1);
+
+function advance(seconds) {
+  leftoverSeconds += seconds * timeScale();
+  while (leftoverSeconds >= STEP) {
+    stepFlight(flight, isHolding(), STEP);
+    leftoverSeconds -= STEP;
+    glowTrail.push({ along: flight.comet.along, across: flight.comet.across });
+  }
+  if (glowTrail.length > 70) glowTrail = glowTrail.slice(-70);
+  for (const event of flight.events.splice(0)) reactions[event.type]?.(event);
+  ageEffects(seconds);
+  followComet(seconds);
+}
+
+function ageEffects(seconds) {
+  for (const particle of particles) {
+    particle.age += seconds;
+    particle.along += particle.speedAlong * seconds;
+    particle.across += particle.speedAcross * seconds;
+  }
+  particles = particles.filter((particle) => particle.age < particle.life);
+  for (const message of messages) message.age += seconds;
+  messages = messages.filter((message) => message.age < 1.3);
+  for (const planet of flight.planets) {
+    const mood = moodOf(planet);
+    mood.squash *= Math.exp(-5 * seconds);
+    const wantedAwake = flight.orbit?.planet === planet ? 1 : 0;
+    mood.awake += (wantedAwake - mood.awake) * (1 - Math.exp(-7 * seconds));
+  }
+}
+
+function followComet(seconds) {
+  const focus = flight.orbit?.planet ?? flight.comet;
+  const blend = 1 - Math.exp(-3.2 * seconds);
+  view.cameraAlong += (focus.along - view.cameraAlong) * blend;
+  view.cameraAcross += (focus.across * (view.isLandscape ? 0.75 : 0.45) - view.cameraAcross) * blend;
+}
+
+function frame(now) {
+  const seconds = Math.min(0.05, (now - lastFrameTime) / 1000);
+  lastFrameTime = now;
+  advance(seconds);
+  draw();
+  showNumbers();
+  requestAnimationFrame(frame);
+}
+
+// --- Drawing ---------------------------------------------------------------
+
+function fitCanvas() {
+  const density = Math.min(2, devicePixelRatio || 1);
+  view.width = innerWidth;
+  view.height = innerHeight;
+  view.isLandscape = view.width > view.height;
+  const longSide = Math.max(view.width, view.height), shortSide = Math.min(view.width, view.height);
+  view.scale = Math.min(longSide / 1000, shortSide / 500);
+  canvas.width = view.width * density;
+  canvas.height = view.height * density;
+  pen.setTransform(density, 0, 0, density, 0, 0);
+}
+
+// Forward is up on a tall screen and right on a wide one.
+function toScreen({ along, across }) {
+  const forward = (along - view.cameraAlong) * view.scale, sideways = (across - view.cameraAcross) * view.scale;
+  return view.isLandscape
+    ? { x: view.width * 0.32 + forward, y: view.height * 0.48 + sideways }
+    : { x: view.width * 0.5 + sideways, y: view.height * 0.66 - forward };
+}
+
+function drawAt(place, paint, turn = 0, size = 1) {
+  const { x, y } = toScreen(place);
+  pen.save();
+  pen.translate(x, y);
+  pen.rotate(turn);
+  pen.scale(view.scale * size, view.scale * size);
+  paint();
+  pen.restore();
+}
+
+function circle(x, y, radius, fill, outline = 0) {
+  pen.beginPath();
+  pen.arc(x, y, radius, 0, FULL_TURN);
+  finishShape(fill, outline);
+}
+
+function finishShape(fill, outline = 3) {
+  if (fill) { pen.fillStyle = fill; pen.fill(); }
+  if (outline) { pen.strokeStyle = INK; pen.lineWidth = outline; pen.lineJoin = "round"; pen.stroke(); }
+}
+
+function mixColors(from, to, share) {
+  const part = (color, index) => parseInt(color.slice(1 + index * 2, 3 + index * 2), 16);
+  return `rgb(${[0, 1, 2].map((index) => Math.round(part(from, index) + (part(to, index) - part(from, index)) * share)).join()})`;
+}
+
+function skyColor() {
+  const journey = Math.max(0, view.cameraAlong) / SKY_LENGTH;
+  const index = Math.floor(journey), share = Math.min(1, Math.max(0, (journey % 1 - 0.7) / 0.3));
+  return mixColors(SKIES[index % SKIES.length], SKIES[(index + 1) % SKIES.length], share);
+}
+
+function draw() {
+  pen.fillStyle = skyColor();
+  pen.fillRect(0, 0, view.width, view.height);
+  drawFarSky();
+  drawGlowTrail();
+  drawAimLine();
+  flight.planets.forEach(drawPlanet);
+  flight.rocks.forEach(drawRock);
+  flight.stars.forEach((star) => drawAt(star, paintStar, flight.seconds, 0.8));
+  drawTail();
+  drawComet();
+  particles.forEach(drawParticle);
+  messages.forEach(drawMessage);
+  drawHint();
+}
+
+// Soft clouds and pinprick stars that slide by more slowly than the planets.
+function drawFarSky() {
+  const layers = [{ count: 7, depth: 0.12, color: "#ffffff06", size: 150 }, { count: 60, depth: 0.25, color: "#fff3d699", size: 1.5 }];
+  for (const { count, depth, color, size } of layers) {
+    pen.fillStyle = color;
+    pen.beginPath();
+    for (let index = 0; index < count; index++) {
+      const spread = Math.max(view.width, view.height) + size * 2;
+      const slide = view.cameraAlong * view.scale * depth;
+      const forward = ((index * 0.618034 * spread - slide) % spread + spread) % spread - size;
+      const sideways = ((index * 0.7548777) % 1) * Math.min(view.width, view.height);
+      const radius = size * (0.6 + ((index * 0.37) % 1) * 0.8);
+      const x = view.isLandscape ? forward : sideways, y = view.isLandscape ? sideways : view.height - forward;
+      pen.moveTo(x + radius, y);
+      pen.arc(x, y, radius, 0, FULL_TURN);
+    }
+    pen.fill();
+  }
+}
+
+function drawGlowTrail() {
+  pen.lineCap = "round";
+  for (let index = 2; index < glowTrail.length; index += 2) {
+    const share = index / glowTrail.length;
+    const from = toScreen(glowTrail[index - 2]), to = toScreen(glowTrail[index]);
+    pen.globalAlpha = share * 0.75;
+    pen.strokeStyle = SUN;
+    pen.lineWidth = share * 20 * view.scale;
+    pen.beginPath();
+    pen.moveTo(from.x, from.y);
+    pen.lineTo(to.x, to.y);
+    pen.stroke();
+  }
+  pen.globalAlpha = 1;
+}
+
+function drawAimLine() {
+  if (!flight.orbit) return;
+  const { comet } = flight;
+  const isOnTarget = Boolean(aimedPlanet(flight));
+  const speed = Math.hypot(comet.velocity.along, comet.velocity.across);
+  const reach = aimLineLength(flight);
+  for (let distance = 34; distance < reach; distance += 22) {
+    const dot = { along: comet.along + (comet.velocity.along / speed) * distance, across: comet.across + (comet.velocity.across / speed) * distance };
+    drawAt(dot, () => circle(0, 0, isOnTarget ? 5.5 : 3.5, isOnTarget ? SUN : "#fff3d680"));
+  }
+}
+
+function drawPlanet(planet) {
+  const mood = moodOf(planet);
+  const [base, shade] = PLANET_COLORS[planet.look % PLANET_COLORS.length];
+  drawAt(planet, () => {
+    paintPull(planet, mood);
+    pen.save();
+    const wobble = Math.sin(flight.seconds * 26) * mood.squash * 0.07;
+    pen.scale(1 + wobble, 1 - wobble);
+    paintPlanetBody(planet, base, shade);
+    paintFace(planet, mood);
+    pen.restore();
+  });
+  drawLoot(planet);
+}
+
+function paintPull(planet, mood) {
+  pen.beginPath();
+  pen.arc(0, 0, planet.radius + TUNING.grabGap, 0, FULL_TURN);
+  pen.fillStyle = `rgba(255,243,214,${0.07 + mood.awake * 0.08})`;
+  pen.fill();
+  pen.setLineDash([3, 13]);
+  pen.lineCap = "round";
+  pen.strokeStyle = `rgba(255,243,214,${0.4 + mood.awake * 0.4})`;
+  pen.lineWidth = 3;
+  pen.stroke();
+  pen.setLineDash([]);
+  if (!flight.mode.loopsCatchThings || flight.orbit?.planet !== planet || !planet.loot.length) return;
+  paintLoopProgress(planet);
+}
+
+// The gold ring fills once for each full loop.
+function paintLoopProgress(planet) {
+  const { angle, swept, direction } = flight.orbit;
+  const screenAngle = view.isLandscape ? angle : angle - Math.PI / 2;
+  const done = (swept % FULL_TURN) * direction;
+  pen.beginPath();
+  pen.arc(0, 0, planet.radius + 12, screenAngle - done, screenAngle, direction < 0);
+  pen.strokeStyle = SUN;
+  pen.lineWidth = 6;
+  pen.lineCap = "round";
+  pen.stroke();
+}
+
+function paintPlanetBody({ radius, look }, base, shade) {
+  circle(0, 0, radius, base);
+  pen.save();
+  pen.clip();
+  if (look % 3 === 0) {
+    pen.fillStyle = shade;
+    for (const [height, thickness] of [[-0.62, 0.2], [0.42, 0.3]]) pen.fillRect(-radius, height * radius, radius * 2, thickness * radius);
+  } else {
+    for (const [x, y, size] of [[-0.55, -0.5, 0.2], [0.55, -0.55, 0.13], [0.5, 0.6, 0.22], [-0.5, 0.65, 0.12]]) circle(x * radius, y * radius, size * radius, shade);
+  }
+  pen.beginPath();
+  pen.arc(0, 0, radius * 1.5, 0, FULL_TURN);
+  pen.arc(-radius * 0.32, -radius * 0.32, radius * 1.22, 0, FULL_TURN, true);
+  pen.fillStyle = "#0e2a3033";
+  pen.fill();
+  pen.restore();
+  circle(0, 0, radius, null, 3.5);
+}
+
+// Planets sleep until you circle them, then their eyes follow you.
+function paintFace(planet, mood) {
+  const size = planet.radius / 48;
+  const middle = toScreen(planet), comet = toScreen(flight.comet);
+  const gaze = Math.atan2(comet.y - middle.y, comet.x - middle.x);
+  for (const side of [-1, 1]) {
+    if (mood.awake < 0.4) {
+      pen.beginPath();
+      pen.arc(side * 15 * size, 0, 6 * size, 0.15 * Math.PI, 0.85 * Math.PI);
+      finishShape(null, 3);
+      continue;
+    }
+    circle(side * 15 * size, -1, 9 * size, CREAM, 2.5);
+    circle(side * 15 * size + Math.cos(gaze) * 4 * size, -1 + Math.sin(gaze) * 4 * size, 4 * size, INK);
+  }
+  const isImpressed = mood.awake > 0.4 && flight.orbit?.loops > 1;
+  if (isImpressed) { circle(0, 17 * size, 5 * size, INK); return; }
+  pen.beginPath();
+  pen.arc(0, 10 * size, 6 * size, 0.15 * Math.PI, 0.85 * Math.PI);
+  finishShape(null, 3);
+}
+
+function drawLoot(planet) {
+  planet.loot.forEach((kind, index) => {
+    const angle = flight.seconds * 0.5 + planet.look + (index / planet.loot.length) * FULL_TURN;
+    const distance = planet.radius + 66;
+    const place = { along: planet.along + Math.cos(angle) * distance, across: planet.across + Math.sin(angle) * distance };
+    drawAt(place, painters[kind], Math.sin(flight.seconds * 2 + index) * 0.25, index === 0 ? 1.12 : 0.9);
+  });
+}
+
+function drawRock(rock) {
+  drawAt(rock, () => {
+    pen.beginPath();
+    for (const [x, y] of [[-16, -4], [-6, -17], [11, -13], [18, 3], [7, 16], [-11, 13]]) pen.lineTo(x, y);
+    pen.closePath();
+    finishShape("#d4f3ff", 3);
+    pen.beginPath();
+    pen.moveTo(-6, -17); pen.lineTo(0, -1); pen.lineTo(18, 3); pen.moveTo(0, -1); pen.lineTo(-11, 13);
+    pen.strokeStyle = "#7fb9d1"; pen.lineWidth = 2.5; pen.stroke();
+  });
+}
+
+function drawTail() {
+  if (!flight.tail.length) return;
+  pen.beginPath();
+  for (const link of [flight.comet, ...flight.tail]) { const { x, y } = toScreen(link); pen.lineTo(x, y); }
+  pen.strokeStyle = CREAM;
+  pen.lineWidth = 2.5 * view.scale;
+  pen.stroke();
+  for (let index = flight.tail.length - 1; index >= 0; index--) {
+    const item = flight.tail[index];
+    const pop = 1 + Math.sin(Math.min(1, item.age * 3) * Math.PI) * 0.6;
+    drawAt(item, painters[item.kind], Math.sin(flight.seconds * 3 + index) * 0.3, pop);
+  }
+}
+
+function drawComet() {
+  const { velocity } = flight.comet;
+  const turn = view.isLandscape ? Math.atan2(velocity.across, velocity.along) : Math.atan2(-velocity.along, velocity.across);
+  drawAt(flight.comet, () => {
+    circle(0, 0, 32, "#ffc94d44");
+    paintCometBody();
+  }, turn);
+}
+
+function paintCometBody() {
+  const flutter = Math.sin(flight.seconds * 14) * 3;
+  pen.beginPath();
+  pen.moveTo(4, -17);
+  pen.quadraticCurveTo(-18, -19, -40, -9 + flutter);
+  pen.quadraticCurveTo(-26, -5, -31, 1);
+  pen.quadraticCurveTo(-26, 6, -38, 12 - flutter);
+  pen.quadraticCurveTo(-16, 19, 4, 17);
+  pen.closePath();
+  finishShape("#ff8a5c", 3);
+  circle(3, 0, 18, CREAM, 3);
+  circle(9, -6, 3.2, INK);
+  circle(9, 6, 3.2, INK);
+  circle(3, -11, 3.2, "#ffa8b8");
+  circle(3, 11, 3.2, "#ffa8b8");
+}
+
+function paintStar() {
+  pen.beginPath();
+  for (let point = 0; point < 10; point++) {
+    const angle = (point / 10) * FULL_TURN - Math.PI / 2, radius = point % 2 ? 6.5 : 13;
+    pen.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
+  }
+  pen.closePath();
+  finishShape(SUN, 2.5);
+}
+
+const painters = {
+  star: paintStar,
+  moon() { circle(0, 0, 12, "#f7e3b5", 2.5); circle(-4, -3, 3, "#d9b981"); circle(4, 4, 2.2, "#d9b981"); },
+  sock() {
+    pen.beginPath();
+    pen.moveTo(-6, -14); pen.lineTo(5, -14); pen.lineTo(5, 1); pen.quadraticCurveTo(15, 3, 13, 10);
+    pen.quadraticCurveTo(10, 14, -1, 12); pen.quadraticCurveTo(-7, 10, -6, 2); pen.closePath();
+    finishShape("#ff7f5c", 2.5);
+    pen.fillStyle = CREAM; pen.fillRect(-4.8, -10, 8.6, 4);
+  },
+  duck() {
+    pen.beginPath(); pen.ellipse(-2, 5, 13, 9, 0, 0, FULL_TURN); finishShape("#ffd75e", 2.5);
+    circle(6, -6, 7.5, "#ffd75e", 2.5); circle(8, -8, 1.8, INK);
+    pen.beginPath(); pen.moveTo(12, -7); pen.lineTo(20, -4); pen.lineTo(12, -2); pen.closePath(); finishShape("#ff7f5c", 2);
+  },
+  teapot() {
+    pen.beginPath(); pen.arc(-12, 1, 6, 0, FULL_TURN); finishShape(null, 3);
+    pen.beginPath(); pen.moveTo(8, 6); pen.lineTo(19, -7); pen.lineTo(14, -9); pen.lineTo(7, -2); pen.closePath(); finishShape("#9cc9f2", 2.5);
+    pen.beginPath(); pen.ellipse(0, 2, 12, 10, 0, 0, FULL_TURN); finishShape("#9cc9f2", 2.5);
+    circle(0, -10, 3, "#ffa8b8", 2);
+  },
+  satellite() {
+    for (const x of [-20, 8]) { pen.beginPath(); pen.rect(x, -6, 12, 12); finishShape("#6b9fd2", 2.5); }
+    pen.beginPath(); pen.rect(-7, -9, 14, 18); finishShape(CREAM, 2.5);
+    circle(0, 0, 3, "#ff7f5c");
+  },
+  ringling() {
+    circle(0, 0, 10, "#8fdcc0", 2.5);
+    pen.beginPath(); pen.ellipse(0, 0, 18, 5, -0.35, 0, Math.PI); finishShape(null, 6);
+    pen.strokeStyle = "#ffa8b8"; pen.lineWidth = 2.5; pen.stroke();
+  },
+};
+
+function drawParticle(particle) {
+  const left = 1 - particle.age / particle.life;
+  pen.globalAlpha = left;
+  if (particle.kind) drawAt(particle, painters[particle.kind], particle.age * 5);
+  else drawAt(particle, () => circle(0, 0, 5 * left + 1, particle.color));
+  pen.globalAlpha = 1;
+}
+
+function writeText(text, x, y, size) {
+  pen.font = `800 ${size}px ui-rounded, "SF Pro Rounded", "Trebuchet MS", system-ui, sans-serif`;
+  pen.textAlign = "center";
+  pen.lineJoin = "round";
+  pen.strokeStyle = INK;
+  pen.lineWidth = size / 4;
+  pen.strokeText(text, x, y);
+  pen.fillStyle = CREAM;
+  pen.fillText(text, x, y);
+}
+
+function drawMessage({ text, along, across, lift, age }) {
+  const { x, y } = toScreen({ along, across });
+  pen.globalAlpha = Math.min(1, (1.3 - age) * 3);
+  writeText(text, x, y - (lift + age * 26) * view.scale, 20);
+  pen.globalAlpha = 1;
+}
+
+function hintText() {
+  if (releases > 2) return "";
+  if (!flight.orbit) return planetInReach(flight) ? "Hold now!" : "Hold near a planet to circle it";
+  return aimedPlanet(flight) ? "Let go!" : "Let go when the dots turn gold";
+}
+
+function drawHint() {
+  const text = hintText();
+  if (text) writeText(text, view.width / 2, view.height * (view.isLandscape ? 0.24 : 0.25), Math.min(24, view.width / 16));
+}
+
+function showNumbers() {
+  const numbers = { distance: Math.floor(flight.bestDistance / 10), tail: flight.tail.length, streak: flight.streak };
+  for (const [id, value] of Object.entries(numbers)) {
+    const text = String(value);
+    if (element(id).textContent !== text) element(id).textContent = text;
+  }
+}
+
+// --- Buttons and input -------------------------------------------------------
+
+function startFlight(nextModeId = modeId) {
+  modeId = nextModeId;
+  flight = createFlight(modeId, Math.floor(Math.random() * 1e9));
+  glowTrail = []; particles = []; messages = [];
+  planetMoods = new Map();
+  leftoverSeconds = 0; releases = 0;
+  view.cameraAlong = 0; view.cameraAcross = 0;
+  element("about").textContent = MODES[modeId].about;
+  for (const button of element("modes").children) button.setAttribute("aria-pressed", String(button.dataset.mode === modeId));
+}
+
+function toggleSound() {
+  sound.isOn = !sound.isOn;
+  if (sound.output) sound.output.gain.value = sound.isOn ? 0.5 : 0;
+  element("sound").setAttribute("aria-pressed", String(sound.isOn));
+}
+
+function letGoOfEverything() {
+  input.pointers.clear();
+  input.isKeyDown = false;
+}
+
+function listen() {
+  canvas.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    wakeSound();
+    canvas.setPointerCapture(event.pointerId);
+    input.pointers.add(event.pointerId);
+  });
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    canvas.addEventListener(type, (event) => input.pointers.delete(event.pointerId));
+  }
+  addEventListener("contextmenu", (event) => event.preventDefault());
+  addEventListener("keydown", (event) => {
+    if (event.code === "Space" && event.target.tagName !== "BUTTON") { event.preventDefault(); wakeSound(); input.isKeyDown = true; }
+    const picked = Object.keys(MODES)[Number(event.key) - 1];
+    if (picked) startFlight(picked);
+  });
+  addEventListener("keyup", (event) => { if (event.code === "Space") input.isKeyDown = false; });
+  addEventListener("blur", letGoOfEverything);
+  addEventListener("resize", fitCanvas);
+  element("sound").addEventListener("click", toggleSound);
+  element("restart").addEventListener("click", (event) => { startFlight(); event.currentTarget.blur(); });
+  element("modes").addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    startFlight(button.dataset.mode);
+    button.blur();
+  });
+}
+
+element("modes").innerHTML = Object.entries(MODES).map(([id, { name }]) => `<button type="button" data-mode="${id}">${name}</button>`).join("");
+element("sound").setAttribute("aria-pressed", String(sound.isOn));
+fitCanvas();
+startFlight("swing");
+listen();
+requestAnimationFrame((now) => { lastFrameTime = now; frame(now); });
+}
+</script>
+</body>
+</html>
