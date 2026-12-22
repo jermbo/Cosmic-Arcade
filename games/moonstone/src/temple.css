@@ -1,0 +1,191 @@
+/* The Moon temple: gray stone and moonlight in place of plum. On when <html data-place="temple">. */
+
+[data-place='temple'][data-tone='dark'] {
+	--bg: #12151c;
+	--glow: #232b3a;
+	--surface: #2c323e;
+	--surface-2: #373e4c;
+	--board: #3b4250;
+	--well: #191d26;
+	--line: #454d5d;
+	--muted: #aeb5c4;
+	--accent: #e3c27c;
+	--sky-top: #1a2233;
+	--sky-low: #2e3a50;
+	--sky-muted: #bcc6d8;
+	--wall-line: rgb(0 0 0 / 0.42);
+	--wall-light: rgb(190 210 255 / 0.05);
+	--door: #232936;
+	--door-dim: #1e232f;
+	--door-sign: #e3c27c;
+	--moonlight: rgb(170 195 255 / 0.42);
+	--joint: rgb(150 190 255 / 0.6);
+	--sign-glow: #ffdf9a;
+	--sign-lit: #fff0c4;
+}
+
+[data-place='temple'][data-tone='light'] {
+	--bg: #dcd9d0;
+	--glow: #f1eee4;
+	--surface: #f1eee6;
+	--surface-2: #dfdbd0;
+	--board: #b9b3a5;
+	--well: #e2ded3;
+	--line: #c4beb0;
+	--muted: #625d55;
+	--sky-top: #33405a;
+	--sky-low: #5d6c88;
+	--sky-muted: #d8dfec;
+	--wall-line: rgb(70 60 40 / 0.16);
+	--wall-light: rgb(255 255 255 / 0.4);
+	--door: #cbc6b9;
+	--door-dim: #c3bdaf;
+	--door-sign: #8a6424;
+	--moonlight: rgb(255 255 255 / 0.85);
+	--joint: rgb(70 130 225 / 0.5);
+	--sign-glow: #ffb83d;
+	--sign-lit: #b26a00;
+}
+
+.temple {
+	position: fixed;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+	background: linear-gradient(var(--glow), var(--bg) 70%);
+}
+
+/* The game stays in front of the temple. */
+.temple ~ .app { position: relative; z-index: 1; }
+
+.temple > * { position: absolute; }
+
+/* Rows of blocks. ::before draws every other row, and ::after the rows between, moved half a block. */
+.temple-wall {
+	inset: 0;
+	--row: 64px;
+	--block: 148px;
+}
+
+.temple-wall::before,
+.temple-wall::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background:
+		linear-gradient(90deg, var(--wall-line) 2px, var(--wall-light) 0 3px, transparent 0) var(--shift, 0) 0 / var(--block) 100%,
+		linear-gradient(var(--wall-line) 2px, var(--wall-light) 0 3px, transparent 0) 0 0 / 100% calc(var(--row) * 2);
+	mask: linear-gradient(#000 50%, transparent 0) 0 var(--from, 0) / 100% calc(var(--row) * 2);
+}
+
+.temple-wall::after { --shift: calc(var(--block) / 2); --from: var(--row); background-position: var(--shift) 0, 0 var(--row); }
+
+.temple-door {
+	top: 0;
+	left: 50%;
+	width: min(100%, 1240px);
+	height: 100%;
+	translate: -50% 0;
+}
+
+.temple-block { fill: var(--door); stroke: var(--wall-line); stroke-width: 3; }
+.temple-block.dim { fill: var(--door-dim); }
+.temple-sign-ring { fill: none; stroke: var(--sign-lit); stroke-opacity: 0.9; stroke-width: 2.5; }
+.temple-sign { fill: var(--sign-lit); }
+[data-place='temple'] .moon-setting { fill: #5f687a; }
+
+/* The awake wall is the same wall, with light in its joints. It is strongest near the door. */
+.temple-wall.awake {
+	--wall-line: var(--joint);
+	--wall-light: transparent;
+	mask: radial-gradient(ellipse 85% 70% at 50% 22%, #000, transparent);
+}
+
+.scene .temple-wall.awake { transition: opacity 1.2s ease, scale 1.5s cubic-bezier(0.45, 0, 0.2, 1); }
+
+.temple-shade {
+	inset: 0;
+	background: linear-gradient(transparent 60%, color-mix(in srgb, var(--bg) 70%, transparent));
+}
+
+/* Moonlight from above. It grows as the moon fills. */
+.temple-light {
+	inset: 0;
+	background: radial-gradient(ellipse 60% 75% at 50% -8%, var(--moonlight), transparent);
+	transition: opacity 1.2s ease;
+}
+
+/* A full moon: beams turn slowly out of the door, once. */
+.temple-flood {
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	mask: radial-gradient(ellipse 90% 80% at 50% 30%, #000, transparent);
+	animation: temple-flood 3s ease-out both;
+}
+
+.temple-flood g { transform-origin: 500px 510px; animation: temple-turn 3s ease-out both; }
+.temple-flood path { fill: var(--sign-glow); fill-opacity: 0.4; }
+
+@keyframes temple-flood {
+	0% { opacity: 0; }
+	18% { opacity: 1; }
+	100% { opacity: 0; }
+}
+
+@keyframes temple-turn {
+	from { transform: rotate(-10deg) scale(0.7); }
+	to { transform: rotate(9deg) scale(1.1); }
+}
+
+/* A big blast lights the walls for a moment. */
+.temple-flash {
+	inset: 0;
+	background: radial-gradient(circle at 50% 60%, var(--sign-glow), transparent 75%);
+	animation: temple-flash 0.7s ease-out both;
+}
+
+@keyframes temple-flash {
+	0% { opacity: 0.5; }
+	100% { opacity: 0; }
+}
+
+.temple-grain {
+	top: -8px;
+	border-radius: 1px;
+	background: color-mix(in oklab, var(--door) 45%, #c9ccd6);
+	animation: temple-grain linear both;
+	animation-timing-function: cubic-bezier(0.4, 0, 0.9, 0.6);
+}
+
+@keyframes temple-grain {
+	0% { opacity: 0; }
+	8% { opacity: 0.9; }
+	70% { opacity: 0.7; }
+	100% { transform: translate(var(--drift), 100dvh); opacity: 0; }
+}
+
+/* A full moon also sends one band of light over the stones. */
+.moon-sweep {
+	position: absolute;
+	inset: -20% -60%;
+	z-index: 3;
+	pointer-events: none;
+	background: linear-gradient(105deg, transparent 42%, rgb(255 244 214 / 0.16) 46%, rgb(255 250 235 / 0.62) 50%, rgb(255 244 214 / 0.16) 54%, transparent 58%);
+	animation: moon-sweep 1.5s cubic-bezier(0.4, 0, 0.5, 1) 0.15s both;
+}
+
+@keyframes moon-sweep {
+	from { transform: translateX(-60%); }
+	to { transform: translateX(60%); }
+}
+
+.calm .moon-sweep { display: none; }
+
+/* The slabs get the rough grain of cut rock. The browser draws the picture once. */
+[data-place='temple'] :is(.card, .big-card, .sheet, .board, .btn:not(.ghost, .primary, .bad), .icon-btn, .coin-chip, .lab-set:not(.on)):not(.sky) {
+	--face-paint: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.55 0.7' numOctaves='3' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.52 0 0 0 1.6 -0.72'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)' opacity='0.34'/%3E%3C/svg%3E"), var(--face);
+}
+
+/* A thin line of gold laid in the frame of the board. */
+[data-place='temple'] .board-in { box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--accent) 60%, transparent); }
