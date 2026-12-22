@@ -1,9 +1,8 @@
-import { mount } from 'svelte'
-import './app.css'
-import App from './App.svelte'
+import '@arcade/cozy-kit/fonts.css';
+import '@arcade/cozy-kit/kit.css';
+import '@arcade/cozy-kit/components.css';
+import { mount } from 'svelte';
+import './style.css';
+import App from './ui/App.svelte';
 
-const app = mount(App, {
-  target: document.getElementById('app')!,
-})
-
-export default app
+export default mount(App, { target: document.getElementById('root')! });
