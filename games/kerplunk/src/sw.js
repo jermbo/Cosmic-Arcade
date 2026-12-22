@@ -2,7 +2,7 @@
 // A new VERSION makes a new cache; the page then shows "Update ready, tap to reload".
 // FILES lists every file the game needs offline. The labs (labs/) are not cached.
 
-const VERSION = '3.2.1';
+const VERSION = '3.3.0';
 const CACHE = `kerplunk-${VERSION}`;
 const FILES = [
 	'./',
