@@ -21,7 +21,7 @@
 		covered: boolean;
 		onPlay: (mode: Mode) => void;
 		onRules: () => void;
-		/** Opens the lab: with the button in dev, or with seven quick taps on the logo. */
+		/** Opens the lab: seven quick taps on the logo. */
 		onLab: () => void;
 		onSettings: () => void;
 		onInstall?: () => void;
@@ -93,9 +93,6 @@
 	</div>
 	<footer class="title-foot">
 		<div class="foot-row">
-			{#if import.meta.env.DEV}
-				<button type="button" class="btn ghost" onclick={onLab}>Lab</button>
-			{/if}
 			{#if onInstall}
 				<button type="button" class="btn ghost" onclick={onInstall}><Icon name="download" size={18} /> Install</button>
 			{/if}
