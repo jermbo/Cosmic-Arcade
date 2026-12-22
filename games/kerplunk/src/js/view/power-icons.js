@@ -3,16 +3,26 @@
 import { PALETTE } from './sprites/block-sprites.js';
 import { DANGER_RED } from './canvas-shapes.js';
 
-export const POWER_NAMES = { prism: 'Prism', blast: 'Blast', remix: 'Remix' };
+/** The names of every power-up: Endless and Timed, then Lines, then Rise. */
+export const POWER_NAMES = { prism: 'Prism', blast: 'Blast', remix: 'Remix', turn: 'Turn', single: 'Single', bomb: 'Bomb', slow: 'Slow', clear: 'Clear' };
+
+const DRAW_ICON = {
+	prism: drawPrismIcon,
+	blast: drawBlastIcon,
+	remix: drawRemixIcon,
+	turn: drawTurnIcon,
+	single: drawSingleIcon,
+	bomb: drawBombIcon,
+	slow: drawSlowIcon,
+	clear: drawClearIcon,
+};
 
 /** Draws the icon of a power-up, centered at (x, y) and about `size` wide. */
 export function drawPowerIcon(ctx, kind, x, y, size, ink) {
 	const radius = size / 2;
 	ctx.save();
 	ctx.translate(x, y);
-	if (kind === 'prism') drawPrismIcon(ctx, radius, ink);
-	else if (kind === 'blast') drawBlastIcon(ctx, radius, ink);
-	else drawRemixIcon(ctx, radius, ink);
+	DRAW_ICON[kind](ctx, radius, ink);
 	ctx.restore();
 }
 
@@ -87,5 +97,79 @@ function drawRemixIcon(ctx, r, ink) {
 		ctx.closePath();
 		ctx.fill();
 		ctx.restore();
+	}
+}
+
+/** Sets the pen for a line icon. */
+function startLines(ctx, r, ink) {
+	ctx.strokeStyle = ink;
+	ctx.fillStyle = ink;
+	ctx.lineWidth = Math.max(2, r * 0.24);
+	ctx.lineCap = 'round';
+	ctx.lineJoin = 'round';
+}
+
+/** Turn: one arrow that goes most of the way around. */
+function drawTurnIcon(ctx, r, ink) {
+	startLines(ctx, r, ink);
+	ctx.beginPath();
+	ctx.arc(0, 0, r * 0.72, -Math.PI * 0.35, Math.PI * 1.2);
+	ctx.stroke();
+	ctx.beginPath();
+	ctx.moveTo(-r * 0.95, -r * 0.05);
+	ctx.lineTo(-r * 0.6, -r * 0.8);
+	ctx.lineTo(-r * 0.15, -r * 0.2);
+	ctx.closePath();
+	ctx.fill();
+}
+
+/** Single: one block. */
+function drawSingleIcon(ctx, r, ink) {
+	startLines(ctx, r, ink);
+	ctx.fillStyle = PALETTE[2].base;
+	ctx.beginPath();
+	ctx.rect(-r * 0.6, -r * 0.6, r * 1.2, r * 1.2);
+	ctx.fill();
+	ctx.stroke();
+}
+
+/** Bomb: a red ball with a fuse. It is also the block that the player steers. */
+function drawBombIcon(ctx, r, ink) {
+	startLines(ctx, r, ink);
+	ctx.beginPath();
+	ctx.moveTo(r * 0.3, -r * 0.4);
+	ctx.quadraticCurveTo(r * 0.5, -r * 0.95, r * 0.9, -r * 0.8);
+	ctx.stroke();
+	ctx.fillStyle = DANGER_RED;
+	ctx.beginPath();
+	ctx.arc(-r * 0.1, r * 0.2, r * 0.7, 0, Math.PI * 2);
+	ctx.fill();
+	ctx.stroke();
+	ctx.fillStyle = '#ffffff';
+	ctx.beginPath();
+	ctx.arc(-r * 0.35, -r * 0.05, r * 0.16, 0, Math.PI * 2);
+	ctx.fill();
+}
+
+/** Slow: a clock. */
+function drawSlowIcon(ctx, r, ink) {
+	startLines(ctx, r, ink);
+	ctx.beginPath();
+	ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+	ctx.moveTo(0, -r * 0.45);
+	ctx.lineTo(0, 0);
+	ctx.lineTo(r * 0.35, r * 0.2);
+	ctx.stroke();
+}
+
+/** Clear: two red rows. */
+function drawClearIcon(ctx, r, ink) {
+	startLines(ctx, r, ink);
+	ctx.fillStyle = DANGER_RED;
+	for (const top of [-0.75, 0.15]) {
+		ctx.beginPath();
+		ctx.rect(-r * 0.9, r * top, r * 1.8, r * 0.6);
+		ctx.fill();
+		ctx.stroke();
 	}
 }

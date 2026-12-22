@@ -1,0 +1,48 @@
+/* The title screen: its line icons, and the small links at the bottom. (The menu is in menu.css.) */
+
+/* Line icons, in the color of the text around them. */
+.title-icon {
+	width: 24px;
+	height: 24px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2.4;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.title-icon--solid {
+	fill: currentColor;
+}
+
+.title-links {
+	width: min(100%, 420px);
+	display: flex;
+	gap: 8px;
+}
+
+.title-link {
+	flex: 1;
+	min-height: 54px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	padding: 4px;
+	border: 0;
+	border-radius: var(--r);
+	background: none;
+	font-weight: 700;
+	font-size: 0.8rem;
+	cursor: pointer;
+}
+
+.title-link:active {
+	background: var(--empty);
+}
+
+.title-link:focus-visible {
+	outline: 3px solid var(--text);
+	outline-offset: 3px;
+}

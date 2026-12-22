@@ -5,12 +5,15 @@ import { REROLL_COST } from '../shop/prices.js';
 import { canAfford, bestScore } from '../shop/wallet.js';
 import { store } from '../app/storage.js';
 import { $, bump, replayAnimation } from '../app/dom.js';
-import { state, save } from '../play/session.js';
+import { isTimedMode, isPuzzleMode, rulesOf } from '../rules/modes.js';
+import { comboMultiplier } from '../rules/line-scoring.js';
+import { state, view, save } from '../play/session.js';
+import { puzzleGoal } from './puzzle-screens.js';
 
 const SCORE_COUNT_SPEED = 9; // the shown score closes this much of the gap each second
 
 /** Seconds as "m:ss". */
-export function formatTime(seconds) {
+function formatTime(seconds) {
 	const whole = Math.max(0, Math.ceil(seconds));
 	return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 }
@@ -29,6 +32,7 @@ export function onWalletUpdate(redraw) {
 export function updateWallet() {
 	const amount = store.glints.toLocaleString();
 	$('glints').textContent = amount;
+	$('wallet-title').hidden = !store.glints; // a new player does not know Plunks yet
 	$('wallet-title').querySelector('.wallet__n').textContent = amount;
 	const game = state.game;
 	const cost = game ? game.rerollCost : REROLL_COST;
@@ -68,13 +72,33 @@ export function isCountingScore() {
 	return Boolean(state.game) && state.shownScore !== state.game.score;
 }
 
+/** The box that only one game has. */
+const GAME_BOXES = {
+	lines: { id: 'combo-box', show: showCombo },
+	rise: { id: 'level-box', show: showLevel },
+};
+
+/** Shows the parts of the HUD that a mode has, for a new game. */
+export function showHudFor(mode) {
+	const isPuzzle = isPuzzleMode(mode);
+	$('time-box').hidden = !isTimedMode(mode);
+	for (const [rules, { id }] of Object.entries(GAME_BOXES)) $(id).hidden = rulesOf(mode) !== rules;
+	$('best-label').textContent = isPuzzle ? '3 stars' : 'Best';
+	$('reroll').hidden = isPuzzle;
+	$('retry').hidden = !isPuzzle;
+	$('lab-chip').hidden = !state.usedLab;
+	$('score').textContent = '0';
+}
+
 /** Called every frame: the score counts up, and the clock runs. The page changes only when a value does. */
 export function updateHud(dt) {
 	const game = state.game;
 	if (!game) return;
 	countScoreUp(game.score, dt);
-	setText('best', Math.max(bestOf(state.mode), game.score).toLocaleString());
-	if (state.mode === 'timed') showClock();
+	const best = isPuzzleMode(state.mode) ? puzzleGoal() : Math.max(bestOf(state.mode), game.score);
+	setText('best', best.toLocaleString());
+	GAME_BOXES[rulesOf(state.mode)]?.show(game);
+	if (isTimedMode(state.mode)) showClock();
 }
 
 function countScoreUp(target, dt) {
@@ -82,6 +106,32 @@ function countScoreUp(target, dt) {
 	const step = Math.max(1, Math.ceil((target - state.shownScore) * Math.min(1, dt * SCORE_COUNT_SPEED)));
 	state.shownScore = Math.min(target, state.shownScore + step);
 	$('score').textContent = state.shownScore.toLocaleString();
+}
+
+/** The buttons of Rise show only in Rise, and the player can turn them off. They take room from the canvas. */
+export function showRiseButtons() {
+	$('rise-controls').hidden = state.game?.rules !== 'rise' || !store.settings.riseButtons;
+	view.resize();
+}
+
+let shownCombo = '';
+
+/** The combo box of Lines: the multiplier, and a dot for each piece the player can still place with no clear. */
+function showCombo({ combo, comboTries }) {
+	const shown = `${combo}|${comboTries}`;
+	if (shown === shownCombo) return;
+	const grew = combo > Number(shownCombo.split('|')[0]);
+	shownCombo = shown;
+	$('combo-box').classList.toggle('is-on', combo > 0);
+	$('combo-count').textContent = combo ? `×${comboMultiplier(combo)}` : '–';
+	[...$('combo-tries').children].forEach((dot, i) => dot.classList.toggle('is-on', combo > 0 && i < comboTries));
+	if (grew) bump($('combo-count'));
+}
+
+/** The level box of Rise, and how many rows the next level needs. */
+function showLevel({ level, rowsToNextLevel }) {
+	setText('level-count', String(level));
+	setText('level-note', rowsToNextLevel ? `${rowsToNextLevel} ${rowsToNextLevel === 1 ? 'row' : 'rows'} to go` : 'Top speed');
 }
 
 let shownFill = -1;

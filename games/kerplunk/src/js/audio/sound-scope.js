@@ -113,19 +113,6 @@ function bandLevel(analyser, spectrum, band) {
 	return Math.max(0, Math.min(1, (loudestDb + 100) / 75));
 }
 
-/**
- * A still picture of one sound: plays it in an offline context and returns its shape (see shapeOf).
- * play(ctx, out) plays the sound into `out`.
- */
-export async function soundShape(play, { seconds = 1.2, points = 120 } = {}) {
-	const OfflineContextClass = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-	if (!OfflineContextClass) return null;
-	const sampleRate = 22050;
-	const ctx = new OfflineContextClass(1, Math.round(sampleRate * seconds), sampleRate);
-	play(ctx, ctx.destination);
-	return shapeOf(await ctx.startRendering(), points);
-}
-
 /** The loudness over time (`levels`: `points` values from 0 to 1) and the average pitch `hz` of a rendered sound. */
 export function shapeOf(buffer, points = 120) {
 	if (!buffer) return null;

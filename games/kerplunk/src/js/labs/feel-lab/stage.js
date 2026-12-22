@@ -1,7 +1,8 @@
 // The stage of the Feel Lab: it plays one moment of the game again and again (a scene).
 // It uses the real view, engine and juice of the game, so what you see is what the game does.
 
-import { Game } from '../../rules/game.js';
+import { ColorsGame } from '../../rules/colors/colors-game.js';
+import { linkedSize } from '../../rules/colors/matches.js';
 import { MIN_GROUP_SIZE } from '../../rules/scoring.js';
 import { randomSeed } from '../../rules/random.js';
 import { View } from '../../view/view.js';
@@ -78,7 +79,7 @@ function fillWell(game, fill) {
 		const x = openColumns[Math.floor(Math.random() * openColumns.length)];
 		const y = heights[x]++;
 		const colors = [...Array(game.colors).keys()].sort(() => Math.random() - 0.5);
-		const color = colors.find((option) => game.linkedSize(colorAt, { x, y }, option) < MIN_GROUP_SIZE) ?? colors[0];
+		const color = colors.find((option) => linkedSize(game, colorAt, { x, y }, option) < MIN_GROUP_SIZE) ?? colors[0];
 		game.grid[game.index(x, y)] = game.makeBlock(color);
 	}
 }
@@ -97,7 +98,7 @@ function findBoard(scene) {
 	const started = performance.now();
 	let fallback = null;
 	while (performance.now() - started < BOARD_SEARCH_MS) {
-		const game = new Game({ seed: randomSeed() });
+		const game = new ColorsGame({ seed: randomSeed() });
 		fillWell(game, 0.3 + Math.random() * 0.3);
 		const pieces = [game.pieces[0], game.pieces[1], game.makePiece(), game.makePiece(), game.makePiece()];
 		for (const piece of pieces) {
@@ -118,7 +119,7 @@ function findBoard(scene) {
 
 /** A game with the colors of a board: blocks sit in their cells, still, ready for the moment. */
 function gameFrom(colors, pieces = []) {
-	const game = new Game({ seed: 1 });
+	const game = new ColorsGame({ seed: 1 });
 	game.grid = colors.map((color) => (color === null ? null : game.makeBlock(color)));
 	if (pieces.length) game.pieces = pieces.map((piece) => ({ ...piece, cells: piece.cells.map((cell) => ({ ...cell })) }));
 	view.setGame(game);
@@ -132,7 +133,7 @@ function gameFrom(colors, pieces = []) {
 }
 
 function randomColors(fill) {
-	const game = new Game({ seed: randomSeed() });
+	const game = new ColorsGame({ seed: randomSeed() });
 	fillWell(game, fill);
 	return game.grid.map((block) => (block ? block.color : null));
 }

@@ -8,11 +8,12 @@ import { drawPowerIcon, POWER_NAMES } from './power-icons.js';
 const TOUCH_ROOM = 0.12; // cells around each button that still count as a tap on it
 
 /** The buttons of the bar: [{ type: 'chip' | 'color' | 'cancel', x, y, w, h, ... }]. */
-export function barButtons(view) {
+function barButtons(view) {
 	const { bar, cell, game, power } = view;
 	if (game.autoPowers) return [];
 	const gap = cell * 0.2;
 	const cancel = { type: 'cancel', x: bar.x + bar.w - cell * 0.9, y: bar.y, w: cell * 0.9, h: bar.h };
+	if (bar.isColumn) return chipColumn(bar, cell, game.bagSize);
 	if (!power) return bagChips(bar, cell, gap, game.bagSize);
 	if (power.kind === 'prism' && power.stage === 'color') return [...colorChoices(bar, gap, cancel, game.colors), cancel];
 	return [cancel];
@@ -26,6 +27,12 @@ function bagChips(bar, cell, gap, count) {
 	return chips;
 }
 
+/** Rise: the chips are under each other, beside the well. */
+function chipColumn(bar, cell, count) {
+	const step = bar.h + cell * 0.25;
+	return Array.from({ length: count }, (_, index) => ({ type: 'chip', index, x: bar.x, y: bar.y + index * step, w: bar.w, h: bar.h }));
+}
+
 function colorChoices(bar, gap, cancel, colorCount) {
 	const size = bar.h * 0.9;
 	const room = bar.w - cancel.w - gap;
@@ -36,10 +43,10 @@ function colorChoices(bar, gap, cancel, colorCount) {
 }
 
 /** The bar button under a point, or null. */
-export function hitBar(view, px, py) {
-	if (!view.game || !view.bar) return null;
+export function barButtonAt(view, point) {
+	if (!view.game) return null;
 	const room = view.cell * TOUCH_ROOM;
-	const isUnder = (button) => px >= button.x - room && px < button.x + button.w + room && py >= button.y - room && py < button.y + button.h + room;
+	const isUnder = ({ x, y, w, h }) => point.x >= x - room && point.x < x + w + room && point.y >= y - room && point.y < y + h + room;
 	return barButtons(view).find(isUnder) || null;
 }
 
@@ -54,11 +61,17 @@ export function drawBar(view) {
 	if (message) drawBarText(view, message, { x: bar.x + cell * 0.1, y: bar.y + bar.h / 2, size: Math.max(10, Math.round(cell * 0.26)) });
 }
 
+const BAR_MESSAGES = {
+	blast: { aim: 'Touch the well to aim, let go to blast' },
+	prism: { piece: 'Tap a piece to paint it' },
+	turn: { piece: 'Tap a piece to turn it' },
+	single: { piece: 'Tap a piece: it becomes 1 block' },
+};
+
 /** What the bar tells the player to do while a power-up is in use. */
 function barMessage(power) {
 	if (!power) return '';
-	if (power.kind !== 'prism') return 'Touch the well to aim, let go to blast';
-	return power.stage === 'color' ? '' : 'Tap a piece to paint it';
+	return BAR_MESSAGES[power.kind][power.stage] ?? '';
 }
 
 function drawBarText(view, text, { x, y, size, color = view.theme.text }) {
@@ -82,12 +95,33 @@ function drawChip(view, chip) {
 	ctx.translate(-chip.w / 2, -chip.h / 2);
 	if (kind) {
 		drawCard(ctx, theme, 0, 0, chip.w, chip.h, { fill: theme.card, outline: Math.min(theme.outlineWidth, 2.5), shadow: Math.min(theme.shadowOffset, 3) });
-		drawPowerIcon(ctx, kind, cell * 0.42, chip.h / 2, chip.h * 0.56, theme.ink);
-		drawBarText(view, POWER_NAMES[kind], { x: cell * 0.78, y: chip.h / 2 + 1, size: Math.max(9, Math.round(cell * 0.24)) });
+		const iconSize = Math.min(chip.h * 0.56, cell * 0.8);
+		drawPowerIcon(ctx, kind, iconSize * 0.95, chip.h / 2, iconSize, theme.text);
+		drawBarText(view, POWER_NAMES[kind], { x: iconSize * 1.75, y: chip.h / 2 + 1, size: Math.max(9, Math.round(cell * (view.bar.isColumn ? 0.32 : 0.24))) });
 	} else {
+		if (game.meter && chip.index === game.bag.length) drawMeter(view, chip);
 		drawDashedOutline(ctx, theme, 1, 1, chip.w - 2, chip.h - 2, { dash: cell * 0.12, gap: cell * 0.1, alpha: 0.5 });
 	}
 	ctx.restore();
+}
+
+/** Rise: the first empty slot fills up like a gauge until it earns a power-up. */
+function drawMeter(view, chip) {
+	const { ctx, cell, game, theme } = view;
+	const { points, need } = game.meter;
+	const size = Math.max(10, Math.round(cell * 0.36));
+	ctx.save();
+	roundRect(ctx, 1, 1, chip.w - 2, chip.h - 2, theme.cornerRadius);
+	ctx.clip();
+	ctx.globalAlpha = 0.45;
+	ctx.fillStyle = theme.accent;
+	ctx.fillRect(0, 0, chip.w * Math.min(1, points / need), chip.h);
+	ctx.restore();
+	ctx.textAlign = 'center';
+	ctx.textBaseline = 'middle';
+	ctx.font = `500 ${size}px ${MONO_FONT}`;
+	ctx.fillStyle = theme.text;
+	ctx.fillText(`${points}/${need}`, chip.w / 2, chip.h / 2 + 1);
 }
 
 /** A color to pick for the Prism, with a pulsing outline. */

@@ -1,4 +1,5 @@
-// The boosts screen before a game: buy a warm-up, a first power-up, or a banned shape.
+// The boosts screen, opened from the game over screen. For the next game: buy a warm-up, a first power-up,
+// or a banned shape. Lines and Rise sell only the first power-up.
 
 import { WARMUP_COST, START_POWER_COST, BAN_COST } from '../shop/prices.js';
 import { SHAPES } from '../rules/shapes/shape-list.js';
@@ -7,7 +8,9 @@ import { audio } from '../audio/sound-player.js';
 import { PALETTE } from '../view/sprites/block-sprites.js';
 import { store } from '../app/storage.js';
 import { $, showModal, setPlunkText, makeElement } from '../app/dom.js';
-import { save } from '../play/session.js';
+import { isColorMode } from '../rules/modes.js';
+import { POWER_NAMES } from '../view/power-icons.js';
+import { state, save } from '../play/session.js';
 import { onWalletUpdate } from './hud.js';
 
 const THUMB_CELL_PX = 12;
@@ -28,8 +31,20 @@ export const pickedBoosts = () => ({ ...picked });
 /** Shows the boosts screen with nothing picked. */
 export function openBoosts() {
 	Object.assign(picked, { warmup: false, power: null, ban: null });
+	showBoostsOfMode();
 	renderBoosts();
 	showModal('screen-start');
+}
+
+/** Each mode has its own power-ups, and only the color modes have a warm-up and a ban. */
+function showBoostsOfMode() {
+	const hasColorBoosts = isColorMode(state.mode);
+	document.querySelector('[data-action="start-warmup"]').hidden = !hasColorBoosts;
+	document.querySelector('[data-action="start-ban"]').hidden = !hasColorBoosts;
+	document.querySelectorAll('[data-action="start-power"]').forEach((button, index) => {
+		button.dataset.kind = state.game.powerKinds[index];
+		button.firstElementChild.textContent = POWER_NAMES[button.dataset.kind];
+	});
 }
 
 export function toggleWarmup() {

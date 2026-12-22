@@ -27,7 +27,7 @@ export function activeTheme() {
 }
 
 /** The block style in use. */
-export function activeStyle() {
+function activeStyle() {
 	return BLOCK_STYLES.includes(store.looks.style) ? store.looks.style : 'patterns';
 }
 

@@ -9,14 +9,14 @@ import { view } from '../../play/session.js';
 
 // ---- helpers ----
 
-function drawTile(ctx, { color, x, y, size, alpha = 1 }) {
+export function drawTile(ctx, { color, x, y, size, alpha = 1 }) {
 	ctx.globalAlpha = alpha;
 	ctx.drawImage(view.sprites.plain[color], x, y, size, size);
 	ctx.globalAlpha = 1;
 }
 
 /** A small well card, with its top left cell at (x, y). */
-function drawMiniWell(ctx, { x, y, cols, rows, size }) {
+export function drawMiniWell(ctx, { x, y, cols, rows, size }) {
 	const theme = view.theme;
 	const w = cols * size + 8;
 	const h = rows * size + 8;
@@ -40,7 +40,7 @@ function drawLabel(ctx, text, { x, y, color = view.theme.text, size = 13 }) {
 }
 
 /** A block that hops up and left, then falls and turns while it shrinks, as in the game. progress goes 0 to 1. */
-function drawClearing(ctx, { color, x, y, size, progress }) {
+export function drawClearing(ctx, { color, x, y, size, progress }) {
 	if (progress >= 1) return;
 	const hopping = progress < 0.3;
 	const u = hopping ? progress / 0.3 : (progress - 0.3) / 0.7;
@@ -57,7 +57,7 @@ function drawClearing(ctx, { color, x, y, size, progress }) {
 }
 
 /** A small sticker in the score-card color, tilted like the points of a clear. */
-function drawSticker(ctx, text, x, y) {
+export function drawSticker(ctx, text, x, y) {
 	const theme = view.theme;
 	ctx.save();
 	ctx.translate(x, y);
@@ -130,7 +130,7 @@ export function drawDropPicture(ctx, time) {
 	drawUpArrow(ctx, 192, 114, 50);
 }
 
-function drawFinger(ctx, x, y) {
+export function drawFinger(ctx, x, y) {
 	ctx.fillStyle = view.theme.card;
 	ctx.strokeStyle = view.theme.ink;
 	ctx.lineWidth = 2;
@@ -193,11 +193,11 @@ function drawChainLabel(ctx, text, index, t) {
 	ctx.restore();
 }
 
-/** Page 3: the three power-ups hop one after the other. */
-export function drawPowerUpsPicture(ctx, time) {
+/** The three power-ups of a mode hop one after the other. */
+export function drawPowerUpsPicture(ctx, time, kinds) {
 	const t = time % 2.4;
 	const theme = view.theme;
-	['prism', 'blast', 'remix'].forEach((kind, i) => {
+	kinds.forEach((kind, i) => {
 		const hop = progressBetween(t, 0.3 + i * 0.35, 0.75 + i * 0.35);
 		const lift = Math.sin(hop * Math.PI) * 9;
 		const centerX = 38 + i * 72;
@@ -210,7 +210,7 @@ export function drawPowerUpsPicture(ctx, time) {
 		roundRect(ctx, centerX - 30, 28 - lift, 60, 60, theme.cornerRadius);
 		ctx.fill();
 		ctx.stroke();
-		drawPowerIcon(ctx, kind, centerX, 58 - lift, 34, theme.ink);
+		drawPowerIcon(ctx, kind, centerX, 58 - lift, 34, theme.text);
 		drawLabel(ctx, POWER_NAMES[kind].toUpperCase(), { x: centerX, y: 108, size: 12 });
 	});
 }

@@ -43,11 +43,6 @@ const saved = typeof window === 'undefined' ? null : readSaved();
 mergeInto(tuning, saved, DEFAULT_TUNING);
 if (saved) console.info('Kerplunk: playing with the feel saved from the Feel Lab.');
 
-/** True when this browser has a feel saved from the lab. */
-export function hasSavedTuning() {
-	return Boolean(readSaved());
-}
-
 /** Sets part of the tuning, in place. `values` is shaped like DEFAULT_TUNING (or a part of it). */
 export function setTuning(values) {
 	mergeInto(tuning, values, DEFAULT_TUNING);

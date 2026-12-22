@@ -6,7 +6,7 @@
 import { motionValues } from '../../feel/player-feel.js';
 import { activeTheme } from '../../looks/looks.js';
 import { makeElement } from '../../app/dom.js';
-import { clearPose } from '../../view/draw-well.js';
+import { clearPose } from '../../view/draw-blocks.js';
 
 const CELL = 13; // px
 const GAME_CELL = 44; // the hop and fall sizes are in pixels of a game cell about this big

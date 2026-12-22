@@ -251,3 +251,60 @@
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
 }
+
+/* The combo of Kerblam and the level of Kerfloat. A dot for each piece that is left before the combo ends. */
+.hud__stat {
+	flex: 1;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 34px;
+	padding: 4px 10px;
+	background: var(--card);
+	border: var(--bw) solid var(--ink);
+	border-radius: var(--r);
+	box-shadow: var(--shx) var(--sh) 0 var(--shadow);
+}
+
+.hud__stat.is-on {
+	background: var(--accent);
+	color: var(--on-accent);
+}
+
+.hud__stat-count {
+	font-family: var(--font-display);
+	font-weight: var(--display-weight, 400);
+	font-size: 1.15rem;
+	line-height: 1;
+}
+
+.hud__stat-count.is-bump {
+	animation: bump 0.25s ease-out;
+}
+
+.hud__tries {
+	margin-left: auto;
+	display: flex;
+	gap: 4px;
+}
+
+.hud__tries i {
+	width: 10px;
+	height: 10px;
+	border: 2px solid currentColor;
+	border-radius: 50%;
+	opacity: 0.4;
+}
+
+.hud__tries i.is-on {
+	background: currentColor;
+	opacity: 1;
+}
+
+/* The rows left to the next level. */
+.hud__stat-note {
+	margin-left: auto;
+	font-family: var(--font-label);
+	font-size: 0.75rem;
+	white-space: nowrap;
+}

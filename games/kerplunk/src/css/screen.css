@@ -15,7 +15,7 @@
 	gap: 10px;
 	text-align: center;
 	justify-content: flex-start;
-	padding-top: calc(var(--safe-top) + clamp(12px, 4vh, 48px));
+	padding-top: calc(var(--safe-top) + clamp(12px, 6vh, 64px));
 	padding-bottom: calc(var(--safe-bottom) + 8px);
 }
 
@@ -72,10 +72,10 @@
 	color: #fff;
 	-webkit-text-stroke: 0.14em var(--block-ink);
 	paint-order: stroke fill;
-	/* The blocks drop in one after the other, then a hop runs along the name now and then. */
+	/* The blocks drop in one after the other, then a hop runs along the name 3 times. It ends, because each frame also draws the shadow again. */
 	animation:
 		tile-drop 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) both,
-		tile-hop 5s ease-in-out infinite;
+		tile-hop 5s ease-in-out 3;
 	animation-delay: calc(var(--i) * 60ms), calc(1.4s + var(--i) * 90ms);
 }
 
@@ -111,14 +111,6 @@
 	9% {
 		transform: translateY(1px);
 	}
-}
-
-.logo__tag {
-	margin: 4px 0 16px;
-	font-family: var(--font-label);
-	font-size: 0.78rem;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
 }
 
 .menu {
@@ -188,10 +180,4 @@
 	box-shadow: var(--shx) var(--sh) 0 var(--shadow);
 	font-weight: 700;
 	text-align: center;
-}
-
-@container page (max-height: 640px) {
-	.logo__tag {
-		margin-bottom: 8px;
-	}
 }

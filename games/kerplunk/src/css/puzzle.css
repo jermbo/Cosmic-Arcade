@@ -1,0 +1,65 @@
+/* The puzzle list and the stars. */
+
+.puzzle-grid {
+	width: 100%;
+	display: grid;
+	grid-template-columns: repeat(5, 1fr);
+	gap: 10px 8px;
+}
+
+.puzzle-card {
+	min-height: 58px;
+	padding: 4px 0;
+	display: grid;
+	place-content: center;
+	justify-items: center;
+	border: 2px solid var(--ink);
+	border-radius: var(--r);
+	background: var(--card);
+	color: var(--text);
+	box-shadow: var(--shx) calc(var(--sh) * 0.75) 0 var(--shadow);
+	cursor: pointer;
+}
+
+.puzzle-card.is-solved {
+	background: var(--accent);
+	color: var(--on-accent);
+}
+
+.puzzle-card:disabled {
+	opacity: 0.4;
+	box-shadow: none;
+	cursor: default;
+}
+
+.puzzle-card:not(:disabled):active {
+	transform: translate(var(--shx), var(--sh));
+	box-shadow: none;
+}
+
+.puzzle-card:focus-visible {
+	outline: 3px solid var(--text);
+	outline-offset: 2px;
+}
+
+.puzzle-card__number {
+	font-family: var(--font-display);
+	font-weight: var(--display-weight, 400);
+	font-size: 1.2rem;
+	line-height: 1.1;
+}
+
+.puzzle-card__stars {
+	font-size: 0.75rem;
+	letter-spacing: 0.02em;
+}
+
+.puzzle-stars {
+	margin: 2px 0;
+	font-size: 3rem;
+	line-height: 1;
+	letter-spacing: 0.06em;
+	color: var(--accent);
+	-webkit-text-stroke: 2px var(--ink);
+	paint-order: stroke fill;
+}

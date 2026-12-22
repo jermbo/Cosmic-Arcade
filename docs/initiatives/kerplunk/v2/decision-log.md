@@ -157,3 +157,24 @@ parent: README.md
 - Motion: the blocks drop in one after the other on load. A tap on a block makes it hop and play its note, as the tiles of today do.
 
 **Reason:** It reads at once as one word, on a phone too. It looks like a piece from the game, with the real block art, so the logo shows the game and changes with what the player buys. The pixel-font variants had more character but cost too much to read.
+
+## D13. The title screen is one color bar for each mode
+
+**Date:** 2026-12-22
+
+**Question:** Players say that there is a lot going on, and that it is not clear how to start. Which title screen makes it clear, and has room for more modes?
+
+**Options:** A tappable prototype, in two rounds.
+
+- Round one: A, a mode picker with one big Play button. B, a list where a tap on a mode starts it. C, four tiles that open to fill the screen. Each had small moving boards.
+- Round two, on B, with no moving boards: B1, still boards. B2, color bars with no pictures. B3, one big card for the last mode and small buttons for the others. B4, the modes in two groups, "Match colors" and "Fill lines".
+
+**Choice:** B2, plus the small mode icons of B3.
+
+- Each mode is a bar in its own block color, with an icon, a name, one line about it, and the best score when there is one. A tap starts the game at once.
+- The bars have the same size and never change places.
+- How to play, Shop and Settings are small links under the bars. The Plunks show on the Shop link, when the player has some.
+- The "Before you start" box is gone from the start. Boosts are on the game over screen, for the next game.
+- A mode gets its bar only when it can be played.
+
+**Reason:** B2 has the least on the screen, and every mode gets the same space, so a new mode is easy to see. In B3 the big card changes after a game in another mode. A new player does not meet boosts before the first game.

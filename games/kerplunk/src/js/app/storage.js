@@ -2,6 +2,7 @@
 // full disk, blocked site data), so every call is wrapped and the game keeps going.
 
 import { DEFAULT_LAB } from '../rules/game-settings.js';
+import { noBests } from '../rules/modes.js';
 
 const SAVE_KEY = 'kerplunk.save.v2';
 // Shapes made in the secret shape lab. Kept apart from the save, so a reset never wipes them.
@@ -9,16 +10,27 @@ const SAVE_KEY = 'kerplunk.save.v2';
 const SHAPES_KEY = 'glintwell.shapes.v1';
 
 const DEFAULTS = {
-	best: { endless: 0, timed: 0 },
+	best: noBests(),
+	puzzleStars: {}, // { puzzle number: 1 to 3 }
 	// bold: the cozy kit style. Off is Soft (the default), on is Bold.
-	settings: { sfx: true, music: true, vibrate: true, shake: true, bold: false },
+	settings: { sfx: true, music: true, vibrate: true, shake: true, bold: false, riseButtons: true, riseStart: 'calm' },
 	lab: { ...DEFAULT_LAB },
 	glints: 0, // the wallet: the player sees these as Plunks
 	perks: { bag: 0 }, // bag upgrades bought
 	// The looks: the owned and the active theme, block style, sound profile and animation style,
 	// and the last Random roll.
-	looks: { themes: ['oat', 'plum'], theme: 'oat', styles: ['patterns'], style: 'patterns', roll: null, sounds: ['wooden'], sound: 'wooden', motions: ['classic'], motion: 'classic' },
-	tutorialDone: false,
+	looks: {
+		themes: ['oat', 'plum'],
+		theme: 'oat',
+		styles: ['patterns'],
+		style: 'patterns',
+		roll: null,
+		sounds: ['wooden'],
+		sound: 'wooden',
+		motions: ['classic'],
+		motion: 'classic',
+	},
+	guidesSeen: [], // the how-to-play guides the player has seen: 'colors', 'lines', 'puzzle', 'rise'
 	iosHintDismissed: false,
 	hintDone: false, // the drag hint of a first game
 };
@@ -53,12 +65,14 @@ function kitThemeIds(looks) {
 /** The saved data of the player. Change it, then call save() in play/session.js. */
 export const store = {
 	best: { ...DEFAULTS.best, ...saved.best },
+	puzzleStars: { ...DEFAULTS.puzzleStars, ...saved.puzzleStars },
 	settings: { ...DEFAULTS.settings, ...saved.settings },
 	lab: { ...DEFAULTS.lab, ...saved.lab },
 	glints: Math.max(0, Math.floor(Number(saved.glints) || 0)),
 	perks: { ...DEFAULTS.perks, ...saved.perks },
 	looks: kitThemeIds({ ...DEFAULTS.looks, ...saved.looks }),
-	tutorialDone: Boolean(saved.tutorialDone),
+	// Saves from before Lines and Rise only know tutorialDone: that was the colors guide.
+	guidesSeen: saved.guidesSeen || (saved.tutorialDone ? ['colors'] : []),
 	iosHintDismissed: Boolean(saved.iosHintDismissed),
 	hintDone: Boolean(saved.hintDone),
 };

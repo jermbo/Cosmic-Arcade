@@ -1,7 +1,7 @@
 // The drop test of the shape lab: a random board where you can drop the shape and see where it rests.
 // It uses the real engine, so a shape behaves here as it does in the game.
 
-import { Game } from '../../rules/game.js';
+import { ColorsGame } from '../../rules/colors/colors-game.js';
 import { parseArt } from '../../rules/shapes/shape-list.js';
 import { $ } from '../lab-page.js';
 import { currentShape, colorAt } from './shape-lab-state.js';
@@ -20,7 +20,7 @@ function pieceFrom(art) {
 
 /** A new random board. mode 'full' fills almost every column. */
 export function newStacks(mode) {
-	const game = new Game({ lab: { grid: 'medium' }, seed: Date.now() });
+	const game = new ColorsGame({ lab: { grid: 'medium' }, seed: Date.now() });
 	game.grid.fill(null);
 	const maxHeight = Math.max(0, Math.min(game.rows, Number($('maxFill').value) || 0));
 	for (let x = 0; x < game.cols; x++) {

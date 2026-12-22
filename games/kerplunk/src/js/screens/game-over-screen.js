@@ -7,7 +7,17 @@ import { $, showModal, setPlunkText, prefersStillness } from '../app/dom.js';
 import { audio } from '../audio/sound-player.js';
 import { state, vibrate } from '../play/session.js';
 import { bestOf, updateWallet } from './hud.js';
+import { canOfferBoosts } from './boosts-screen.js';
 
+/**
+ * What each game says at its end. bestRun is the stat that shows how well the player combined clears: its label and number.
+ * keepGoing is what Keep going does. canReroll is true when new pieces can help.
+ */
+const ENDINGS = {
+	colors: { bestRun: ({ bestChain }) => ['Longest chain', bestChain], keepGoing: 'clear the bottom 4 rows', canReroll: true },
+	lines: { bestRun: ({ bestCombo }) => ['Longest combo', bestCombo], keepGoing: 'clear the middle', canReroll: true },
+	rise: { bestRun: ({ bestLines }) => ['Most rows at once', bestLines], keepGoing: 'clear the bottom 6 rows', canReroll: false },
+};
 const COUNT_TIME = 0.9; // seconds for the final score to count up
 const COUNT_TICK_MS = 70; // a tick sound at most this often while it counts
 
@@ -17,6 +27,7 @@ export function showGameOver({ game, reason, isBest }) {
 	showStats(game);
 	showContinues(game, reason);
 	updateWallet();
+	$('open-boosts').hidden = !canOfferBoosts();
 	$('over-lab').hidden = !state.usedLab;
 	showModal('screen-over');
 }
@@ -62,7 +73,9 @@ function stampNewBest() {
 }
 
 function showStats(game) {
-	$('over-chain').textContent = game.stats.bestChain ? `×${game.stats.bestChain}` : '–';
+	const [label, count] = ENDINGS[game.rules].bestRun(game.stats);
+	$('over-chain-label').textContent = label;
+	$('over-chain').textContent = count ? `×${count}` : '–';
 	$('over-cleared').textContent = game.stats.cleared;
 	$('over-specials').textContent = `${game.stats.earned} · ${game.stats.used}`;
 	$('over-glints').textContent = `✦ ${game.glints - state.freeGlints}`;
@@ -73,7 +86,9 @@ function showStats(game) {
 function showContinues(game, reason) {
 	const stuck = reason === 'stuck';
 	$('second-wind').hidden = !(stuck && game.canSecondWind);
-	$('reroll-over').hidden = !stuck;
+	const { keepGoing, canReroll } = ENDINGS[game.rules];
+	$('second-wind-text').textContent = `Keep going · ${keepGoing}`;
+	$('reroll-over').hidden = !(stuck && canReroll);
 	$('extend-time').hidden = !(reason === 'time' && !game.extensionUsed);
 	showPrice('second-wind', SECOND_WIND_COST, ' · once per game');
 	showPrice('reroll-over', game.rerollCost, '');

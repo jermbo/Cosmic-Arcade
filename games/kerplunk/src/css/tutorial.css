@@ -55,3 +55,8 @@
 .tutorial__dot.is-on {
 	background: var(--ink);
 }
+
+/* Which mode to read about. It is not there before a first game. */
+.tutorial__guides {
+	margin-bottom: 14px;
+}

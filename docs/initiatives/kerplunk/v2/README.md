@@ -10,7 +10,7 @@ tags:
 
 # Kerplunk v2
 
-Kerplunk (`games/kerplunk`) works, but it is too easy, its look does not fit, and a player has no reason to come back after a week. This initiative fixes those three problems. The [decision log](decision-log.md) records each choice and the reason for it. The [spec](spec.md) holds the scope of version 2.0.0.
+Kerplunk (`games/kerplunk`) works, but it is too easy, its look does not fit, and a player has no reason to come back after a week. This initiative fixes those three problems. The [decision log](decision-log.md) records each choice and the reason for it. The [spec](spec.md) holds the scope of version 2.0.0. The modes Lines and Rise have [their own plan](../new-modes/README.md).
 
 ## Goals
 

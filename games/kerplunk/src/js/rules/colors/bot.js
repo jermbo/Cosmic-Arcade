@@ -1,4 +1,6 @@
-// A simple bot that plays a Game. It runs the warm-up boost, and the cheats use it too.
+// A simple bot that plays Kersplat. It runs the warm-up boost, and the cheats use it too.
+
+import { autoUse } from './color-powers.js';
 
 export const WARMUP_ROUNDS = 20; // the game plays these rounds for you at the start (costs WARMUP_COST)
 
@@ -67,7 +69,7 @@ function playRound(game, move) {
 
 function useWholeBag(game) {
 	while (game.bag.length) {
-		const used = game.autoUse(game.bag[0]);
+		const used = autoUse(game, game.bag[0]);
 		if (!used) game.bag.shift();
 	}
 }

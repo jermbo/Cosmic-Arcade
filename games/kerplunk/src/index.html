@@ -35,6 +35,10 @@
 		<link rel="stylesheet" href="css/hud.css" />
 		<link rel="stylesheet" href="css/button.css" />
 		<link rel="stylesheet" href="css/screen.css" />
+		<link rel="stylesheet" href="css/title.css" />
+		<link rel="stylesheet" href="css/menu.css" />
+		<link rel="stylesheet" href="css/rise-controls.css" />
+		<link rel="stylesheet" href="css/puzzle.css" />
 		<link rel="stylesheet" href="css/panel.css" />
 		<link rel="stylesheet" href="css/settings.css" />
 		<link rel="stylesheet" href="css/tutorial.css" />
@@ -49,7 +53,7 @@
 					<span class="hud__value" id="score">0</span>
 				</div>
 				<div class="hud__best">
-					<span class="hud__label">Best</span>
+					<span class="hud__label" id="best-label">Best</span>
 					<span id="best">0</span>
 				</div>
 				<button class="icon-button" id="pause-button" type="button" aria-label="Pause">
@@ -58,6 +62,7 @@
 				<div class="hud__wallet">
 					<span class="hud__glints" id="hud-glints" title="Plunks"><span class="hud__label"><b class="plunk-mark">✦</b> Plunks</span><span id="glints">0</span></span>
 					<button class="hud__reroll" id="reroll" type="button" data-action="reroll" aria-label="Swap the tray for new pieces">↻ <span id="reroll-cost">✦10</span></button>
+					<button class="hud__reroll" id="retry" type="button" data-action="restart" hidden>↻ Retry</button>
 				</div>
 				<div class="hud__mid">
 					<div class="hud__time" id="time-box" hidden>
@@ -65,33 +70,65 @@
 						<span class="hud__bar"><span class="hud__bar-fill" id="time-fill"></span></span>
 						<span class="hud__time-plus" id="time-plus" hidden></span>
 					</div>
+					<div class="hud__stat" id="combo-box" hidden>
+						<span class="hud__label">Combo</span>
+						<b class="hud__stat-count" id="combo-count">–</b>
+						<span class="hud__tries" id="combo-tries" aria-hidden="true"><i></i><i></i><i></i></span>
+					</div>
+					<div class="hud__stat" id="level-box" hidden>
+						<span class="hud__label">Level</span>
+						<b class="hud__stat-count" id="level-count">1</b>
+						<span class="hud__stat-note" id="level-note"></span>
+					</div>
 					<span class="hud__chip" id="lab-chip" hidden>Lab</span>
 				</div>
 			</header>
 
 			<canvas class="stage" id="stage" aria-label="Game board"></canvas>
 
+			<div class="rise-controls" id="rise-controls" role="group" aria-label="Steer the piece" hidden>
+				<button class="steer steer--left" type="button" data-steer="left" aria-label="Move left"><svg class="title-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+				<button class="steer steer--right" type="button" data-steer="right" aria-label="Move right"><svg class="title-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+				<button class="steer steer--turn" type="button" data-steer="turn" aria-label="Turn"><svg class="title-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.2-5.1M19 3v5h-5" /></svg></button>
+				<button class="steer steer--up" type="button" data-steer="up" aria-label="Send up"><svg class="title-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V6M6 12l6-6 6 6M5 3h14" /></svg></button>
+			</div>
+
 			<section class="screen screen--title" id="screen-title" aria-label="Title">
 				<h1 class="logo">
 					<span class="logo__text" id="logo-word">Kerplunk</span>
 					<span class="logo__tiles" id="logo-tiles" aria-hidden="true"></span>
 				</h1>
-				<p class="logo__tag">Drop it. Match it. Kerplunk.</p>
-				<p class="wallet" id="wallet-title">✦ <span class="wallet__n">0</span> Plunks</p>
-				<div class="menu">
-					<button class="button button--big" type="button" data-action="play-endless">
-						<span>Endless</span><small class="button__note" id="best-endless">Best 0</small>
-					</button>
-					<button class="button button--big" type="button" data-action="play-timed">
-						<span>Timed · 60s</span><small class="button__note" id="best-timed">Best 0</small>
-					</button>
-					<button class="button button--stack" type="button" data-action="shop"><span>Shop</span><small class="button__note">Looks · sounds · animation · upgrades</small></button>
-					<div class="menu__row">
-						<button class="button" type="button" data-action="tutorial">How to play</button>
-						<button class="button" type="button" data-action="settings">Settings</button>
+				<div class="title-menu">
+					<div class="menu-head" id="menu-head" hidden>
+						<button class="menu-head__back" type="button" id="menu-back" data-action="menu-back" aria-label="Back to the games">
+							<svg class="title-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+						</button>
+						<h2 class="menu-head__name" id="menu-game"></h2>
+						<span id="menu-board" class="mini-board mini-board--small" aria-hidden="true"></span>
 					</div>
-					<button class="button button--install" type="button" id="install-button" hidden>Install the game</button>
+					<div class="menu-list" id="menu-list"></div>
+					<fieldset class="seg start-speed" id="start-speed" hidden>
+						<legend class="seg__legend">Starting speed <span id="start-level"></span></legend>
+						<label class="seg__option"><input class="seg__input" type="radio" name="rise-start" value="calm" /><span class="seg__label">Calm</span></label>
+						<label class="seg__option"><input class="seg__input" type="radio" name="rise-start" value="quick" /><span class="seg__label">Quick</span></label>
+						<label class="seg__option"><input class="seg__input" type="radio" name="rise-start" value="wild" /><span class="seg__label">Wild</span></label>
+					</fieldset>
 				</div>
+				<nav class="title-links" aria-label="More">
+					<button class="title-link" type="button" data-action="tutorial">
+						<svg class="title-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.1-1.5 2.3M12 18.6v.1" /></svg>
+						<span>How to play</span>
+					</button>
+					<button class="title-link" type="button" data-action="shop">
+						<svg class="title-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1.2 11H5.2zM8.5 9V7a3.5 3.5 0 0 1 7 0v2" /></svg>
+						<span>Shop<span id="wallet-title" hidden> ✦ <span class="wallet__n">0</span></span></span>
+					</button>
+					<button class="title-link" type="button" data-action="settings">
+						<svg class="title-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></svg>
+						<span>Settings</span>
+					</button>
+				</nav>
+				<button class="button button--install" type="button" id="install-button" hidden>Install the game</button>
 				<div class="ios-hint" id="ios-hint" hidden>
 					<p class="ios-hint__text">
 						To install: tap
@@ -106,9 +143,10 @@
 				</footer>
 			</section>
 
-			<section class="screen screen--modal" id="screen-start" aria-label="Before you start" hidden>
+			<section class="screen screen--modal" id="screen-start" aria-label="Add a boost" hidden>
 				<div class="panel panel--scroll">
-					<h2 class="panel__title">Before you start</h2>
+					<h2 class="panel__title">Add a boost</h2>
+					<p class="panel__note">For the next game only.</p>
 					<p class="wallet" id="start-wallet"></p>
 					<div class="menu">
 						<button class="button button--perk" type="button" data-action="start-warmup" aria-pressed="false">
@@ -125,7 +163,7 @@
 							<span id="ban-label">Ban a shape from this game</span><small class="button__note" id="cost-ban"></small>
 						</button>
 						<button class="button button--big" type="button" data-action="start-go"><span>Start</span><small class="button__note" id="start-total">Free</small></button>
-						<button class="button" type="button" data-action="start-skip">No thanks</button>
+						<button class="button" type="button" data-action="boosts-back">Back</button>
 					</div>
 				</div>
 			</section>
@@ -141,12 +179,40 @@
 				</div>
 			</section>
 
+			<section class="screen screen--modal" id="screen-puzzles" aria-label="Puzzles" hidden>
+				<div class="panel panel--scroll">
+					<h2 class="panel__title">Puzzles</h2>
+					<p class="panel__note" id="puzzle-progress"></p>
+					<div class="puzzle-grid" id="puzzle-grid"></div>
+					<div class="menu">
+						<button class="button" type="button" data-action="puzzles-back">Back</button>
+					</div>
+				</div>
+			</section>
+
+			<section class="screen screen--modal" id="screen-puzzle-over" aria-label="Puzzle result" hidden>
+				<div class="panel">
+					<p class="panel__kicker" id="puzzle-kicker"></p>
+					<h2 class="panel__title" id="puzzle-title"></h2>
+					<p class="puzzle-stars" id="puzzle-stars" role="img"></p>
+					<p class="panel__note" id="puzzle-note"></p>
+					<div class="menu">
+						<button class="button button--big" type="button" id="puzzle-next" data-action="play-puzzle">Next puzzle</button>
+						<button class="button" type="button" id="puzzle-retry-over" data-action="restart">Try again</button>
+						<div class="menu__row">
+							<button class="button" type="button" data-action="open-puzzles">All puzzles</button>
+							<button class="button" type="button" data-action="quit">Menu</button>
+						</div>
+					</div>
+				</div>
+			</section>
+
 			<section class="screen screen--modal" id="screen-shop" aria-label="Shop" hidden>
 				<div class="panel panel--scroll">
 					<h2 class="panel__title">Shop</h2>
 					<p class="wallet" id="shop-wallet"></p>
 					<div class="shop" id="shop-body"></div>
-					<p class="panel__note">Boosts for one game are offered when you start a game. Rerolls and second winds are bought when you need them.</p>
+					<p class="panel__note">Boosts for one game are on the game over screen. Rerolls and second winds are bought when you need them.</p>
 					<div class="menu">
 						<button class="button button--big" type="button" data-action="shop-back">Back</button>
 					</div>
@@ -160,7 +226,7 @@
 						<button class="button button--big" type="button" data-action="resume">Resume</button>
 						<button class="button" type="button" data-action="restart">Restart</button>
 						<button class="button" type="button" data-action="settings">Settings</button>
-						<button class="button" type="button" data-action="quit">Quit to title</button>
+						<button class="button" type="button" data-action="quit">Menu</button>
 					</div>
 				</div>
 			</section>
@@ -175,7 +241,7 @@
 					</div>
 					<dl class="stats">
 						<div class="stats__item"><dt class="stats__label">Best</dt><dd class="stats__value" id="over-best">0</dd></div>
-						<div class="stats__item"><dt class="stats__label">Longest chain</dt><dd class="stats__value" id="over-chain">0</dd></div>
+						<div class="stats__item"><dt class="stats__label" id="over-chain-label">Longest chain</dt><dd class="stats__value" id="over-chain">0</dd></div>
 						<div class="stats__item"><dt class="stats__label">Blocks cleared</dt><dd class="stats__value" id="over-cleared">0</dd></div>
 						<div class="stats__item"><dt class="stats__label">Power-ups earned · used</dt><dd class="stats__value" id="over-specials">0 · 0</dd></div>
 						<div class="stats__item"><dt class="stats__label">Plunks earned</dt><dd class="stats__value" id="over-glints">✦ 0</dd></div>
@@ -184,16 +250,19 @@
 					<p class="panel__note" id="over-lab" hidden>Played with Lab rules.</p>
 					<div class="menu">
 						<button class="button button--big button--perk" type="button" id="second-wind" data-action="second-wind" hidden>
-							<span>Keep going · clear the bottom 4 rows</span><small class="button__note" id="second-wind-cost"></small>
+							<span id="second-wind-text">Keep going</span><small class="button__note" id="second-wind-cost"></small>
 						</button>
 						<button class="button button--perk" type="button" id="reroll-over" data-action="reroll-over" hidden>
-							<span>Reroll the tray</span><small class="button__note" id="reroll-over-cost"></small>
+							<span>New pieces</span><small class="button__note" id="reroll-over-cost"></small>
 						</button>
 						<button class="button button--big button--perk" type="button" id="extend-time" data-action="extend-time" hidden>
 							<span>Keep going · +15 seconds</span><small class="button__note" id="extend-time-cost"></small>
 						</button>
 						<button class="button button--big" type="button" data-action="restart">Play again</button>
-						<button class="button" type="button" data-action="quit">Title</button>
+						<div class="menu__row">
+							<button class="button" type="button" id="open-boosts" data-action="open-boosts" hidden>Add a boost</button>
+							<button class="button" type="button" data-action="quit">Menu</button>
+						</div>
 					</div>
 				</div>
 			</section>
@@ -206,6 +275,7 @@
 						<label class="toggle"><span>Music</span><input class="toggle__input" type="checkbox" data-setting="music" /></label>
 						<label class="toggle" id="vibrate-row"><span>Vibration</span><input class="toggle__input" type="checkbox" data-setting="vibrate" /></label>
 						<label class="toggle"><span>Screen shake</span><input class="toggle__input" type="checkbox" data-setting="shake" /></label>
+						<label class="toggle"><span>Kerfloat buttons <small>Off: play by touch, with more room for your thumb.</small></span><input class="toggle__input" type="checkbox" data-setting="riseButtons" /></label>
 						<label class="toggle"><span>Bold style <small>Ink outlines and hard shadows. Off: soft clay.</small></span><input class="toggle__input" type="checkbox" data-setting="bold" /></label>
 						<label class="toggle"><span>Battery saver <small>No blinks or glows on a still board. For every game in the arcade.</small></span><input class="toggle__input" type="checkbox" id="battery-saver" /></label>
 						<label class="toggle"><span>Performance overlay <small>Fps, timers and CSS loops in the corner. Tap the meter or the version line to hide. For every game in the arcade.</small></span><input class="toggle__input" type="checkbox" id="perf-overlay" /></label>
@@ -243,6 +313,12 @@
 
 			<section class="screen screen--modal" id="screen-tutorial" aria-label="How to play" hidden>
 				<div class="panel">
+					<fieldset class="seg tutorial__guides" id="tutorial-guides">
+						<legend class="seg__legend">How to play</legend>
+						<label class="seg__option"><input class="seg__input" type="radio" name="guide" value="colors" checked /><span class="seg__label">Kersplat</span></label>
+						<label class="seg__option"><input class="seg__input" type="radio" name="guide" value="lines" /><span class="seg__label">Kerblam</span></label>
+						<label class="seg__option"><input class="seg__input" type="radio" name="guide" value="rise" /><span class="seg__label">Kerfloat</span></label>
+					</fieldset>
 					<div class="tutorial" id="tutorial"></div>
 					<div class="tutorial__dots" id="tutorial-dots"></div>
 					<div class="menu menu--row">

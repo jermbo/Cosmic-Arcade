@@ -1,10 +1,12 @@
 // The settings screen: sound, vibration, shake, Battery saver, the Lab choices, and resetting the best scores.
 
+import { noBests } from '../rules/modes.js';
 import { DEFAULT_LAB } from '../rules/game-settings.js';
 import { audio } from '../audio/sound-player.js';
 import { store } from '../app/storage.js';
 import { $, showModal, hideModals } from '../app/dom.js';
 import { state, view, save } from '../play/session.js';
+import { showRiseButtons } from './hud.js';
 import { updateBestLabels } from './title.js';
 import { applyLooks } from '../looks/looks.js';
 import { batterySaver, perfOverlay, setBatterySaver, setPerfOverlay } from '../../kit/app-life/index.js';
@@ -39,7 +41,7 @@ export function syncSettings() {
 }
 
 /** Puts the settings to work: sound, music and shake. */
-export function applySettings() {
+function applySettings() {
 	audio.setSfx(store.settings.sfx);
 	audio.setMusic(store.settings.music);
 	view.effects.shakeOn = store.settings.shake;
@@ -56,6 +58,7 @@ document.addEventListener('change', (event) => {
 function changeSetting(input) {
 	store.settings[input.dataset.setting] = input.checked;
 	if (input.dataset.setting === 'bold') applyLooks();
+	if (input.dataset.setting === 'riseButtons') showRiseButtons();
 	applySettings();
 	save();
 	audio.ui();
@@ -106,7 +109,7 @@ function armReset(button) {
 }
 
 function confirmReset(button) {
-	store.best = { endless: 0, timed: 0 };
+	store.best = noBests();
 	save();
 	updateBestLabels();
 	button.textContent = 'Best scores reset';

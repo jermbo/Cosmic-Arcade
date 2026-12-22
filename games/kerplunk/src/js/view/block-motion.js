@@ -1,7 +1,7 @@
 // How blocks move on the screen. The engine moves a block to its new cell at once; the view keeps
 // a "visual" for each block that slides there over time.
 //
-// A visual is { x, y, vy, sx, sy, delay, forge, ... }: the position in cells, the rising speed,
+// A visual is { x, y, vy, sx, sy, delay, ... }: the position in cells, the rising speed,
 // the squash (sx, sy: 1 is the normal size), and a delay in seconds before it starts to move.
 // While a Remix flies, a visual also has fly, rot (turn), and jx, jy (a jitter).
 
@@ -15,7 +15,7 @@ const SPRING_DONE = 0.002; // a squash this close to the normal size snaps to it
 
 /** A new visual for a block at (x, y), that waits `delay` seconds before it moves. */
 export function newBlockVisual(x, y, delay = 0) {
-	return { x, y, vy: 0, sx: 1, sy: 1, delay, forge: 0 };
+	return { x, y, vy: 0, sx: 1, sy: 1, delay };
 }
 
 /** Moves every block toward its cell: it rises to the ceiling, squashes when it lands, and settles. */
@@ -47,13 +47,12 @@ function updateBlock(view, block, column, row, dt) {
 	visual.sy += (1 - visual.sy) * springBack;
 	if (Math.abs(1 - visual.sx) < SPRING_DONE) visual.sx = 1;
 	if (Math.abs(1 - visual.sy) < SPRING_DONE) visual.sy = 1;
-	visual.forge = Math.max(0, visual.forge - dt * 1.8);
 }
 
-/** True while a block still squashes back, glows from the forge, or flies in a Remix. view.settled checks where blocks are. */
+/** True while a block still squashes back or flies in a Remix. view.settled checks where blocks are. */
 export function hasSpringingBlocks(view) {
 	for (const visual of view.blockVisuals.values()) {
-		if (visual.sx !== 1 || visual.sy !== 1 || visual.forge > 0 || visual.fly) return true;
+		if (visual.sx !== 1 || visual.sy !== 1 || visual.fly) return true;
 	}
 	return false;
 }

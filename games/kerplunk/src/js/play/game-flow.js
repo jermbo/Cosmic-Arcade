@@ -1,38 +1,36 @@
 // The life of a game: start it, pause it, and go back to the title.
-// Start: the tutorial first (once), then the boosts screen (when the player has Plunks to spend),
-// then the game.
+// Start: the guide of the mode first (once), then the game. Boosts are offered on the game over screen.
 
-import { Game } from '../rules/game.js';
-import { BAG_SIZE } from '../rules/power-ups.js';
+import { createModeGame, isColorMode } from '../rules/modes.js';
+import { START_SPEEDS } from '../rules/rise/rise-levels.js';
+import { BAG_SIZE } from '../rules/game.js';
 import { TIMED_SECONDS } from '../rules/timed-mode.js';
 import { randomSeed } from '../rules/random.js';
-import { autoPlay, WARMUP_ROUNDS } from '../rules/bot.js';
+import { autoPlay, WARMUP_ROUNDS } from '../rules/colors/bot.js';
 import { audio } from '../audio/sound-player.js';
 import { store, labIsDefault } from '../app/storage.js';
 import { $, hideModals, showModal, showBanner } from '../app/dom.js';
 import { app, state, view, cancelDrag, cancelPower } from './session.js';
-import { updateHud, updateWallet } from '../screens/hud.js';
+import { updateHud, updateWallet, showHudFor, showRiseButtons } from '../screens/hud.js';
 import { updateBestLabels } from '../screens/title.js';
-import { canOfferBoosts, openBoosts } from '../screens/boosts-screen.js';
-import { actAuto } from './use-power-ups.js';
 import { rollForGame } from '../looks/looks.js';
-import { checkEnd } from './game-end.js';
-import { openTutorial } from '../screens/tutorial/tutorial.js';
+import { playOf } from './game-plays.js';
+import { openTutorial, hasSeenGuide } from '../screens/tutorial/tutorial.js';
 
 /** The Play button of a mode. */
 export function startGame(mode) {
-	if (!store.tutorialDone) {
+	if (!hasSeenGuide(mode)) {
 		state.afterTutorial = () => startGame(mode);
-		openTutorial();
-		return;
-	}
-	state.pendingMode = mode;
-	// With Plunks to spend, offer boosts for this game first.
-	if (canOfferBoosts()) {
-		openBoosts();
+		openTutorial(mode);
 		return;
 	}
 	beginGame(mode, null);
+}
+
+/** Starts a puzzle, by its place in the list. */
+export function startPuzzle(number) {
+	state.puzzleNumber = number;
+	startGame('puzzle');
 }
 
 /** Starts a game of this mode, with the boosts the player bought ({ warmup, power, ban }, or null). */
@@ -44,32 +42,24 @@ export function beginGame(mode, boosts) {
 	rollForGame(); // with Random in use, each new game gets a new look
 	state.game = createGame(mode, boosts);
 	resetRound();
-	const warmedUp = Boolean(boosts && boosts.warmup);
+	const warmedUp = Boolean(boosts?.warmup);
 	showRound(mode, warmedUp);
-	if (state.game.autoPowers && state.game.bag.length) actStartPowers(state.game);
+	playOf(state.game).start(state.game);
 }
 
 /** A new game, with the boosts the player bought. */
 function createGame(mode, boosts) {
-	const game = new Game({
-		mode,
+	const game = createModeGame(mode, {
+		puzzleNumber: state.puzzleNumber,
+		startLevel: START_SPEEDS[store.settings.riseStart].level,
 		lab: store.lab,
 		seed: randomSeed(),
 		bagSize: BAG_SIZE + store.perks.bag,
-		banned: boosts && boosts.ban !== null ? boosts.ban : null,
+		banned: boosts?.ban ?? null,
 	});
-	if (boosts && boosts.power) game.bag.push(boosts.power);
-	if (boosts && boosts.warmup) autoPlay(game, WARMUP_ROUNDS);
+	if (boosts?.power) game.bag.push(boosts.power);
+	if (boosts?.warmup) autoPlay(game, WARMUP_ROUNDS);
 	return game;
-}
-
-/** Timed: a "Start with a power-up" boost acts at the start of the game. */
-async function actStartPowers(game) {
-	state.busy = true;
-	while (state.game === game && game.bag.length) await actAuto(game.bag[0]);
-	if (state.game !== game) return;
-	state.busy = false;
-	checkEnd();
 }
 
 /** Puts the session state back to the start of a round. */
@@ -77,7 +67,7 @@ function resetRound() {
 	Object.assign(state, {
 		freeGlints: state.game.glints,
 		bankedGlints: state.game.glints,
-		usedLab: !labIsDefault(),
+		usedLab: isColorMode(state.mode) && !labIsDefault(),
 		screen: 'playing',
 		paused: false,
 		busy: false,
@@ -92,12 +82,10 @@ function resetRound() {
 
 function showRound(mode, warmedUp) {
 	app.dataset.screen = 'game';
-	$('time-box').hidden = mode !== 'timed';
-	$('lab-chip').hidden = !state.usedLab;
-	$('score').textContent = '0';
-	view.resize();
+	showHudFor(mode);
+	showRiseButtons();
 	view.setGame(state.game);
-	view.hint = !store.hintDone && !warmedUp;
+	view.hint = !store.hintDone && !warmedUp && playOf(state.game).hasTray;
 	updateHud(0);
 	updateWallet();
 	audio.land(3);
@@ -118,7 +106,8 @@ export function quitToTitle() {
 	view.power = null;
 	view.game = null;
 	view.effects.clear();
-	view.layout();
+	$('rise-controls').hidden = true;
+	view.resize();
 	app.dataset.screen = 'title';
 	updateBestLabels();
 	updateWallet();

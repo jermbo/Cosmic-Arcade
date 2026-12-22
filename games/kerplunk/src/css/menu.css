@@ -1,0 +1,249 @@
+/* The menu of the title screen: a card for each game with a small board on it, then a card for each mode
+   with its icon on a block. Boards and blocks use the block images in --tile-0 to --tile-4 (see title.js). */
+
+.title-menu {
+	width: min(100%, 420px);
+	margin-block: clamp(6px, 3.5cqh, 40px) auto;
+	display: grid;
+	gap: 12px;
+}
+
+.menu-list {
+	display: grid;
+	gap: 12px;
+}
+
+.menu-card {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 10px 16px 10px 10px;
+	border: var(--bw) solid var(--ink);
+	border-radius: calc(var(--r) * 1.4);
+	background: var(--card);
+	color: var(--text);
+	box-shadow: var(--shx) var(--sh) 0 var(--shadow);
+	text-align: left;
+	cursor: pointer;
+	transition: transform 0.08s, box-shadow 0.08s;
+}
+
+.menu-card:active,
+.menu-head__back:active {
+	transform: translate(var(--shx), var(--sh));
+	box-shadow: 0 0 0 var(--shadow);
+}
+
+.menu-card:focus-visible,
+.menu-head__back:focus-visible {
+	outline: 3px solid var(--text);
+	outline-offset: 3px;
+}
+
+.menu-card__words {
+	flex: 1;
+	min-width: 0;
+	display: grid;
+	gap: 4px;
+	font-size: 0.9rem;
+	line-height: 1.25;
+}
+
+.menu-card__name {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-family: var(--font-display);
+	font-weight: var(--display-weight, 400);
+	font-size: 1.55rem;
+	line-height: 1;
+}
+
+.menu-card--mode .menu-card__name {
+	font-size: 1.25rem;
+}
+
+/* "New" is a small sticker, tilted like the logo. */
+.menu-card__new {
+	padding: 4px 7px;
+	border-radius: calc(var(--r) * 0.6);
+	background: var(--accent);
+	color: var(--on-accent);
+	font-family: var(--font-ui);
+	font-weight: 700;
+	font-size: 0.7rem;
+	line-height: 1;
+	transform: rotate(-4deg);
+}
+
+/* The best score, or the stars of the puzzles. */
+.menu-card__best {
+	display: grid;
+	gap: 3px;
+	text-align: right;
+	font-weight: 700;
+	font-size: 0.95rem;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+.menu-card__best small {
+	font-family: var(--font-label);
+	font-weight: 500;
+	font-size: 0.65rem;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.menu-card__end {
+	flex: none;
+	width: 22px;
+	height: 22px;
+}
+
+/* ---- the small board of a game ---- */
+
+.mini-board {
+	--cell: clamp(15px, 2.6cqh, 22px);
+	flex: none;
+	display: grid;
+	grid-template-columns: repeat(4, var(--cell));
+	grid-auto-rows: var(--cell);
+	padding: 4px;
+	border-radius: var(--r);
+	background: var(--empty);
+	transition: transform 0.15s;
+}
+
+.mini-board--small {
+	--cell: 11px;
+	margin-left: auto;
+}
+
+/* The blocks rise into the board once, row by row, as in the game. */
+.mini-board__block {
+	background: center / 100% no-repeat;
+	animation: block-rise 0.4s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+	animation-delay: calc(var(--row) * 60ms);
+}
+
+@keyframes block-rise {
+	from {
+		transform: translateY(150%);
+		opacity: 0;
+	}
+}
+
+@media (hover: hover) {
+	.menu-card:hover .mini-board,
+	.menu-card:hover .icon-block {
+		transform: rotate(-3deg);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.mini-board__block {
+		animation: none;
+	}
+}
+
+/* ---- the icon of a mode, on a block like a letter of the logo ---- */
+
+.icon-block {
+	flex: none;
+	width: 52px;
+	height: 52px;
+	display: grid;
+	place-items: center;
+	background: center / 100% no-repeat;
+	transition: transform 0.15s;
+}
+
+.icon-block__svg {
+	width: 34px;
+	height: 34px;
+	fill: none;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+/* White with a thick outline in the ink of the blocks, as in the logo. */
+.icon-block__outline {
+	stroke: var(--block-ink);
+	stroke-width: 7;
+}
+
+.icon-block__line {
+	stroke: #ffffff;
+	stroke-width: 2.8;
+}
+
+/* The puzzle piece is solid: its line is too close together for an outline on both sides. */
+.icon-block--puzzle .icon-block__line {
+	fill: #ffffff;
+	stroke-width: 1;
+}
+
+.icon-block--puzzle .icon-block__outline {
+	stroke-width: 5;
+}
+
+/* ---- the head of an open game ---- */
+
+.menu-head {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+}
+
+.menu-head__back {
+	width: 48px;
+	height: 48px;
+	display: grid;
+	place-items: center;
+	border: var(--bw) solid var(--ink);
+	border-radius: var(--r);
+	background: var(--card);
+	box-shadow: var(--shx) var(--sh) 0 var(--shadow);
+	cursor: pointer;
+}
+
+.menu-head__name {
+	margin: 0;
+	font-family: var(--font-display);
+	font-weight: var(--display-weight, 400);
+	font-size: 1.7rem;
+	line-height: 1;
+}
+
+/* Kerfloat: how fast the game starts. */
+.start-speed {
+	margin-top: 4px;
+}
+
+/* These buttons sit under the cards, so they have the same edge and shadow. */
+.start-speed .seg__label {
+	border: var(--bw) solid var(--ink);
+	box-shadow: var(--shx) var(--sh) 0 var(--shadow);
+}
+
+.start-speed .seg__input:checked + .seg__label {
+	transform: none;
+}
+
+@container page (max-height: 640px) {
+	.title-menu,
+	.menu-list {
+		gap: 10px;
+	}
+	.menu-card {
+		padding-block: 7px;
+	}
+	.menu-card__name {
+		font-size: 1.35rem;
+	}
+	.icon-block {
+		width: 46px;
+		height: 46px;
+	}
+}

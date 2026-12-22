@@ -2,7 +2,7 @@
 // A "look" is anything the player buys once and then picks: a theme, a block style, a sound or an animation.
 
 import { BAG_UPGRADE_COSTS } from '../../shop/prices.js';
-import { BAG_SIZE } from '../../rules/power-ups.js';
+import { BAG_SIZE } from '../../rules/game.js';
 import { THEMES, STYLES, BAG_MAX_UPGRADES } from '../../shop/shop-items.js';
 import { canAfford, buyLook } from '../../shop/wallet.js';
 import { blockStrip } from '../../view/sprites/block-sprites.js';

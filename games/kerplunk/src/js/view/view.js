@@ -3,28 +3,26 @@
 // Each frame the page calls update(dt) and then draw().
 //
 // The work is split into files: layout.js (where things go), block-motion.js (how blocks move),
-// remix-show.js (the Remix), and draw-well.js, draw-tray.js and power-bar.js (the drawing).
+// remix-show.js (the Remix), and the draw-*.js files, ghost.js and power-bar.js (the drawing).
+// What only one game has is in its own view: see basic-view.js.
 
 import { buildSprites } from './sprites/block-sprites.js';
 import { LIGHT } from '../looks/themes.js';
 import { tuning } from '../feel/tuning.js';
 import { Effects } from './effects.js';
-import { computeLayout } from './layout.js';
+import { viewOf } from './game-views.js';
 import { newBlockVisual, updateBlocks, updateDying, hasSpringingBlocks } from './block-motion.js';
 import { startRemix, updateRemix } from './remix-show.js';
-import { buildWellLayer, drawWell, drawBlocks, drawDying, drawGhost } from './draw-well.js';
+import { buildWellLayer, drawWell } from './draw-well.js';
+import { drawBlocks, drawDying } from './draw-blocks.js';
+import { drawGhost } from './ghost.js';
 import { drawTray, drawDragged, drawHint } from './draw-tray.js';
-import { drawBar, drawAim, hitBar } from './power-bar.js';
-
-export { POWER_NAMES } from './power-icons.js';
+import { drawBar, drawAim } from './power-bar.js';
 
 const motion = tuning.motion;
 const MAX_PIXEL_RATIO = 2; // a sharper canvas costs more pixels each frame, and the eye cannot tell at phone size
 const RETURN_TIME = 0.18; // seconds for a piece to fly back to the tray
 const CHIP_POP_SPEED = 3; // a new chip in the bar pops in 1/3 of a second
-const DROP_ZONE_ROOM = 1.5; // cells beside the well where a dragged piece still counts as over it
-const FINGER_ROOM = 1.1; // cells: on a touch screen the piece floats this far above the finger
-const SLOT_TOUCH_ROOM = { above: 0.3, below: 0.4 }; // cells around a tray slot that still count as a tap on it
 
 export class View {
 	constructor(canvas) {
@@ -45,6 +43,7 @@ export class View {
 		this.remix = null; // the Remix show while it plays (see remix-show.js)
 		this.remixStyle = motion.remixStyle; // a key of REMIX_STYLES
 		this.landedThisFrame = 0;
+		this.floating = null; // Rise: where the floating piece is drawn: { id, cells, x, y }
 
 		// What the player is doing.
 		this.drag = null; // the piece in the player's hand
@@ -58,11 +57,16 @@ export class View {
 		this.appear = []; // for each tray slot: 0 when a new piece just came, 1 when it has popped in
 		this.chipPop = []; // the same for each chip in the bar
 		this.lastBagSize = 0;
-		this.previewCache = { key: '', cells: null, ghost: new Set() };
+		this.previewCache = { key: '', cells: new Set(), ghost: new Set() };
 
 		// Hooks the page sets, for sound and buzzing.
 		this.onLand = null; // (blocksThatLanded)
 		this.onRemix = null; // (event, value, sound)
+	}
+
+	/** What only the game in play has (see basic-view.js). */
+	get gameView() {
+		return viewOf(this.game);
 	}
 
 	// ---- setup ----
@@ -90,17 +94,16 @@ export class View {
 	/** Works out where everything goes, and draws the block images again if the cell size changed. */
 	layout() {
 		const { game } = this;
-		Object.assign(
-			this,
-			computeLayout({
-				width: this.w,
-				height: this.h,
-				cols: game ? game.cols : 7,
-				rows: game ? game.rows : 9,
-				slotCount: game ? game.pieces.length : 2,
-				autoPowers: Boolean(game && game.autoPowers),
-			}),
-		);
+		const places = this.gameView.layout({
+			width: this.w,
+			height: this.h,
+			cols: game ? game.cols : 7,
+			rows: game ? game.rows : 9,
+			slotCount: game ? game.pieces.length : 2,
+			shadowOffset: this.theme.shadowOffset,
+			game,
+		});
+		Object.assign(this, places);
 		const px = Math.round(this.cell * this.pixelRatio);
 		if (!this.sprites || this.sprites.px !== px) this.sprites = buildSprites(px, { style: this.style, theme: this.theme });
 		this.wellLayer = buildWellLayer(this);
@@ -115,6 +118,7 @@ export class View {
 		this.drag = null;
 		this.returning = null;
 		this.keyCursor = null;
+		this.floating = null;
 		this.appear = game.pieces.map(() => 0);
 		this.effects.clear();
 		this.power = null;
@@ -138,6 +142,11 @@ export class View {
 			const startY = Math.max(top + dy, y);
 			this.blockVisuals.set(block.id, { ...newBlockVisual(left + dx, startY), vy: motion.dropSpeed, dropped: true });
 		}
+	}
+
+	/** Blocks that are already in their place (Rise): they only squash. */
+	landInPlace(placed) {
+		for (const { block, x, y } of placed) this.blockVisuals.set(block.id, { ...newBlockVisual(x, y), sx: 1 + motion.landSquash * 0.67, sy: 1 - motion.landSquash });
 	}
 
 	/** A slot got a new piece: it pops in. */
@@ -183,6 +192,7 @@ export class View {
 		if (this.appear.some((shown) => shown < 1)) return 'tray pop';
 		if (this.chipPop.some((shown) => (shown ?? 1) < 1)) return 'chip pop';
 		if (!this.game) return '';
+		if (this.gameView.isMoving(this)) return 'steering';
 		if (this.hint) return 'hint';
 		if (!this.settled) return 'blocks';
 		if (hasSpringingBlocks(this)) return 'squash';
@@ -197,38 +207,17 @@ export class View {
 		const { game } = this;
 		if (!game) return false;
 		if (this.keyCursor) return true;
+		if (this.gameView.isGlowing(this)) return true;
 		if (this.sprites && this.sprites.blink.length) return true;
 		for (let x = 0; x < game.cols; x++) if (game.dangerOf(x) > 0) return true;
 		return false;
 	}
 
-	// ---- where things are ----
+	// ---- where things are (under-finger.js finds what a touch is on) ----
 
 	/** The center of cell (x, y) in pixels. */
 	cellCenter(x, y) {
 		return { x: this.boardX + (x + 0.5) * this.cell, y: this.boardY + (y + 0.5) * this.cell };
-	}
-
-	/** The board cell under a point, or null outside the well. */
-	cellAt(px, py) {
-		const x = Math.floor((px - this.boardX) / this.cell);
-		const y = Math.floor((py - this.boardY) / this.cell);
-		if (!this.game || x < 0 || y < 0 || x >= this.game.cols || y >= this.game.rows) return null;
-		return { x, y };
-	}
-
-	/** The tray slot under a point, or null when there is none. */
-	hitSlot(px, py) {
-		if (!this.slots) return null;
-		const above = this.cell * SLOT_TOUCH_ROOM.above;
-		const below = this.cell * SLOT_TOUCH_ROOM.below;
-		const index = this.slots.findIndex((slot) => px >= slot.x && px < slot.x + slot.w && py >= slot.y - above && py < slot.y + slot.h + below);
-		return index < 0 ? null : index;
-	}
-
-	/** The bar button under a point, or null. */
-	hitBar(px, py) {
-		return hitBar(this, px, py);
 	}
 
 	/** Where a tray piece is drawn: its top left corner, and the size of its blocks. */
@@ -236,23 +225,6 @@ export class View {
 		const box = this.slots[slot];
 		const size = this.trayCell;
 		return { x: box.x + box.w / 2 - (piece.w * size) / 2, y: box.y + box.h / 2 - (piece.h * size) / 2, size };
-	}
-
-	/**
-	 * Where a dragged piece is, and which column it would drop into.
-	 * Returns { left, top, col, over, valid }: over is true above the well, valid when it also fits.
-	 */
-	dragGeometry(piece, point, touch) {
-		const { cell, game } = this;
-		const pieceW = piece.w * cell;
-		const pieceH = piece.h * cell;
-		const left = point.x - pieceW / 2;
-		// On a touch screen the piece floats above the finger, so the finger does not hide it.
-		const top = touch ? point.y - cell * FINGER_ROOM - pieceH : point.y - pieceH / 2;
-		const col = Math.max(0, Math.min(game.cols - piece.w, Math.round((left - this.boardX) / cell)));
-		const besideRoom = cell * DROP_ZONE_ROOM;
-		const overWell = point.x > this.boardX - besideRoom && point.x < this.boardX + this.boardW + besideRoom && top + pieceH < this.boardY + this.boardH + cell * 0.6;
-		return { left, top, col, over: overWell, valid: overWell && game.fits(piece, col) };
 	}
 
 	// ---- each frame ----
@@ -268,6 +240,7 @@ export class View {
 		if (!this.game) return;
 		updateBlocks(this, dt);
 		updateRemix(this, dt);
+		this.gameView.update(this, dt);
 		this.updateChips(dt);
 		// The blocks of a dropped piece that hit the stack this frame: one thud for all of them.
 		if (this.landedThisFrame && this.onLand) this.onLand(this.landedThisFrame);
@@ -284,7 +257,7 @@ export class View {
 	}
 
 	draw() {
-		const { ctx, pixelRatio, effects } = this;
+		const { ctx, pixelRatio, effects, gameView } = this;
 		ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
 		ctx.clearRect(0, 0, this.w, this.h);
 		if (!this.game) {
@@ -295,14 +268,17 @@ export class View {
 		ctx.save();
 		ctx.translate(effects.shakeX, effects.shakeY);
 		drawWell(this);
+		gameView.drawBehindBlocks(this);
 		drawGhost(this);
 		drawBlocks(this);
 		drawDying(this);
+		gameView.drawInWell(this);
 		effects.drawRings(ctx);
 		ctx.restore();
 		drawAim(this);
 		drawBar(this);
 		drawTray(this);
+		gameView.drawBesideWell(this);
 		drawDragged(this);
 		drawHint(this);
 		effects.drawStickers(ctx, this.cell);
