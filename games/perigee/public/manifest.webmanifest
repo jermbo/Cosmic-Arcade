@@ -1,0 +1,22 @@
+{
+	"lang": "en",
+	"dir": "ltr",
+	"name": "Perigee",
+	"short_name": "Perigee",
+	"description": "An endless runner in space. Surf the ice of a planet ring or run through an asteroid temple. Plays offline.",
+	"id": "./",
+	"start_url": "./",
+	"scope": "./",
+	"display": "fullscreen",
+	"display_override": ["fullscreen", "standalone"],
+	"orientation": "any",
+	"background_color": "#08151b",
+	"theme_color": "#08151b",
+	"categories": ["games", "action"],
+	"icons": [
+		{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+		{ "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+		{ "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+		{ "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+	]
+}

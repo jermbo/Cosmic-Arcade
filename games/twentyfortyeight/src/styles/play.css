@@ -1,0 +1,330 @@
+/* The play screen: the bar, the scores, the mode's panel, the board and the note. */
+
+.play {
+	container: play / size;
+	/* The whole screen, less the padding of .app. */
+	height: calc(100dvh - max(12px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom)));
+	touch-action: none;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.play button {
+	touch-action: none;
+}
+
+.play-in {
+	display: grid;
+	grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+	gap: 12px;
+	height: 100%;
+}
+
+/* A mode with no panel leaves its row empty, so the board stays in the same row. */
+.play-in > .bar {
+	grid-row: 1;
+}
+
+.play-in > .scores {
+	grid-row: 2;
+}
+
+.play-in > .panel {
+	grid-row: 3;
+}
+
+.play-in > .stage {
+	grid-row: 4;
+}
+
+.play-in > .note {
+	grid-row: 5;
+}
+
+.undo {
+	position: relative;
+}
+
+.undo:disabled {
+	color: color-mix(in srgb, var(--ink) 40%, transparent);
+	cursor: default;
+}
+
+.undo i {
+	position: absolute;
+	right: -5px;
+	bottom: -5px;
+	display: grid;
+	place-items: center;
+	min-width: 20px;
+	height: 20px;
+	border-radius: 999px;
+	background: var(--ink);
+	color: var(--bg);
+	font-size: 0.75rem;
+	font-style: normal;
+	font-weight: 800;
+}
+
+.scores {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 10px;
+}
+
+.score {
+	position: relative;
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 8px 14px;
+	border: var(--bw) solid var(--outline);
+	border-radius: var(--r);
+	background: var(--surface);
+	box-shadow: var(--shadow-sm);
+}
+
+.score small {
+	color: var(--muted);
+	font-weight: 700;
+}
+
+.score b {
+	font-family: var(--font-display);
+	font-weight: var(--display-weight);
+	font-size: 1.25rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.gain {
+	position: absolute;
+	right: 14px;
+	top: 0;
+	color: var(--accent);
+	font-style: normal;
+	font-weight: 800;
+	pointer-events: none;
+	animation: gain 0.7s ease-out forwards;
+}
+
+@keyframes gain {
+	from {
+		transform: translateY(4px);
+	}
+	to {
+		transform: translateY(-22px);
+		opacity: 0;
+	}
+}
+
+.calm .gain {
+	display: none;
+}
+
+.note {
+	min-height: 1.5em;
+	margin: 0;
+	color: var(--muted);
+	font-weight: 700;
+	line-height: 1.5;
+	text-align: center;
+}
+
+/* ============================================================ mode panels */
+
+.strip {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	min-height: 44px;
+	padding: 4px 14px;
+	border-radius: var(--r);
+	background: var(--surface-2);
+	font-weight: 600;
+}
+
+.strip .mini {
+	font-size: 34px;
+}
+
+.strip.cold {
+	background: color-mix(in oklab, #9fd8ff 45%, var(--surface-2));
+}
+
+.dots {
+	display: inline-flex;
+	gap: 5px;
+}
+
+.dots i {
+	width: 10px;
+	height: 10px;
+	border: 2px solid var(--muted);
+	border-radius: 50%;
+}
+
+.dots i.on {
+	border-color: var(--accent);
+	background: var(--accent);
+}
+
+.orders {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 10px;
+}
+
+.order {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 8px 12px;
+	border: var(--bw) solid var(--outline);
+	border-radius: var(--r);
+	background: var(--surface);
+	text-align: left;
+	box-shadow: var(--shadow-sm);
+	animation: order-in 0.35s cubic-bezier(0.3, 1.3, 0.5, 1) backwards;
+}
+
+@keyframes order-in {
+	from {
+		transform: translateY(-14px) rotate(-3deg);
+		opacity: 0;
+	}
+}
+
+.order:disabled {
+	cursor: default;
+}
+
+.order .mini {
+	font-size: 44px;
+}
+
+.order-text {
+	display: flex;
+	flex-direction: column;
+	line-height: 1.25;
+}
+
+.order-text span {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	color: var(--muted);
+	font-weight: 700;
+}
+
+.order.ready {
+	background: var(--accent-soft);
+	box-shadow:
+		var(--shadow-sm),
+		inset 0 0 0 2px var(--accent);
+}
+
+.powers {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 8px;
+}
+
+/* The icon sits above the name, so four fit on a small phone. */
+.power {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
+	min-height: 56px;
+	padding: 4px;
+	border: var(--bw) solid var(--outline);
+	border-radius: var(--r);
+	background: var(--tile);
+	color: var(--tile-ink);
+	font-weight: 800;
+	font-size: 0.88rem;
+	line-height: 1.2;
+	box-shadow: var(--shadow);
+}
+
+.power small {
+	font-size: 0.75rem;
+}
+
+.power .mini {
+	font-size: 26px;
+}
+
+.power.wild,
+.power-tag.wild {
+	--tile: #ffd98f;
+}
+
+.power.bubble,
+.power-tag.bubble {
+	--tile: #b9e2ff;
+}
+
+.power.magnet,
+.power-tag.magnet {
+	--tile: #ffb9b4;
+}
+
+.power.swap,
+.power-tag.swap {
+	--tile: #bfe6bd;
+}
+
+.power:disabled {
+	opacity: 0.55;
+}
+
+.power[aria-pressed='true'] {
+	transform: var(--press);
+	box-shadow:
+		0 0 0 3px var(--bg),
+		0 0 0 6px var(--accent);
+}
+
+.power.empty {
+	border: 2px dashed var(--line);
+	background: transparent;
+	color: var(--muted);
+	font-weight: 600;
+	box-shadow: none;
+}
+
+.power.locked {
+	border-color: transparent;
+	background: var(--surface-2);
+	color: var(--muted);
+	font-weight: 600;
+	box-shadow: none;
+}
+
+/* Wide: everything about the game on the left, in the middle of the height. The board is as tall as the window. */
+@container play (min-width: 640px) and (min-aspect-ratio: 11 / 10) {
+	.play-in {
+		grid-template-columns: minmax(270px, 320px) minmax(0, 1fr);
+		grid-template-rows: 1fr auto auto auto auto 1fr;
+		column-gap: 28px;
+	}
+	.play-in > .bar {
+		grid-row: 2;
+	}
+	.play-in > .scores {
+		grid-row: 3;
+	}
+	.play-in > .panel {
+		grid-row: 4;
+	}
+	.play-in > .note {
+		grid-row: 5;
+	}
+	.play-in > .stage {
+		grid-area: 1 / 2 / -1 / 2;
+	}
+}

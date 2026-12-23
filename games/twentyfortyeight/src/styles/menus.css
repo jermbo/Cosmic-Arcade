@@ -1,0 +1,675 @@
+/*
+ * The menus: title, lists, shop, sheets. The colors, fonts and shared parts come from
+ * the cozy kit, loaded first in main.ts. Rules here use only kit tokens.
+ */
+
+:root {
+	--coin: var(--c2);
+}
+
+#root {
+	min-height: 100dvh;
+}
+
+.app {
+	container: app / inline-size;
+	max-width: 560px;
+	margin: 0 auto;
+	min-height: 100dvh;
+	padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+
+.app.on-title {
+	max-width: 980px;
+}
+
+.app.on-play {
+	max-width: 1120px;
+}
+
+/* Only opacity: a transform here would shift the fixed sheets inside a screen. */
+.screen-fade {
+	animation: fade-in 0.3s ease backwards;
+}
+
+@keyframes fade-in {
+	from {
+		opacity: 0;
+	}
+}
+
+.menu {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.btn.small-text {
+	display: flex;
+	margin: 8px auto 0;
+	font-size: 0.85rem;
+}
+
+/* ============================================================ small tiles */
+
+/* Its size is the font size of the place it sits in. */
+.mini {
+	display: inline-grid;
+	place-items: center;
+	flex: none;
+	width: 1em;
+	height: 1em;
+	border: max(1px, calc(var(--bw) * 0.7)) solid var(--outline);
+	border-radius: 0.22em;
+	background: var(--tile);
+	color: var(--tile-ink);
+	box-shadow: calc(0.05em * var(--sx)) 0.06em 0 var(--tile-shade), inset 0 0.05em 0 rgb(255 255 255 / 0.45);
+	font-family: var(--font-display);
+	font-weight: var(--display-weight);
+	line-height: 1;
+}
+
+.mini b {
+	font-size: calc(1em * min(0.58, 1.5 / (var(--digits) + 0.7)));
+	font-weight: inherit;
+}
+
+[data-style='bold'] .mini b {
+	font-size: calc(1em * min(0.5, 1.2 / (var(--digits) + 0.5)));
+}
+
+/* ============================================================ title */
+
+.title {
+	min-height: calc(100dvh - 24px);
+}
+
+.top-row {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+}
+
+.title-body {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	margin-block: auto;
+}
+
+.hero {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+}
+
+.logo {
+	display: flex;
+	gap: 0.12em;
+	margin: 0;
+	font-size: clamp(58px, 19cqw, 92px);
+	cursor: default;
+	user-select: none;
+}
+
+/* The digits drop in one by one, and the last one lands with a wobble. */
+.logo-tile {
+	animation: logo-drop 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+	animation-delay: calc(var(--i) * 80ms);
+}
+
+.logo-tile:nth-child(odd) .mini {
+	rotate: -3deg;
+}
+
+.logo-tile:nth-child(even) .mini {
+	rotate: 3deg;
+}
+
+@keyframes logo-drop {
+	from {
+		transform: translateY(-60px) rotate(-14deg) scale(0.7);
+		opacity: 0;
+	}
+}
+
+.tagline {
+	margin: 0;
+	color: var(--muted);
+	font-size: 1.02rem;
+	font-weight: 700;
+	text-align: center;
+	text-wrap: balance;
+}
+
+.modes {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
+}
+
+.mode-card {
+	display: grid;
+	grid-template: 'art name' auto 'art text' 1fr / 58px minmax(0, 1fr);
+	column-gap: 10px;
+	align-items: start;
+	padding: 12px;
+	border: var(--bw) solid var(--outline);
+	border-radius: var(--r-lg);
+	background: var(--surface);
+	text-align: left;
+	box-shadow: var(--shadow);
+	transition: transform 0.12s ease;
+}
+
+.mode-card:active {
+	transform: var(--press);
+	box-shadow: var(--shadow-press);
+}
+
+.mode-card .mode-art {
+	grid-area: art;
+	align-self: center;
+	width: 100%;
+}
+
+.mode-card b {
+	grid-area: name;
+	font-family: var(--font-display);
+	font-weight: var(--display-weight);
+	letter-spacing: var(--display-spacing);
+	font-size: 1.1rem;
+}
+
+.mode-card span {
+	grid-area: text;
+	color: var(--muted);
+	font-size: 0.82rem;
+	line-height: 1.25;
+}
+
+.mode-card.playing span {
+	color: var(--accent);
+	font-weight: 700;
+}
+
+.foot-row {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 4px;
+}
+
+/* Wide: the logo on the left, the modes on the right. */
+@container app (min-width: 760px) {
+	.title-body {
+		display: grid;
+		grid-template-columns: 5fr 6fr;
+		grid-template-rows: 1fr auto auto 1fr;
+		gap: 24px 48px;
+	}
+	.title-body .hero {
+		grid-area: 2 / 1;
+	}
+	.title-body .title-links {
+		grid-area: 3 / 1;
+		align-self: start;
+	}
+	.title-body .modes {
+		grid-area: 1 / 2 / -1 / 2;
+		align-self: center;
+	}
+	.mode-card {
+		grid-template-columns: 76px minmax(0, 1fr);
+		padding: 16px;
+	}
+}
+
+/* ============================================================ mode pictures */
+
+.mode-art {
+	display: block;
+	width: 72px;
+	flex: none;
+}
+
+.art-board {
+	fill: var(--board);
+}
+
+.art-tile,
+.art-paper,
+.art-wild {
+	stroke: var(--outline);
+	stroke-width: 1.5;
+}
+
+.art-text {
+	fill: var(--tile-ink);
+	font-family: var(--font-display);
+	font-weight: var(--display-weight);
+	text-anchor: middle;
+	dominant-baseline: central;
+}
+
+.art-paper {
+	fill: #fffaf0;
+	stroke: var(--line);
+}
+
+.art-line,
+.art-arrow {
+	fill: none;
+	stroke: #b9aea2;
+	stroke-width: 2.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.art-arrow {
+	stroke: var(--accent);
+}
+
+.art-ghost {
+	fill: none;
+	stroke: var(--accent);
+	stroke-width: 2;
+	stroke-dasharray: 4 3;
+}
+
+.art-ice {
+	fill: rgb(188 228 255 / 0.68);
+	stroke: #e9f7ff;
+	stroke-width: 2.5;
+}
+
+.art-ice-line {
+	fill: none;
+	stroke: #fff;
+	stroke-width: 2.5;
+	stroke-linecap: round;
+}
+
+.art-wild {
+	fill: #ffd98f;
+}
+
+.art-star {
+	fill: #fff7de;
+	stroke: var(--tile-ink);
+	stroke-width: 1.6;
+	stroke-linejoin: round;
+}
+
+/* ============================================================ coin */
+
+.coin-icon {
+	flex: none;
+}
+
+.coin-body {
+	fill: var(--coin);
+	stroke: color-mix(in oklab, var(--coin) 60%, #000);
+	stroke-width: 1.4;
+}
+
+.coin-mark {
+	fill: none;
+	stroke: color-mix(in oklab, var(--coin) 45%, #000);
+	stroke-width: 1.7;
+}
+
+/* ============================================================ sheets */
+
+.end-tile {
+	display: grid;
+	place-items: center;
+	font-size: 92px;
+}
+
+.end-stats {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 8px;
+}
+
+.end-stats span {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 8px 4px;
+	border-radius: var(--r);
+	background: var(--surface-2);
+}
+
+.end-stats b {
+	font-family: var(--font-display);
+	font-weight: var(--display-weight);
+	font-size: 1.2rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.end-stats small {
+	color: var(--muted);
+	font-size: 0.78rem;
+}
+
+.earn-list {
+	list-style: none;
+	margin: 0;
+	padding: 10px 14px;
+	border-radius: var(--r);
+	background: var(--surface-2);
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.earn-list li {
+	display: flex;
+	justify-content: space-between;
+	gap: 10px;
+}
+
+.earn-list b {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+}
+
+/* ============================================================ update note */
+
+.update-note {
+	position: fixed;
+	left: 50%;
+	bottom: max(16px, env(safe-area-inset-bottom));
+	z-index: 30;
+	transform: translateX(-50%);
+	padding: 12px 18px;
+	border: 0;
+	border-radius: var(--r);
+	background: var(--ink);
+	color: var(--bg);
+	font-weight: 700;
+	box-shadow: 0 6px 20px var(--drop);
+}
+
+/* ============================================================ list pages */
+
+.page .lead {
+	margin: 0;
+	color: var(--muted);
+	line-height: 1.45;
+}
+
+.list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.row-btn {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	width: 100%;
+	padding: 12px 16px;
+	border: var(--bw) solid var(--outline);
+	border-radius: var(--r);
+	background: var(--surface);
+	text-align: left;
+	box-shadow: var(--shadow);
+}
+
+.row-btn:active:not(:disabled) {
+	transform: var(--press);
+	box-shadow: var(--shadow-press);
+}
+
+.row-mid {
+	display: flex;
+	flex-direction: column;
+	line-height: 1.2;
+}
+
+.row-mid span {
+	color: var(--muted);
+	font-size: 0.85rem;
+}
+
+.rule {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 14px;
+	padding: 16px;
+	box-shadow: var(--shadow);
+}
+
+.prose {
+	line-height: 1.5;
+}
+
+.rule .prose {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+.prose h2 {
+	font-size: 1.1rem;
+	font-weight: 800;
+	margin: 18px 0 6px;
+}
+
+.prose h2:first-child {
+	margin-top: 0;
+}
+
+.prose ul {
+	margin: 0;
+	padding-left: 20px;
+}
+
+.prose li {
+	margin: 4px 0;
+}
+
+.prose p {
+	margin: 0;
+}
+
+/* The powers in "How to play". Their colors are in play.css, with the buttons. */
+.power-list {
+	flex-basis: 100%;
+	margin: 0;
+	line-height: 1.5;
+}
+
+.power-tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 2px 10px 2px 8px;
+	border: var(--bw) solid var(--outline);
+	border-radius: var(--r-sm);
+	background: var(--tile);
+	color: var(--tile-ink);
+	font-weight: 800;
+}
+
+.power-list dd {
+	margin: 6px 0 14px;
+}
+
+.power-list dd:last-child {
+	margin-bottom: 0;
+}
+
+.power-list em {
+	color: var(--muted);
+	font-style: normal;
+}
+
+/* ============================================================ settings */
+
+.danger {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 14px;
+	border-radius: var(--r);
+	background: color-mix(in srgb, var(--bad) 12%, var(--surface));
+}
+
+/* ============================================================ shop */
+
+.shop-grid {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.shop-item {
+	border: var(--bw) solid var(--outline);
+	display: grid;
+	grid-template-columns: 108px 1fr;
+	grid-template-rows: 1fr auto;
+	gap: 6px 14px;
+	padding: 12px;
+	border-radius: var(--r-lg);
+	background: var(--surface);
+	box-shadow: var(--shadow);
+}
+
+.shop-item.using {
+	box-shadow:
+		var(--shadow),
+		inset 0 0 0 2px var(--accent);
+}
+
+.pv {
+	grid-row: span 2;
+	display: grid;
+	place-items: center;
+	padding: 8px;
+	border-radius: var(--r);
+	background: var(--bg);
+}
+
+
+
+.shop-text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	line-height: 1.3;
+}
+
+.shop-text b {
+	font-weight: 800;
+	font-size: 1.05rem;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.shop-text span {
+	color: var(--muted);
+	font-size: 0.88rem;
+}
+
+.tone {
+	padding: 1px 8px;
+	border-radius: 999px;
+	background: var(--surface-2);
+	font-size: 0.72rem !important;
+	font-weight: 700;
+	color: var(--muted);
+	text-transform: capitalize;
+}
+
+.shop-actions {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 8px;
+}
+
+.in-use {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	color: var(--accent);
+	font-weight: 800;
+	font-size: 0.9rem;
+}
+
+.shake {
+	animation: shake 0.4s ease;
+}
+
+@keyframes shake {
+	25% {
+		transform: translateX(-5px);
+	}
+	75% {
+		transform: translateX(5px);
+	}
+}
+
+.pv-board {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, 1em);
+	justify-content: center;
+	gap: 5px;
+	width: 100%;
+	padding: 7px;
+	border-radius: var(--r-sm);
+	background: var(--board);
+	font-size: 26px;
+}
+
+/* Every tile of a set, three in a row. */
+.pv-board.all {
+	gap: 4px;
+	font-size: 22px;
+}
+
+/* ============================================================ confetti */
+
+.confetti {
+	position: fixed;
+	inset: 0;
+	z-index: 25;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.confetti i {
+	position: absolute;
+	left: calc(var(--x) * 1%);
+	top: -24px;
+	width: 14px;
+	height: 14px;
+	border-radius: 4px;
+	animation: confetti 2.4s cubic-bezier(0.3, 0.2, 0.7, 1) both;
+	animation-delay: calc(var(--i) * 45ms);
+}
+
+@keyframes confetti {
+	to {
+		transform: translateY(108vh) rotate(calc(260deg + var(--i) * 40deg));
+	}
+}
+
+.calm .confetti,
+[data-battery-saver] .confetti {
+	display: none;
+}
