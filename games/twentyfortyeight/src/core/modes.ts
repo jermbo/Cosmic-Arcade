@@ -1,6 +1,6 @@
 /** The modes, as data: names, words and starting boards. The rules of each one are in game.ts. */
 import { GROW_GOALS, IN_STEP, POWERS } from './tuning.ts';
-import type { ModeId } from './types.ts';
+import type { ModeId, PowerId } from './types.ts';
 
 const goals = `${GROW_GOALS.slice(0, -1).join(', ')} and ${GROW_GOALS[GROW_GOALS.length - 1]}`;
 
@@ -65,10 +65,44 @@ export const MODES: Mode[] = [
 		name: 'Wild',
 		blurb: 'Big joins earn powers.',
 		hint: `Make a ${POWERS.earnAt} or more to earn a power.`,
-		rules: [`Each join that makes ${POWERS.earnAt} or more earns a power. You can hold ${POWERS.hand}.`, 'Tap a power, then tap a tile.', 'Wild turns a tile into one that joins with any number.', 'Bubble pops a tile.', 'Magnet pulls equal tiles into the one you tap.'],
+		rules: [`Each join that makes ${POWERS.earnAt} or more earns a power. You can hold ${POWERS.hand}.`, 'Tap a power, then tap a tile. Tap the power again to put it back.', 'Using a power is not a move, so no new tile comes in.', 'When the board is full, a power can still save you.'],
 		boards: [{ rows: 4, cols: 4 }],
 	},
 ];
+
+export interface PowerWords {
+	name: string;
+	/** Shown under the board while the power waits for a tile. Keep it to one line on a phone. */
+	aim: string;
+	/** What it does, for "How to play". */
+	what: string;
+	/** When to use it. */
+	tip: string;
+}
+
+/** The powers of Wild mode, in words. What they do is in powers.ts. */
+export const POWER_WORDS: Record<PowerId, PowerWords> = {
+	wild: {
+		name: 'Wild',
+		aim: 'Tap a tile. It will join with any number.',
+		what: 'Turns a tile into a star. The star joins with the next number it meets and doubles it. Two stars don\'t join.',
+		tip: 'Use it on a small tile next to your biggest one.',
+	},
+	bubble: {
+		name: 'Bubble',
+		aim: 'Tap a tile to pop it off the board.',
+		what: 'Pops one tile off the board. It gives no points.',
+		tip: 'Use it on a small tile that is stuck in a bad spot.',
+	},
+	magnet: {
+		name: 'Magnet',
+		aim: 'Tap a number to pull its matches in.',
+		what: 'Pulls tiles with the same number into the one you tap, from anywhere on the board. Two 8s make a 16, and four 8s make a 32. With three, one stays behind. It is gray when no tiles match.',
+		tip: 'Use it when matching tiles are far apart.',
+	},
+};
+
+export const POWER_IDS = Object.keys(POWER_WORDS) as PowerId[];
 
 export const MODE_IDS = MODES.map((m) => m.id);
 export const modeById = (id: ModeId) => MODES.find((m) => m.id === id)!;

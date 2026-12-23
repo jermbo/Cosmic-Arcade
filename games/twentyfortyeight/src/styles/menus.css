@@ -443,6 +443,7 @@
 
 .rule {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: flex-start;
 	gap: 14px;
 	padding: 16px;
@@ -451,6 +452,11 @@
 
 .prose {
 	line-height: 1.5;
+}
+
+.rule .prose {
+	flex: 1 1 0;
+	min-width: 0;
 }
 
 .prose h2 {
@@ -474,6 +480,38 @@
 
 .prose p {
 	margin: 0;
+}
+
+/* The powers in "How to play". Their colors are in play.css, with the buttons. */
+.power-list {
+	flex-basis: 100%;
+	margin: 0;
+	line-height: 1.5;
+}
+
+.power-tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 2px 10px 2px 8px;
+	border: var(--bw) solid var(--outline);
+	border-radius: var(--r-sm);
+	background: var(--tile);
+	color: var(--tile-ink);
+	font-weight: 800;
+}
+
+.power-list dd {
+	margin: 6px 0 14px;
+}
+
+.power-list dd:last-child {
+	margin-bottom: 0;
+}
+
+.power-list em {
+	color: var(--muted);
+	font-style: normal;
 }
 
 /* ============================================================ settings */

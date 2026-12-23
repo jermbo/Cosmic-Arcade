@@ -26,9 +26,19 @@ So there's a plain Classic board, the way you remember it. Then I started asking
 | Grow | You start on a tiny 3×3 board. Make 32, 128 and 512 to add a row or a column on the side you pick. |
 | Frost | Every few moves a tile freezes in place. Join two tiles beside it to crack the ice. |
 | Twins | Two boards, and one swipe moves both. Join on both at once for double points. |
-| Wild | Joins of 64 or more earn powers: a wild tile that joins with anything, a bubble that pops a tile, or a magnet that pulls equal tiles together. |
+| Wild | Joins of 64 or more earn powers: Wild, Bubble and Magnet. |
 
 Each mode keeps its own board, so you can stop halfway through one and go play another. You get three undos in every game.
+
+## Powers in Wild
+
+You can hold three. Tap a power, then tap a tile. It doesn't count as a move, so no new tile comes in.
+
+| Power | What it does | Good for |
+| ----- | ------------ | -------- |
+| Wild | Turns a tile into a star. It joins with the next number it meets and doubles it. | A small tile next to your biggest one |
+| Bubble | Pops one tile off the board. | A small tile stuck in a bad spot |
+| Magnet | Pulls tiles with the same number into the one you tap, from anywhere on the board. Two 8s make a 16, four make a 32. | Matching tiles that are far apart |
 
 ## Shop
 

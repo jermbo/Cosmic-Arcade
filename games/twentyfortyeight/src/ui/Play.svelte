@@ -6,7 +6,7 @@
 	import { moveFocus, useKeys } from '../app/input.ts';
 	import type { TileSet } from '../app/tiles.ts';
 	import { canUndo, isJammed, isOver, move, pickSide, sendTile, undo, usePower, wantsParty } from '../core/game.ts';
-	import { modeById } from '../core/modes.ts';
+	import { modeById, POWER_WORDS } from '../core/modes.ts';
 	import { orderFor, tileForOrder } from '../core/orders.ts';
 	import { canUse } from '../core/powers.ts';
 	import { UNDOS } from '../core/tuning.ts';
@@ -45,11 +45,6 @@
 	const NOTE_MS = 2200;
 
 	const KEYS: Record<string, Dir> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right' };
-	const AIM_NOTE: Record<PowerId, string> = {
-		wild: 'Tap a tile to make it wild.',
-		bubble: 'Tap a tile to pop it.',
-		magnet: 'Tap a tile to pull its equals in.',
-	};
 
 	let game = $state.raw(untrack(() => initial));
 	const stage = new Stage(untrack(() => initial));
@@ -68,7 +63,7 @@
 
 	const note = $derived.by(() => {
 		const power = aiming === null ? undefined : game.powers?.hand[aiming];
-		if (power) return AIM_NOTE[power];
+		if (power) return POWER_WORDS[power].aim;
 		if (flash) return flash;
 		if (!over && isJammed(game) && !game.grow?.picking) return game.orders ? 'No slides left. Send a tile.' : 'No slides left. Use a power.';
 		return game.moves < HINT_MOVES ? mode.hint : '';

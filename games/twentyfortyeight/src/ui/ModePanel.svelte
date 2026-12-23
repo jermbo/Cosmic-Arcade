@@ -1,6 +1,7 @@
 <!-- The part of the play screen that belongs to the mode: orders, the next goal, the frost clock or the powers. -->
 <script lang="ts">
 	import type { TileSet } from '../app/tiles.ts';
+	import { POWER_WORDS } from '../core/modes.ts';
 	import { tileForOrder } from '../core/orders.ts';
 	import { canUse } from '../core/powers.ts';
 	import { GROW_GOALS, IN_STEP, POWERS } from '../core/tuning.ts';
@@ -20,7 +21,6 @@
 
 	let { game, set, aiming, onSend, onAim }: PanelProps = $props();
 
-	const POWER_NAME: Record<PowerId, string> = { wild: 'Wild', bubble: 'Bubble', magnet: 'Magnet' };
 	const places = Array.from({ length: POWERS.hand }, (_, i) => i);
 	const usable = (power: PowerId) => game.boards[0].tiles.some((t) => canUse(power, game.boards[0], t));
 </script>
@@ -62,7 +62,7 @@
 			{#if power}
 				<button type="button" class={`power ${power}`} aria-pressed={aiming === place} disabled={!usable(power)} onclick={() => onAim(place)}>
 					<Icon name={power} />
-					{POWER_NAME[power]}
+					{POWER_WORDS[power].name}
 				</button>
 			{:else}
 				<span class="power empty">Make {POWERS.earnAt}+</span>

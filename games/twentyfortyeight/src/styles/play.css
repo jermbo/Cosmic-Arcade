@@ -247,15 +247,18 @@
 	box-shadow: var(--shadow);
 }
 
-.power.wild {
+.power.wild,
+.power-tag.wild {
 	--tile: #ffd98f;
 }
 
-.power.bubble {
+.power.bubble,
+.power-tag.bubble {
 	--tile: #b9e2ff;
 }
 
-.power.magnet {
+.power.magnet,
+.power-tag.magnet {
 	--tile: #ffb9b4;
 }
 

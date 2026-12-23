@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { TOP_TILE_COINS } from '../app/shop.ts';
 	import type { TileSet } from '../app/tiles.ts';
-	import { MODES } from '../core/modes.ts';
+	import { MODES, POWER_IDS, POWER_WORDS } from '../core/modes.ts';
 	import { UNDOS } from '../core/tuning.ts';
+	import Icon from './Icon.svelte';
 	import ModeArt from './ModeArt.svelte';
 	import Screen from './Screen.svelte';
 
@@ -22,6 +23,14 @@
 					{#each mode.rules as rule (rule)}<li>{rule}</li>{/each}
 				</ul>
 			</div>
+			{#if mode.id === 'wild'}
+				<dl class="power-list">
+					{#each POWER_IDS as power (power)}
+						<dt class={`power-tag ${power}`}><Icon name={power} size={18} /> {POWER_WORDS[power].name}</dt>
+						<dd>{POWER_WORDS[power].what} <em>{POWER_WORDS[power].tip}</em></dd>
+					{/each}
+				</dl>
+			{/if}
 		</section>
 	{/each}
 	<section class="prose">
