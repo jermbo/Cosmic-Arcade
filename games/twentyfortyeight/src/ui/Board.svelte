@@ -8,6 +8,8 @@
 	interface BoardProps {
 		board: ViewBoard;
 		set: TileSet;
+		/** The id of the tile that is picked up for a swap. */
+		held?: number | null;
 		/** What a tap on this tile does, in words, or nothing. */
 		tapLabel?: (tile: ViewTile) => string | undefined;
 		onTap?: (tile: ViewTile) => void;
@@ -15,7 +17,7 @@
 		children?: Snippet;
 	}
 
-	let { board, set, tapLabel, onTap, children }: BoardProps = $props();
+	let { board, set, held, tapLabel, onTap, children }: BoardProps = $props();
 
 	const cells = $derived(Array.from({ length: board.rows * board.cols }, (_, i) => i));
 
@@ -36,7 +38,7 @@
 	</div>
 	<div class="tiles">
 		{#each board.tiles as tile (tile.id)}
-			<TileView {tile} {set} tapLabel={tapLabel?.(tile)} onTap={() => onTap?.(tile)} />
+			<TileView {tile} {set} held={tile.id === held} tapLabel={tapLabel?.(tile)} onTap={() => onTap?.(tile)} />
 		{/each}
 	</div>
 	{@render children?.()}

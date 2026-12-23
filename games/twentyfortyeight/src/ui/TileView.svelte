@@ -8,12 +8,14 @@
 	interface TileProps {
 		tile: ViewTile;
 		set: TileSet;
+		/** Picked up, waiting to trade places. */
+		held?: boolean;
 		/** What a tap does, in words. No words: the tile can't be tapped. */
 		tapLabel?: string;
 		onTap?: () => void;
 	}
 
-	let { tile, set, tapLabel, onTap }: TileProps = $props();
+	let { tile, set, held = false, tapLabel, onTap }: TileProps = $props();
 
 	/** Joins from this size up send out a ring. */
 	const RING_FROM = 64;
@@ -21,7 +23,7 @@
 </script>
 
 <div
-	class={`tile ${tile.mark} ${tile.wild ? 'is-wild' : rankOf(tile.value)}`}
+	class={`tile ${tile.mark} ${tile.wild ? 'is-wild' : rankOf(tile.value)}${held ? ' held' : ''}`}
 	style:--row={tile.row}
 	style:--col={tile.col}
 	style:--tile={tile.wild ? undefined : tileColor(set, tile.value)}

@@ -2,8 +2,8 @@
 import { emptyCells, slideBoard } from '../src/core/board.ts';
 import { isJammed, isOver, move, newGame, pickSide, sendTile, usePower } from '../src/core/game.ts';
 import { orderFor } from '../src/core/orders.ts';
-import { canUse } from '../src/core/powers.ts';
-import type { Board, Dir, Game, ModeId } from '../src/core/types.ts';
+import { canSwap, canUse, slotsFor, swapTiles } from '../src/core/powers.ts';
+import type { Board, Dir, Game, ModeId, Tile } from '../src/core/types.ts';
 
 const DIRS: Dir[] = ['down', 'left', 'right', 'up'];
 
@@ -49,6 +49,21 @@ function bestDir(game: Game): Dir {
 	return best;
 }
 
+/** The two tiles that make the best board when they trade places. */
+function bestSwap(board: Board): [Tile, Tile] {
+	let best: [Tile, Tile] | null = null;
+	let bestScore = -Infinity;
+	for (const a of board.tiles) {
+		for (const b of board.tiles) {
+			if (a.id > b.id || !canSwap(a, b)) continue;
+			const after = swapTiles(board, a, b).board;
+			const score = worth(after) + look([after], 1);
+			if (score > bestScore) [best, bestScore] = [[a, b], score];
+		}
+	}
+	return best!;
+}
+
 /** One action of the bot. Checks nothing: the caller does. */
 export function botTurn(game: Game): Game {
 	if (game.grow?.picking) return pickSide(game, game.boards[0].rows > game.boards[0].cols ? 'left' : 'up');
@@ -56,12 +71,14 @@ export function botTurn(game: Game): Game {
 		const tile = game.boards[0].tiles.find((t) => orderFor(game, t));
 		if (tile) return sendTile(game, tile)!.game;
 	}
-	if (game.powers && (isJammed(game) || game.powers.hand.length === 3)) {
+	if (game.powers && (isJammed(game) || game.powers.hand.length === slotsFor(game.top))) {
 		const [board] = game.boards;
 		for (const [place, power] of game.powers.hand.entries()) {
 			const small = [...board.tiles].filter((t) => canUse(power, board, t)).sort((a, b) => a.value - b.value);
 			const tile = power === 'magnet' ? small[small.length - 1] : small[0];
-			if (tile) return usePower(game, place, tile)!.game;
+			if (!tile) continue;
+			if (power === 'swap') return usePower(game, place, ...bestSwap(board))!.game;
+			return usePower(game, place, tile)!.game;
 		}
 	}
 	return move(game, bestDir(game))!.game;

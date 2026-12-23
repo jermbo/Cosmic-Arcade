@@ -277,6 +277,22 @@
 	}
 }
 
+/* Two tiles hop over to each other's place. */
+.trade {
+	z-index: 4;
+	transition: transform 0.24s cubic-bezier(0.45, 0, 0.3, 1);
+}
+
+.trade .face {
+	animation: trade 0.24s ease-in-out;
+}
+
+@keyframes trade {
+	50% {
+		transform: scale(1.14);
+	}
+}
+
 /* ============================================================ ice */
 
 .ice {
@@ -369,6 +385,18 @@
 
 .tile:has(.tap) {
 	z-index: 3;
+}
+
+/* Picked up for a swap: it stands out from the others until its partner is picked. */
+.tile.held {
+	z-index: 4;
+}
+
+.held .face,
+.held .tap {
+	scale: 1.12;
+	rotate: -4deg;
+	transition: scale 0.15s ease-out, rotate 0.15s ease-out;
 }
 
 @keyframes tap-ring {

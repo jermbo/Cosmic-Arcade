@@ -3,7 +3,7 @@
 	import type { TileSet } from '../app/tiles.ts';
 	import { POWER_WORDS } from '../core/modes.ts';
 	import { tileForOrder } from '../core/orders.ts';
-	import { canUse } from '../core/powers.ts';
+	import { canUse, slotsFor } from '../core/powers.ts';
 	import { GROW_GOALS, IN_STEP, POWERS } from '../core/tuning.ts';
 	import type { Game, Order, PowerId } from '../core/types.ts';
 	import CoinIcon from './CoinIcon.svelte';
@@ -21,7 +21,9 @@
 
 	let { game, set, aiming, onSend, onAim }: PanelProps = $props();
 
-	const places = Array.from({ length: POWERS.hand }, (_, i) => i);
+	/** Every slot, with the one that opens later. */
+	const places = Array.from({ length: slotsFor(POWERS.extraSlotAt) }, (_, i) => i);
+	const slots = $derived(slotsFor(game.top));
 	const usable = (power: PowerId) => game.boards[0].tiles.some((t) => canUse(power, game.boards[0], t));
 </script>
 
@@ -64,8 +66,10 @@
 					<Icon name={power} />
 					{POWER_WORDS[power].name}
 				</button>
+			{:else if place < slots}
+				<span class="power empty"><small>Make</small> <b>{POWERS.earnAt}+</b></span>
 			{:else}
-				<span class="power empty">Make {POWERS.earnAt}+</span>
+				<span class="power locked"><small>Opens at</small> <MiniTile value={POWERS.extraSlotAt} {set} /></span>
 			{/if}
 		{/each}
 	</div>

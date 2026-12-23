@@ -2,7 +2,7 @@
 
 export type Dir = 'up' | 'down' | 'left' | 'right';
 export type ModeId = 'classic' | 'orders' | 'grow' | 'frost' | 'twins' | 'wild';
-export type PowerId = 'wild' | 'bubble' | 'magnet';
+export type PowerId = 'wild' | 'bubble' | 'magnet' | 'swap';
 
 export interface Tile {
 	id: number;

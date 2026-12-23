@@ -227,24 +227,35 @@
 
 .powers {
 	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 10px;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 8px;
 }
 
+/* The icon sits above the name, so four fit on a small phone. */
 .power {
 	display: flex;
+	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	gap: 6px;
-	min-height: 48px;
-	padding: 4px 6px;
+	gap: 2px;
+	min-height: 56px;
+	padding: 4px;
 	border: var(--bw) solid var(--outline);
 	border-radius: var(--r);
 	background: var(--tile);
 	color: var(--tile-ink);
 	font-weight: 800;
-	font-size: 0.92rem;
+	font-size: 0.88rem;
+	line-height: 1.2;
 	box-shadow: var(--shadow);
+}
+
+.power small {
+	font-size: 0.75rem;
+}
+
+.power .mini {
+	font-size: 26px;
 }
 
 .power.wild,
@@ -260,6 +271,11 @@
 .power.magnet,
 .power-tag.magnet {
 	--tile: #ffb9b4;
+}
+
+.power.swap,
+.power-tag.swap {
+	--tile: #bfe6bd;
 }
 
 .power:disabled {
@@ -278,7 +294,14 @@
 	background: transparent;
 	color: var(--muted);
 	font-weight: 600;
-	font-size: 0.85rem;
+	box-shadow: none;
+}
+
+.power.locked {
+	border-color: transparent;
+	background: var(--surface-2);
+	color: var(--muted);
+	font-weight: 600;
 	box-shadow: none;
 }
 

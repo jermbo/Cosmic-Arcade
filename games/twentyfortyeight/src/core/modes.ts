@@ -65,7 +65,7 @@ export const MODES: Mode[] = [
 		name: 'Wild',
 		blurb: 'Big joins earn powers.',
 		hint: `Make a ${POWERS.earnAt} or more to earn a power.`,
-		rules: [`Each join that makes ${POWERS.earnAt} or more earns a power. You can hold ${POWERS.hand}.`, 'Tap a power, then tap a tile. Tap the power again to put it back.', 'Using a power is not a move, so no new tile comes in.', 'When the board is full, a power can still save you.'],
+		rules: [`Each join that makes ${POWERS.earnAt} or more earns a power. You can hold ${POWERS.slots}.`, `Make a ${POWERS.extraSlotAt} to open one more slot.`, 'Tap a power, then tap a tile. Tap the power again to put it back.', 'Using a power is not a move, so no new tile comes in.', 'When the board is full, a power can still save you.'],
 		boards: [{ rows: 4, cols: 4 }],
 	},
 ];
@@ -93,6 +93,12 @@ export const POWER_WORDS: Record<PowerId, PowerWords> = {
 		aim: 'Tap a tile to pop it off the board.',
 		what: 'Pops one tile off the board. It gives no points.',
 		tip: 'Use it on a small tile that is stuck in a bad spot.',
+	},
+	swap: {
+		name: 'Swap',
+		aim: 'Tap two tiles to trade their places.',
+		what: 'Two tiles trade places, from anywhere on the board.',
+		tip: 'Use it to put a big tile back in its corner.',
 	},
 	magnet: {
 		name: 'Magnet',

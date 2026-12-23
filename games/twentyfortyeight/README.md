@@ -14,16 +14,17 @@ Slide and join number tiles up to 2048 and past it. Classic, and five modes with
 
 ## The powers in Wild
 
-A join that makes 64 or more earns one power. The hand holds three. A big join with a full hand earns nothing. Powers come from a shuffled bag with one of each, so you see all three before one repeats.
+A join that makes 64 or more earns one power. The hand holds three, and four once the game has made a 512 (the new power can go straight into the new slot). A big join with a full hand earns nothing. Powers come from a shuffled bag with one of each, so you see all four before one repeats.
 
 | Power | What it does | Can be used on |
 | ----- | ------------ | -------------- |
 | Wild | Replaces a tile with a star. The star joins with the next number it meets and doubles it. Two stars don't join. | Any number |
 | Bubble | Removes one tile. No points. | Any tile, a star too |
+| Swap | Two tiles trade places, from anywhere on the board. Tap one, then the other. No points. | Two tiles that are different |
 | Magnet | Joins 2, 4 or 8 equal tiles into the one you tap, from anywhere on the board. Leftover tiles stay. Scores the new tile. | A number with a match on the board |
 
 - Using a power is not a move, so no new tile comes in.
-- A join made with a star can earn a power. A magnet join can't.
+- A join made with a star can earn a power. A magnet join can't, but it can open the fourth slot.
 - An undo brings a used power back.
 - The game goes on while a power in the hand can still be used.
 

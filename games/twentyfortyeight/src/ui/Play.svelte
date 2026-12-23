@@ -8,7 +8,7 @@
 	import { canUndo, isJammed, isOver, move, pickSide, sendTile, undo, usePower, wantsParty } from '../core/game.ts';
 	import { modeById, POWER_WORDS } from '../core/modes.ts';
 	import { orderFor, tileForOrder } from '../core/orders.ts';
-	import { canUse } from '../core/powers.ts';
+	import { canSwap, canUse, slotsFor } from '../core/powers.ts';
 	import { UNDOS } from '../core/tuning.ts';
 	import type { Dir, Game, Order, PowerId, Step, Tile } from '../core/types.ts';
 	import Board from './Board.svelte';
@@ -54,7 +54,11 @@
 
 	const mode = $derived(modeById(game.mode));
 	const over = $derived(isOver(game));
+	/** The place in the hand of the power that waits for a tile. */
 	let aiming = $state<number | null>(null);
+	const power = $derived(aiming === null ? undefined : game.powers?.hand[aiming]);
+	/** The first tile of a swap. */
+	let held = $state.raw<Tile | null>(null);
 	let sheet = $state<'none' | 'restart' | 'party' | 'end'>('none');
 	/** A short message under the board. */
 	let flash = $state('');
@@ -62,7 +66,7 @@
 	let gain = $state({ id: 0, points: 0 });
 
 	const note = $derived.by(() => {
-		const power = aiming === null ? undefined : game.powers?.hand[aiming];
+		if (held) return 'Now tap the tile to trade with.';
 		if (power) return POWER_WORDS[power].aim;
 		if (flash) return flash;
 		if (!over && isJammed(game) && !game.grow?.picking) return game.orders ? 'No slides left. Send a tile.' : 'No slides left. Use a power.';
@@ -101,13 +105,19 @@
 		stage.settle();
 	});
 
+	/** Lets go of the power, and of the tile picked for a swap. */
+	function putBack() {
+		aiming = null;
+		held = null;
+	}
+
 	/** Takes a new state: saves it and floats the points. Gives back the old one. */
 	function take(next: Game): Game {
 		const before = game;
 		const points = next.score - before.score;
 		if (points > 0) gain = { id: gain.id + 1, points };
 		game = next;
-		aiming = null;
+		putBack();
 		onSave(next);
 		return before;
 	}
@@ -120,11 +130,13 @@
 		const result = move(game, dir);
 		if (!result) return;
 		const before = take(result.game);
-		stage.slide(before, result.game, result.step, dir, () => soundOf(result.step));
+		stage.slide(before, result.game, result.step, dir, () => soundOf(result.step, openedSlot(before, result.game)));
 	}
 
+	const openedSlot = (before: Game, after: Game) => after.powers !== null && slotsFor(after.top) > slotsFor(before.top);
+
 	/** The sounds, buzzes and messages when the tiles land. */
-	function soundOf(step: Step) {
+	function soundOf(step: Step, opened: boolean) {
 		if (step.joins.length) {
 			const biggest = Math.max(...step.joins.map((j) => j.tile.value));
 			audio.playJoins(step.joins.map((j) => j.tile.value));
@@ -134,7 +146,7 @@
 		if (step.froze !== null) audio.play('freeze', { delay: 0.1 });
 		if (step.gained.length) {
 			audio.play('power', { delay: 0.12 });
-			say(`You earned a ${step.gained[0]}.`);
+			say(opened ? `You opened a slot and earned a ${step.gained[0]}.` : `You earned a ${step.gained[0]}.`);
 		}
 		if (step.inStep) {
 			audio.play('inStep');
@@ -177,22 +189,32 @@
 
 	function aim(place: number) {
 		audio.play('ui');
-		aiming = aiming === place ? null : place;
+		const next = aiming === place ? null : place;
+		putBack();
+		aiming = next;
 	}
 
 	function fire(tapped: Tile) {
 		stage.settle();
 		const tile = now(tapped);
-		const power = aiming === null ? undefined : game.powers?.hand[aiming];
 		if (aiming === null || !power || !tile) return;
-		const result = usePower(game, aiming, tile);
+		if (power === 'swap' && (!held || held.id === tile.id)) {
+			audio.play('ui');
+			held = held ? null : tile;
+			return;
+		}
+		const used = power;
+		const first = held;
+		const result = usePower(game, aiming, tile, first ?? undefined);
 		if (!result) return;
 		const before = take(result.game);
-		const sound: Record<PowerId, Sfx> = { wild: 'wild', bubble: 'bubble', magnet: 'magnet' };
-		audio.play(sound[power]);
+		const sound: Record<PowerId, Sfx> = { wild: 'wild', bubble: 'bubble', magnet: 'magnet', swap: 'swap' };
+		audio.play(sound[used]);
 		audio.buzz(18);
+		if (openedSlot(before, result.game)) say('You opened a new slot.');
 		const then = () => checkSheets(END_WAIT_MS);
-		if (result.made) stage.pull(before, result.game, result.gone, result.made, then);
+		if (first) stage.trade(before, result.game, [first.id, tile.id], then);
+		else if (result.made) stage.pull(before, result.game, result.gone, result.made, then);
 		else stage.leave(before, result.game, tile.id, 'pop', then);
 	}
 
@@ -207,10 +229,10 @@
 	}
 
 	function tapLabel(tile: Tile): string | undefined {
-		if (aiming !== null) {
-			const power = game.powers?.hand[aiming];
-			return power && canUse(power, game.boards[0], tile) ? `Use ${power} on ${tile.wild ? 'the wild tile' : tile.value}` : undefined;
-		}
+		const name = tile.wild ? 'the wild tile' : `the ${tile.value}`;
+		if (held?.id === tile.id) return `Put ${name} back`;
+		if (held) return canSwap(held, tile) ? `Trade with ${name}` : undefined;
+		if (power) return canUse(power, game.boards[0], tile) ? `Use ${power} on ${name}` : undefined;
 		return orderFor(game, tile) ? `Send the ${tile.value}` : undefined;
 	}
 	const tapTile = (tile: Tile) => (aiming === null ? send(tile) : fire(tile));
@@ -225,6 +247,7 @@
 		if (sheet === 'restart') sheet = 'none';
 		else if (sheet === 'party') endParty();
 		else if (sheet === 'end') onFinish(game, false);
+		else if (held) held = null;
 		else if (aiming !== null) aiming = null;
 		else return false;
 		return true;
@@ -244,7 +267,7 @@
 			if (game.grow?.picking && !e.repeat) grow(KEYS[key]);
 			else go(KEYS[key]);
 		} else if (key === 'z' || key === 'u') back();
-		else if (/^[1-3]$/.test(key)) {
+		else if (/^[1-4]$/.test(key)) {
 			const place = Number(key) - 1;
 			if (game.orders?.open[place]) sendOrder(game.orders.open[place]);
 			else if (game.powers?.hand[place]) aim(place);
@@ -279,7 +302,7 @@
 		<div class="stage">
 			<div class={`boards${stage.boards.length > 1 ? ' two' : ''}`}>
 				{#each stage.boards as board, i (i)}
-					<Board {board} {set} {tapLabel} onTap={tapTile}>
+					<Board {board} {set} held={held?.id} {tapLabel} onTap={tapTile}>
 						{#if game.grow?.picking}<SidePicker onPick={grow} />{/if}
 					</Board>
 				{/each}

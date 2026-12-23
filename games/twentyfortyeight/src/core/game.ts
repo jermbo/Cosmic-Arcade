@@ -3,7 +3,7 @@ import { biggest, canSlide, emptyCells, growBoard, slideBoard } from './board.ts
 import { crackIce, freezeOne } from './frost.ts';
 import { modeById } from './modes.ts';
 import { fillOrders, orderFor } from './orders.ts';
-import { applyPower, canUse, earnPowers } from './powers.ts';
+import { applyPower, canSwap, canUse, earnPowers, slotsFor, swapTiles } from './powers.ts';
 import { Dice } from './rng.ts';
 import { FOUR_CHANCE, FROST, GROW_GOALS, IN_STEP, PARTY_TILE, START_TILES, UNDOS } from './tuning.ts';
 import type { Board, Dir, Game, ModeId, Moment, PowerId, Step, Tile } from './types.ts';
@@ -105,7 +105,9 @@ export function move(game: Game, dir: Dir): { game: Game; step: Step } | null {
 		}
 	}
 
-	const earned = game.powers ? earnPowers(game.powers, joins, dice) : null;
+	// A join that opens the extra slot can fill it at once.
+	const slots = slotsFor(Math.max(game.top, ...joins.map((j) => j.tile.value)));
+	const earned = game.powers ? earnPowers(game.powers, joins, slots, dice) : null;
 
 	const next = checkGoals({
 		...game,
@@ -155,12 +157,13 @@ export function pickSide(game: Game, side: Dir): Game {
 	return checkGoals(grown);
 }
 
-/** Wild: uses the power in one place of the hand on a tile. */
-export function usePower(game: Game, place: number, tile: Tile): { game: Game; gone: number[]; made: Tile | null } | null {
+/** Wild: uses the power in one place of the hand on a tile. A swap needs the `other` tile too. */
+export function usePower(game: Game, place: number, tile: Tile, other?: Tile): { game: Game; gone: number[]; made: Tile | null } | null {
 	const power = game.powers?.hand[place];
 	const [board] = game.boards;
 	if (!game.powers || !power || !canUse(power, board, tile)) return null;
-	const result = applyPower(power, board, tile, game.nextId);
+	if (power === 'swap' && !(other && canSwap(tile, other))) return null;
+	const result = power === 'swap' ? swapTiles(board, tile, other!) : applyPower(power, board, tile, game.nextId);
 	const next = checkGoals({
 		...game,
 		boards: [result.board],

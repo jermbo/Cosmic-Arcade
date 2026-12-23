@@ -6,7 +6,7 @@
 import type { Board, Dir, Game, Slide, Step, Tile } from '../core/types.ts';
 
 /** How a tile shows itself in this moment. Each one is a class in board.css. */
-export type Mark = '' | 'spawn' | 'join' | 'go-x' | 'go-y' | 'land-x' | 'land-y' | 'freeze' | 'crack' | 'leave' | 'pop';
+export type Mark = '' | 'spawn' | 'join' | 'go-x' | 'go-y' | 'land-x' | 'land-y' | 'freeze' | 'crack' | 'leave' | 'pop' | 'trade';
 
 export interface ViewTile extends Tile {
 	mark: Mark;
@@ -21,6 +21,8 @@ type Marks = Map<number, Mark>;
 const SLIDE_MS = 105;
 const LEAVE_MS = 260;
 const PULL_MS = 170;
+/** The same time is in board.css, at .trade. */
+const TRADE_MS = 260;
 
 const viewOf = (boards: Board[], marks: Marks = new Map()): ViewBoard[] =>
 	boards.map((b) => ({ ...b, tiles: b.tiles.map((t) => ({ ...t, mark: marks.get(t.id) ?? '' })) }));
@@ -83,6 +85,11 @@ export class Stage {
 	/** A tile flies off (an order) or pops (a bubble). */
 	leave(before: Game, after: Game, id: number, how: 'leave' | 'pop', then: () => void) {
 		this.play(viewOf(before.boards, new Map([[id, how]])), LEAVE_MS, after, new Map(), then);
+	}
+
+	/** Two tiles change places. */
+	trade(before: Game, after: Game, ids: [number, number], then: () => void) {
+		this.play(viewOf(after.boards, new Map(ids.map((id) => [id, 'trade']))), TRADE_MS, after, new Map(), then);
 	}
 
 	/** Tiles run to one spot and become a new tile (the magnet, and the wild power). */

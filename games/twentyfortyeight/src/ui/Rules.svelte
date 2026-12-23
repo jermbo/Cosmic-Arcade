@@ -39,6 +39,6 @@
 		<h2>Coins</h2>
 		<p>When a game ends, your biggest tile pays Coins: {smallest.coins} for a {smallest.atLeast}, up to {party.coins} for a 2048, and more above that. Orders pay a little extra. Spend them on themes and tile colors.</p>
 		<h2>Keys</h2>
-		<p>Arrows or WASD slide. Z undoes. 1, 2 and 3 send an order or pick a power. Esc goes back.</p>
+		<p>Arrows or WASD slide. Z undoes. 1 to 4 send an order or pick a power. Esc goes back.</p>
 	</section>
 </Screen>

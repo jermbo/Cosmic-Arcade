@@ -1,6 +1,5 @@
 /** Boards that are nearly at the good part, for the secret lab. No waiting for the first 2048. */
 import { newGame } from './game.ts';
-import { POWERS } from './tuning.ts';
 import type { Board, Game, ModeId } from './types.ts';
 
 /** Fills a board with big tiles in a snake, so a few good moves chain up. */
@@ -14,9 +13,18 @@ function stacked(board: Board, values: number[], firstId: number): Board {
 	return { ...board, tiles };
 }
 
+/** Close to 2048, unless the good part of the mode comes sooner. */
+const START: Partial<Record<ModeId, number[]>> = {
+	grow: [16, 8, 4, 4],
+	twins: [256, 128, 64, 32, 16, 8, 4],
+	// Close to the 512 that opens the extra slot.
+	wild: [256, 128, 64, 32, 16, 8, 4, 2],
+};
+const NEAR_2048 = [1024, 512, 256, 128, 64, 32, 16, 8, 4, 2];
+
 export function headStart(mode: ModeId): Game {
 	const game = newGame(mode);
-	const values = mode === 'grow' ? [16, 8, 4, 4] : mode === 'twins' ? [256, 128, 64, 32, 16, 8, 4] : [1024, 512, 256, 128, 64, 32, 16, 8, 4, 2];
+	const values = START[mode] ?? NEAR_2048;
 	const boards = game.boards.map((b, i) => stacked(b, values, game.nextId + i * values.length));
 	return {
 		...game,
@@ -24,6 +32,6 @@ export function headStart(mode: ModeId): Game {
 		nextId: game.nextId + boards.length * values.length,
 		top: Math.max(...values),
 		frost: game.frost && { in: 3 },
-		powers: game.powers && { ...game.powers, hand: [...POWERS.bag] },
+		powers: game.powers && { ...game.powers, hand: ['swap', 'wild'] },
 	};
 }

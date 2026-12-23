@@ -44,8 +44,9 @@ export const IN_STEP = 2;
 export const POWERS = {
 	/** A join that makes this or more earns a power. */
 	earnAt: 64,
-	/** Powers in hand at most. */
-	hand: 3,
+	/** Powers you can hold, and the tile that opens one more slot. */
+	slots: 3,
+	extraSlotAt: 512,
 	/** One bag of powers, shuffled. When it is empty, a new one is shuffled. */
-	bag: ['wild', 'bubble', 'magnet'] as PowerId[],
+	bag: ['wild', 'bubble', 'magnet', 'swap'] as PowerId[],
 };

@@ -6,9 +6,9 @@ import { growBoard, slideBoard, tileAt } from '../src/core/board.ts';
 import { crackIce, freezeOne } from '../src/core/frost.ts';
 import { canUndo, isOver, move, newGame, pickSide, sendTile, undo, usePower } from '../src/core/game.ts';
 import { MODE_IDS } from '../src/core/modes.ts';
-import { applyPower, canUse } from '../src/core/powers.ts';
+import { applyPower, canUse, slotsFor } from '../src/core/powers.ts';
 import { Dice } from '../src/core/rng.ts';
-import { FROST, GROW_GOALS, UNDOS } from '../src/core/tuning.ts';
+import { FROST, GROW_GOALS, POWERS, UNDOS } from '../src/core/tuning.ts';
 import type { Board, Dir, Game } from '../src/core/types.ts';
 import { playOut } from './bot.ts';
 
@@ -77,6 +77,29 @@ const tests: Record<string, () => void> = {
 		assert.equal(tileAt(out.board, 1, 1)!.value, 16);
 		assert.equal(out.board.tiles.filter((t) => t.value === 8).length, 1);
 		assert.equal(canUse('magnet', board, tileAt(board, 1, 0)!), false);
+	},
+	'a swap trades two tiles and is not a move'() {
+		const board = boardOf([[8, 0, 'w'], [2, 8, 4]]);
+		const game: Game = { ...newGame('wild', 1), boards: [board], nextId: 100, powers: { hand: ['swap'], bag: [] } };
+		const at = (row: number, col: number) => tileAt(board, row, col)!;
+		assert.equal(usePower(game, 0, at(0, 0)), null, 'it needs two tiles');
+		assert.equal(usePower(game, 0, at(0, 0), at(0, 0)), null, 'not the same tile twice');
+		assert.equal(usePower(game, 0, at(0, 0), at(1, 1)), null, 'two equal tiles would change nothing');
+		const used = usePower(game, 0, at(0, 2), at(1, 0))!.game;
+		assert.deepEqual(show(used.boards[0]), [[8, 0, 2], ['w', 8, 4]]);
+		assert.deepEqual([used.powers!.hand.length, used.moves, used.score], [0, game.moves, game.score]);
+		checkBoards(used);
+		assert.deepEqual(show(undo(used).boards[0]), show(board));
+	},
+	'the big tile opens one more slot, and can fill it at once'() {
+		const half = POWERS.extraSlotAt / 2;
+		const full: Game['powers'] = { hand: ['wild', 'bubble', 'magnet'], bag: ['swap'] };
+		const start = (value: number): Game => ({ ...newGame('wild', 1), boards: [boardOf([[value, value, 0, 0], [0, 0, 0, 0]])], top: value, nextId: 100, powers: full });
+		const small = move(start(half / 2), 'left')!.game;
+		assert.deepEqual([slotsFor(small.top), small.powers!.hand.length], [POWERS.slots, POWERS.slots]);
+		const big = move(start(half), 'left')!.game;
+		assert.deepEqual([slotsFor(big.top), big.powers!.hand], [POWERS.slots + 1, ['wild', 'bubble', 'magnet', 'swap']]);
+		assert.equal(slotsFor(undo(big).top), POWERS.slots);
 	},
 	'the board grows on the chosen side'() {
 		const board = boardOf([[2, 4], [8, 16]]);

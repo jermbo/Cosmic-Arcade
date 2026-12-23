@@ -26,18 +26,19 @@ So there's a plain Classic board, the way you remember it. Then I started asking
 | Grow | You start on a tiny 3×3 board. Make 32, 128 and 512 to add a row or a column on the side you pick. |
 | Frost | Every few moves a tile freezes in place. Join two tiles beside it to crack the ice. |
 | Twins | Two boards, and one swipe moves both. Join on both at once for double points. |
-| Wild | Joins of 64 or more earn powers: Wild, Bubble and Magnet. |
+| Wild | Joins of 64 or more earn powers: Wild, Bubble, Swap and Magnet. |
 
 Each mode keeps its own board, so you can stop halfway through one and go play another. You get three undos in every game.
 
 ## Powers in Wild
 
-You can hold three. Tap a power, then tap a tile. It doesn't count as a move, so no new tile comes in.
+You can hold three, and making a 512 opens a fourth slot. Tap a power, then tap a tile. It doesn't count as a move, so no new tile comes in.
 
 | Power | What it does | Good for |
 | ----- | ------------ | -------- |
 | Wild | Turns a tile into a star. It joins with the next number it meets and doubles it. | A small tile next to your biggest one |
 | Bubble | Pops one tile off the board. | A small tile stuck in a bad spot |
+| Swap | Two tiles trade places, from anywhere on the board. | A big tile that slipped out of its corner |
 | Magnet | Pulls tiles with the same number into the one you tap, from anywhere on the board. Two 8s make a 16, four make a 32. | Matching tiles that are far apart |
 
 ## Shop
@@ -51,4 +52,4 @@ Works offline after your first visit. To keep it as an app, tap **Install** on t
 ## Controls
 
 - **Touch or mouse:** swipe anywhere on the play screen. Tap a glowing tile to send it.
-- **Keyboard:** arrows or WASD slide, Z undoes, 1 to 3 send an order or pick a power, Esc goes back.
+- **Keyboard:** arrows or WASD slide, Z undoes, 1 to 4 send an order or pick a power, Esc goes back.
