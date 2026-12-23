@@ -1,13 +1,25 @@
 {
 	"name": "twentyfortyeight",
 	"private": true,
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"type": "module",
 	"scripts": {
 		"dev": "vite --open --host --port 4026",
-		"build": "vite build",
+		"build": "npm test && npm run check && vite build",
 		"preview": "vite preview",
-		"check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json"
+		"check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json",
+		"test": "node scripts/test-rules.ts",
+		"sim": "node scripts/sim.ts",
+		"icons": "node scripts/make-icons.ts"
+	},
+	"arcade": {
+		"engine": "svelte",
+		"outDir": "dist",
+		"installable": true
+	},
+	"dependencies": {
+		"@arcade/app-life": "1.0.0",
+		"@arcade/cozy-kit": "1.0.0"
 	},
 	"devDependencies": {
 		"@sveltejs/vite-plugin-svelte": "^7.3.3",

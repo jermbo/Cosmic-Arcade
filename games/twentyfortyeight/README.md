@@ -1,47 +1,23 @@
-# Svelte + TS + Vite
+# 2048
 
-This template should help get you started developing with Svelte and TypeScript in Vite.
+Slide and join number tiles up to 2048 and past it. Classic, and five modes with a twist: Orders, Grow, Frost, Twins and Wild.
 
-## Recommended IDE Setup
+| Folder | Job |
+| ------ | --- |
+| `src/core` | The rules, with no screen code. `game.ts` takes an action and returns the new game and what happened. `board.ts` slides one board. `orders.ts`, `frost.ts` and `powers.ts` hold the special part of a mode. |
+| `src/core/modes.ts` | The modes as data: names, words, starting boards. |
+| `src/core/tuning.ts` | Every number that changes how a mode feels. |
+| `src/app` | Saves, sound, the shop, tile colors (`tiles.ts`) and the PWA setup. |
+| `src/ui` | Svelte screens. `stage.svelte.ts` plays each change: tiles travel first, then the new state pops in. `swipe.ts` reads the finger. |
+| `src/styles` | `board.css` (tiles and how they move), `play.css`, `menus.css`. |
+| `scripts` | `test-rules.ts` checks the rules. `sim.ts` lets a bot play every mode. `make-icons.ts` draws the app icons. |
 
-[VS Code](https://code.visualstudio.com/) + [Svelte](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode).
+## Tune a mode
 
-## Need an official Svelte framework?
+Change a number in `src/core/tuning.ts`, then run `npm run sim -w twentyfortyeight`. It prints how many moves a careful bot lasts in each mode (shortest / middle / longest) and its biggest tiles.
 
-Check out [SvelteKit](https://github.com/sveltejs/kit#readme), which is also powered by Vite. Deploy anywhere with its serverless-first approach and adapt to various platforms, with out of the box support for TypeScript, SCSS, and Less, and easily-added support for mdsvex, GraphQL, PostCSS, Tailwind CSS, and more.
+## The lab
 
-## Technical considerations
+Tap the 2048 logo on the title seven times, fast. The lab starts any mode close to the good part, and hands out Coins.
 
-**Why use this over SvelteKit?**
-
-- It brings its own routing solution which might not be preferable for some users.
-- It is first and foremost a framework that just happens to use Vite under the hood, not a Vite app.
-
-This template contains as little as possible to get started with Vite + TypeScript + Svelte, while taking into account the developer experience with regards to HMR and intellisense. It demonstrates capabilities on par with the other `create-vite` templates and is a good starting point for beginners dipping their toes into a Vite + Svelte project.
-
-Should you later need the extended capabilities and extensibility provided by SvelteKit, the template has been structured similarly to SvelteKit so that it is easy to migrate.
-
-**Why `global.d.ts` instead of `compilerOptions.types` inside `jsconfig.json` or `tsconfig.json`?**
-
-Setting `compilerOptions.types` shuts out all other types not explicitly listed in the configuration. Using triple-slash references keeps the default TypeScript setting of accepting type information from the entire workspace, while also adding `svelte` and `vite/client` type information.
-
-**Why include `.vscode/extensions.json`?**
-
-Other templates indirectly recommend extensions via the README, but this file allows VS Code to prompt the user to install the recommended extension upon opening the project.
-
-**Why enable `allowJs` in the TS template?**
-
-While `allowJs: false` would indeed prevent the use of `.js` files in the project, it does not prevent the use of JavaScript syntax in `.svelte` files. In addition, it would force `checkJs: false`, bringing the worst of both worlds: not being able to guarantee the entire codebase is TypeScript, and also having worse typechecking for the existing JavaScript. In addition, there are valid use cases in which a mixed codebase may be relevant.
-
-**Why is HMR not preserving my local component state?**
-
-HMR state preservation comes with a number of gotchas! It has been disabled by default in both `svelte-hmr` and `@sveltejs/vite-plugin-svelte` due to its often surprising behavior. You can read the details [here](https://github.com/rixo/svelte-hmr#svelte-hmr).
-
-If you have state that's important to retain within a component, consider creating an external store which would not be replaced by HMR.
-
-```ts
-// store.ts
-// An extremely simple external store
-import { writable } from 'svelte/store'
-export default writable(0)
-```
+The look comes from the cozy kit (`games/cozy-kit`).

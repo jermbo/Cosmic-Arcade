@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0ae"/><stop offset="0.5" stop-color="#ffc93c"/><stop offset="1" stop-color="#f09a1c"/></linearGradient></defs><rect x="8" y="8" width="496" height="496" rx="112" fill="#f6efe3"/><g transform="translate(256 256) scale(1.02) translate(-256 -262)"><g transform="translate(76 76)">
+			<rect y="12" width="172" height="172" rx="42" fill="#5a3c1e" fill-opacity="0.28"/>
+			<rect width="172" height="172" rx="42" fill="#fbbc37"/>
+			<path d="M 42 7 H 130" stroke="#fff" stroke-opacity="0.5" stroke-width="8" stroke-linecap="round"/>
+			<path transform="translate(14 16) scale(1.44)" d="M 32 38 C 32 18 68 18 68 38 C 68 52 34 62 32 78 L 70 78" fill="none" stroke="#2b2430" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+		</g><g transform="translate(264 76)">
+			<rect y="12" width="172" height="172" rx="42" fill="#5a3c1e" fill-opacity="0.28"/>
+			<rect width="172" height="172" rx="42" fill="#f6914a"/>
+			<path d="M 42 7 H 130" stroke="#fff" stroke-opacity="0.5" stroke-width="8" stroke-linecap="round"/>
+			<path transform="translate(14 16) scale(1.44)" d="M 50 22 C 26 22 26 78 50 78 C 74 78 74 22 50 22 Z" fill="none" stroke="#2b2430" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+		</g><g transform="translate(76 264)">
+			<rect y="12" width="172" height="172" rx="42" fill="#5a3c1e" fill-opacity="0.28"/>
+			<rect width="172" height="172" rx="42" fill="#fd4f48"/>
+			<path d="M 42 7 H 130" stroke="#fff" stroke-opacity="0.5" stroke-width="8" stroke-linecap="round"/>
+			<path transform="translate(14 16) scale(1.44)" d="M 60 78 L 60 22 L 28 62 L 74 62" fill="none" stroke="#2b2430" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+		</g><g transform="translate(264 264)">
+			<rect y="12" width="172" height="172" rx="42" fill="#5a3c1e" fill-opacity="0.28"/>
+			<rect width="172" height="172" rx="42" fill="url(#gold)"/>
+			<path d="M 42 7 H 130" stroke="#fff" stroke-opacity="0.5" stroke-width="8" stroke-linecap="round"/>
+			<path transform="translate(14 16) scale(1.44)" d="M 50 49 C 30 49 30 22 50 22 C 70 22 70 49 50 49 C 26 49 26 78 50 78 C 74 78 74 49 50 49 Z" fill="none" stroke="#2b2430" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+		</g></g></svg>

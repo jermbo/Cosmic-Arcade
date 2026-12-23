@@ -50,6 +50,11 @@
       "name": "perigee",
       "url": "http://localhost:4023",
       "port": 4023
+    },
+    {
+      "name": "twentyfortyeight",
+      "url": "http://localhost:4026",
+      "port": 4026
     }
   ]
 }

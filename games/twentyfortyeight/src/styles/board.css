@@ -1,0 +1,429 @@
+/*
+ * The board and its tiles. Every size comes from --cell, the side of one tile.
+ * It is registered, so the browser works it out once on the board, the tiles inherit it
+ * as a length, and it can change smoothly when a board grows.
+ */
+@property --cell {
+	syntax: '<length>';
+	inherits: true;
+	initial-value: 60px;
+}
+
+:root {
+	--tile-ink: #2b2430;
+	--tile-shade: rgb(60 40 30 / 0.26);
+	--gold: #ffd257;
+}
+
+[data-tone='dark'] {
+	--tile-shade: rgb(0 0 0 / 0.5);
+}
+
+[data-style='bold'] {
+	--tile-shade: var(--stroke);
+}
+
+.stage {
+	container: stage / size;
+	min-height: 0;
+	display: grid;
+	place-items: center;
+}
+
+.boards {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	--room-w: 100cqw;
+	--room-h: 100cqh;
+}
+
+.boards.two {
+	--room-h: (100cqh - 14px) / 2;
+}
+
+/* Two boards sit side by side when there is more width than height. */
+@container stage (min-aspect-ratio: 11 / 10) {
+	.boards.two {
+		flex-direction: row;
+		--room-w: (100cqw - 14px) / 2;
+		--room-h: 100cqh;
+	}
+}
+
+.board {
+	--gap: 9px;
+	/* The outline and the hard shadow of Bold count as room too. */
+	--pad: 10px;
+	--frame: calc(2 * var(--pad) + 2 * var(--bw) + 6px);
+	--cell: min((var(--room-w) - var(--frame) - (var(--cols) - 1) * var(--gap)) / var(--cols), (var(--room-h) - var(--frame) - (var(--rows) - 1) * var(--gap)) / var(--rows), 124px);
+	position: relative;
+	box-sizing: content-box;
+	width: calc(var(--cols) * var(--cell) + (var(--cols) - 1) * var(--gap));
+	height: calc(var(--rows) * var(--cell) + (var(--rows) - 1) * var(--gap));
+	padding: var(--pad);
+	border: var(--bw) solid var(--outline);
+	border-radius: calc(var(--cell) * 0.2 + var(--pad));
+	background: var(--board);
+	box-shadow: var(--shadow);
+	transition: --cell 0.35s cubic-bezier(0.3, 1.2, 0.5, 1);
+}
+
+.cells {
+	display: grid;
+	grid-template-columns: repeat(var(--cols), var(--cell));
+	grid-auto-rows: var(--cell);
+	gap: var(--gap);
+}
+
+.cells span {
+	border-radius: calc(var(--cell) * 0.2);
+	background: var(--well);
+	box-shadow: inset 0 2px 0 var(--edge);
+}
+
+.tiles {
+	position: absolute;
+	inset: var(--pad);
+}
+
+/* ============================================================ a tile */
+
+.tile {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: var(--cell);
+	height: var(--cell);
+	transform: translate(calc(var(--col) * (var(--cell) + var(--gap))), calc(var(--row) * (var(--cell) + var(--gap))));
+	transition: transform 0.105s cubic-bezier(0.3, 0.2, 0.4, 1);
+}
+
+.face {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	border: var(--bw) solid var(--outline);
+	border-radius: calc(var(--cell) * 0.2);
+	background: var(--tile);
+	color: var(--tile-ink);
+	box-shadow:
+		calc(3px * var(--sx)) 3px 0 var(--tile-shade),
+		inset 0 3px 0 rgb(255 255 255 / 0.42),
+		inset 0 -3px 0 rgb(0 0 0 / 0.07);
+	font-family: var(--font-display);
+	font-weight: var(--display-weight);
+	letter-spacing: var(--display-spacing);
+	font-size: calc(var(--cell) * min(0.5, 1.5 / (var(--digits) + 0.7)));
+	line-height: 1;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+[data-style='bold'] .face {
+	font-size: calc(var(--cell) * min(0.42, 1.2 / (var(--digits) + 0.5)));
+}
+
+.face b {
+	position: relative;
+	font-weight: inherit;
+}
+
+.gold {
+	z-index: 2;
+}
+
+.night {
+	--tile-ink: var(--gold);
+	z-index: 2;
+}
+
+.night .face,
+.mini.night {
+	box-shadow:
+		calc(3px * var(--sx)) 3px 0 var(--tile-shade),
+		inset 0 0 0 3px var(--gold);
+}
+
+.is-wild {
+	--tile: linear-gradient(135deg, #ffc9d6, #ffe7a3 28%, #bff3cd 52%, #b9dcff 76%, #dcc6ff);
+}
+
+.is-wild .icon {
+	width: 62%;
+	height: 62%;
+}
+
+.is-wild .icon path {
+	fill: rgb(255 255 255 / 0.75);
+}
+
+/* ============================================================ how a tile moves */
+
+.go-x .face {
+	transform: scale(1.07, 0.94);
+	transition: transform 0.06s ease-out;
+}
+
+.go-y .face {
+	transform: scale(0.94, 1.07);
+	transition: transform 0.06s ease-out;
+}
+
+.land-x .face {
+	animation: land-x 0.2s ease-out;
+}
+
+.land-y .face {
+	animation: land-y 0.2s ease-out;
+}
+
+@keyframes land-x {
+	0% {
+		transform: scale(1.07, 0.94);
+	}
+	40% {
+		transform: scale(0.92, 1.05);
+	}
+}
+
+@keyframes land-y {
+	0% {
+		transform: scale(0.94, 1.07);
+	}
+	40% {
+		transform: scale(1.05, 0.92);
+	}
+}
+
+.spawn .face {
+	animation: spawn 0.2s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+	animation-delay: 0.03s;
+}
+
+@keyframes spawn {
+	from {
+		transform: scale(0.2);
+		opacity: 0;
+	}
+}
+
+.tile.join {
+	z-index: 1;
+}
+
+.join .face {
+	animation: join 0.26s ease-out;
+}
+
+@keyframes join {
+	0% {
+		transform: scale(0.86);
+	}
+	45% {
+		transform: scale(1.16);
+	}
+}
+
+/* A big join sends out a ring in its own color. */
+.ring {
+	position: absolute;
+	inset: 0;
+	border-radius: calc(var(--cell) * 0.24);
+	background: var(--tile);
+	animation: ring 0.45s ease-out forwards;
+}
+
+@keyframes ring {
+	from {
+		opacity: 0.7;
+	}
+	to {
+		transform: scale(1.7);
+		opacity: 0;
+	}
+}
+
+/* An order flies up and away. */
+.tile.leave {
+	z-index: 5;
+}
+
+.leave .face {
+	animation: leave 0.26s cubic-bezier(0.5, -0.3, 0.8, 0.6) forwards;
+}
+
+@keyframes leave {
+	to {
+		transform: translateY(-160%) rotate(10deg) scale(0.6);
+		opacity: 0;
+	}
+}
+
+.pop .face {
+	animation: pop 0.22s ease-out forwards;
+}
+
+@keyframes pop {
+	50% {
+		transform: scale(1.22);
+		opacity: 0.8;
+	}
+	to {
+		transform: scale(0.3);
+		opacity: 0;
+	}
+}
+
+/* ============================================================ ice */
+
+.ice {
+	position: absolute;
+	inset: calc(-1 * var(--bw));
+	width: calc(100% + 2 * var(--bw));
+	height: calc(100% + 2 * var(--bw));
+	border-radius: calc(var(--cell) * 0.2);
+	box-shadow: inset 0 0 0 3px rgb(236 249 255 / 0.95);
+}
+
+.ice-body {
+	fill: rgb(176 222 255 / 0.55);
+}
+
+.ice-light {
+	fill: rgb(255 255 255 / 0.3);
+}
+
+.ice-edge {
+	fill: none;
+	stroke: rgb(255 255 255 / 0.85);
+	stroke-width: 2;
+	vector-effect: non-scaling-stroke;
+}
+
+.ice.thick {
+	box-shadow: inset 0 0 0 6px rgb(236 249 255 / 0.95);
+}
+
+.ice.thick .ice-body {
+	fill: rgb(150 208 255 / 0.68);
+}
+
+.freeze .face {
+	animation: freeze 0.4s ease-out;
+}
+
+@keyframes freeze {
+	0% {
+		transform: scale(1.12);
+	}
+	30% {
+		transform: scale(0.95) rotate(-2deg);
+	}
+	60% {
+		transform: rotate(2deg);
+	}
+}
+
+.crack .face {
+	animation: freeze 0.3s ease-out;
+}
+
+.shard {
+	position: absolute;
+	top: 40%;
+	left: 40%;
+	width: 20%;
+	height: 20%;
+	background: #d4efff;
+	clip-path: polygon(50% 0, 100% 70%, 20% 100%);
+	animation: shard 0.5s ease-out forwards;
+	--turn: calc(var(--i) * 60deg);
+}
+
+@keyframes shard {
+	from {
+		transform: rotate(var(--turn)) translateY(0);
+	}
+	to {
+		transform: rotate(var(--turn)) translateY(calc(var(--cell) * -0.85)) scale(0.3);
+		opacity: 0;
+	}
+}
+
+/* ============================================================ tapping a tile */
+
+.tap {
+	position: absolute;
+	inset: 0;
+	padding: 0;
+	border: 0;
+	border-radius: calc(var(--cell) * 0.2);
+	background: transparent;
+	/* 4px at most: two rings fit in the gap between two tiles. */
+	box-shadow: 0 0 0 1.5px var(--surface), 0 0 0 4px var(--accent);
+	animation: tap-ring 0.7s ease-in-out 3;
+}
+
+.tile:has(.tap) {
+	z-index: 3;
+}
+
+@keyframes tap-ring {
+	50% {
+		transform: scale(1.06);
+	}
+}
+
+/* ============================================================ picking a side */
+
+.side-picker {
+	position: absolute;
+	inset: 0;
+	z-index: 6;
+	display: grid;
+	place-items: center;
+	border-radius: inherit;
+	background: color-mix(in srgb, var(--board) 62%, transparent);
+	animation: fade-in 0.25s ease backwards;
+}
+
+.side-picker p {
+	margin: 0;
+	padding: 6px 14px;
+	border-radius: 999px;
+	background: var(--surface);
+	font-weight: 800;
+}
+
+.side {
+	position: absolute;
+	display: grid;
+	place-items: center;
+	width: 56px;
+	height: 56px;
+	padding: 0;
+	border: var(--bw) solid var(--outline);
+	border-radius: 50%;
+	background: var(--accent);
+	color: var(--accent-ink);
+	box-shadow: var(--shadow);
+}
+
+.side.up {
+	top: 8px;
+}
+
+.side.down {
+	bottom: 8px;
+}
+
+.side.left {
+	left: 8px;
+}
+
+.side.right {
+	right: 8px;
+}
