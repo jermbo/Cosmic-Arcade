@@ -1,14 +1,20 @@
 {
 	"name": "lantern-and-ledger",
 	"private": true,
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"type": "module",
 	"scripts": {
 		"dev": "vite --open --host --port 4027",
-		"build": "tsc && vite build",
-		"preview": "vite preview"
+		"build": "npm test && tsc && vite build",
+		"preview": "vite preview",
+		"test": "node scripts/test-rules.ts"
+	},
+	"dependencies": {
+		"@arcade/app-life": "1.0.0",
+		"three": "0.187.0"
 	},
 	"devDependencies": {
+		"@types/three": "^0.186.0",
 		"typescript": "7.1.2",
 		"vite": "8.4.5"
 	}

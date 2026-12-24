@@ -1,13 +1,22 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>lantern-and-ledger</title>
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+	<head>
+		<meta charset="UTF-8" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+		<meta name="theme-color" content="#0b0d0c" />
+		<meta name="description" content="Explore a ruin by lantern light, then sell what you found in your shop at night." />
+		<title>Lantern &amp; Ledger</title>
+	</head>
+	<body>
+		<div class="device" data-seam="none">
+			<main class="view">
+				<canvas class="view__canvas" aria-label="What you see by lantern light"></canvas>
+				<p class="view__line" role="status"></p>
+			</main>
+			<div class="hinge" aria-hidden="true"></div>
+			<section class="panel" aria-label="Your table"><div class="table"></div></section>
+		</div>
+		<script type="module" src="/src/main.ts"></script>
+	</body>
 </html>
