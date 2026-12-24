@@ -7,17 +7,18 @@
 	},
 	"scripts": {
 		"dev": "npm run publish-games && astro dev --open --port 4000",
+		"dev:site": "astro dev --open --port 4000",
 		"build": "npm run publish-games && astro build",
 		"preview": "astro preview",
 		"astro": "astro",
 		"check": "astro check",
+		"test": "node --test \"src/**/*.test.ts\"",
 		"publish-games": "node scripts/publish-games.js"
 	},
 	"dependencies": {
 		"@fontsource/jetbrains-mono": "5.3.0",
 		"@fontsource/sora": "5.3.0",
-		"astro": "7.4.5",
-		"three": "0.187.0"
+		"astro": "7.4.5"
 	},
 	"devDependencies": {
 		"@astrojs/check": "0.9.12",

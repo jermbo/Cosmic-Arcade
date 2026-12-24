@@ -1,0 +1,67 @@
+---
+/** The table of facts in the side column of a game page. */
+import type { CatalogGame } from '../games/catalog';
+
+interface Props {
+	game: CatalogGame;
+}
+
+const { game } = Astro.props;
+
+const VERSION_FACTS = {
+	ready: `v${game.version}`,
+	prototype: `v${game.version}, prototype`,
+	idea: 'Idea, no build yet',
+};
+
+const factRows: { label: string; value: string }[] = [
+	{ label: 'Kind', value: game.kind },
+	{ label: 'Version', value: VERSION_FACTS[game.readiness] },
+	{ label: 'Categories', value: game.categories.join(', ') },
+];
+if (game.engine) factRows.push({ label: 'Engine', value: game.engine });
+if (game.platforms?.length)
+	factRows.push({ label: 'Platforms', value: game.platforms.join(', ') });
+if (game.inputs?.length) factRows.push({ label: 'Inputs', value: game.inputs.join(', ') });
+if (game.hasPlay) factRows.push({ label: 'Installable', value: game.installable ? 'Yes' : 'No' });
+---
+
+<div
+	class="game-facts__stripe"
+	style={`background: linear-gradient(90deg, ${game.palette.base}, ${game.palette.shape}, ${game.palette.ink})`}
+></div>
+<dl class="game-facts">
+	{
+		factRows.map((row) => (
+			<div>
+				<dt class="label">{row.label}</dt>
+				<dd>{row.value}</dd>
+			</div>
+		))
+	}
+</dl>
+
+<style>
+	.game-facts__stripe {
+		height: 0.35rem;
+		border-radius: 999px;
+		margin-block-end: var(--space-3);
+	}
+
+	.game-facts {
+		margin: 0 0 var(--space-3);
+	}
+
+	.game-facts div {
+		margin-block-end: var(--space-2);
+	}
+
+	.game-facts dt {
+		margin: 0;
+		color: var(--muted);
+	}
+
+	.game-facts dd {
+		margin: 0.15rem 0 0;
+	}
+</style>

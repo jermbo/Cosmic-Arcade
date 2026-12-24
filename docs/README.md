@@ -40,5 +40,6 @@ flowchart LR
 
 ## Further reading
 
+- [Running the arcade](running-the-arcade.md): how to run it, and how to add a game.
 - [Glossary](glossary.md): the words of the arcade.
 - [Project facts](standards/project.md): the facts that each workflow skill reads before it starts.

@@ -22,8 +22,8 @@ A build that you copy by hand gets old. You change the game, forget to copy, and
 
 1. The site reads each [game entry](game-entry.md) that has a `build` field.
 2. It finds the project through the [build link](build-link.md).
-3. It runs `npm run build -w <package name>`.
-4. It copies the `outDir` of that project to `public/games/<slug>/play/`.
+3. It runs `npm run build -w <package name>`, for up to four games at a time.
+4. When all the games are built, it copies the `outDir` of each project to `public/games/<slug>/play/`.
 5. Astro builds the site. It copies everything in `public/` as it is.
 
 ```mermaid
@@ -37,6 +37,8 @@ flowchart LR
 
 The `public/games/` folder is made by these steps only. Git does not keep it.
 
+When one game does not build, the script shows its log and stops. It publishes nothing, so the last published builds stay in place.
+
 An entry with no build, such as an idea or a [tabletop game](tabletop-games.md) with no helper, skips these steps.
 
 ## Why the play page is not an Astro page
@@ -45,7 +47,7 @@ The site has no Astro page at the play URL. If it had one, the page and the copi
 
 ## While you develop
 
-The dev server of the site shows the last published build. To work on a game, you run the dev command of that game project. You see the game in the site only after the next build.
+`npm run dev` publishes the games, then starts the dev server of the site. `npm run dev:site` skips the first part, and shows the last published builds. To work on a game, you run the dev command of that game project. You see the change in the site only after the next publish.
 
 ## An example
 

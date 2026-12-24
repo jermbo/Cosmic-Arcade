@@ -31,13 +31,14 @@ type GameEntry = {
   status?: "idea";          // only for an entry with no build
   date: string;             // ISO date the game was added: cabinet number, Newest, New badge
   palette: { base: string; shape: string; ink: string }; // #RRGGBB hex colors
-  art?: { tall?: string; wide?: string }; // images in the entry folder (3:4 and wide)
-  cover?: string;           // an image in the entry folder
+  art?: { tall?: string; wide?: string }; // URLs of images in public/ (3:4 and wide)
   categories: Category[];   // one or more names from the fixed list
   kind: "video" | "tabletop";
   build?: string;           // package name of the game project
   platforms?: ("desktop" | "mobile")[];
   inputs?: ("keyboard" | "mouse" | "touch" | "gamepad")[];
+  built?: { helped: string; missed: string; hand: string }; // the "How it was built" box
+  printable?: string;       // tabletop only: the page of the build that prints the rulebook
 };
 ```
 
@@ -45,6 +46,8 @@ type GameEntry = {
 - The `build` field uses the [build link](build-link.md), not a folder name.
 - An entry with a build has no `status`. An entry with no build gives `status: idea`.
 - A game is mobile ready when its `platforms` include `mobile`. Give `mobile` only when the game plays well on a phone.
+- With no `art`, the site draws a picture from the `palette`.
+- For a [tabletop game](tabletop-games.md), the build is a helper for the table. The entry can also have a rulebook.
 
 ## Readiness
 
@@ -69,7 +72,6 @@ An entry gives one or more. A name that is not on the list stops the build of th
 Each game has a cabinet number: its place in the order the games were added, by `date`, oldest first. A tie sorts A to Z by title. The site computes it, and the entry has no field for it. The number stays the same in each sort and filter.
 
 A new entry with a date older than the newest game moves the numbers after it. So give a new game the date of the day it joins.
-- For a [tabletop game](tabletop-games.md), the build is a helper for the table. The entry can also have a rulebook.
 
 ## An example
 
@@ -79,6 +81,10 @@ A new entry with a date older than the newest game moves the numbers after it. S
 title: Ember Keep
 tagline: Hold the keep for one more night.
 date: 2026-12-14
+palette:
+  base: "#2B1B17"
+  shape: "#E4572E"
+  ink: "#FFE8D6"
 categories: [Strategy, Action]
 kind: video
 build: "@arcade/td-phaser"

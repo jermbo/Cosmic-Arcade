@@ -1,7 +1,7 @@
 ---
 title: Project facts
 summary: "The facts of this project that the workflow skills read: the pages, the commands, and the test data for stories."
-updated: 2026-11-17
+updated: 2026-12-24
 ---
 
 # Project facts
@@ -22,6 +22,7 @@ The workflow skills hold the method and the baseline rules. This page holds the 
 | Page                  | Path                       |
 | --------------------- | -------------------------- |
 | Wiki home             | `docs/README.md`           |
+| How to run it         | `docs/running-the-arcade.md` |
 | Vision                | `docs/vision.md`           |
 | Glossary              | `docs/glossary.md`         |
 | Personas              | `docs/personas.md`         |
@@ -75,11 +76,13 @@ A model is a page that shows a form with real content.
 
 ## Commands
 
-| Command | Value                                                                     |
-| ------- | ------------------------------------------------------------------------- |
-| Check   | `npm run check` (`astro check`)                                           |
-| Test    | None. The arcade and each game own their own tests, if they ever get any. |
-| Dev     | `npm run dev` (port 3333)                                                 |
+| Command | Value                                                                                      |
+| ------- | ------------------------------------------------------------------------------------------ |
+| Check   | `npm run check` (`astro check`)                                                            |
+| Test    | `npm test` for the site. A game with tests has its own: `npm test -w <package name>`.      |
+| Dev     | `npm run dev` (port 4000). `npm run dev:site` skips the build of the games.                |
+| Docker  | `docker compose up --build --watch` (port 4000, with live reload)                          |
+| Packages | Rules in `.npmrc`. See "Add a package" in `docs/running-the-arcade.md`.                  |
 
 ## Sides of the code
 

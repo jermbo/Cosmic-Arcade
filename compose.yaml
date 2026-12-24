@@ -1,0 +1,22 @@
+services:
+  arcade:
+    build: .
+    image: cosmic-arcade
+    init: true
+    ports:
+      - "4000:4000"
+    environment:
+      # The package name of one game to run alone, such as GAME=kerplunk. Empty runs the site.
+      GAME: ${GAME:-}
+    develop:
+      watch:
+        # A saved file goes into the container, and the dev server reloads the page.
+        # Files in .dockerignore stay out.
+        - action: sync
+          path: .
+          target: /arcade
+          ignore:
+            - package-lock.json
+        # New packages need a new install.
+        - action: rebuild
+          path: package-lock.json

@@ -1,0 +1,19 @@
+# Made by an install or a build. The image makes its own.
+**/node_modules
+**/dist
+.astro
+public/games
+
+# Not needed to build the site.
+.git
+.claude
+.vercel
+.vscode
+.DS_Store
+**/.DS_Store
+.env
+.env.*
+docs
+Dockerfile
+compose.yaml
+.dockerignore

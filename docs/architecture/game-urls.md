@@ -18,7 +18,7 @@ The arcade publishes three paths for games. Each path comes from the slug of a g
 
 | Path                   | What it shows                     | Who makes it                 |
 | ---------------------- | --------------------------------- | ---------------------------- |
-| `/games/`              | The list of all games             | An Astro page                |
+| `/games/`              | The list of all games            | An Astro page                |
 | `/games/<slug>/`       | The landing page of one game      | An Astro page from the entry |
 | `/games/<slug>/play/`  | The game itself                   | The copied build             |
 
