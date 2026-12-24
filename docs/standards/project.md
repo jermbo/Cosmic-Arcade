@@ -76,13 +76,13 @@ A model is a page that shows a form with real content.
 
 ## Commands
 
-| Command | Value                                                                                      |
-| ------- | ------------------------------------------------------------------------------------------ |
-| Check   | `npm run check` (`astro check`)                                                            |
-| Test    | `npm test` for the site. A game with tests has its own: `npm test -w <package name>`.      |
-| Dev     | `npm run dev` (port 4000). `npm run dev:site` skips the build of the games.                |
-| Docker  | `docker compose up --build --watch` (port 4000, with live reload)                          |
-| Packages | Rules in `.npmrc`. See "Add a package" in `docs/running-the-arcade.md`.                  |
+| Command   | Value                                                                                                        |
+| --------- | ------------------------------------------------------------------------------------------------------------ |
+| Dev       | `docker compose up --build -d` (port 4000, with live reload). One game: put `GAME=<package name>` before it. |
+| Check     | `docker compose exec arcade npm run check` (`astro check`)                                                   |
+| Test      | `docker compose exec arcade npm test` for the site. A game with tests has its own: add `-w <package name>`.  |
+| Packages  | `docker compose run --rm add <package> -w <package name>`. The rules are in `.npmrc`.                        |
+| With Node | The same npm commands, with no `docker compose exec arcade`. See `docs/running-the-arcade.md`.               |
 
 ## Sides of the code
 

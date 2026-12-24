@@ -1,5 +1,5 @@
 # The arcade for development: the dev server on port 4000, with live reload.
-# Start it with `docker compose up --build --watch`. See docs/running-the-arcade.md.
+# Start it with `docker compose up --build -d`. See docs/running-the-arcade.md.
 
 # Only the package files, so a change in the code does not install the packages again.
 FROM node:26-slim AS manifests

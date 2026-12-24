@@ -10,19 +10,18 @@ I wrote more about [how I use AI](src/pages/how-i-use-ai.astro), including the s
 
 ## Run it
 
-You need Node 22.23.4 or higher.
+You need Docker. That's it, no Node and no `node_modules` on your computer.
 
 ```bash
-npm ci
-npm run dev
+docker compose up --build -d
 ```
 
-It builds every game first, then opens the site at `http://localhost:4000`.
+The site is at `http://localhost:4000`, and it reloads when you save a file. The games build in the background, so give the Play buttons a minute.
 
-No Node? Docker works too. Same address, and the page reloads when you save a file.
+To work on one game:
 
 ```bash
-docker compose up --build --watch
+GAME=kerplunk docker compose up --build -d
 ```
 
 [Running the arcade](docs/running-the-arcade.md) has the other commands, how to add a game, and what to do when something breaks.

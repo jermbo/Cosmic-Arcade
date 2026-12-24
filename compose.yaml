@@ -1,22 +1,29 @@
 services:
+  # The dev server: `docker compose up --build -d`. See docs/running-the-arcade.md.
   arcade:
     build: .
     image: cosmic-arcade
     init: true
     ports:
-      - "4000:4000"
+      - "${ARCADE_PORT:-4000}:4000"
     environment:
       # The package name of one game to run alone, such as GAME=kerplunk. Empty runs the site.
       GAME: ${GAME:-}
-    develop:
-      watch:
-        # A saved file goes into the container, and the dev server reloads the page.
-        # Files in .dockerignore stay out.
-        - action: sync
-          path: .
-          target: /arcade
-          ignore:
-            - package-lock.json
-        # New packages need a new install.
-        - action: rebuild
-          path: package-lock.json
+    # Read-only, so nothing in the container can change your files. docker/sync.js copies each
+    # save from here to /arcade, where the container has its own node_modules.
+    volumes:
+      - ./src:/shared/src:ro
+      - ./games:/shared/games:ro
+      - ./public:/shared/public:ro
+      - ./scripts:/shared/scripts:ro
+
+  # Adds a package to a game: `docker compose run --rm add <package> -w <game>`.
+  # It writes package.json and package-lock.json only. It downloads and runs no package.
+  add:
+    build: .
+    image: cosmic-arcade
+    profiles: [tools]
+    working_dir: /arcade
+    volumes:
+      - .:/arcade
+    entrypoint: ["npm", "install", "--package-lock-only", "--no-audit", "--no-fund"]

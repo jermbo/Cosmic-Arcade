@@ -2,59 +2,9 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "planet-hop",
-      "url": "http://localhost:4009",
-      "port": 4009
-    },
-    {
-      "name": "solitary",
-      "url": "http://localhost:4010",
-      "port": 4010
-    },
-    {
-      "name": "exit-zero",
-      "url": "http://localhost:4012",
-      "port": 4012
-    },
-    {
-      "name": "mozzi",
-      "url": "http://localhost:4015",
-      "port": 4015
-    },
-    {
-      "name": "hueway",
-      "url": "http://localhost:4016",
-      "port": 4016
-    },
-    {
-      "name": "flippity",
-      "url": "http://localhost:4018",
-      "port": 4018
-    },
-    {
-      "name": "bobble",
-      "url": "http://localhost:4019",
-      "port": 4019
-    },
-    {
-      "name": "todays-specials",
-      "url": "http://localhost:4020",
-      "port": 4020
-    },
-    {
-      "name": "merge-conflict",
-      "url": "http://localhost:4021",
-      "port": 4021
-    },
-    {
-      "name": "perigee",
-      "url": "http://localhost:4023",
-      "port": 4023
-    },
-    {
-      "name": "twentyfortyeight",
-      "url": "http://localhost:4026",
-      "port": 4026
+      "name": "arcade",
+      "url": "http://localhost:4000",
+      "port": 4000
     }
   ]
 }
