@@ -1,0 +1,93 @@
+// Finds items, villagers and bundles by name. Small typing mistakes are fine.
+import { fansOf, items, villagers } from './data.ts';
+import { farmBundles, needsFor } from './farm.ts';
+import type { Farm } from './farm.ts';
+import { bundleData } from './data.ts';
+import type { Bundle, Item, Villager } from './types.ts';
+
+export type Result = { type: 'item'; item: Item } | { type: 'villager'; villager: Villager } | { type: 'bundle'; bundle: Bundle };
+
+const MAX_RESULTS = 40;
+/** A typing mistake is allowed from this many letters. */
+const FUZZY_FROM = 4;
+
+type Entry = { name: string; words: string[]; result: Result };
+
+const itemEntries = items.map((item) => entry(item.name, { type: 'item', item }));
+const villagerEntries = villagers.map((villager) => entry(villager.name, { type: 'villager', villager }));
+
+export function search(query: string, farm: Farm | null): Result[] {
+	const wanted = simplify(query);
+	if (!wanted) return [];
+	const bundles = farm?.route === 'joja' ? [] : [...(farm ? farmBundles(farm) : bundleData.standard), bundleData.missing];
+	const entries = [...villagerEntries, ...itemEntries, ...bundles.map((bundle) => entry(`${bundle.name} Bundle`, { type: 'bundle', bundle }))];
+
+	const exact = rank(entries, (candidate) => scoreText(candidate, wanted));
+	if (exact.length > 0 || wanted.length < FUZZY_FROM) return exact;
+	return rank(entries, (candidate) => scoreFuzzy(candidate, wanted));
+}
+
+/** Lower case, with no accents or marks: "Piña Colada" is "pina colada". */
+export function simplify(text: string): string {
+	return text
+		.normalize('NFD')
+		.replace(/[\u0300-\u036f'’.:]/g, '')
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, ' ')
+		.trim();
+}
+
+function entry(name: string, result: Result): Entry {
+	const simple = simplify(name);
+	return { name: simple, words: simple.split(' '), result };
+}
+
+/** Lower is better. null: no match. */
+function rank(entries: Entry[], score: (candidate: Entry) => number | null): Result[] {
+	return entries
+		.flatMap((candidate) => {
+			const points = score(candidate);
+			return points === null ? [] : [{ candidate, points: points + weight(candidate.result) }];
+		})
+		.sort((a, b) => a.points - b.points || a.candidate.name.length - b.candidate.name.length || a.candidate.name.localeCompare(b.candidate.name))
+		.slice(0, MAX_RESULTS)
+		.map(({ candidate }) => candidate.result);
+}
+
+function scoreText({ name, words }: Entry, wanted: string): number | null {
+	if (name === wanted) return 0;
+	if (name.startsWith(wanted)) return 10;
+	const parts = wanted.split(' ');
+	if (parts.every((part) => words.some((word) => word.startsWith(part)))) return 20;
+	return name.includes(wanted) ? 30 : null;
+}
+
+/** One wrong, missing or extra letter for each four typed. */
+function scoreFuzzy({ name, words }: Entry, wanted: string): number | null {
+	const allowed = Math.floor(wanted.length / FUZZY_FROM);
+	const starts = [name, ...words].map((text) => distance(text.slice(0, wanted.length), wanted));
+	const best = Math.min(...starts, distance(name, wanted));
+	return best <= allowed ? 40 + best : null;
+}
+
+/** Items that answer a question come first. A chair that nobody asks about comes last. */
+function weight(result: Result): number {
+	if (result.type !== 'item') return -2;
+	const fans = fansOf(result.item.id);
+	const isUseful = fans.universal || fans.loves.length > 0 || needsFor(null, result.item.id).length > 0;
+	const isDecor = ['Furniture', 'Clothing', 'Hat'].includes(result.item.kind);
+	return isUseful ? 0 : isDecor ? 6 : 3;
+}
+
+/** How many letters to change to turn one word into the other. */
+function distance(a: string, b: string): number {
+	let row = Array.from({ length: b.length + 1 }, (_, at) => at);
+	for (let i = 1; i <= a.length; i++) {
+		const next = [i];
+		for (let j = 1; j <= b.length; j++) {
+			next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+		}
+		row = next;
+	}
+	return row[b.length];
+}

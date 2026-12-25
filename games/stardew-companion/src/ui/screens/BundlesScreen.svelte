@@ -1,0 +1,167 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { bundleData } from '../../core/data.ts';
+	import { bundleProgress, farmBundles, farmProgress, unpickedCount } from '../../core/farm.ts';
+	import { SEASONS } from '../../core/types.ts';
+	import type { Bundle } from '../../core/types.ts';
+	import { link } from '../../state/route.svelte.ts';
+	import { store } from '../../state/save.svelte.ts';
+	import { view } from '../../state/view.svelte.ts';
+	import BundleCard from '../parts/BundleCard.svelte';
+	import FarmForm from '../parts/FarmForm.svelte';
+	import JojaList from '../parts/JojaList.svelte';
+	import Meter from '../parts/Meter.svelte';
+	import PixelIcon from '../parts/PixelIcon.svelte';
+	import { hasTasksFor } from '../bundle-filter.ts';
+
+	/** The bundle to open first, when a link points at one. */
+	let { openId }: { openId: string | null } = $props();
+
+	const farm = $derived(store.farm);
+	const progress = $derived(farm && farmProgress(farm));
+	const filter = $derived({ stillNeeded: view.stillNeeded, season: view.bundleSeason });
+	const isFiltered = $derived(filter.stillNeeded || filter.season !== null);
+	const rooms = $derived.by(() => {
+		if (!farm) return [];
+		const bundles = farmBundles(farm);
+		return bundleData.rooms.map((room) => {
+			const all = bundles.filter((bundle) => bundle.room === room.id);
+			return {
+				room,
+				total: all.length + unpickedCount(farm, room.id),
+				done: all.filter((bundle) => bundleProgress(farm, bundle).isComplete).length,
+				unpicked: unpickedCount(farm, room.id),
+				shown: all.filter((bundle) => hasTasksFor(farm, bundle, filter)),
+			};
+		});
+	});
+	const isEmpty = $derived(rooms.every(({ shown }) => shown.length === 0));
+
+	onMount(() => {
+		if (!openId) return;
+		if (!view.openBundles.includes(openId)) view.openBundles.push(openId);
+		view.stillNeeded = false;
+		view.bundleSeason = null;
+		requestAnimationFrame(() => document.getElementById(`bundle-${openId}`)?.scrollIntoView({ block: 'start' }));
+	});
+
+	const missing: Bundle = bundleData.missing;
+</script>
+
+{#if !farm || !progress}
+	<div class="stack">
+		<h1>Add your farm</h1>
+		<p>Then you can check off bundles here. You can add more farms later.</p>
+		<FarmForm />
+	</div>
+{:else if farm.route === 'joja'}
+	<JojaList {farm} />
+{:else}
+	<div class="stack">
+		<header class="bundles__head">
+			<h1>Bundles</h1>
+			<p class="bundles__count"><strong>{progress.done}</strong> of {progress.needed} done</p>
+			<div class="bundles__meter"><Meter done={progress.done} needed={progress.needed} label="Bundles done" /></div>
+		</header>
+
+		<div class="bundles__filters" role="group" aria-label="Filter">
+			<button class="chip" type="button" aria-pressed={view.stillNeeded} onclick={() => (view.stillNeeded = !view.stillNeeded)}>Still needed</button>
+			{#each SEASONS as season (season)}
+				<button class="chip bundles__season" type="button" aria-pressed={view.bundleSeason === season} onclick={() => (view.bundleSeason = view.bundleSeason === season ? null : season)}>
+					<PixelIcon name={season} size={20} />{season}
+				</button>
+			{/each}
+		</div>
+
+		{#if farm.bundleSet === 'remixed'}
+			{@const open = unpickedCount(farm)}
+			<div class="panel panel--padded bundles__remix">
+				<p>{open > 0 ? `${open} bundles are not picked yet.` : 'All your bundles are picked.'}</p>
+				<a class="button" class:button--main={open > 0} class:button--plain={open === 0} href={link('farm-setup', farm.id)}>{open > 0 ? 'Pick my bundles' : 'Change my bundles'}</a>
+			</div>
+		{/if}
+
+		{#if isEmpty}<p class="panel panel--padded">Nothing left with this filter.</p>{/if}
+
+		{#each rooms as { room, total, done, unpicked, shown } (room.id)}
+			{#if shown.length > 0 || (!isFiltered && unpicked > 0)}
+				<section class="bundles__room">
+					<header class="bundles__room-head">
+						<h2>{room.name}</h2>
+						<span class="tag" class:tag--done={done === total}>{done}/{total}</span>
+						<span class="soft small bundles__reward">Reward: {room.reward}</span>
+					</header>
+					<div class="grid">
+						{#each shown as bundle (bundle.id)}<BundleCard {farm} {bundle} {filter} />{/each}
+					</div>
+				</section>
+			{/if}
+		{/each}
+
+		{#if hasTasksFor(farm, missing, filter)}
+			<section class="bundles__room">
+				<header class="bundles__room-head">
+					<h2>After the Community Center</h2>
+					<span class="soft small bundles__reward">In the abandoned JojaMart. Not one of the 30.</span>
+				</header>
+				<div class="grid"><BundleCard {farm} bundle={missing} {filter} /></div>
+			</section>
+		{/if}
+	</div>
+{/if}
+
+<style>
+	.bundles__head {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: baseline;
+		gap: 0.4rem 1rem;
+	}
+
+	.bundles__meter {
+		grid-column: 1 / -1;
+	}
+
+	/* One row that scrolls sideways, so the filters never take half of the screen. */
+	.bundles__filters {
+		display: flex;
+		gap: 0.6rem;
+		margin-inline: -0.75rem;
+		padding: 0.1rem 0.75rem;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.bundles__filters .chip {
+		flex: none;
+	}
+
+	.bundles__season {
+		text-transform: capitalize;
+	}
+
+	.bundles__remix {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem 1rem;
+	}
+
+	.bundles__room {
+		display: grid;
+		gap: 0.6rem;
+		margin-top: 0.5rem;
+	}
+
+	.bundles__room-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 0.6rem;
+	}
+
+	.bundles__reward {
+		flex-basis: 100%;
+	}
+</style>

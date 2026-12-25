@@ -1,0 +1,130 @@
+<script lang="ts">
+	import { getItems } from '../../core/data.ts';
+	import { farmBundles, bundleProgress } from '../../core/farm.ts';
+	import { search } from '../../core/search.ts';
+	import type { Result } from '../../core/search.ts';
+	import { link } from '../../state/route.svelte.ts';
+	import { store } from '../../state/save.svelte.ts';
+	import { view } from '../../state/view.svelte.ts';
+	import ItemAnswer from '../parts/ItemAnswer.svelte';
+	import ItemRow from '../parts/ItemRow.svelte';
+	import PixelIcon from '../parts/PixelIcon.svelte';
+	import RowList from '../parts/RowList.svelte';
+	import Scene from '../parts/Scene.svelte';
+	import VillagerRow from '../parts/VillagerRow.svelte';
+	import { bundleTitle } from '../task-text.ts';
+
+	const results = $derived(search(view.query, store.farm));
+	const recent = $derived(getItems(view.recent));
+	/** Bundles that are started and not done: the ones to finish next. */
+	const almost = $derived.by(() => {
+		const farm = store.farm;
+		if (!farm || farm.route === 'joja') return [];
+		return farmBundles(farm)
+			.map((bundle) => ({ bundle, progress: bundleProgress(farm, bundle) }))
+			.filter(({ progress }) => progress.done > 0 && !progress.isComplete)
+			.sort((a, b) => a.progress.needed - a.progress.done - (b.progress.needed - b.progress.done))
+			.slice(0, 4);
+	});
+
+	const keyOf = (result: Result) => (result.type === 'item' ? `item ${result.item.id}` : result.type === 'villager' ? `villager ${result.villager.id}` : `bundle ${result.bundle.id}`);
+</script>
+
+{#if view.query.trim()}
+	<h1 class="visually-hidden">Search</h1>
+	<p class="visually-hidden" role="status">{results.length} results</p>
+	{#if results.length > 0}
+		<RowList entries={results} key={keyOf}>
+			{#snippet row(result)}
+				{#if result.type === 'item'}
+					<ItemRow item={result.item}><ItemAnswer item={result.item} /></ItemRow>
+				{:else if result.type === 'villager'}
+					<VillagerRow villager={result.villager} />
+				{:else}
+					<a class="bundle-link" href={link('bundles', result.bundle.id)}>
+						<PixelIcon name="bundle" size={28} />
+						<strong>{bundleTitle(result.bundle)}</strong>
+					</a>
+				{/if}
+			{/snippet}
+		</RowList>
+	{:else}
+		<div class="panel panel--padded">
+			<h2>Nothing found for “{view.query.trim()}”</h2>
+			<p class="soft">Try fewer letters.</p>
+		</div>
+	{/if}
+{:else}
+	<div class="stack">
+		<header class="hero panel">
+			<div class="hero__scene"><Scene /></div>
+			<div class="hero__sign">
+				<h1>Stardew Companion</h1>
+				<p>Who loves it, which bundle needs it, where to get it.</p>
+			</div>
+		</header>
+
+		{#if !store.farm}
+			<section class="panel panel--padded welcome">
+				<p>Search works right away. Add your farm to check off bundles too.</p>
+				<a class="button button--main" href={link('farm-new')}>Add your farm</a>
+			</section>
+		{/if}
+
+		<div class="grid">
+			{#if almost.length > 0}
+				<section class="stack">
+					<h2>Almost done</h2>
+					<RowList entries={almost} key={({ bundle }) => bundle.id}>
+						{#snippet row({ bundle, progress })}
+							<a class="bundle-link" href={link('bundles', bundle.id)}>
+								<PixelIcon name="bundle" size={28} />
+								<strong>{bundle.name}</strong>
+								<span class="tag bundle-link__left">{progress.needed - progress.done} to go</span>
+							</a>
+						{/snippet}
+					</RowList>
+				</section>
+			{/if}
+			{#if recent.length > 0}
+				<section class="stack">
+					<h2>Looked up before</h2>
+					<RowList entries={recent} key={(item) => item.id}>
+						{#snippet row(item)}<ItemRow {item}><ItemAnswer {item} /></ItemRow>{/snippet}
+					</RowList>
+				</section>
+			{/if}
+		</div>
+	</div>
+{/if}
+
+<style>
+	.hero__scene {
+		height: clamp(8.5rem, 34cqi, 15rem);
+	}
+
+	.hero__sign {
+		padding: 0.8rem 1rem 1rem;
+		border-top: var(--pixel) solid var(--stroke);
+	}
+
+	.welcome {
+		display: grid;
+		gap: 0.75rem;
+		justify-items: start;
+	}
+
+	.bundle-link {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		min-height: 3.5rem;
+		padding: 0.5rem 0.75rem 0.5rem 1.1rem;
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.bundle-link__left {
+		margin-inline-start: auto;
+	}
+</style>

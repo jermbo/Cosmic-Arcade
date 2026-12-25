@@ -1,0 +1,72 @@
+<script lang="ts">
+	import { getItems } from '../../core/data.ts';
+	import type { Villager } from '../../core/types.ts';
+	import { link } from '../../state/route.svelte.ts';
+	import Avatar from './Avatar.svelte';
+	import PixelIcon from './PixelIcon.svelte';
+
+	/** `day` puts the day of the month in front, for the calendar. */
+	let { villager, day }: { villager: Villager; day?: number } = $props();
+	const loved = $derived(getItems(villager.loves).map((item) => item.name).join(', '));
+</script>
+
+<a class="villager-row" href={link('villager', villager.id)}>
+	{#if day}<span class="villager-row__day">{day}</span>{/if}
+	<Avatar {villager} />
+	<span class="villager-row__text">
+		<span class="villager-row__name">
+			{villager.name}
+			{#if !day && villager.birthday}
+				<span class="tag villager-row__birthday"><PixelIcon name={villager.birthday.season} size={14} />{villager.birthday.season} {villager.birthday.day}</span>
+			{/if}
+		</span>
+		<span class="villager-row__loves"><span class="visually-hidden">Loves</span><span class="villager-row__heart" aria-hidden="true">♥</span> {loved}</span>
+	</span>
+</a>
+
+<style>
+	.villager-row {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		min-height: 3.5rem;
+		padding: 0.55rem 0.75rem;
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.villager-row__day {
+		flex: none;
+		width: 1.75rem;
+		font: 600 1.4rem/1 var(--font-title);
+		text-align: center;
+	}
+
+	.villager-row__text {
+		display: grid;
+		gap: 0.15rem;
+		min-width: 0;
+	}
+
+	.villager-row__name {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 0.5rem;
+		font-weight: 700;
+	}
+
+	.villager-row__birthday {
+		text-transform: capitalize;
+	}
+
+	.villager-row__loves {
+		color: var(--ink-soft);
+		font-size: 0.875rem;
+		line-height: 1.35;
+	}
+
+	.villager-row__heart {
+		color: var(--heart);
+	}
+</style>

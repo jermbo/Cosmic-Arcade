@@ -1,0 +1,18 @@
+// What the player typed, opened and filtered. It lives until the app closes, so going back shows the same thing.
+import type { Season } from '../core/types.ts';
+
+export const view = $state({
+	query: '',
+	villagerQuery: '',
+	/** Item IDs, newest first. */
+	recent: [] as string[],
+	openBundles: [] as string[],
+	stillNeeded: false,
+	bundleSeason: null as Season | null,
+});
+
+const MAX_RECENT = 6;
+
+export function rememberItem(id: string) {
+	view.recent = [id, ...view.recent.filter((other) => other !== id)].slice(0, MAX_RECENT);
+}

@@ -1,0 +1,68 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import PixelIcon from './PixelIcon.svelte';
+
+	/** The box checks it off. The rest of the row can be a link. */
+	let { checked, label, onchange, isDim = false, children }: { checked: boolean; label: string; onchange: () => void; isDim?: boolean; children: Snippet } = $props();
+</script>
+
+<div class="check-row" class:check-row--done={checked} class:check-row--dim={isDim && !checked}>
+	<label class="check-row__label">
+		<input class="check-row__input visually-hidden" type="checkbox" {checked} {onchange} aria-label={label} />
+		<span class="check-row__box">{#if checked}<PixelIcon name="check" size={24} />{/if}</span>
+	</label>
+	<div class="check-row__content">{@render children()}</div>
+</div>
+
+<style>
+	.check-row {
+		display: flex;
+		align-items: stretch;
+	}
+
+	.check-row__label {
+		position: relative;
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 3.5rem;
+		min-height: 3.25rem;
+		cursor: pointer;
+		touch-action: manipulation;
+	}
+
+	/* 28px outside, 2px of line on each side: the 24px check fits exactly. */
+	.check-row__box {
+		display: grid;
+		place-items: center;
+		width: 1.75rem;
+		height: 1.75rem;
+		background: var(--panel-high);
+		box-shadow: inset 0 0 0 2px var(--stroke);
+	}
+
+	.check-row--done .check-row__box {
+		background: light-dark(#3f7d33, #4c8a36);
+	}
+
+	.check-row__input:focus-visible + .check-row__box {
+		outline: var(--pixel) solid var(--focus);
+		outline-offset: 2px;
+	}
+
+	.check-row__content {
+		flex: 1;
+		display: grid;
+		align-items: center;
+		min-width: 0;
+	}
+
+	.check-row--done .check-row__content,
+	.check-row--dim {
+		opacity: 0.65;
+	}
+
+	.check-row--done .check-row__content :global(.task__name) {
+		text-decoration: line-through;
+	}
+</style>

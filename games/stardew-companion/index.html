@@ -1,13 +1,28 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>stardew-companion</title>
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+		<title>Stardew Companion</title>
+		<meta name="description" content="A fan-made helper for Stardew Valley 1.6: gifts, birthdays, bundles and where to get every item. Works offline." />
+		<meta name="theme-color" content="#2b1c18" />
+		<link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+		<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+		<meta name="apple-mobile-web-app-title" content="Stardew" />
+		<script>
+			// Sets the look before the first paint, so a dark screen never flashes white. src/state/theme.svelte.ts takes over.
+			(() => {
+				let look = 'system';
+				try {
+					look = JSON.parse(localStorage.getItem('stardew-companion')).settings.theme;
+				} catch {}
+				if (look !== 'light' && look !== 'dark') look = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+				document.documentElement.dataset.theme = look;
+			})();
+		</script>
+	</head>
+	<body>
+		<div id="app"></div>
+		<script type="module" src="./src/main.ts"></script>
+	</body>
 </html>

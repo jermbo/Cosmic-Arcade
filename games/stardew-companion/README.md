@@ -1,47 +1,52 @@
-# Svelte + TS + Vite
+# Stardew Companion
 
-This template should help get you started developing with Svelte and TypeScript in Vite.
+A phone app to use next to Stardew Valley 1.6: who loves which gift, birthdays, bundles and where to get every item. Svelte 5, TypeScript, plain CSS. No backend. It works offline after the first visit.
 
-## Recommended IDE Setup
+## Run it
 
-[VS Code](https://code.visualstudio.com/) + [Svelte](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode).
+Everything runs in Docker, from the root of the repo.
 
-## Need an official Svelte framework?
+| To do this | Run |
+| ---------- | --- |
+| Start it at `http://localhost:4000` | `GAME=stardew-companion docker compose up --build -d` |
+| Check the game data | `docker compose exec -T arcade npm run validate -w stardew-companion` |
+| Test the rules | `docker compose exec -T arcade npm test -w stardew-companion` |
+| Check the types | `docker compose exec -T arcade npm run check -w stardew-companion` |
 
-Check out [SvelteKit](https://github.com/sveltejs/kit#readme), which is also powered by Vite. Deploy anywhere with its serverless-first approach and adapt to various platforms, with out of the box support for TypeScript, SCSS, and Less, and easily-added support for mdsvex, GraphQL, PostCSS, Tailwind CSS, and more.
+`npm run build` runs all of these checks first, so bad data stops the build.
 
-## Technical considerations
+## Where things are
 
-**Why use this over SvelteKit?**
+| Folder | What is in it |
+| ------ | ------------- |
+| `src/data/` | The game data as JSON. A script writes it, so do not change it by hand. |
+| `src/core/` | The rules: farms, bundles, search and the save. No screen code. |
+| `src/state/` | The open farm, the theme, the address and app updates. |
+| `src/ui/` | The screens (`screens`), the bars (`shell`) and shared parts (`parts`). |
+| `src/art/` | The pixel icons and the farm picture. |
+| `scripts/` | The data scripts, the checks and the icon maker. |
 
-- It brings its own routing solution which might not be preferable for some users.
-- It is first and foremost a framework that just happens to use Vite under the hood, not a Vite app.
+## Update the game data
 
-This template contains as little as possible to get started with Vite + TypeScript + Svelte, while taking into account the developer experience with regards to HMR and intellisense. It demonstrates capabilities on par with the other `create-vite` templates and is a good starting point for beginners dipping their toes into a Vite + Svelte project.
+The data comes from the [Stardew Valley Wiki](https://stardewvalleywiki.com). The script reads all the pages it needs through the wiki's API, slowly, and takes about two minutes.
 
-Should you later need the extended capabilities and extensibility provided by SvelteKit, the template has been structured similarly to SvelteKit so that it is easy to migrate.
+1. `docker compose exec -T arcade npm run data -w stardew-companion`
+2. `docker compose cp arcade:/arcade/games/stardew-companion/src/data/. games/stardew-companion/src/data/`
+3. `docker compose cp arcade:/arcade/games/stardew-companion/DATA_GAPS.md games/stardew-companion/DATA_GAPS.md`
+4. Read `DATA_GAPS.md`. It lists what the wiki does not say. Those values are `null`; nothing is guessed.
+5. Look at the changes with `git diff` before you commit.
 
-**Why `global.d.ts` instead of `compilerOptions.types` inside `jsconfig.json` or `tsconfig.json`?**
+## The save
 
-Setting `compilerOptions.types` shuts out all other types not explicitly listed in the configuration. Using triple-slash references keeps the default TypeScript setting of accepting type information from the entire workspace, while also adding `svelte` and `vite/client` type information.
+One key in localStorage, `stardew-companion`, with a `schemaVersion`. It holds farms and settings, and only the IDs of items. When the shape changes, raise `SCHEMA_VERSION` in `src/core/save.ts` and add a step to `migrate`.
 
-**Why include `.vscode/extensions.json`?**
+## Icons
 
-Other templates indirectly recommend extensions via the README, but this file allows VS Code to prompt the user to install the recommended extension upon opening the project.
+Change the pixels in `src/art/icons.ts`. For the app icons, run the script and copy the files out:
 
-**Why enable `allowJs` in the TS template?**
+1. `docker compose exec -T arcade npm run icons -w stardew-companion`
+2. `docker compose cp arcade:/arcade/games/stardew-companion/public/. games/stardew-companion/public/`
 
-While `allowJs: false` would indeed prevent the use of `.js` files in the project, it does not prevent the use of JavaScript syntax in `.svelte` files. In addition, it would force `checkJs: false`, bringing the worst of both worlds: not being able to guarantee the entire codebase is TypeScript, and also having worse typechecking for the existing JavaScript. In addition, there are valid use cases in which a mixed codebase may be relevant.
+## Credit
 
-**Why is HMR not preserving my local component state?**
-
-HMR state preservation comes with a number of gotchas! It has been disabled by default in both `svelte-hmr` and `@sveltejs/vite-plugin-svelte` due to its often surprising behavior. You can read the details [here](https://github.com/rixo/svelte-hmr#svelte-hmr).
-
-If you have state that's important to retain within a component, consider creating an external store which would not be replaced by HMR.
-
-```ts
-// store.ts
-// An extremely simple external store
-import { writable } from 'svelte/store'
-export default writable(0)
-```
+A fan-made helper. Stardew Valley is made by ConcernedApe, who has nothing to do with this app. The wiki's text is shared under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/), and so is the data in `src/data/`.
