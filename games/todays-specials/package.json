@@ -24,11 +24,11 @@
 		"@fontsource/patrick-hand": "5.3.0"
 	},
 	"devDependencies": {
-		"@sveltejs/vite-plugin-svelte": "7.3.1",
+		"@sveltejs/vite-plugin-svelte": "7.4.0",
 		"@tsconfig/svelte": "5.0.9",
-		"svelte": "5.59.1",
-		"svelte-check": "4.7.8",
+		"svelte": "5.63.0",
+		"svelte-check": "4.8.2",
 		"typescript": "6.0.3",
-		"vite": "8.3.6"
+		"vite": "8.4.5"
 	}
 }

@@ -10,14 +10,14 @@
 		"bot": "node tools/bot.ts"
 	},
 	"devDependencies": {
-		"@types/three": "0.186.0",
-		"typescript": "7.0.2",
-		"vite": "8.3.6"
+		"@types/three": "0.188.0",
+		"typescript": "7.1.2",
+		"vite": "8.4.5"
 	},
 	"dependencies": {
 		"@arcade/app-life": "1.0.0",
-		"@dimforge/rapier3d-compat": "0.12.0",
-		"three": "0.186.0"
+		"@dimforge/rapier3d-compat": "0.21.0",
+		"three": "0.188.0"
 	},
 	"arcade": {
 		"engine": "three.js",
