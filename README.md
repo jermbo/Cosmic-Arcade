@@ -1,16 +1,30 @@
 # Cosmic Arcade
 
-<!-- shared -->
-
 I was looking at the games on my phone and wishing they were slightly different. What if this game had power-ups? What if that game was mashed up with another genre? I've had that kind of list in the back of my head for years.
 
 As a developer who's forced to use AI all the time at work, I wondered whether it's possible to have fun with the technology. Work isn't a great place to find out. There's always a deadline and something on the line. Games felt like the right sandbox. This site is my playground: a personal arcade in the browser where I finally build the things I always meant to make, in public. Different genres pull on different muscles, different engines make me think differently, and nobody gets hurt if I break something.
 
 I'm still learning what AI is actually good at and where it falls flat. If a game stops being fun to make, I set it down and pick up something else.
 
-<!-- /shared -->
-
 I wrote more about [how I use AI](src/pages/how-i-use-ai.astro), including the stuff I'm still torn about. The [vision](docs/vision.md) says who this is for and what it isn't.
+
+## Run it
+
+You need Docker. That's it, no Node and no `node_modules` on your computer.
+
+```bash
+docker compose up --build -d
+```
+
+The site is at `http://localhost:4000`, and it reloads when you save a file. The games build in the background, so give the Play buttons a minute.
+
+To work on one game:
+
+```bash
+GAME=kerplunk docker compose up --build -d
+```
+
+[Running the arcade](docs/running-the-arcade.md) has the other commands, how to add a game, and what to do when something breaks.
 
 ## How I work here
 

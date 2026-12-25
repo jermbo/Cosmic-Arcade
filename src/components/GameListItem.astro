@@ -28,7 +28,7 @@ const listData = places && {
 
 <li class:list={['game-list-item', compact && 'game-list-item--compact']} {...listData}>
 	<a class="game-list-item__art" href={gamePath(game.slug)} tabindex="-1" aria-hidden="true">
-		<PaletteArt palette={game.palette} art={game.art} variant="strip" alt="" />
+		<PaletteArt palette={game.palette} art={game.art} variant="strip" />
 	</a>
 	<div class="game-list-item__body">
 		<p class="game-list-item__meta label">

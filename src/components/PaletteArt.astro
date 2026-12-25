@@ -1,24 +1,25 @@
 ---
+/** The picture of a game: its art, or a drawing in its palette when it has none. Decoration only. */
 import type { CollectionEntry } from 'astro:content';
 
 interface Props {
 	palette: CollectionEntry<'games'>['data']['palette'];
 	art?: CollectionEntry<'games'>['data']['art'];
-	variant?: 'strip' | 'hero';
-	alt?: string;
+	/** A strip is tall, a hero is wide. */
+	variant: 'strip' | 'hero';
 }
 
-const { palette, art, variant = 'strip', alt = '' } = Astro.props;
+const { palette, art, variant } = Astro.props;
 const artPath = variant === 'hero' ? art?.wide ?? art?.tall : art?.tall ?? art?.wide;
 ---
 
 <div
-	class:list={['palette-art', `palette-art--${variant}`]}
+	class="palette-art"
 	style={`--art-base: ${palette.base}; --art-shape: ${palette.shape}; --art-ink: ${palette.ink};`}
 >
 	{
 		artPath ? (
-			<img class="palette-art__image" src={artPath} alt={alt} loading="lazy" decoding="async" />
+			<img class="palette-art__image" src={artPath} alt="" loading="lazy" decoding="async" />
 		) : null
 	}
 </div>
@@ -26,15 +27,18 @@ const artPath = variant === 'hero' ? art?.wide ?? art?.tall : art?.tall ?? art?.
 <style>
 	.palette-art {
 		position: relative;
-		overflow: hidden;
-		background: var(--art-base);
 		isolation: isolate;
-	}
-
-	.palette-art--strip,
-	.palette-art--hero {
+		overflow: hidden;
 		width: 100%;
 		height: 100%;
+		background-color: var(--art-base);
+		background-image: repeating-linear-gradient(
+			125deg,
+			color-mix(in srgb, var(--art-ink) 7%, transparent) 0,
+			color-mix(in srgb, var(--art-ink) 7%, transparent) 1px,
+			transparent 1px,
+			transparent 12px
+		);
 	}
 
 	.palette-art::before {
@@ -62,27 +66,11 @@ const artPath = variant === 'hero' ? art?.wide ?? art?.tall : art?.tall ?? art?.
 			2px 2px 0 color-mix(in srgb, var(--art-ink) 20%, transparent);
 	}
 
-	.palette-art {
-		background-image: repeating-linear-gradient(
-			125deg,
-			color-mix(in srgb, var(--art-ink) 7%, transparent) 0,
-			color-mix(in srgb, var(--art-ink) 7%, transparent) 1px,
-			transparent 1px,
-			transparent 12px
-		);
-		background-color: var(--art-base);
-	}
-
 	.palette-art__image {
 		position: relative;
 		z-index: 1;
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-	}
-
-	.palette-art:not(:has(.palette-art__image))::before,
-	.palette-art:not(:has(.palette-art__image))::after {
-		z-index: 0;
 	}
 </style>

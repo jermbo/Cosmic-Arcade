@@ -1,7 +1,7 @@
 ---
 title: Project facts
 summary: "The facts of this project that the workflow skills read: the pages, the commands, and the test data for stories."
-updated: 2026-11-17
+updated: 2026-12-24
 ---
 
 # Project facts
@@ -22,6 +22,7 @@ The workflow skills hold the method and the baseline rules. This page holds the 
 | Page                  | Path                       |
 | --------------------- | -------------------------- |
 | Wiki home             | `docs/README.md`           |
+| How to run it         | `docs/running-the-arcade.md` |
 | Vision                | `docs/vision.md`           |
 | Glossary              | `docs/glossary.md`         |
 | Personas              | `docs/personas.md`         |
@@ -75,11 +76,13 @@ A model is a page that shows a form with real content.
 
 ## Commands
 
-| Command | Value                                                                     |
-| ------- | ------------------------------------------------------------------------- |
-| Check   | `npm run check` (`astro check`)                                           |
-| Test    | None. The arcade and each game own their own tests, if they ever get any. |
-| Dev     | `npm run dev` (port 3333)                                                 |
+| Command   | Value                                                                                                        |
+| --------- | ------------------------------------------------------------------------------------------------------------ |
+| Dev       | `docker compose up --build -d` (port 4000, with live reload). One game: put `GAME=<package name>` before it. |
+| Check     | `docker compose exec arcade npm run check` (`astro check`)                                                   |
+| Test      | `docker compose exec arcade npm test` for the site. A game with tests has its own: add `-w <package name>`.  |
+| Packages  | `docker compose run --rm add <package> -w <package name>`. The rules are in `.npmrc`.                        |
+| With Node | The same npm commands, with no `docker compose exec arcade`. See `docs/running-the-arcade.md`.               |
 
 ## Sides of the code
 

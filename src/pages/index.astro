@@ -5,11 +5,8 @@ import ThemeToggle from '../components/ThemeToggle.astro';
 import Logo from '../components/Logo.astro';
 import { catalogCounts, loadGameCatalog } from '../games/catalog';
 import { AI_PATH, GAMES_PATH, INSTALL_PATH } from '../games/game-urls';
-import { loadSharedHomeIntro } from '../lib/home-intro';
-
 const games = await loadGameCatalog();
 const counts = catalogCounts(games);
-const sharedIntro = loadSharedHomeIntro();
 const description =
 	'My playground for making games with AI. Some polished, some silly prototypes, none with ads.';
 ---
@@ -19,9 +16,23 @@ const description =
 		<section class="home__hero" aria-labelledby="home-heading">
 			<Logo id="home-heading" />
 			<div class="home__intro">
-				{sharedIntro.map((paragraph) => (
-					<p>{paragraph}</p>
-				))}
+				<p>
+					I was looking at the games on my phone and wishing they were slightly different. What if this
+					game had power-ups? What if that game was mashed up with another genre? I've had that kind
+					of list in the back of my head for years.
+				</p>
+				<p>
+					As a developer who's forced to use AI all the time at work, I wondered whether it's possible
+					to have fun with the technology. Work isn't a great place to find out. There's always a
+					deadline and something on the line. Games felt like the right sandbox. This site is my
+					playground: a personal arcade in the browser where I finally build the things I always meant
+					to make, in public. Different genres pull on different muscles, different engines make me
+					think differently, and nobody gets hurt if I break something.
+				</p>
+				<p>
+					I'm still learning what AI is actually good at and where it falls flat. If a game stops being
+					fun to make, I set it down and pick up something else.
+				</p>
 				<p>
 					And what are these apps doing with the data they collect from me? If you find something here
 					you like and it replaces an invasive, data-stealing, info-selling, ad-ridden app, I'm all

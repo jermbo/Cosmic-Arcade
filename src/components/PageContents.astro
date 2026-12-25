@@ -1,0 +1,41 @@
+---
+/** "On this page": links to the sections of a game page. */
+interface Props {
+	sections: { id: string; label: string }[];
+}
+
+const { sections } = Astro.props;
+---
+
+<nav class="page-contents" aria-labelledby="toc-heading">
+	<h2 id="toc-heading" class="label">On this page</h2>
+	<ul>
+		{
+			sections.map((section) => (
+				<li>
+					<a href={`#${section.id}`}>{section.label}</a>
+				</li>
+			))
+		}
+	</ul>
+</nav>
+
+<style>
+	.page-contents ul {
+		margin: var(--space-2) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.page-contents a {
+		display: inline-flex;
+		min-height: 44px;
+		align-items: center;
+		color: var(--text);
+		text-decoration: none;
+	}
+
+	.page-contents a:hover {
+		color: var(--accent);
+	}
+</style>

@@ -26,6 +26,8 @@ Each game is separate in its code, but the arcade publishes all of them together
 ├── src/                    the front door
 │   ├── content/games/      one folder for each game entry
 │   └── pages/              the list page and the landing page
+├── scripts/                publishes the games, and helps the dev server
+├── docker/                 starts the container, and copies each save into it
 ├── public/
 │   └── games/              published builds (made by the build, not in git)
 ├── games/                  one folder for each game project
@@ -42,7 +44,7 @@ The arcade has one site. A folder such as `apps/site/` helps when a repo has man
 
 An npm workspace is a package in a sub-folder that npm installs together with the root. Each [game project](game-project.md) is a workspace. Thus:
 
-- One `npm install` at the root installs all the games.
+- One install at the root installs all the games.
 - The site builds one game with `npm run build -w <package name>`.
 - Each game still has its own `package.json` and its own dependencies.
 
@@ -57,9 +59,10 @@ A change to a shared package changes every game that uses it. Keep them small, a
 
 ## An example
 
-You start a deck builder. You make `games/deckbuilder/` with a `package.json` named `@arcade/deckbuilder`. You run `npm install` at the root. Then you make `src/content/games/hollow-hand/index.md` for its landing page, and you set `build: "@arcade/deckbuilder"`.
+You start a deck builder. You make `games/deckbuilder/` with a `package.json` named `@arcade/deckbuilder`. You run `docker compose run --rm add`, so the lockfile knows it. Then you make `src/content/games/hollow-hand/index.md` for its landing page, and you set `build: "@arcade/deckbuilder"`.
 
 ## Further reading
 
+- [Running the arcade](../running-the-arcade.md): the commands.
 - [Front door](front-door.md): what the code in `src/` does.
 - [Publishing builds](publishing-builds.md): how `public/games/` gets its files.

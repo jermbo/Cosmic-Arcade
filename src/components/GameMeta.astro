@@ -1,0 +1,13 @@
+---
+/** The small line above a game's name: "3 · v1.0.0 · Browser game · svelte". Goes inside a label. */
+import type { CatalogGame } from '../games/catalog';
+
+interface Props {
+	game: CatalogGame;
+}
+
+const { game } = Astro.props;
+---
+
+{game.number} · <span class:list={[game.readiness === 'ready' && 'version']}>{game.readinessLabel}</span> · {game.kind}
+{game.engine ? ` · ${game.engine}` : ''}

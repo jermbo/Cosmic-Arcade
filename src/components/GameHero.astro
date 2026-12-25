@@ -1,0 +1,162 @@
+---
+/** The top of a game page: the art, the name and the Play button. */
+import PaletteArt from './PaletteArt.astro';
+import GameBadges from './GameBadges.astro';
+import GameMeta from './GameMeta.astro';
+import type { CatalogGame } from '../games/catalog';
+import { INSTALL_PATH, playPath, rulesPath } from '../games/game-urls';
+
+interface Props {
+	game: CatalogGame;
+	hasRules: boolean;
+}
+
+const { game, hasRules } = Astro.props;
+// A tabletop game's build is a helper for the table, not the game itself.
+const playLabel = game.entry.data.kind === 'tabletop' ? 'Open the table helper' : `Play ${game.title}`;
+---
+
+<header class="game-mast">
+	<div class="game-mast__stage">
+		<div class="game-mast__art" aria-hidden="true">
+			<PaletteArt palette={game.palette} art={game.art} variant="hero" />
+		</div>
+		<div class="game-mast__card">
+			<p class="label game-mast__meta">
+				<GameMeta game={game} />
+			</p>
+			<div class="game-mast__badges">
+				<GameBadges game={game} />
+			</div>
+			<h1 class="game-mast__title">{game.title}</h1>
+			<p class="game-mast__tagline">{game.tagline}</p>
+			{
+				(game.hasPlay || hasRules) && (
+					<div class="game-mast__play">
+						{game.hasPlay && (
+							<a class="btn" href={playPath(game.slug)}>
+								{playLabel}
+							</a>
+						)}
+						{hasRules && (
+							<a class="game-mast__rules" href={rulesPath(game.slug)}>
+								Read the rules
+							</a>
+						)}
+						{game.hasPlay && <span class="game-mast__note">Opens full screen.</span>}
+						{game.installable && (
+							<span class="game-mast__note">
+								It works offline from your home screen.{' '}
+								<a class="game-mast__install" href={INSTALL_PATH}>How to add it</a>
+							</span>
+						)}
+					</div>
+				)
+			}
+		</div>
+	</div>
+</header>
+
+<style>
+	.game-mast {
+		padding: var(--space-3) var(--space-3) 0;
+		max-width: 72rem;
+		margin-inline: auto;
+	}
+
+	.game-mast__stage {
+		position: relative;
+		border-radius: var(--radius);
+		overflow: hidden;
+		border: 1px solid var(--border);
+		min-height: min(52vh, 26rem);
+		display: flex;
+		align-items: flex-end;
+	}
+
+	.game-mast__art {
+		position: absolute;
+		inset: 0;
+	}
+
+	.game-mast__art::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(
+			to top,
+			color-mix(in srgb, var(--page) 92%, transparent) 0%,
+			color-mix(in srgb, var(--page) 35%, transparent) 55%,
+			transparent 100%
+		);
+		pointer-events: none;
+		z-index: 1;
+	}
+
+	.game-mast__card {
+		position: relative;
+		z-index: 2;
+		width: 100%;
+		max-width: 40rem;
+		padding: var(--space-4) var(--space-3);
+	}
+
+	.game-mast__meta {
+		margin: 0 0 var(--space-2);
+		color: var(--muted);
+	}
+
+	.game-mast__badges {
+		margin-block-end: var(--space-2);
+	}
+
+	.game-mast__install {
+		color: var(--text);
+		font-weight: 600;
+	}
+
+	.game-mast__title {
+		margin: 0;
+		font-size: var(--text-display);
+		font-weight: 700;
+		line-height: 1.05;
+	}
+
+	.game-mast__tagline {
+		margin: var(--space-2) 0 0;
+		font-size: 1.125rem;
+		color: var(--muted);
+		max-width: 36ch;
+	}
+
+	.game-mast__play {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+		margin-top: var(--space-3);
+	}
+
+	.game-mast__note {
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	.game-mast__rules {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		font-weight: 600;
+		color: var(--text);
+	}
+
+	@media (max-width: 640px) {
+		.game-mast__stage {
+			min-height: 20rem;
+		}
+
+		.game-mast__title {
+			font-size: var(--text-heading);
+		}
+	}
+</style>
