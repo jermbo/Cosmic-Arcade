@@ -1,18 +1,15 @@
 <script lang="ts">
 	import { isOpen, needsFor } from '../../core/farm.ts';
-	import { fishIn, skyFor, specialIn } from '../../core/seasons.ts';
+	import { fishIn, skyFor } from '../../core/seasons.ts';
 	import type { Item } from '../../core/types.ts';
 	import { move } from '../../motion/transitions.ts';
 	import { cue } from '../../sound/cues.ts';
 	import { store } from '../../state/save.svelte.ts';
 	import { view } from '../../state/view.svelte.ts';
-	import ItemRow from '../parts/ItemRow.svelte';
 	import PixelIcon from '../parts/PixelIcon.svelte';
 	import RowList from '../parts/RowList.svelte';
 	import AllYear from './AllYear.svelte';
-	import { fishText } from './fish-text.ts';
-	import NeedTags from './NeedTags.svelte';
-	import SkyTag from './SkyTag.svelte';
+	import FishRow from './FishRow.svelte';
 
 	const season = $derived(store.season);
 	const fish = $derived(fishIn(season));
@@ -34,19 +31,8 @@
 </div>
 
 {#if now.length > 0}
-	<RowList entries={now} key={(item) => item.id}>
-		{#snippet row(item)}
-			{@const special = specialIn(item, season)}
-			<ItemRow {item} detail={fishText(item)}>
-				<span class="wrap tags">
-					<SkyTag fish={item} />
-					{#if special}<span class="tag tag--special">{special}</span>{/if}
-					<NeedTags {item} />
-				</span>
-			</ItemRow>
-		{/snippet}
-	</RowList>
+	<RowList entries={now} key={(item) => item.id}>{#snippet row(fish)}<FishRow {fish} />{/snippet}</RowList>
 {:else}
 	<p class="panel panel--padded">No special {season} fish with this filter.</p>
 {/if}
-<AllYear items={always} detail={fishText} />
+<AllYear items={always}>{#snippet row(fish)}<FishRow {fish} />{/snippet}</AllYear>

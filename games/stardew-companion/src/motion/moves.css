@@ -16,7 +16,8 @@
 .app__search { view-transition-name: search-bar; }
 
 /* Here the parts can reach the bars, and have to go under them. In the page moves the bars stay live. */
-:root:is([data-move='glide'], [data-move='later'], [data-move='earlier']) {
+:root:is([data-move='glide'], [data-move='next'], [data-move='previous'], [data-move='later'], [data-move='earlier']) {
+	& .season-tabs { view-transition-name: season-tabs; }
 	& .app__top { view-transition-name: top-bar; }
 	& .app__tabs { view-transition-name: tab-bar; }
 }
@@ -49,6 +50,7 @@
 ::view-transition-old(*):only-child { display: block; animation: 110ms ease-out both leave; }
 
 ::view-transition-group(search-bar) { z-index: 3; overflow: clip; }
+::view-transition-group(season-tabs) { z-index: 2; }
 ::view-transition-group(top-bar) { z-index: 3; }
 ::view-transition-group(tab-bar) { z-index: 4; }
 ::view-transition-group(sky) { z-index: 5; }
@@ -122,12 +124,26 @@
 
 :root[data-move='left'] { --way: -1; }
 
+/* ------------------------------------------------------------ the tabs of the calendar
+
+   The same push, but only below the tabs. --scrolled is how far the page jumped to show the top of the new tab. */
+:root:is([data-move='next'], [data-move='previous']) {
+	--way: 1;
+	& .season-view { view-transition-name: season-view; }
+
+	&::view-transition-group(season-view) { animation: none; }
+	&::view-transition-old(season-view) { display: block; translate: 0 var(--scrolled, 0); animation: 320ms var(--settle) both make-way; }
+	&::view-transition-new(season-view) { animation: 320ms var(--settle) both push; }
+}
+
+:root[data-move='previous'] { --way: -1; }
+
 /* ------------------------------------------------------------ the calendar on the wall
 
    A later season: the page swings up over the top, and the next one is below it. An earlier season: it swings down again. */
 :root:is([data-move='later'], [data-move='earlier']) {
-	& .calendar__month { view-transition-name: month; }
-	& .calendar__list { view-transition-name: month-list; }
+	& .month { view-transition-name: month; }
+	& .month-list { view-transition-name: month-list; }
 
 	&::view-transition-group(month) { z-index: 2; }
 	&::view-transition-old(month) { display: block; }
@@ -174,6 +190,7 @@
 @keyframes carry { 40% { transform: scale(1.16) rotate(-5deg); } 74% { transform: scale(0.96, 0.92); } 88% { transform: scale(1.02, 1.03); } }
 @keyframes push { from { transform: translateX(calc(var(--way) * 100%)); } }
 @keyframes lag { to { transform: translateX(calc(var(--way) * -28%)); opacity: 0.6; } }
+@keyframes make-way { to { transform: translateX(calc(var(--way) * -100%)); } }
 @keyframes nudge-up { from { transform: translateY(26px); opacity: 0; } 45% { opacity: 1; } }
 @keyframes swing-up {
 	from { transform: perspective(1100px) rotateX(0); animation-timing-function: cubic-bezier(0.3, 0.25, 0.75, 0.7); }

@@ -31,7 +31,7 @@ export const cue = {
 	/** The tabs are wooden keys, from low to high. */
 	tab(place: number) {
 		playMaterial('wood', { level: 0.17, pan: side });
-		playNote([5, 7, 8, 10][place], { level: 0.075, length: 0.7, pan: side });
+		playNote([5, 7, 8, 10, 12][place], { level: 0.075, length: 0.7, pan: side });
 		playMaterial('page', { level: 0.028, at: 0.02 });
 	},
 	toggle(isOn: boolean) {

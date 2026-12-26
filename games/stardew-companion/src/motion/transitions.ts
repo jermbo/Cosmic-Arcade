@@ -11,9 +11,9 @@ import { spreadLight } from './pixel-light.ts';
 
 /**
  * Pages: open (a row grows into its page), back (the page becomes that row again), left and right (the tabs).
- * Parts: glide (rows go to their new place), later and earlier (the calendar turns a page). The whole screen: light.
+ * Parts: glide (rows go to their new place), next and previous (a tab inside a page), later and earlier (the calendar turns a page). The whole screen: light.
  */
-export type Move = 'open' | 'back' | 'left' | 'right' | 'glide' | 'later' | 'earlier' | 'light';
+export type Move = 'open' | 'back' | 'left' | 'right' | 'glide' | 'next' | 'previous' | 'later' | 'earlier' | 'light';
 
 export type MoveOptions = {
 	/** The row that grows into the page. With "back" it is looked up when the old page is there again. */

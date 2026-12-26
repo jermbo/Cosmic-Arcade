@@ -57,6 +57,8 @@ export function universalGiftsFor(villager: Villager): { loves: Item[]; likes: I
 	return { loves: getItems(universalGifts.loves.filter(isKept)), likes: getItems(universalGifts.likes.filter(isKept)) };
 }
 
+export const festivalsIn = (season: Season) => festivals.filter((festival) => festival.season === season);
+
 export function birthdaysIn(season: Season): { villager: Villager; day: number }[] {
 	return villagers
 		.flatMap((villager) => (villager.birthday?.season === season ? [{ villager, day: villager.birthday.day }] : []))

@@ -1,5 +1,6 @@
 // What the player typed, opened and filtered. It lives until the app closes, so going back shows the same thing.
 import type { Season } from '../core/types.ts';
+import type { SeasonTab } from '../ui/season/tabs.ts';
 
 export const view = $state({
 	query: '',
@@ -12,7 +13,8 @@ export const view = $state({
 	openBundles: [] as string[],
 	stillNeeded: false,
 	bundleSeason: null as Season | null,
-	/** The filters of the fish page. */
+	/** The open tab of the calendar, and its filters for fish. */
+	seasonTab: 'fish' as SeasonTab,
 	fishInRain: false,
 	fishForBundles: false,
 });

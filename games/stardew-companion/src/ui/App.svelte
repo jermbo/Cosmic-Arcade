@@ -14,12 +14,10 @@
 	import FarmsScreen from './screens/FarmsScreen.svelte';
 	import ItemScreen from './screens/ItemScreen.svelte';
 	import RemixScreen from './screens/RemixScreen.svelte';
-	import SeasonScreen from './screens/SeasonScreen.svelte';
 	import SearchScreen from './screens/SearchScreen.svelte';
 	import SettingsScreen from './screens/SettingsScreen.svelte';
 	import VillagerScreen from './screens/VillagerScreen.svelte';
 	import VillagersScreen from './screens/VillagersScreen.svelte';
-	import { isSection } from './season/sections.ts';
 	import Notices from './shell/Notices.svelte';
 	import TabBar from './shell/TabBar.svelte';
 	import TopBar from './shell/TopBar.svelte';
@@ -57,8 +55,6 @@
 						<VillagerScreen id={route.id} />
 					{:else if route.screen === 'calendar'}
 						<CalendarScreen />
-					{:else if route.screen === 'season' && isSection(route.id)}
-						<SeasonScreen id={route.id} />
 					{:else if route.screen === 'villagers'}
 						<VillagersScreen />
 					{:else if route.screen === 'bundles'}

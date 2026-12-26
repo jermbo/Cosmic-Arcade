@@ -15,12 +15,12 @@
 	}
 </script>
 
-<p class="soft">Gifts they love. The ones that are in season come first. Tap a villager for all of them.</p>
+<p class="soft">Birthdays in {season}, with the gifts they love. Tap a villager for all their gifts.</p>
 <RowList entries={birthdays} key={({ villager }) => villager.id}>
 	{#snippet row({ villager, day, now, anytime })}
 		<VillagerRow {villager} {day}>
 			{#if now.length > 0}<span class="gift"><span class="tag tag--need gift__when">{season}</span> {namesOf(now)}</span>{/if}
-			{#if anytime.length > 0}<span class="gift soft"><span class="tag gift__when">Other</span> {namesOf(anytime)}</span>{/if}
+			{#if anytime.length > 0}<span class="gift soft">{#if now.length > 0}<span class="tag gift__when">Other</span> {/if}{namesOf(anytime)}</span>{/if}
 			{#if now.length + anytime.length === 0}<span class="gift soft">Nothing they love is in season.</span>{/if}
 		</VillagerRow>
 	{/snippet}

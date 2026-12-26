@@ -65,7 +65,7 @@ Every link and button gets a tap sound by itself. Put `data-sound="none"` on a p
 
 ## The season guide
 
-The tiles on the calendar open `#/season/<part>`. The parts are in `src/ui/season/`, and `sections.ts` lists them. The rules are in `src/core/seasons.ts`.
+The calendar shows one season, with a tab for each question: fish, people, festivals, plants and bundles. `src/ui/season/tabs.ts` lists the tabs, and each one is a `…Section.svelte` file next to it. The rules are in `src/core/seasons.ts`.
 
 Some things are only partly in season, such as "Fall, Winter with Rain Totem". `src/core/season-notes.ts` says what each of those texts means. After new wiki data, a test fails when a text is new or changed: read it and add its meaning.
 
