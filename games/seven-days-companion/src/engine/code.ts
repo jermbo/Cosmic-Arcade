@@ -1,0 +1,44 @@
+// A grid as short text, for saving. Equal cells in a row become one number and a count.
+import { FITTINGS, SHAPES } from '../config/blocks.ts';
+import { EMPTY, isKnownCell, isThing } from './cell.ts';
+import { GROUND, newGrid, PLOT_SIZES } from './grid.ts';
+import type { Grid } from './grid.ts';
+
+const CODE_VERSION = '1';
+const MATERIAL_COUNT = 4;
+const COUNTS = { materials: MATERIAL_COUNT, shapes: SHAPES.length, fittings: FITTINGS.length };
+
+export function writeCode(grid: Grid): string {
+	const runs: string[] = [];
+	const { cells } = grid;
+	for (let start = 0; start < cells.length; ) {
+		let end = start + 1;
+		while (end < cells.length && cells[end] === cells[start]) end++;
+		const count = end - start;
+		runs.push(cells[start].toString(36) + (count > 1 ? `-${count.toString(36)}` : ''));
+		start = end;
+	}
+	return `${CODE_VERSION}.${grid.size}.${runs.join('_')}`;
+}
+
+/** Null when any part of the code is wrong. */
+export function readCode(code: string): Grid | null {
+	const match = /^1\.(\d{2})\.([0-9a-z_-]+)$/.exec(code);
+	const size = Number(match?.[1]);
+	if (!match || !PLOT_SIZES.some((known) => known === size)) return null;
+	const grid = newGrid(size);
+	const groundCells = GROUND * size * size;
+	let at = 0;
+	for (const run of match[2].split('_')) {
+		const parts = /^([0-9a-z]{1,4})(?:-([0-9a-z]{1,4}))?$/.exec(run);
+		if (!parts) return null;
+		const cell = parseInt(parts[1], 36);
+		const count = parts[2] ? parseInt(parts[2], 36) : 1;
+		if (count < 1 || at + count > grid.cells.length || !isKnownCell(cell, COUNTS)) return null;
+		// A hole only means something in the earth.
+		if (cell !== EMPTY && !isThing(cell) && at + count > groundCells) return null;
+		grid.cells.fill(cell, at, at + count);
+		at += count;
+	}
+	return at === grid.cells.length ? grid : null;
+}

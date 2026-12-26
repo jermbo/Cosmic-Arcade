@@ -1,47 +1,49 @@
-# Svelte + TS + Vite
+# Seven Days Companion
 
-This template should help get you started developing with Svelte and TypeScript in Vite.
+A base planner to use next to 7 Days to Die: draw a base in layers, see if it stands, see where zombies walk, then build it step by step. For a phone and a computer. Svelte 5, TypeScript, Three.js, plain CSS. No backend. It works offline after the first visit.
 
-## Recommended IDE Setup
+The plan, the open questions and the decisions are in `docs/initiatives/seven-days-companion/v1/`.
 
-[VS Code](https://code.visualstudio.com/) + [Svelte](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode).
+## Run it
 
-## Need an official Svelte framework?
+Everything runs in Docker, from the root of the repo.
 
-Check out [SvelteKit](https://github.com/sveltejs/kit#readme), which is also powered by Vite. Deploy anywhere with its serverless-first approach and adapt to various platforms, with out of the box support for TypeScript, SCSS, and Less, and easily-added support for mdsvex, GraphQL, PostCSS, Tailwind CSS, and more.
+| To do this | Run |
+| ---------- | --- |
+| Start it at `http://localhost:4000` | `GAME=seven-days-companion docker compose up --build -d` |
+| Test the engine | `docker compose exec -T arcade npm test -w seven-days-companion` |
+| Check the types | `docker compose exec -T arcade npm run check -w seven-days-companion` |
 
-## Technical considerations
+`npm run build` runs both checks first. The tests try a part of the possible ideas. `EVERY=1` in front of the test command tries all of them, which takes more than a minute.
 
-**Why use this over SvelteKit?**
+## Where things are
 
-- It brings its own routing solution which might not be preferable for some users.
-- It is first and foremost a framework that just happens to use Vite under the hood, not a Vite app.
+| Folder | What is in it |
+| ------ | ------------- |
+| `src/config/blocks.ts` | All game numbers: materials, shapes, fittings, and what is not confirmed. Change them here. |
+| `src/engine/` | The rules: stability, cost, build guide, routes, horde, ideas, parts and the save. No screen code. |
+| `src/worker/` | Runs the heavy parts of the engine, so the screen never freezes. |
+| `src/state/` | The saved bases, the brush, and the answers of the engine. |
+| `src/map/` | The 2D plan: colors, symbols, drawing, fingers and mouse. |
+| `src/scene/` | The 3D view: block shapes, ground, routes and the small pictures. |
+| `src/ui/` | The screens (`screens`), the bars (`shell`), the panels (`panels`) and shared parts (`parts`). |
+| `references/` | The first prototype. |
 
-This template contains as little as possible to get started with Vite + TypeScript + Svelte, while taking into account the developer experience with regards to HMR and intellisense. It demonstrates capabilities on par with the other `create-vite` templates and is a good starting point for beginners dipping their toes into a Vite + Svelte project.
+## The grid
 
-Should you later need the extended capabilities and extensibility provided by SvelteKit, the template has been structured similarly to SvelteKit so that it is easy to migrate.
+A plot is 21, 31, 41 or 51 blocks wide and 40 layers high. The lowest 8 layers are under the ground. `y = 0` is the back and `z` goes up. Each cell is one 16-bit number, described in `src/engine/cell.ts`.
 
-**Why `global.d.ts` instead of `compilerOptions.types` inside `jsconfig.json` or `tsconfig.json`?**
+## The save
 
-Setting `compilerOptions.types` shuts out all other types not explicitly listed in the configuration. Using triple-slash references keeps the default TypeScript setting of accepting type information from the entire workspace, while also adding `svelte` and `vite/client` type information.
+localStorage has one key for the settings, `seven-days-companion`, and one for each base. What does not fit the current shape is dropped, not changed.
 
-**Why include `.vscode/extensions.json`?**
+## Icons
 
-Other templates indirectly recommend extensions via the README, but this file allows VS Code to prompt the user to install the recommended extension upon opening the project.
+Change the picture in `scripts/make-icons.ts`, then run the script and copy the files out:
 
-**Why enable `allowJs` in the TS template?**
+1. `docker compose exec -T arcade npm run icons -w seven-days-companion`
+2. `docker compose cp arcade:/arcade/games/seven-days-companion/public/. games/seven-days-companion/public/`
 
-While `allowJs: false` would indeed prevent the use of `.js` files in the project, it does not prevent the use of JavaScript syntax in `.svelte` files. In addition, it would force `checkJs: false`, bringing the worst of both worlds: not being able to guarantee the entire codebase is TypeScript, and also having worse typechecking for the existing JavaScript. In addition, there are valid use cases in which a mixed codebase may be relevant.
+## Credit
 
-**Why is HMR not preserving my local component state?**
-
-HMR state preservation comes with a number of gotchas! It has been disabled by default in both `svelte-hmr` and `@sveltejs/vite-plugin-svelte` due to its often surprising behavior. You can read the details [here](https://github.com/rixo/svelte-hmr#svelte-hmr).
-
-If you have state that's important to retain within a component, consider creating an external store which would not be replaced by HMR.
-
-```ts
-// store.ts
-// An extremely simple external store
-import { writable } from 'svelte/store'
-export default writable(0)
-```
+A fan-made helper. 7 Days to Die is made by The Fun Pimps, who have nothing to do with this app. There is no art from the game in it.

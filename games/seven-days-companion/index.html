@@ -1,13 +1,28 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>seven-days-companion</title>
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+		<title>Seven Days Companion</title>
+		<meta name="description" content="A fan-made base planner for 7 Days to Die. Design a base, see if it stands, see where the zombies walk, then build it step by step." />
+		<meta name="theme-color" content="#f6f7f1" />
+		<link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+		<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+		<meta name="apple-mobile-web-app-title" content="Seven Days" />
+		<script>
+			// Sets the look before the first paint, so a dark screen never flashes white. src/state/look.svelte.ts takes over.
+			(() => {
+				let theme = 'system';
+				try {
+					theme = JSON.parse(localStorage.getItem('seven-days-companion')).theme;
+				} catch {}
+				const isDark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+				document.documentElement.dataset.mood = location.hash.includes('zombies') ? 'horde' : isDark ? 'dark' : 'day';
+			})();
+		</script>
+	</head>
+	<body>
+		<div id="app"></div>
+		<script type="module" src="./src/main.ts"></script>
+	</body>
 </html>

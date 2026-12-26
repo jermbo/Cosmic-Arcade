@@ -1,0 +1,2678 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>7 Days to Die Companion</title>
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap"
+		/>
+		<style>
+			:root {
+				color-scheme: light dark;
+				--bg: light-dark(#fff, #0c1730);
+				--ink: light-dark(#10203f, #eaf0ff);
+				--mute: light-dark(#52607d, #a9b7d6);
+				--line: light-dark(#c9d2e4, #2b3d66);
+				--soft: light-dark(#edf1f9, #152548);
+				--blue: #1c4aa0;
+				--act: light-dark(#1c4aa0, #a9c4ff);
+				--on: light-dark(#fff, #0c1730);
+				--paper: light-dark(#f8faff, #101f42);
+				--red: light-dark(#c62518, #ff8a7d);
+				--ok: light-dark(#1d7a48, #7fdba6);
+				--warn: light-dark(#8a6100, #f7d264);
+			}
+			:root[data-theme="light"] {
+				color-scheme: light;
+			}
+			:root[data-theme="dark"] {
+				color-scheme: dark;
+			}
+			* {
+				box-sizing: border-box;
+				min-width: 0;
+			}
+			body {
+				margin: 0;
+				background: var(--bg);
+				color: var(--ink);
+				font:
+					16px/1.5 Barlow,
+					"Segoe UI",
+					sans-serif;
+				overflow-x: clip;
+			}
+			h1,
+			h2,
+			h3 {
+				font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
+				font-weight: 700;
+				line-height: 1.05;
+				margin: 0;
+			}
+			h2 {
+				font-size: 28px;
+			}
+			h3 {
+				font-size: 20px;
+			}
+			p {
+				margin: 0;
+			}
+			button,
+			select,
+			input {
+				font: inherit;
+				color: inherit;
+				min-height: 44px;
+				border-radius: 6px;
+				border: 1px solid var(--line);
+				background: var(--bg);
+				padding: 6px 12px;
+			}
+			button {
+				cursor: pointer;
+			}
+			button:hover {
+				border-color: var(--act);
+			}
+			button[aria-pressed="true"],
+			.go {
+				background: var(--act);
+				color: var(--on);
+				border-color: var(--act);
+			}
+			:focus-visible {
+				outline: 3px solid #ffd23f;
+				outline-offset: 2px;
+			}
+			.row {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 8px;
+				align-items: center;
+			}
+			.mute {
+				color: var(--mute);
+				font-size: 14px;
+			}
+			[hidden] {
+				display: none !important;
+			}
+			@media (prefers-reduced-motion: reduce) {
+				*,
+				*::before,
+				*::after {
+					animation: none !important;
+					transition: none !important;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<style>
+			header {
+				background: var(--blue);
+				color: #fff;
+				padding: 14px max(16px, 2.5vw);
+				display: flex;
+				flex-wrap: wrap;
+				gap: 12px 20px;
+				align-items: center;
+			}
+			header h1 {
+				font-size: 32px;
+			}
+			header input {
+				background: #ffffff1f;
+				border-color: #ffffff66;
+				color: #fff;
+				font-weight: 600;
+				flex: 1 1 200px;
+				max-width: 340px;
+			}
+			header nav {
+				display: flex;
+				margin-left: auto;
+			}
+			header nav button {
+				background: none;
+				color: #fff;
+				border-color: #ffffff66;
+				border-radius: 0;
+				margin-left: -1px;
+			}
+			header nav button:first-child {
+				border-radius: 6px 0 0 6px;
+			}
+			header nav button:last-child {
+				border-radius: 0 6px 6px 0;
+			}
+			header nav button[aria-pressed="true"] {
+				background: #fff;
+				color: #1c4aa0;
+			}
+		</style>
+		<header>
+			<h1>Base build planner</h1>
+			<input id="name" aria-label="Design name" maxlength="50" />
+			<nav aria-label="Mode">
+				<button data-mode="design" aria-pressed="true">Design</button
+				><button data-mode="guide" aria-pressed="false">Build guide</button
+				><button data-mode="compare" aria-pressed="false">Compare</button>
+			</nav>
+		</header>
+
+		<style>
+			.bar {
+				padding: 12px max(16px, 2.5vw);
+				display: grid;
+				gap: 10px;
+				border-bottom: 1px solid var(--line);
+			}
+			.set {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 6px;
+				align-items: center;
+			}
+			.set > b {
+				font-weight: 600;
+				font-size: 14px;
+				color: var(--mute);
+				width: 74px;
+				flex: none;
+			}
+			.set button {
+				padding: 6px 10px;
+				display: inline-flex;
+				align-items: center;
+				gap: 6px;
+			}
+			.set canvas {
+				width: 28px;
+				height: 28px;
+				margin: -4px 0;
+			}
+			.sw {
+				width: 14px;
+				height: 14px;
+				border: 1px solid #0004;
+			}
+			.step {
+				display: inline-flex;
+				align-items: center;
+				border: 1px solid var(--line);
+				border-radius: 6px;
+			}
+			.step button {
+				border: 0;
+				min-width: 44px;
+				justify-content: center;
+			}
+			.step > span:first-of-type {
+				padding: 0 8px;
+				line-height: 42px;
+			}
+			.step output {
+				min-width: 28px;
+				text-align: center;
+				font-weight: 600;
+			}
+			#stepcard {
+				grid-template-columns: minmax(0, 1fr) auto;
+				align-items: start;
+			}
+			#stepcard h2 {
+				margin-bottom: 6px;
+			}
+			#prog {
+				height: 8px;
+				background: var(--soft);
+				grid-column: 1/-1;
+			}
+			#prog i {
+				display: block;
+				height: 100%;
+				background: var(--ok);
+			}
+			@media (max-width: 600px) {
+				#stepcard {
+					grid-template-columns: minmax(0, 1fr);
+				}
+				.set > b {
+					width: 100%;
+				}
+			}
+		</style>
+		<section class="bar" id="tools" aria-label="Drawing tools">
+			<div class="set" id="t-tool"><b>Tool</b></div>
+			<div class="set" id="t-mat"><b>Material</b></div>
+			<div class="set" id="t-shape"><b>Shape</b></div>
+			<div class="set">
+				<b>Options</b>
+				<button id="rot">Turn: <span id="rotv">back</span></button>
+				<span class="step"
+					><button data-h="-1" aria-label="Less height">−</button
+					><span>Height <output id="hv">1</output></span
+					><button data-h="1" aria-label="More height">+</button></span
+				>
+				<select id="mirror" aria-label="Mirror">
+					<option value="0">No mirror</option>
+					<option value="1">Mirror left and right</option>
+					<option value="2">Mirror front and back</option>
+					<option value="3">Mirror both ways</option>
+				</select>
+				<button id="undo">Undo</button><button id="redo">Redo</button>
+			</div>
+		</section>
+		<section class="bar" id="stepcard" hidden aria-live="polite">
+			<div>
+				<h2 id="s-title"></h2>
+				<p id="s-text"></p>
+				<p id="s-warn" style="color: var(--red); font-weight: 600"></p>
+			</div>
+			<div class="row">
+				<button id="s-prev">Back</button
+				><button id="s-done" class="go">Mark step done</button
+				><button id="s-next">Next</button>
+			</div>
+			<div id="prog"><i></i></div>
+		</section>
+
+		<style>
+			#work {
+				display: grid;
+				grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			}
+			#work > div {
+				padding: 12px max(16px, 2.5vw);
+			}
+			#w2 {
+				background: var(--paper);
+				padding-right: 16px !important;
+			}
+			#w3 {
+				background: var(--blue);
+				color: #fff;
+				padding-left: 16px !important;
+				display: flex;
+				flex-direction: column;
+			}
+			#work canvas {
+				display: block;
+				width: 100%;
+				aspect-ratio: 1;
+				max-height: 640px;
+			}
+			#c2 {
+				touch-action: none;
+				cursor: crosshair;
+			}
+			#c3 {
+				touch-action: pan-y;
+				cursor: grab;
+				flex: 1;
+			}
+			.vh {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 8px;
+				align-items: center;
+				min-height: 44px;
+				margin-bottom: 10px;
+			}
+			#w3 button {
+				background: #ffffff1a;
+				border-color: #ffffff59;
+				color: #fff;
+			}
+			#w3 button[aria-pressed="true"] {
+				background: #fff;
+				color: #1c4aa0;
+			}
+			#w3 .mute {
+				color: #d3e0ff;
+			}
+			#hint {
+				margin-top: 8px;
+				min-height: 21px;
+			}
+			@media (max-width: 640px) {
+				#work {
+					grid-template-columns: minmax(0, 1fr);
+				}
+				#work > div {
+					padding: 12px 16px !important;
+				}
+			}
+		</style>
+		<main id="work">
+			<div id="w2">
+				<div class="vh">
+					<span class="step"
+						><button id="ldn" aria-label="Go down one layer">−</button
+						><span>Layer <output id="lv">1</output></span
+						><button id="lup" aria-label="Go up one layer">+</button></span
+					>
+					<button id="lcopy">Copy to layer above</button
+					><button id="lclear">Clear layer</button>
+				</div>
+				<canvas
+					id="c2"
+					tabindex="0"
+					aria-label="Grid for the current layer. Arrow keys move, Enter places, Delete erases."
+				></canvas>
+				<p class="mute" id="hint"></p>
+			</div>
+			<div id="w3">
+				<div class="vh">
+					<button id="v-all" aria-pressed="true">Whole base</button
+					><button id="v-cut" aria-pressed="false">Up to this layer</button
+					><button id="v-stab" aria-pressed="false">Show stability</button>
+				</div>
+				<canvas id="c3" role="img" aria-label="3D view of the base"></canvas>
+				<p class="mute" id="hint3" style="margin-top: 8px">
+					Drag to turn the view.
+				</p>
+			</div>
+		</main>
+
+		<style>
+			.band {
+				padding: 28px max(16px, 2.5vw);
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+				gap: 32px 40px;
+				max-width: 1400px;
+			}
+			.band section {
+				display: grid;
+				gap: 12px;
+				align-content: start;
+				max-width: 640px;
+			}
+			#verdict {
+				font:
+					700 34px/1.05 "Barlow Condensed",
+					"Arial Narrow",
+					sans-serif;
+			}
+			.res {
+				display: grid;
+				grid-template-columns: minmax(0, 1fr) auto 96px;
+				gap: 8px 12px;
+				align-items: center;
+			}
+			.res b {
+				font-size: 22px;
+				text-align: right;
+				font-variant-numeric: tabular-nums;
+			}
+			.res input {
+				width: 96px;
+				text-align: right;
+			}
+			.res small {
+				color: var(--mute);
+				font-size: 14px;
+				display: block;
+			}
+			ul.plain {
+				list-style: none;
+				margin: 0;
+				padding: 0;
+				display: grid;
+				gap: 6px;
+			}
+			ul.plain button {
+				width: 100%;
+				text-align: left;
+			}
+			.two {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 8px;
+			}
+			.two label {
+				font-size: 14px;
+				color: var(--mute);
+			}
+			.two select {
+				width: 100%;
+				color: var(--ink);
+			}
+			details summary {
+				cursor: pointer;
+				min-height: 44px;
+				display: flex;
+				align-items: center;
+				font-weight: 600;
+			}
+			table {
+				border-collapse: collapse;
+				width: 100%;
+				font-size: 15px;
+			}
+			th,
+			td {
+				text-align: right;
+				padding: 6px 4px;
+				border-bottom: 1px solid var(--line);
+			}
+			th:first-child,
+			td:first-child {
+				text-align: left;
+			}
+			td input {
+				width: 64px;
+				padding: 4px;
+				text-align: right;
+			}
+			textarea {
+				width: 100%;
+				min-height: 80px;
+				font:
+					14px/1.4 ui-monospace,
+					monospace;
+				background: var(--paper);
+				color: inherit;
+				border: 1px solid var(--line);
+				border-radius: 6px;
+				padding: 8px;
+			}
+		</style>
+		<div class="band" id="below">
+			<section id="p-stab" aria-live="polite">
+				<h2>Will it stand?</h2>
+				<p id="verdict"></p>
+				<p id="vtext"></p>
+				<div class="row">
+					<button id="fix" class="go">Add pillars for me</button
+					><button id="weak">Find weak spots</button>
+				</div>
+				<ul class="plain" id="weaklist"></ul>
+			</section>
+			<section id="p-cost">
+				<h2 id="costh">What it costs</h2>
+				<div class="res" id="res"></div>
+				<p class="mute" id="fits"></p>
+			</section>
+			<section id="p-gen">
+				<h2>Try another idea</h2>
+				<p class="mute">
+					Makes a new design. Your current one stays saved in Compare.
+				</p>
+				<div class="two">
+					<label
+						>Base type<select id="g-type">
+							<option value="combo">Home and horde</option>
+							<option value="home">Home base</option>
+							<option value="horde">Horde base</option>
+						</select></label
+					>
+					<label
+						>Floor plan<select id="g-fp">
+							<option value="square">Square</option>
+							<option value="cross">Cross</option>
+							<option value="oct">Octagon</option>
+							<option value="court">Courtyard</option>
+							<option value="ell">L shape</option>
+						</select></label
+					>
+					<label
+						>Storeys<select id="g-st">
+							<option>1</option>
+							<option selected>2</option>
+							<option>3</option>
+						</select></label
+					>
+					<label
+						>Roof<select id="g-roof">
+							<option value="flat">Flat with wall</option>
+							<option value="step">Stepped</option>
+							<option value="open">Plain flat</option>
+						</select></label
+					>
+					<label
+						>Main material<select id="g-mat">
+							<option value="0">Wood</option>
+							<option value="1">Cobblestone</option>
+							<option value="2" selected>Concrete</option>
+							<option value="3">Steel</option>
+						</select></label
+					>
+					<label
+						>Plot size<select id="size">
+							<option value="11">11 × 11</option>
+							<option value="15">15 × 15</option>
+							<option value="21">21 × 21</option>
+						</select></label
+					>
+				</div>
+				<div class="row">
+					<button id="g-make" class="go">Make this</button
+					><button id="g-rand">Surprise me</button
+					><button id="g-empty">Empty plot</button>
+				</div>
+			</section>
+		</div>
+
+		<style>
+			#compare {
+				padding: 28px max(16px, 2.5vw);
+				display: grid;
+				gap: 36px;
+			}
+			#cards {
+				display: grid;
+				grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+				gap: 20px;
+			}
+			.card {
+				display: grid;
+				gap: 8px;
+				align-content: start;
+			}
+			.card canvas {
+				width: 100%;
+				aspect-ratio: 4/3;
+				background: var(--blue);
+			}
+			.card .row button {
+				padding: 4px 10px;
+			}
+			.barrow {
+				display: grid;
+				grid-template-columns: 110px minmax(0, 1fr) auto;
+				gap: 10px;
+				align-items: center;
+				margin-bottom: 8px;
+			}
+			.barrow i {
+				display: block;
+				height: 26px;
+				background: var(--act);
+			}
+			footer {
+				padding: 20px max(16px, 2.5vw) 40px;
+				border-top: 1px solid var(--line);
+			}
+			footer > * {
+				max-width: 840px;
+			}
+		</style>
+		<div id="compare" hidden>
+			<section>
+				<h2 style="margin-bottom: 14px">Your designs</h2>
+				<div id="cards"></div>
+			</section>
+			<section>
+				<h2 style="margin-bottom: 6px">This design in one material</h2>
+				<p class="mute" style="margin-bottom: 14px">
+					Total raw materials to gather, and whether it still stands.
+				</p>
+				<div id="mats"></div>
+			</section>
+			<section style="display: grid; gap: 10px; max-width: 700px">
+				<h2>Move a design to another device</h2>
+				<p class="mute">
+					Copy the code here, then paste it on the other device and choose Load.
+				</p>
+				<textarea id="code" aria-label="Design code"></textarea>
+				<div class="row">
+					<button id="code-copy">Copy code</button
+					><button id="code-load">Load code</button
+					><span id="code-msg" aria-live="polite"></span>
+				</div>
+			</section>
+		</div>
+
+		<footer>
+			<details>
+				<summary>Block numbers and how the check works</summary>
+				<p class="mute" style="margin-bottom: 10px">
+					Change these if your game version shows other values. Each cost is
+					added to the tiers below it.
+				</p>
+				<div style="overflow-x: auto">
+					<table>
+						<thead>
+							<tr>
+								<th>Block</th>
+								<th>Mass</th>
+								<th>Side support</th>
+								<th>Reach</th>
+								<th>Upgrade cost</th>
+							</tr>
+						</thead>
+						<tbody id="data"></tbody>
+					</table>
+				</div>
+				<p style="margin-top: 12px">
+					A block with solid blocks under it all the way to the ground always
+					holds. Every other block must pass its mass sideways to one of those.
+					Where two blocks touch, the weaker one sets the limit. The planner
+					shares the load in the best way it can, and the game can be stricter.
+					Treat yellow as “test this in a creative world first”.
+				</p>
+				<p style="margin-top: 8px">
+					All shapes are counted as full blocks for mass and cost. Doors,
+					ladders and other fittings carry no load. Uneven ground, zombie paths
+					and players standing on a floor are not checked.
+				</p>
+				<div class="row" style="margin-top: 10px">
+					<button id="data-reset">Reset numbers</button>
+				</div>
+			</details>
+			<p class="mute" style="margin-top: 8px">
+				Fan-made. Designs are saved in this browser only.
+			</p>
+		</footer>
+
+		<script>
+			{
+				const $ = (i) => document.getElementById(i),
+					H = 14,
+					FIT = 100;
+				const MAT = ["Wood", "Cobblestone", "Concrete", "Steel"],
+					MC = ["#c98f52", "#9d9584", "#d6d7d1", "#7f97b0"];
+				const RES = [
+					"Wood",
+					"Cobblestone rocks",
+					"Concrete mix",
+					"Forged steel",
+				];
+				const SH = ["Block", "Ramp", "Stairs", "Pole", "Half block"],
+					FT = ["Door", "Ladder", "Storage", "Workstation", "Spikes", "Bed"];
+				const FC = [
+						"#8c4a2f",
+						"#e0b36b",
+						"#b5713a",
+						"#5e6b7a",
+						"#b9a07a",
+						"#b8433a",
+					],
+					DIR = ["back", "right", "front", "left"];
+				const DEF = {
+					mass: [5, 10, 10, 20],
+					sup: [40, 120, 120, 320],
+					cost: [10, 10, 10, 10],
+				};
+				let data = structuredClone(DEF),
+					have = [0, 0, 0, 0],
+					designs = {},
+					cur = "",
+					N = 15,
+					g = new Uint8Array(15 * 15 * H),
+					done = new Set(),
+					undo = [],
+					redo = [];
+				let mode = "design",
+					tool = "draw",
+					mat = 2,
+					shape = 0,
+					rot = 0,
+					hgt = 1,
+					mir = 0,
+					layer = 0,
+					cut = false,
+					stab = false,
+					yaw = 0.62,
+					pitch = 0.62,
+					st = null,
+					weak = [],
+					hot = null,
+					steps = [],
+					si = 0,
+					kc = null;
+				const ix = (x, y, z) => z * N * N + y * N + x,
+					enc = (m, s, r) => 1 + m + s * 4 + r * 20,
+					isS = (v) => v > 0 && v < FIT;
+				const mOf = (v) => (v - 1) % 4,
+					sOf = (v) => ((v - 1) % 20) >> 2,
+					rOf = (v) => (v >= FIT ? (v - FIT) % 4 : Math.floor((v - 1) / 20)),
+					kOf = (v) => (v - FIT) >> 2;
+				const esc = (s) =>
+						String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";"),
+					num = (n) => Math.round(n).toLocaleString();
+				const plural = (n, w) => num(n) + " " + w + (n === 1 ? "" : "s");
+
+				/* stability: blocks not standing on a full column send their mass sideways to blocks that do (max flow) */
+				function grounded(a) {
+					const n2 = N * N,
+						o = new Uint8Array(a.length);
+					for (let i = 0; i < a.length; i++)
+						if (isS(a[i]) && (i < n2 || o[i - n2])) o[i] = 1;
+					return o;
+				}
+				function flow(a, gr, scale) {
+					const n2 = N * N,
+						id = new Int32Array(a.length).fill(-1),
+						cell = [];
+					for (let i = 0; i < a.length; i++)
+						if (isS(a[i]) && !gr[i]) {
+							id[i] = cell.length;
+							cell.push(i);
+						}
+					const n = cell.length,
+						S = n,
+						T = n + 1,
+						head = new Int32Array(n + 2).fill(-1),
+						to = [],
+						cap = [],
+						nxt = [];
+					if (!n) return [];
+					const add = (u, v, c) => {
+						to.push(v);
+						cap.push(c);
+						nxt.push(head[u]);
+						head[u] = to.length - 1;
+						to.push(u);
+						cap.push(0);
+						nxt.push(head[v]);
+						head[v] = to.length - 1;
+					};
+					const J = (i, j) =>
+						Math.min(data.sup[mOf(a[i])], data.sup[mOf(a[j])]);
+					cell.forEach((i, u) => {
+						add(S, u, data.mass[mOf(a[i])] * scale);
+						const x = i % N,
+							y = Math.floor(i / N) % N;
+						for (const [ok, j] of [
+							[x > 0, i - 1],
+							[x < N - 1, i + 1],
+							[y > 0, i - N],
+							[y < N - 1, i + N],
+						])
+							if (ok && isS(a[j])) add(u, gr[j] ? T : id[j], J(i, j));
+						if (i >= n2 && isS(a[i - n2])) add(u, id[i - n2], 1e9);
+						if (i + n2 < a.length && isS(a[i + n2]))
+							add(u, id[i + n2], J(i, i + n2));
+					});
+					const lev = new Int32Array(n + 2),
+						it = new Int32Array(n + 2);
+					const bfs = () => {
+						lev.fill(-1);
+						lev[S] = 0;
+						const q = [S];
+						for (let h = 0; h < q.length; h++)
+							for (let e = head[q[h]]; e >= 0; e = nxt[e])
+								if (cap[e] > 1e-6 && lev[to[e]] < 0) {
+									lev[to[e]] = lev[q[h]] + 1;
+									q.push(to[e]);
+								}
+						return lev[T] >= 0;
+					};
+					const dfs = (u, f) => {
+						if (u === T) return f;
+						let sent = 0;
+						for (; it[u] >= 0; it[u] = nxt[it[u]]) {
+							const e = it[u],
+								v = to[e];
+							if (cap[e] > 1e-6 && lev[v] === lev[u] + 1) {
+								const d = dfs(v, Math.min(f - sent, cap[e]));
+								if (d > 0) {
+									cap[e] -= d;
+									cap[e ^ 1] += d;
+									sent += d;
+									if (f - sent < 1e-6) return sent;
+								}
+							}
+						}
+						return sent;
+					};
+					while (bfs()) {
+						it.set(head);
+						dfs(S, 1e12);
+					}
+					return cell.filter((_, u) => lev[u] >= 0);
+				}
+				const falls = (a) => flow(a, grounded(a), 1);
+				function check(a) {
+					const gr = grounded(a),
+						fall = flow(a, gr, 1),
+						near = flow(a, gr, 4 / 3),
+						s = new Uint8Array(a.length);
+					for (let i = 0; i < a.length; i++)
+						if (isS(a[i])) s[i] = gr[i] ? 1 : 2;
+					near.forEach((i) => (s[i] = 3));
+					fall.forEach((i) => (s[i] = 4));
+					return { s, fall: fall.length, near: near.length - fall.length };
+				}
+				function pillar(a, m) {
+					const n2 = N * N,
+						F = falls(a);
+					if (!F.length) return null;
+					const low = new Map();
+					F.forEach((i) => {
+						const c = i % n2;
+						if (!low.has(c) || low.get(c) > i) low.set(c, i);
+					});
+					let c = [...low].filter(([p, i]) => {
+						for (let j = i - n2; j >= 0; j -= n2) if (a[j] >= FIT) return false;
+						return true;
+					});
+					if (!c.length) return null;
+					const mx = c.reduce((t, [p]) => t + (p % N), 0) / c.length,
+						my = c.reduce((t, [p]) => t + Math.floor(p / N), 0) / c.length;
+					c.sort(
+						(p, q) =>
+							Math.hypot((p[0] % N) - mx, Math.floor(p[0] / N) - my) -
+							Math.hypot((q[0] % N) - mx, Math.floor(q[0] / N) - my),
+					);
+					if (c.length > 18) {
+						const k = c.length / 18;
+						c = Array.from({ length: 18 }, (_, i) => c[Math.floor(i * k)]);
+					}
+					let best = null;
+					for (const [, i] of c) {
+						const b = a.slice();
+						for (let j = i - n2; j >= 0; j -= n2)
+							if (!isS(b[j])) b[j] = enc(m, 0, 0);
+						const f = falls(b).length;
+						if (!best || f < best.f) best = { f, b };
+					}
+					return best && best.f < F.length ? best : null;
+				}
+				function fixAll(a, m) {
+					let n = 0;
+					while (n < 24) {
+						const p = pillar(a, m);
+						if (!p) break;
+						a = p.b;
+						n++;
+					}
+					return { a, n };
+				}
+
+				/* idea generator */
+				function gen(o) {
+					const old = N;
+					N = 15;
+					let a = new Uint8Array(N * N * H);
+					const M = o.mat,
+						F = Math.min(M, 0),
+						cx = 7,
+						cy = o.type === "home" ? 7 : 5;
+					const fp = (x, y) => {
+						const dx = x - cx,
+							dy = y - cy,
+							A = Math.abs(dx),
+							B = Math.abs(dy);
+						if (A > 4 || B > 4) return 0;
+						return {
+							square: 1,
+							cross: A <= 2 || B <= 2,
+							oct: A + B <= 6,
+							court: !(A <= 1 && B <= 1),
+							ell: !(dx > 0 && dy < 0),
+						}[o.fp]
+							? 1
+							: 0;
+					};
+					const dep = Array.from({ length: N }, (_, y) =>
+							Array.from({ length: N }, (_, x) => (fp(x, y) ? 9 : 0)),
+						),
+						D = (x, y) => (x < 0 || y < 0 || x >= N || y >= N ? 0 : dep[y][x]);
+					for (let d = 1; d < 6; d++)
+						for (let y = 0; y < N; y++)
+							for (let x = 0; x < N; x++)
+								if (dep[y][x] === 9) {
+									let e = 0;
+									for (let i = -1; i < 2; i++)
+										for (let j = -1; j < 2; j++) if (D(x + i, y + j) < d) e = 1;
+									if (e) dep[y][x] = d;
+								}
+					const put = (x, y, z, v) => {
+							if (x >= 0 && y >= 0 && x < N && y < N && z < H)
+								a[ix(x, y, z)] = v;
+						},
+						B = (x, y, z, m = M, s = 0, r = 0) => put(x, y, z, enc(m, s, r)),
+						fit = (x, y, z, k, r = 0) => put(x, y, z, FIT + k * 4 + r);
+					const each = (f) => {
+						for (let y = 0; y < N; y++)
+							for (let x = 0; x < N; x++) if (D(x, y)) f(x, y, D(x, y));
+					};
+					const run = (zf) => {
+						for (let i = 0; i <= zf; i++) {
+							const y = cy + 5 + zf - i;
+							for (let z = 0; z < i; z++) B(cx, y, z);
+							B(cx, y, i, M, 2, 0);
+						}
+						for (let y = cy + 6; y < N; y++)
+							for (const d of [-3, -2, -1, 1, 2, 3])
+								if ((y + d) & 1) fit(cx + d, y, 0, 4);
+					};
+					if (o.type === "horde") {
+						const zf = Math.min(4, o.st + 1),
+							post = (x, y) => {
+								if (x === cx && y === cy) return 1;
+								const l = D(x - 1, y) > 0,
+									r = D(x + 1, y) > 0,
+									u = D(x, y - 1) > 0,
+									d = D(x, y + 1) > 0;
+								return l !== r && u !== d;
+							};
+						each((x, y, d) => {
+							const p = post(x, y);
+							if (p)
+								for (let z = 0; z < zf + 4; z++) B(x, y, z, M, z > zf ? 3 : 0);
+							else if ((x + y) & 1) fit(x, y, 0, 4);
+							B(x, y, zf);
+							if (d === 1 && !p && !(x === cx && y === cy + 4))
+								B(x, y, zf + 1, M, 4);
+							if (o.roof !== "open") B(x, y, zf + 4, F);
+						});
+						if (o.roof === "step")
+							for (let j = 0; j < 4; j++)
+								each((x, y, d) => {
+									if (d === j + 2) B(x, y, zf + 5 + j, F);
+								});
+						run(zf);
+					} else {
+						const h = o.st >= 3 ? 2 : 3,
+							zr = (h + 1) * o.st;
+						each((x, y, d) => {
+							B(x, y, 0);
+							for (let k = 0; k < o.st; k++) {
+								const f = k * (h + 1);
+								if (d === 1)
+									for (let z = 1; z <= h; z++) {
+										const side =
+											(D(x - 1, y) && D(x + 1, y)) ||
+											(D(x, y - 1) && D(x, y + 1));
+										B(
+											x,
+											y,
+											f + z,
+											M,
+											z === 2 && side && (x + y) % 2 === 0 ? 3 : 0,
+										);
+									}
+								B(x, y, f + h + 1, d === 1 ? M : F);
+							}
+							if (o.roof === "flat" && d === 1)
+								B(x, y, zr + 1, M, (x + y) % 2 ? 4 : 0);
+						});
+						if (o.roof === "step")
+							for (let j = 0; j < 4; j++)
+								each((x, y, d) => {
+									if (d === j + 1 || d === j + 2) B(x, y, zr + 1 + j, F);
+								});
+						const lad = [];
+						each((x, y, d) => {
+							if (d === 2 && D(x, y - 1) === 1 && Math.abs(x - cx) > 1)
+								lad.push([x, y]);
+						});
+						if (lad.length) {
+							const [x, y] = lad[0];
+							for (let z = 1; z <= (o.roof === "step" ? zr - 1 : zr); z++)
+								fit(x, y, z, 1, 0);
+						}
+						const dy = o.type === "home" ? cy + 4 : cy - 4;
+						fit(cx, dy, 1, 0, 0);
+						fit(cx, dy, 2, 0, 0);
+						const free = [];
+						each((x, y, d) => {
+							if (
+								d === 2 &&
+								!a[ix(x, y, 1)] &&
+								Math.abs(x - cx) > 1 &&
+								!(
+									lad[0] &&
+									Math.abs(x - lad[0][0]) + Math.abs(y - lad[0][1]) < 2
+								)
+							)
+								free.push([x, y]);
+						});
+						[2, 2, 3, 3, 5].forEach((k, i) => {
+							const c = free[Math.floor(((i + 0.5) * free.length) / 5)];
+							if (c) fit(c[0], c[1], 1, k);
+						});
+						if (o.type === "combo") {
+							const zf = h + 1;
+							run(zf);
+							if (o.st > 1) {
+								put(cx, cy + 4, zf + 1, 0);
+								put(cx, cy + 4, zf + 2, 0);
+							} else put(cx, cy + 4, zf + 1, 0);
+						}
+					}
+					a = fixAll(a, M).a;
+					N = old;
+					return a;
+				}
+				const NAMES = {
+					combo: "home and horde",
+					home: "home base",
+					horde: "horde base",
+					square: "Square",
+					cross: "Cross",
+					oct: "Octagon",
+					court: "Courtyard",
+					ell: "L shape",
+				};
+
+				/* build order */
+				function plan() {
+					const n2 = N * N,
+						gr = grounded(g),
+						pl = new Uint8Array(g.length),
+						out = [];
+					let pend = [];
+					const near = (i) => {
+						const x = i % N,
+							y = Math.floor(i / N) % N;
+						return (
+							(x > 0 && isS(pl[i - 1])) ||
+							(x < N - 1 && isS(pl[i + 1])) ||
+							(y > 0 && isS(pl[i - N])) ||
+							(y < N - 1 && isS(pl[i + N])) ||
+							(i >= n2 && isS(pl[i - n2])) ||
+							(i + n2 < g.length && isS(pl[i + n2]))
+						);
+					};
+					const push = (kind, z, cells) => {
+						if (cells.length)
+							out.push({
+								kind,
+								z,
+								cells,
+								bad: kind === "fit" ? 0 : falls(pl).length,
+							});
+					};
+					const rings = (list) => {
+						const c = [];
+						let r = 1;
+						while (list.length) {
+							const now = list.filter(near);
+							if (!now.length) break;
+							now.forEach((i) => {
+								pl[i] = g[i];
+								c.push([i, r]);
+							});
+							list = list.filter((i) => !pl[i]);
+							r++;
+						}
+						return [c, list];
+					};
+					for (let z = 0; z < H; z++) {
+						const A = [],
+							R = [],
+							Q = [];
+						for (let i = z * n2; i < (z + 1) * n2; i++) {
+							if (isS(g[i])) (gr[i] ? A : R).push(i);
+							else if (g[i]) Q.push(i);
+						}
+						A.forEach((i) => (pl[i] = g[i]));
+						push(
+							"sup",
+							z,
+							A.map((i) => [i, 0]),
+						);
+						let [c, left] = rings(R);
+						push("span", z, c);
+						pend.push(...left);
+						for (let k = z - 1; k >= 0 && pend.length; k--) {
+							const mine = pend.filter((i) => Math.floor(i / n2) === k);
+							if (!mine.length) continue;
+							const [c2] = rings(mine);
+							pend = pend.filter((i) => !pl[i]);
+							push("hang", k, c2);
+						}
+						push(
+							"fit",
+							z,
+							Q.map((i) => [i, 0]),
+						);
+					}
+					steps = out;
+					out.lost = pend.length;
+				}
+
+				/* costs */
+				function tally(list) {
+					const c = [0, 0, 0, 0],
+						f = [0, 0, 0, 0, 0, 0];
+					for (const v of list)
+						if (isS(v)) c[mOf(v)]++;
+						else if (v) f[kOf(v)]++;
+					f[0] = Math.ceil(f[0] / 2);
+					return { c, f };
+				}
+				const raw = (c) =>
+					data.cost.map((k, i) => c.slice(i).reduce((t, n) => t + n, 0) * k);
+				const cells = (s) => s.cells.map((c) => g[c[0]]);
+				const fitText = (f) =>
+					f
+						.map((n, k) =>
+							n
+								? k === 4
+									? num(n) + " spikes"
+									: k === 2
+										? num(n) + " storage"
+										: plural(n, FT[k].toLowerCase())
+								: "",
+						)
+						.filter(Boolean)
+						.join(", ");
+
+				/* 3D shapes */
+				const box = (x0, y0, z0, x1, y1, z1) => ({
+					p: [
+						[
+							[x0, y0, z1],
+							[x1, y0, z1],
+							[x1, y1, z1],
+							[x0, y1, z1],
+						],
+						[
+							[x0, y0, z0],
+							[x1, y0, z0],
+							[x1, y0, z1],
+							[x0, y0, z1],
+						],
+						[
+							[x0, y1, z0],
+							[x1, y1, z0],
+							[x1, y1, z1],
+							[x0, y1, z1],
+						],
+						[
+							[x0, y0, z0],
+							[x0, y1, z0],
+							[x0, y1, z1],
+							[x0, y0, z1],
+						],
+						[
+							[x1, y0, z0],
+							[x1, y1, z0],
+							[x1, y1, z1],
+							[x1, y0, z1],
+						],
+					],
+				});
+				const spike = (x, y) => {
+					const a = 0.2,
+						q = [
+							[x - a, y - a, 0],
+							[x + a, y - a, 0],
+							[x + a, y + a, 0],
+							[x - a, y + a, 0],
+						],
+						t = [x, y, 0.85];
+					return { p: q.map((c, i) => [c, q[(i + 1) % 4], t]) };
+				};
+				const PART = {
+					s0: [box(0, 0, 0, 1, 1, 1)],
+					s1: [
+						{
+							p: [
+								[
+									[0, 0, 1],
+									[1, 0, 1],
+									[1, 1, 0],
+									[0, 1, 0],
+								],
+								[
+									[0, 0, 0],
+									[1, 0, 0],
+									[1, 0, 1],
+									[0, 0, 1],
+								],
+								[
+									[0, 0, 0],
+									[0, 0, 1],
+									[0, 1, 0],
+								],
+								[
+									[1, 0, 0],
+									[1, 0, 1],
+									[1, 1, 0],
+								],
+							],
+						},
+					],
+					s2: [box(0, 0, 0, 1, 1, 0.5), box(0, 0, 0.5, 1, 0.5, 1)],
+					s3: [box(0.32, 0.32, 0, 0.68, 0.68, 1)],
+					s4: [box(0, 0, 0, 1, 1, 0.5)],
+					f0: [box(0, 0.4, 0, 1, 0.6, 1)],
+					f1: [0, 0.25, 0.5, 0.75].map((z) =>
+						box(0.15, 0.02, z + 0.05, 0.85, 0.14, z + 0.17),
+					),
+					f2: [box(0.1, 0.18, 0, 0.9, 0.82, 0.7)],
+					f3: [
+						box(0.03, 0.12, 0, 0.97, 0.88, 0.55),
+						box(0.12, 0.2, 0.55, 0.5, 0.6, 0.95),
+					],
+					f4: [
+						spike(0.27, 0.27),
+						spike(0.73, 0.27),
+						spike(0.27, 0.73),
+						spike(0.73, 0.73),
+					],
+					f5: [
+						box(0.12, 0.02, 0, 0.88, 0.98, 0.32),
+						box(0.2, 0.06, 0.32, 0.8, 0.3, 0.45),
+					],
+				};
+				const GEO = {};
+				for (const k in PART)
+					for (let r = 0; r < 4; r++)
+						GEO[k + r] = PART[k].map((b) => {
+							const ps = b.p.map((p) =>
+									p.map(([x, y, z]) => {
+										for (let i = 0; i < r; i++) [x, y] = [1 - y, x];
+										return [x, y, z];
+									}),
+								),
+								all = ps.flat(),
+								C = [0, 1, 2].map(
+									(i) => all.reduce((t, p) => t + p[i], 0) / all.length,
+								);
+							return {
+								C,
+								f: ps.map((p) => {
+									const u = p[1].map((v, i) => v - p[0][i]),
+										w = p[2].map((v, i) => v - p[0][i]);
+									let n = [
+										u[1] * w[2] - u[2] * w[1],
+										u[2] * w[0] - u[0] * w[2],
+										u[0] * w[1] - u[1] * w[0],
+									];
+									const l = Math.hypot(...n);
+									n = n.map((v) => v / l);
+									if (n.reduce((t, v, i) => t + v * (p[0][i] - C[i]), 0) < 0)
+										n = n.map((v) => -v);
+									return {
+										p,
+										n,
+										k:
+											0.66 +
+											0.34 *
+												Math.max(0, n[2] * 0.95 + n[1] * 0.28 - n[0] * 0.18) +
+											(n[1] > 0.5 ? 0.06 : 0),
+									};
+								}),
+							};
+						});
+				const shades = {};
+				function tint(hex, k, fade) {
+					const key = hex + k.toFixed(2) + fade;
+					if (shades[key]) return shades[key];
+					const B = [28, 74, 160],
+						c = [1, 3, 5].map((i, j) => {
+							let v = parseInt(hex.slice(i, i + 2), 16) * k;
+							return Math.round(
+								Math.min(255, fade ? v * 0.38 + B[j] * 1.12 * 0.62 : v),
+							);
+						});
+					return (shades[key] = "rgb(" + c + ")");
+				}
+				const SC = ["", "#e4ebf5", "#57c085", "#ffd23f", "#ff4a3a"];
+				function draw3(cv, a, n, o = {}) {
+					const w = cv.clientWidth || o.w || 300,
+						h = cv.clientHeight || o.h || 300,
+						dp = Math.min(2, devicePixelRatio || 1);
+					cv.width = w * dp;
+					cv.height = h * dp;
+					const c = cv.getContext("2d");
+					c.scale(dp, dp);
+					c.clearRect(0, 0, w, h);
+					const Y = o.yaw ?? yaw,
+						P = o.pitch ?? pitch,
+						ca = Math.cos(Y),
+						sa = Math.sin(Y),
+						sp = Math.sin(P),
+						cp = Math.cos(P),
+						n2 = n * n,
+						mid = n / 2;
+					let top = 1;
+					for (let i = a.length - 1; i >= 0; i--)
+						if (a[i]) {
+							top = Math.floor(i / n2) + 1;
+							break;
+						}
+					const tall = o.bare ? 1 : Math.max(top, 5),
+						pad = o.bare ? 0.1 : 0.6,
+						S = Math.min(
+							w / (n * (Math.abs(ca) + Math.abs(sa)) + pad),
+							h / (n * (Math.abs(ca) + Math.abs(sa)) * sp + tall * cp + pad),
+						),
+						oy = h / 2 + (tall * cp * S) / 2;
+					const pr = (x, y, z) => {
+						const u = x - mid,
+							v = y - mid;
+						return [
+							w / 2 + (u * ca - v * sa) * S,
+							oy + (u * sa + v * ca) * sp * S - z * cp * S,
+						];
+					};
+					const poly = (p, x, y, z) => {
+						c.beginPath();
+						p.forEach((q, i) => {
+							const t = pr(q[0] + x, q[1] + y, q[2] + z);
+							i ? c.lineTo(t[0], t[1]) : c.moveTo(t[0], t[1]);
+						});
+						c.closePath();
+					};
+					if (!o.bare) {
+						c.strokeStyle = "#ffffff2e";
+						c.lineWidth = 1;
+						c.beginPath();
+						for (let i = 0; i <= n; i++) {
+							let p = pr(i, 0, 0),
+								q = pr(i, n, 0);
+							c.moveTo(...p);
+							c.lineTo(...q);
+							p = pr(0, i, 0);
+							q = pr(n, i, 0);
+							c.moveTo(...p);
+							c.lineTo(...q);
+						}
+						c.stroke();
+						c.fillStyle = "#fff";
+						c.font = "600 14px Barlow,sans-serif";
+						c.textAlign = "center";
+						const f = pr(mid, n + 0.9, 0);
+						if (ca > 0.25) c.fillText("Front", f[0], f[1] + 4);
+					}
+					const V = [sa * cp, ca * cp, sp],
+						zmax = o.zmax ?? H,
+						xs = [...Array(n).keys()],
+						ys = xs.slice();
+					if (sa < 0) xs.reverse();
+					if (ca < 0) ys.reverse();
+					const full = (x, y, z) =>
+						x >= 0 &&
+						y >= 0 &&
+						x < n &&
+						y < n &&
+						z < zmax &&
+						((v) => isS(v) && sOf(v) === 0)(a[z * n2 + y * n + x]);
+					c.lineWidth = Math.max(0.5, S * 0.03);
+					c.lineJoin = "round";
+					for (let z = 0; z < Math.min(zmax, top); z++)
+						for (const y of ys)
+							for (const x of xs) {
+								const i = z * n2 + y * n + x,
+									v = a[i];
+								if (!v) continue;
+								const s = isS(v),
+									cube = s && sOf(v) === 0,
+									fade = o.fade?.(i) || 0;
+								let col = s ? MC[mOf(v)] : FC[kOf(v)];
+								if (o.s && s) col = SC[o.s[i]];
+								if (o.mark?.has(i)) col = "#ff4a3a";
+								let parts = GEO[(s ? "s" + sOf(v) : "f" + kOf(v)) + rOf(v)];
+								if (!s && kOf(v) === 4)
+									parts = [...parts].sort(
+										(p, q) =>
+											p.C[0] * sa + p.C[1] * ca - (q.C[0] * sa + q.C[1] * ca),
+									);
+								for (const b of parts)
+									for (const f of b.f) {
+										if (f.n[0] * V[0] + f.n[1] * V[1] + f.n[2] * V[2] <= 1e-4)
+											continue;
+										if (
+											cube &&
+											full(
+												x + Math.round(f.n[0]),
+												y + Math.round(f.n[1]),
+												z + Math.round(f.n[2]),
+											)
+										)
+											continue;
+										poly(f.p, x, y, z);
+										c.fillStyle = tint(col, f.k, fade);
+										c.fill();
+										c.strokeStyle = fade ? "#0a205033" : "#0a205088";
+										c.stroke();
+									}
+							}
+					if (o.plane != null && !o.bare) {
+						c.strokeStyle = "#ffffffb0";
+						c.setLineDash([5, 5]);
+						c.lineWidth = 1.2;
+						poly(
+							[
+								[0, 0, 0],
+								[n, 0, 0],
+								[n, n, 0],
+								[0, n, 0],
+							],
+							0,
+							0,
+							o.plane,
+						);
+						c.stroke();
+						c.setLineDash([]);
+					}
+				}
+
+				/* 2D paper */
+				let CS = 20;
+				const css = (v) => {
+					const e = $("c2");
+					e.style.color = "var(" + v + ")";
+					return getComputedStyle(e).color;
+				};
+				function glyph(c, v, x, y, s) {
+					const S = isS(v);
+					c.save();
+					c.translate(x + s / 2, y + s / 2);
+					c.rotate((rOf(v) * Math.PI) / 2);
+					c.strokeStyle = c.fillStyle = "#14213d";
+					c.lineWidth = Math.max(1, s * 0.06);
+					c.beginPath();
+					if (S) {
+						const k = sOf(v);
+						if (k === 1) {
+							c.moveTo(0, s * 0.3);
+							c.lineTo(0, -s * 0.28);
+							c.moveTo(-s * 0.18, -s * 0.08);
+							c.lineTo(0, -s * 0.28);
+							c.lineTo(s * 0.18, -s * 0.08);
+						}
+						if (k === 2)
+							for (const t of [-0.25, 0, 0.25]) {
+								c.moveTo(-s * 0.32, t * s);
+								c.lineTo(s * 0.32, t * s);
+							}
+						if (k === 2) {
+							c.moveTo(0, s * 0.3);
+							c.lineTo(0, -s * 0.36);
+						}
+						if (k === 3) c.arc(0, 0, s * 0.2, 0, 7);
+						if (k === 4) {
+							c.moveTo(-s * 0.4, s * 0.4);
+							c.lineTo(s * 0.4, -s * 0.4);
+						}
+						c.stroke();
+					} else {
+						const k = kOf(v);
+						c.strokeStyle = c.fillStyle = "#fff";
+						if (k === 0) c.rect(-s * 0.4, -s * 0.1, s * 0.8, s * 0.2);
+						if (k === 1) {
+							for (const t of [-0.3, -0.1, 0.1, 0.3]) {
+								c.moveTo(-s * 0.2, t * s);
+								c.lineTo(s * 0.2, t * s);
+							}
+							for (const t of [-0.2, 0.2]) {
+								c.moveTo(t * s, -s * 0.4);
+								c.lineTo(t * s, s * 0.4);
+							}
+						}
+						if (k === 2) {
+							c.rect(-s * 0.3, -s * 0.25, s * 0.6, s * 0.5);
+							c.moveTo(-s * 0.3, -s * 0.05);
+							c.lineTo(s * 0.3, -s * 0.05);
+						}
+						if (k === 3) {
+							c.arc(0, 0, s * 0.22, 0, 7);
+							c.moveTo(-s * 0.35, 0);
+							c.lineTo(s * 0.35, 0);
+							c.moveTo(0, -s * 0.35);
+							c.lineTo(0, s * 0.35);
+						}
+						if (k === 4)
+							for (const t of [-0.25, 0.25]) {
+								c.moveTo((t - 0.18) * s, s * 0.25);
+								c.lineTo(t * s, -s * 0.25);
+								c.lineTo((t + 0.18) * s, s * 0.25);
+							}
+						if (k === 5) {
+							c.rect(-s * 0.28, -s * 0.38, s * 0.56, s * 0.76);
+							c.moveTo(-s * 0.28, -s * 0.12);
+							c.lineTo(s * 0.28, -s * 0.12);
+						}
+						c.stroke();
+					}
+					c.restore();
+				}
+				function draw2() {
+					const cv = $("c2"),
+						w = cv.clientWidth,
+						h = cv.clientHeight,
+						dp = Math.min(2, devicePixelRatio || 1);
+					if (!w) return;
+					const line = css("--line"),
+						ink = css("--ink");
+					cv.width = w * dp;
+					cv.height = h * dp;
+					const c = cv.getContext("2d");
+					c.scale(dp, dp);
+					const s = (CS = Math.min(w, h) / N),
+						ox = (cv._x = (w - s * N) / 2),
+						oy = (cv._y = (h - s * N) / 2),
+						n2 = N * N,
+						G = mode === "guide",
+						sp = steps[si],
+						z = G && sp ? sp.z : layer,
+						ring = new Map(G && sp ? sp.cells : []),
+						seen = G ? placed(si - 1) : null;
+					for (let i = 0; i < n2; i++) {
+						const x = ox + (i % N) * s,
+							y = oy + Math.floor(i / N) * s,
+							k = z * n2 + i,
+							v = g[k],
+							u = z ? g[k - n2] : 0;
+						if (isS(u)) {
+							c.fillStyle = MC[mOf(u)];
+							c.globalAlpha = 0.24;
+							c.fillRect(x, y, s, s);
+							c.globalAlpha = 1;
+						}
+						if (!v || (G && !ring.has(k) && !seen[k])) continue;
+						c.globalAlpha = G && !ring.has(k) ? 0.38 : 1;
+						c.fillStyle =
+							stab && !G && isS(v)
+								? SC[st.s[k]]
+								: isS(v)
+									? MC[mOf(v)]
+									: FC[kOf(v)];
+						c.fillRect(x + 1, y + 1, s - 2, s - 2);
+						glyph(c, v, x, y, s);
+						if (!G && !stab && st && st.s[k] >= 3) {
+							c.strokeStyle = st.s[k] === 4 ? "#e8291a" : "#e0a800";
+							c.lineWidth = 3;
+							c.strokeRect(x + 2.5, y + 2.5, s - 5, s - 5);
+						}
+						if (G && ring.get(k)) {
+							c.fillStyle = "#14213d";
+							c.font = "700 " + Math.max(11, s * 0.5) + "px Barlow,sans-serif";
+							c.textAlign = "center";
+							c.textBaseline = "middle";
+							c.fillText(ring.get(k), x + s / 2, y + s / 2 + 1);
+						}
+						c.globalAlpha = 1;
+						if (G && done.has(k) && ring.has(k)) {
+							c.strokeStyle = "#1d7a48";
+							c.lineWidth = 3;
+							c.beginPath();
+							c.moveTo(x + s * 0.6, y + s * 0.8);
+							c.lineTo(x + s * 0.72, y + s * 0.92);
+							c.lineTo(x + s * 0.94, y + s * 0.62);
+							c.stroke();
+						}
+					}
+					c.strokeStyle = line;
+					c.lineWidth = 1;
+					c.beginPath();
+					for (let i = 0; i <= N; i++) {
+						c.moveTo(ox + i * s, oy);
+						c.lineTo(ox + i * s, oy + N * s);
+						c.moveTo(ox, oy + i * s);
+						c.lineTo(ox + N * s, oy + i * s);
+					}
+					c.stroke();
+					if (!G && mir) {
+						c.strokeStyle = "#2f6fe4";
+						c.setLineDash([6, 5]);
+						c.lineWidth = 2;
+						c.beginPath();
+						if (mir & 1) {
+							c.moveTo(ox + (N * s) / 2, oy);
+							c.lineTo(ox + (N * s) / 2, oy + N * s);
+						}
+						if (mir & 2) {
+							c.moveTo(ox, oy + (N * s) / 2);
+							c.lineTo(ox + N * s, oy + (N * s) / 2);
+						}
+						c.stroke();
+						c.setLineDash([]);
+					}
+					const r =
+						drag && drag.b
+							? rect()
+							: kc
+								? { x0: kc[0], x1: kc[0], y0: kc[1], y1: kc[1] }
+								: null;
+					if (r && !G) {
+						c.strokeStyle = ink;
+						c.lineWidth = 2.5;
+						c.strokeRect(
+							ox + r.x0 * s,
+							oy + r.y0 * s,
+							(r.x1 - r.x0 + 1) * s,
+							(r.y1 - r.y0 + 1) * s,
+						);
+					}
+				}
+				function placed(k) {
+					const p = new Uint8Array(g.length);
+					for (let i = 0; i <= k && i < steps.length; i++)
+						for (const [c] of steps[i].cells) p[c] = g[c];
+					return p;
+				}
+				function draw() {
+					draw2();
+					if (mode === "guide") {
+						const p = placed(si),
+							now = new Set((steps[si]?.cells || []).map((c) => c[0]));
+						draw3($("c3"), p, N, {
+							fade: (i) => !now.has(i),
+							plane: steps[si]?.z,
+						});
+					} else if (mode === "design")
+						draw3($("c3"), g, N, {
+							s: stab && st ? st.s : null,
+							zmax: cut ? layer + 1 : H,
+							plane: layer,
+							mark: new Set(weak.filter((w) => w.on).map((w) => w.i)),
+						});
+				}
+				let raf = 0;
+				const redraw = () => {
+					cancelAnimationFrame(raf);
+					raf = requestAnimationFrame(draw);
+				};
+
+				/* editing */
+				let drag = null;
+				const rect = () => ({
+					x0: Math.min(drag.a[0], drag.b[0]),
+					x1: Math.max(drag.a[0], drag.b[0]),
+					y0: Math.min(drag.a[1], drag.b[1]),
+					y1: Math.max(drag.a[1], drag.b[1]),
+				});
+				function snap() {
+					undo.push(g.slice());
+					if (undo.length > 80) undo.shift();
+					redo = [];
+				}
+				function setCell(x, y, z, v) {
+					if (z >= H) return;
+					const k = ix(x, y, z);
+					if (g[k] === v) return;
+					g[k] = v;
+					done.delete(k);
+				}
+				function brush(x, y, erase) {
+					const pts = [[x, y, rot]];
+					if (mir & 1) pts.push([N - 1 - x, y, rot & 1 ? (rot + 2) % 4 : rot]);
+					if (mir & 2)
+						for (const p of pts.slice())
+							pts.push([p[0], N - 1 - p[1], p[2] & 1 ? p[2] : (p[2] + 2) % 4]);
+					for (const [a, b, r] of pts) {
+						const door = shape === FIT;
+						const n = door && !erase ? 2 : hgt;
+						for (let i = 0; i < n; i++)
+							setCell(
+								a,
+								b,
+								layer + i,
+								erase
+									? 0
+									: shape >= FIT
+										? FIT + (shape - FIT) * 4 + r
+										: enc(mat, shape, r),
+							);
+					}
+				}
+				function changed() {
+					st = check(g);
+					weak = [];
+					if (mode === "guide") plan();
+					ui();
+					save();
+					redraw();
+				}
+				const at = (e) => {
+					const c = $("c2"),
+						r = c.getBoundingClientRect(),
+						x = Math.floor((e.clientX - r.left - c._x) / CS),
+						y = Math.floor((e.clientY - r.top - c._y) / CS);
+					return x < 0 || y < 0 || x >= N || y >= N ? null : [x, y];
+				};
+				function pick(x, y) {
+					const v = g[ix(x, y, layer)];
+					if (!v) return;
+					rot = rOf(v);
+					if (isS(v)) {
+						mat = mOf(v);
+						shape = sOf(v);
+					} else shape = FIT + kOf(v);
+					tool = "draw";
+					ui();
+				}
+				$("c2").onpointerdown = (e) => {
+					const p = at(e);
+					if (!p) return;
+					e.preventDefault();
+					$("c2").focus({ preventScroll: true });
+					kc = null;
+					if (mode === "guide") {
+						const k = steps[si].z * N * N + p[1] * N + p[0];
+						if (steps[si].cells.some((c) => c[0] === k)) {
+							done.has(k) ? done.delete(k) : done.add(k);
+							ui();
+							save();
+							redraw();
+						}
+						return;
+					}
+					if (tool === "pick") return pick(...p);
+					$("c2").setPointerCapture(e.pointerId);
+					const er = tool === "erase" || e.button === 2;
+					snap();
+					drag = {
+						a: p,
+						b: tool === "fill" || tool === "walls" ? p : null,
+						er,
+						last: p,
+					};
+					if (!drag.b) brush(...p, er);
+					redraw();
+				};
+				$("c2").onpointermove = (e) => {
+					if (!drag) return;
+					const p = at(e);
+					if (!p) return;
+					if (drag.b) drag.b = p;
+					else {
+						const [a, b] = drag.last,
+							n = Math.max(Math.abs(p[0] - a), Math.abs(p[1] - b), 1);
+						for (let i = 1; i <= n; i++)
+							brush(
+								Math.round(a + ((p[0] - a) * i) / n),
+								Math.round(b + ((p[1] - b) * i) / n),
+								drag.er,
+							);
+						drag.last = p;
+					}
+					redraw();
+				};
+				const end = () => {
+					if (!drag) return;
+					if (drag.b) {
+						const r = rect();
+						for (let y = r.y0; y <= r.y1; y++)
+							for (let x = r.x0; x <= r.x1; x++)
+								if (
+									tool === "fill" ||
+									x === r.x0 ||
+									x === r.x1 ||
+									y === r.y0 ||
+									y === r.y1
+								)
+									brush(x, y, drag.er);
+					}
+					drag = null;
+					changed();
+				};
+				$("c2").onpointerup = end;
+				$("c2").onpointercancel = end;
+				$("c2").oncontextmenu = (e) => e.preventDefault();
+				$("c2").onkeydown = (e) => {
+					const d = {
+						ArrowLeft: [-1, 0],
+						ArrowRight: [1, 0],
+						ArrowUp: [0, -1],
+						ArrowDown: [0, 1],
+					}[e.key];
+					if (mode !== "design") return;
+					if (d) {
+						e.preventDefault();
+						kc = kc || [N >> 1, N >> 1];
+						kc = [
+							Math.max(0, Math.min(N - 1, kc[0] + d[0])),
+							Math.max(0, Math.min(N - 1, kc[1] + d[1])),
+						];
+						const v = g[ix(...kc, layer)];
+						$("hint").textContent =
+							"Column " +
+							(kc[0] + 1) +
+							", row " +
+							(kc[1] + 1) +
+							": " +
+							(v
+								? isS(v)
+									? MAT[mOf(v)] + " " + SH[sOf(v)].toLowerCase()
+									: FT[kOf(v)]
+								: "empty");
+						redraw();
+					} else if (
+						kc &&
+						(e.key === "Enter" || e.key === " " || e.key === "Delete")
+					) {
+						e.preventDefault();
+						snap();
+						brush(...kc, e.key === "Delete" || tool === "erase");
+						changed();
+					}
+				};
+				addEventListener("keydown", (e) => {
+					if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+					const k = e.key.toLowerCase();
+					if ((e.ctrlKey || e.metaKey) && k === "z") {
+						e.preventDefault();
+						step(e.shiftKey);
+					} else if ((e.ctrlKey || e.metaKey) && k === "y") {
+						e.preventDefault();
+						step(true);
+					} else if (e.ctrlKey || e.metaKey || e.altKey) return;
+					else if (k === "r" && mode === "design") {
+						rot = (rot + 1) % 4;
+						ui();
+					} else if (k === "[" || k === "]")
+						mode === "guide"
+							? goStep(k === "]" ? 1 : -1)
+							: goLayer(k === "]" ? 1 : -1);
+				});
+				function step(f) {
+					const from = f ? redo : undo,
+						to = f ? undo : redo;
+					if (!from.length) return;
+					to.push(g.slice());
+					g = from.pop();
+					for (const k of [...done]) if (!g[k]) done.delete(k);
+					changed();
+				}
+				function goLayer(d) {
+					layer = Math.max(0, Math.min(H - 1, layer + d));
+					ui();
+					redraw();
+				}
+				function goStep(d) {
+					si = Math.max(0, Math.min(steps.length - 1, si + d));
+					ui();
+					redraw();
+				}
+				let orb = null;
+				$("c3").onpointerdown = (e) => {
+					orb = [e.clientX, e.clientY, yaw, pitch];
+					$("c3").setPointerCapture(e.pointerId);
+				};
+				$("c3").onpointermove = (e) => {
+					if (!orb) return;
+					yaw = orb[2] - (e.clientX - orb[0]) * 0.01;
+					if (e.pointerType === "mouse")
+						pitch = Math.max(
+							0.2,
+							Math.min(1.45, orb[3] + (e.clientY - orb[1]) * 0.008),
+						);
+					redraw();
+				};
+				$("c3").onpointerup = $("c3").onpointercancel = () => (orb = null);
+
+				/* saving */
+				const KEY = "base-planner-1";
+				const pack = (a, n) => {
+					const o = [];
+					let i = 0;
+					while (i < a.length) {
+						let j = i;
+						while (j < a.length && a[j] === a[i]) j++;
+						o.push(
+							a[i].toString(36) + (j - i > 1 ? "-" + (j - i).toString(36) : ""),
+						);
+						i = j;
+					}
+					return n + "." + o.join("_");
+				};
+				function unpack(s) {
+					const m = /^(11|15|21)\.([0-9a-z_-]+)$/.exec(s);
+					if (!m) return null;
+					const n = +m[1],
+						a = new Uint8Array(n * n * H);
+					let i = 0;
+					for (const t of m[2].split("_")) {
+						const [v, c] = t.split("-").map((q) => parseInt(q, 36)),
+							k = c || 1;
+						if (
+							!(v >= 0 && (v <= 80 || (v >= FIT && v < FIT + 24))) ||
+							i + k > a.length
+						)
+							return null;
+						a.fill(v, i, i + k);
+						i += k;
+					}
+					return i === a.length ? { n, a } : null;
+				}
+				const state = () => {
+					keep();
+					return { designs, cur, have, data, mode, layer, si, yaw, pitch };
+				};
+				function keep() {
+					if (cur)
+						designs[cur] = {
+							name: $("name").value || "Untitled base",
+							code: pack(g, N),
+							done: [...done],
+						};
+				}
+				function save() {
+					try {
+						localStorage.setItem(KEY, JSON.stringify(state()));
+					} catch {}
+				}
+				function open(id) {
+					const d = designs[id],
+						u = d && unpack(d.code);
+					if (!u) return false;
+					cur = id;
+					N = u.n;
+					g = u.a;
+					done = new Set(d.done || []);
+					$("name").value = d.name;
+					undo = [];
+					redo = [];
+					layer = 0;
+					si = 0;
+					kc = null;
+					weak = [];
+					$("size").value = N;
+					return true;
+				}
+				let uid = 0;
+				function fresh(name, a, n) {
+					if (cur) keep();
+					const id = "d" + Date.now().toString(36) + uid++;
+					designs[id] = { name, code: pack(a, n), done: [] };
+					open(id);
+					setMode("design");
+				}
+
+				/* interface */
+				const btns = (id, list, get, set) => {
+					for (const [v, label, ic] of list) {
+						const b = document.createElement("button");
+						b.dataset.v = v;
+						if (ic) b.append(ic);
+						b.append(label);
+						b.onclick = () => {
+							set(v);
+							ui();
+							redraw();
+						};
+						$(id).append(b);
+					}
+					ups.push(() =>
+						$(id)
+							.querySelectorAll("button")
+							.forEach((b) =>
+								b.setAttribute("aria-pressed", b.dataset.v === String(get())),
+							),
+					);
+				};
+				const ups = [],
+					sw = (c) => {
+						const i = document.createElement("span");
+						i.className = "sw";
+						i.style.background = c;
+						return i;
+					};
+				const icon = (v) => {
+					const c = document.createElement("canvas");
+					draw3(c, Uint8Array.of(v), 1, {
+						bare: 1,
+						w: 28,
+						h: 28,
+						yaw: 0.7,
+						pitch: 0.6,
+					});
+					return c;
+				};
+				btns(
+					"t-tool",
+					[
+						["draw", "Draw"],
+						["fill", "Fill area"],
+						["walls", "Walls"],
+						["erase", "Erase"],
+						["pick", "Pick up"],
+					],
+					() => tool,
+					(v) => (tool = v),
+				);
+				btns(
+					"t-mat",
+					MAT.map((m, i) => [i, m, sw(MC[i])]),
+					() => mat,
+					(v) => {
+						mat = v;
+						if (tool === "erase") tool = "draw";
+					},
+				);
+				btns(
+					"t-shape",
+					[
+						...SH.map((s, i) => [i, s, icon(enc(2, i, 0))]),
+						...FT.map((s, i) => [FIT + i, s, icon(FIT + i * 4)]),
+					],
+					() => shape,
+					(v) => {
+						shape = v;
+						if (tool === "erase" || tool === "pick") tool = "draw";
+					},
+				);
+				$("rot").onclick = () => {
+					rot = (rot + 1) % 4;
+					ui();
+				};
+				document.querySelectorAll("[data-h]").forEach(
+					(b) =>
+						(b.onclick = () => {
+							hgt = Math.max(1, Math.min(8, hgt + +b.dataset.h));
+							ui();
+						}),
+				);
+				$("mirror").onchange = (e) => {
+					mir = +e.target.value;
+					redraw();
+				};
+				$("undo").onclick = () => step(false);
+				$("redo").onclick = () => step(true);
+				$("ldn").onclick = () => goLayer(-1);
+				$("lup").onclick = () => goLayer(1);
+				$("lcopy").onclick = () => {
+					if (layer >= H - 1) return;
+					snap();
+					const n2 = N * N;
+					for (let i = 0; i < n2; i++)
+						setCell(i % N, Math.floor(i / N), layer + 1, g[layer * n2 + i]);
+					layer++;
+					changed();
+				};
+				$("lclear").onclick = () => {
+					snap();
+					for (let i = 0; i < N * N; i++)
+						setCell(i % N, Math.floor(i / N), layer, 0);
+					changed();
+				};
+				$("v-all").onclick = () => {
+					cut = false;
+					ui();
+					redraw();
+				};
+				$("v-cut").onclick = () => {
+					cut = true;
+					ui();
+					redraw();
+				};
+				$("v-stab").onclick = () => {
+					stab = !stab;
+					ui();
+					redraw();
+				};
+				$("s-prev").onclick = () => goStep(-1);
+				$("s-next").onclick = () => goStep(1);
+				$("s-done").onclick = () => {
+					const c = steps[si].cells.map((c) => c[0]);
+					if (c.every((k) => done.has(k))) c.forEach((k) => done.delete(k));
+					else {
+						c.forEach((k) => done.add(k));
+						if (si < steps.length - 1) si++;
+					}
+					ui();
+					save();
+					redraw();
+				};
+				$("fix").onclick = () => {
+					const was = st.fall,
+						r = fixAll(g, mat);
+					if (r.n) {
+						snap();
+						g = r.a;
+						changed();
+						$("vtext").textContent =
+							"Added " +
+							plural(r.n, MAT[mat].toLowerCase() + " pillar") +
+							". " +
+							(st.fall
+								? st.fall + " blocks still need another support."
+								: "Undo removes them.");
+					} else
+						$("vtext").textContent = was
+							? "No free spot for a pillar. Move a fitting or use a stronger material."
+							: "";
+				};
+				$("weak").onclick = () => {
+					const n2 = N * N,
+						base = st.fall,
+						c = [];
+					for (let z = 0; z < 3; z++)
+						for (let i = 0; i < n2; i++) {
+							const k = z * n2 + i;
+							if (!isS(g[k])) continue;
+							const x = i % N,
+								y = Math.floor(i / N);
+							if (
+								x &&
+								y &&
+								x < N - 1 &&
+								y < N - 1 &&
+								isS(g[k - 1]) &&
+								isS(g[k + 1]) &&
+								isS(g[k - N]) &&
+								isS(g[k + N])
+							)
+								continue;
+							c.push(k);
+						}
+					weak = c
+						.map((i) => {
+							const b = g.slice();
+							b[i] = 0;
+							return { i, n: falls(b).length - base };
+						})
+						.filter((w) => w.n > 0)
+						.sort((a, b) => b.n - a.n)
+						.slice(0, 5);
+					if (weak[0]) weak[0].on = 1;
+					weak.ran = 1;
+					ui();
+					redraw();
+				};
+				$("size").onchange = (e) => {
+					const n = +e.target.value,
+						o = N,
+						d = (n - o) >> 1,
+						b = new Uint8Array(n * n * H);
+					let lost = 0;
+					for (let z = 0; z < H; z++)
+						for (let y = 0; y < o; y++)
+							for (let x = 0; x < o; x++) {
+								const v = g[z * o * o + y * o + x];
+								if (!v) continue;
+								const X = x + d,
+									Y = y + d;
+								if (X < 0 || Y < 0 || X >= n || Y >= n) lost++;
+								else b[z * n * n + Y * n + X] = v;
+							}
+					if (lost) {
+						e.target.value = o;
+						$("vtext").textContent =
+							"The base does not fit on " +
+							n +
+							" × " +
+							n +
+							". Move or erase " +
+							plural(lost, "block") +
+							" first.";
+						return;
+					}
+					N = n;
+					g = b;
+					done.clear();
+					undo = [];
+					redo = [];
+					changed();
+				};
+				const make = (o) =>
+						fresh(NAMES[o.fp] + " " + NAMES[o.type], gen(o), 15),
+					opt = () => ({
+						type: $("g-type").value,
+						fp: $("g-fp").value,
+						st: +$("g-st").value,
+						roof: $("g-roof").value,
+						mat: +$("g-mat").value,
+					});
+				$("g-make").onclick = () => {
+					make(opt());
+					scrollTo({ top: 0 });
+				};
+				$("g-rand").onclick = () => {
+					for (const i of ["g-type", "g-fp", "g-st", "g-roof", "g-mat"]) {
+						const s = $(i);
+						s.selectedIndex = Math.floor(Math.random() * s.options.length);
+					}
+					make(opt());
+					scrollTo({ top: 0 });
+				};
+				$("g-empty").onclick = () => {
+					const n = +$("size").value;
+					fresh("New base", new Uint8Array(n * n * H), n);
+					scrollTo({ top: 0 });
+				};
+				$("name").oninput = save;
+				document
+					.querySelectorAll("[data-mode]")
+					.forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
+				function setMode(m) {
+					mode = m;
+					kc = null;
+					st = check(g);
+					if (m === "guide") {
+						plan();
+						const f = steps.findIndex((s) =>
+							s.cells.some((c) => !done.has(c[0])),
+						);
+						si = f < 0 ? Math.max(0, steps.length - 1) : f;
+					}
+					ui();
+					save();
+					if (m === "compare") cards();
+					redraw();
+				}
+				function cards() {
+					keep();
+					$("cards").innerHTML = "";
+					for (const id in designs) {
+						const d = designs[id],
+							u = unpack(d.code);
+						if (!u) continue;
+						const old = N;
+						N = u.n;
+						const t = tally(u.a),
+							f = falls(u.a).length;
+						N = old;
+						const r = raw(t.c),
+							e = document.createElement("article");
+						e.className = "card";
+						e.innerHTML =
+							'<canvas aria-hidden="true"></canvas><h3>' +
+							esc(d.name) +
+							(id === cur ? ' <span class="mute">(open)</span>' : "") +
+							"</h3><p>" +
+							num(t.c.reduce((a, b) => a + b, 0)) +
+							' blocks. <span style="font-weight:600;color:var(' +
+							(f ? "--red" : "--ok") +
+							')">' +
+							(f ? f + " would fall" : "Stands") +
+							'</span></p><p class="mute">' +
+							(r
+								.map((n, i) => (n ? num(n) + " " + RES[i].toLowerCase() : ""))
+								.filter(Boolean)
+								.join(", ") || "No materials yet") +
+							'</p><div class="row"><button data-a="open">Open</button><button data-a="copy">Duplicate</button><button data-a="del">Delete</button></div>';
+						e.onclick = (ev) => {
+							const a = ev.target.dataset.a;
+							if (a === "open") {
+								if (id !== cur) {
+									keep();
+									open(id);
+								}
+								setMode("design");
+								scrollTo({ top: 0 });
+							}
+							if (a === "copy") {
+								keep();
+								fresh(
+									designs[id].name + " copy",
+									unpack(designs[id].code).a,
+									unpack(designs[id].code).n,
+								);
+								setMode("compare");
+							}
+							if (a === "del") {
+								if (ev.target.dataset.sure) {
+									delete designs[id];
+									if (id === cur) {
+										cur = "";
+										const k = Object.keys(designs)[0];
+										k
+											? open(k)
+											: fresh("New base", new Uint8Array(15 * 15 * H), 15);
+									}
+									setMode("compare");
+								} else {
+									ev.target.dataset.sure = 1;
+									ev.target.textContent = "Delete for good?";
+								}
+							}
+						};
+						$("cards").append(e);
+						draw3(e.firstChild, u.a, u.n, { yaw: 0.62, pitch: 0.6 });
+					}
+					const n = tally(g).c.reduce((a, b) => a + b, 0),
+						tot = MAT.map(
+							(_, m) =>
+								data.cost.slice(0, m + 1).reduce((a, b) => a + b, 0) * n,
+						),
+						mx = Math.max(1, ...tot);
+					$("mats").innerHTML = MAT.map((m, i) => {
+						const f = falls(g.map((v) => (isS(v) ? v - mOf(v) + i : v))).length;
+						return (
+							'<div class="barrow"><span>' +
+							m +
+							'</span><i style="width:' +
+							(tot[i] / mx) * 100 +
+							'%"></i><span><b>' +
+							num(tot[i]) +
+							'</b> <span style="color:var(' +
+							(f ? "--red" : "--ok") +
+							')">' +
+							(f ? f + " fall" : "stands") +
+							"</span></span></div>"
+						);
+					}).join("");
+					$("code").value =
+						"BASE1|" +
+						encodeURIComponent(designs[cur].name) +
+						"|" +
+						designs[cur].code;
+				}
+				$("code-copy").onclick = async () => {
+					try {
+						await navigator.clipboard.writeText($("code").value);
+						$("code-msg").textContent = "Copied.";
+					} catch {
+						$("code").select();
+						$("code-msg").textContent = "Select the text and copy it.";
+					}
+				};
+				$("code-load").onclick = () => {
+					const p = $("code").value.trim().split("|"),
+						u = p[0] === "BASE1" && unpack(p[2] || "");
+					let nm = "Loaded base";
+					try {
+						nm = decodeURIComponent(p[1]).slice(0, 50) || nm;
+					} catch {}
+					if (!u)
+						return ($("code-msg").textContent =
+							"This code is not complete. Copy all of it and try again.");
+					$("code-msg").textContent = "";
+					fresh(nm, u.a, u.n);
+					scrollTo({ top: 0 });
+				};
+				function dataTable() {
+					$("data").innerHTML = MAT.map(
+						(m, i) =>
+							"<tr><td>" +
+							m +
+							"</td>" +
+							["mass", "sup"]
+								.map(
+									(k) =>
+										'<td><input id="n-' +
+										k +
+										i +
+										'" type="number" min="1" data-k="' +
+										k +
+										'" data-i="' +
+										i +
+										'" value="' +
+										+data[k][i] +
+										'" aria-label="' +
+										m +
+										" " +
+										(k === "mass" ? "mass" : "side support") +
+										'"></td>',
+								)
+								.join("") +
+							'<td id="reach' +
+							i +
+							'"></td><td><input id="n-cost' +
+							i +
+							'" type="number" min="0" data-k="cost" data-i="' +
+							i +
+							'" value="' +
+							+data.cost[i] +
+							'" aria-label="' +
+							m +
+							' cost"> ' +
+							RES[i].toLowerCase() +
+							"</td></tr>",
+					).join("");
+					reach();
+				}
+				const reach = () =>
+					MAT.forEach(
+						(_, i) =>
+							($("reach" + i).textContent = Math.floor(
+								data.sup[i] / data.mass[i],
+							)),
+					);
+				$("data").oninput = (e) => {
+					const { k, i } = e.target.dataset,
+						v = +e.target.value;
+					if (!(v >= (k === "cost" ? 0 : 1))) return;
+					data[k][i] = v;
+					reach();
+					changed();
+				};
+				$("data-reset").onclick = () => {
+					data = structuredClone(DEF);
+					dataTable();
+					changed();
+				};
+				$("res").innerHTML =
+					'<span class="mute">Material</span><span class="mute" style="text-align:right">Need</span><span class="mute" style="text-align:right">You have</span>' +
+					RES.map(
+						(r, i) =>
+							'<label for="have' +
+							i +
+							'">' +
+							r +
+							'<small id="left' +
+							i +
+							'"></small></label><b id="need' +
+							i +
+							'"></b><input id="have' +
+							i +
+							'" type="number" min="0" inputmode="numeric" placeholder="0">',
+					).join("");
+				$("res").oninput = (e) => {
+					have[+e.target.id.slice(4)] = Math.max(0, +e.target.value || 0);
+					ui();
+					save();
+				};
+				function ui() {
+					const G = mode === "guide",
+						C = mode === "compare";
+					document
+						.querySelectorAll("[data-mode]")
+						.forEach((b) =>
+							b.setAttribute("aria-pressed", b.dataset.mode === mode),
+						);
+					$("tools").hidden = mode !== "design";
+					$("stepcard").hidden = !G;
+					$("work").hidden = $("below").hidden = C;
+					$("compare").hidden = !C;
+					$("p-gen").hidden = $("p-stab").hidden = G;
+					if (C) return;
+					ups.forEach((f) => f());
+					$("rotv").textContent = DIR[rot];
+					$("hv").textContent = hgt;
+					$("lv").textContent = (G && steps[si] ? steps[si].z : layer) + 1;
+					for (const i of [
+						"ldn",
+						"lup",
+						"lcopy",
+						"lclear",
+						"v-all",
+						"v-cut",
+						"v-stab",
+					])
+						$(i).hidden = G;
+					$("v-all").setAttribute("aria-pressed", !cut);
+					$("v-cut").setAttribute("aria-pressed", cut);
+					$("v-stab").setAttribute("aria-pressed", stab);
+					$("hint").textContent = G
+						? "Tap a block when you have placed it. Faded blocks are already there."
+						: "The bottom edge is the front. The faded color is the layer below.";
+					$("hint3").textContent =
+						stab && !G
+							? "White: on a pillar. Green: safe. Yellow: near the limit. Red: falls."
+							: "Drag to turn the view.";
+					if (G) {
+						const s = steps[si],
+							all = steps.flatMap((s) => s.cells.map((c) => c[0])),
+							dn = all.filter((k) => done.has(k)).length;
+						$("prog").firstElementChild.style.width =
+							(all.length ? (dn / all.length) * 100 : 0) + "%";
+						if (!s) {
+							$("s-title").textContent = "Nothing to build yet";
+							$("s-text").textContent = "Draw a base in Design first.";
+							$("s-warn").textContent = "";
+						} else {
+							const t = tally(cells(s)),
+								by = {};
+							cells(s).forEach((v) => {
+								if (isS(v)) {
+									const k =
+										MAT[mOf(v)].toLowerCase() +
+										" " +
+										["block", "ramp", "stair", "pole", "half block"][sOf(v)];
+									by[k] = (by[k] || 0) + 1;
+								}
+							});
+							const list = Object.entries(by)
+								.map(([k, n]) => plural(n, k))
+								.join(", ");
+							$("s-title").textContent =
+								"Step " +
+								(si + 1) +
+								" of " +
+								steps.length +
+								": layer " +
+								(s.z + 1) +
+								", " +
+								{
+									sup: s.z ? "walls and pillars" : "foundation",
+									span: "floor or roof",
+									hang: "hanging blocks",
+									fit: "fittings",
+								}[s.kind];
+							$("s-text").textContent =
+								s.kind === "fit"
+									? "Place " + fitText(t.f) + "."
+									: "Place " +
+										list +
+										". " +
+										(s.kind === "sup"
+											? "These all stand on the ground or on a finished block, so any order is safe."
+											: "Start with the 1s, then the 2s, and so on, so each block has something to hold it. Upgrade each block before you go further out.");
+							$("s-warn").textContent = s.bad
+								? "Put a temporary pillar under this step. " +
+									plural(s.bad, "block") +
+									" would fall until later steps are done."
+								: steps.lost
+									? plural(steps.lost, "block") +
+										" in this design float and are not in the guide."
+									: "";
+							$("s-done").textContent = s.cells.every((c) => done.has(c[0]))
+								? "Mark as not done"
+								: "Mark step done";
+						}
+						$("s-done").hidden = !s;
+					}
+					const t = tally(G ? (steps[si] ? cells(steps[si]) : []) : g),
+						r = raw(t.c);
+					$("costh").textContent = G ? "Carry for this step" : "What it costs";
+					RES.forEach((_, i) => {
+						$("need" + i).textContent = num(r[i]);
+						$("left" + i).textContent = !r[i]
+							? ""
+							: have[i] >= r[i]
+								? "You have enough"
+								: have[i]
+									? num(r[i] - have[i]) + " more to gather"
+									: "";
+						if (document.activeElement !== $("have" + i))
+							$("have" + i).value = have[i] || "";
+					});
+					const ft = fitText(t.f);
+					$("fits").textContent = ft
+						? "Also make or find: " + ft + ". Their recipes are not included."
+						: "";
+					const n = t.c.reduce((a, b) => a + b, 0);
+					if (!G) {
+						$("verdict").textContent = !n
+							? "Nothing to check yet"
+							: st.fall
+								? plural(st.fall, "block") + " would fall"
+								: st.near
+									? "Stands, but it is close"
+									: "Yes, it stands";
+						$("verdict").style.color =
+							"var(" +
+							(!n
+								? "--mute"
+								: st.fall
+									? "--red"
+									: st.near
+										? "--warn"
+										: "--ok") +
+							")";
+						$("vtext").textContent = !n
+							? "Draw some blocks, or make a base from Try another idea."
+							: st.fall
+								? "Red blocks are too far from a pillar, or carry too much."
+								: st.near
+									? plural(st.near, "block") +
+										" use more than 75% of the limit. Test this in a creative world first."
+									: plural(n, "block") + " checked, with load to spare.";
+						$("fix").hidden = !st.fall;
+						$("weak").hidden = !n;
+						$("weaklist").innerHTML = weak.length
+							? '<li class="mute">If zombies break this one block:</li>'
+							: weak.ran
+								? "<li>No single block in the lower 3 layers brings anything down.</li>"
+								: "";
+						weak.forEach((w) => {
+							const li = document.createElement("li"),
+								b = document.createElement("button");
+							b.setAttribute("aria-pressed", !!w.on);
+							b.textContent =
+								"Layer " +
+								(Math.floor(w.i / N / N) + 1) +
+								", column " +
+								((w.i % N) + 1) +
+								", row " +
+								((Math.floor(w.i / N) % N) + 1) +
+								": " +
+								plural(w.n, "more block") +
+								(w.n === 1 ? " falls" : " fall");
+							b.onclick = () => {
+								weak.forEach((q) => (q.on = 0));
+								w.on = 1;
+								layer = Math.floor(w.i / N / N);
+								ui();
+								redraw();
+							};
+							li.append(b);
+							$("weaklist").append(li);
+						});
+					}
+					$("undo").style.opacity = undo.length ? 1 : 0.45;
+					$("redo").style.opacity = redo.length ? 1 : 0.45;
+				}
+				function start(d) {
+					let s = d && d.designs ? d : null;
+					if (!s)
+						try {
+							s = JSON.parse(localStorage.getItem(KEY));
+						} catch {}
+					if (s && s.designs && Object.keys(s.designs).length) {
+						designs = s.designs;
+						have = (s.have || have).map(Number);
+						if (s.data?.mass) data = s.data;
+						yaw = +s.yaw || yaw;
+						pitch = +s.pitch || pitch;
+						if (!open(s.cur)) open(Object.keys(designs)[0]);
+						layer = Math.min(H - 1, s.layer | 0);
+					}
+					dataTable();
+					if (!cur) {
+						make({ type: "combo", fp: "square", st: 2, roof: "flat", mat: 2 });
+						return;
+					}
+					setMode(
+						["design", "guide", "compare"].includes(s.mode) ? s.mode : "design",
+					);
+					if (s.mode === "guide" && steps.length)
+						si = Math.min(steps.length - 1, s.si | 0);
+					ui();
+					redraw();
+				}
+				const ro = new ResizeObserver(redraw);
+				ro.observe($("c2"));
+				ro.observe($("c3"));
+				new MutationObserver(redraw).observe(document.documentElement, {
+					attributes: true,
+					attributeFilter: ["data-theme"],
+				});
+				matchMedia("(prefers-color-scheme:dark)").addEventListener(
+					"change",
+					redraw,
+				);
+			}
+		</script>
+	</body>
+</html>
