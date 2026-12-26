@@ -4,13 +4,14 @@
 	import type { Tab } from '../../state/route.svelte.ts';
 	import { store } from '../../state/save.svelte.ts';
 	import { view } from '../../state/view.svelte.ts';
+	import type { SoundName } from '../../sound/score.ts';
 	import PixelIcon from '../parts/PixelIcon.svelte';
 
-	const tabs = $derived<{ tab: Tab; icon: IconName; label: string }[]>([
-		{ tab: 'search', icon: 'search', label: 'Search' },
-		{ tab: 'calendar', icon: 'calendar', label: 'Calendar' },
-		{ tab: 'villagers', icon: 'heart', label: 'Villagers' },
-		{ tab: 'bundles', icon: 'bundle', label: store.farm?.route === 'joja' ? 'Joja' : 'Bundles' },
+	const tabs = $derived<{ tab: Tab; icon: IconName; label: string; sound: SoundName }[]>([
+		{ tab: 'search', icon: 'search', label: 'Search', sound: 'first' },
+		{ tab: 'calendar', icon: 'calendar', label: 'Calendar', sound: 'second' },
+		{ tab: 'villagers', icon: 'heart', label: 'Villagers', sound: 'third' },
+		{ tab: 'bundles', icon: 'bundle', label: store.farm?.route === 'joja' ? 'Joja' : 'Bundles', sound: 'fourth' },
 	]);
 
 	/** A tap on the screen that is already open starts it fresh: no search words, and at the top. */
@@ -23,8 +24,8 @@
 </script>
 
 <nav class="tab-bar" aria-label="Main">
-	{#each tabs as { tab, icon, label } (tab)}
-		<a class="tab-bar__tab" href={link(tab)} aria-current={router.tab === tab ? 'page' : undefined} onclick={() => restart(tab)}>
+	{#each tabs as { tab, icon, label, sound } (tab)}
+		<a class="tab-bar__tab" href={link(tab)} data-sound={sound} aria-current={router.tab === tab ? 'page' : undefined} onclick={() => restart(tab)}>
 			<PixelIcon name={icon} size={28} />
 			{label}
 		</a>

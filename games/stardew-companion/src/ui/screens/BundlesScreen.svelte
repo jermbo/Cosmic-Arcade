@@ -4,6 +4,7 @@
 	import { bundleProgress, farmBundles, farmProgress, unpickedCount } from '../../core/farm.ts';
 	import { SEASONS } from '../../core/types.ts';
 	import type { Bundle } from '../../core/types.ts';
+	import { move } from '../../motion/transitions.ts';
 	import { link } from '../../state/route.svelte.ts';
 	import { store } from '../../state/save.svelte.ts';
 	import { view } from '../../state/view.svelte.ts';
@@ -65,9 +66,9 @@
 		</header>
 
 		<div class="bundles__filters" role="group" aria-label="Filter">
-			<button class="chip" type="button" aria-pressed={view.stillNeeded} onclick={() => (view.stillNeeded = !view.stillNeeded)}>Still needed</button>
+			<button class="chip" type="button" aria-pressed={view.stillNeeded} onclick={() => move('glide', () => (view.stillNeeded = !view.stillNeeded))}>Still needed</button>
 			{#each SEASONS as season (season)}
-				<button class="chip bundles__season" type="button" aria-pressed={view.bundleSeason === season} onclick={() => (view.bundleSeason = view.bundleSeason === season ? null : season)}>
+				<button class="chip bundles__season" type="button" aria-pressed={view.bundleSeason === season} onclick={() => move('glide', () => (view.bundleSeason = view.bundleSeason === season ? null : season))}>
 					<PixelIcon name={season} size={20} />{season}
 				</button>
 			{/each}

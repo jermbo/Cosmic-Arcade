@@ -3,10 +3,22 @@
 	import { link } from '../../state/route.svelte.ts';
 	import { store } from '../../state/save.svelte.ts';
 	import { theme } from '../../state/theme.svelte.ts';
+	import { move } from '../../motion/transitions.ts';
+	import { play } from '../../sound/player.ts';
 	import PixelIcon from '../parts/PixelIcon.svelte';
 
 	const farm = $derived(store.farm);
 	const progress = $derived(farm && (farm.route === 'joja' ? jojaProgress(farm) : farmProgress(farm)));
+
+	/** The new light spreads out from this button. */
+	function flipLight(event: MouseEvent & { currentTarget: HTMLElement }) {
+		const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
+		const page = document.documentElement.style;
+		page.setProperty('--light-x', `${left + width / 2}px`);
+		page.setProperty('--light-y', `${top + height / 2}px`);
+		play(theme.isDark ? 'day' : 'night');
+		move('light', theme.flip);
+	}
 </script>
 
 <header class="top-bar">
@@ -15,7 +27,7 @@
 		<span class="top-bar__name">{farm?.name ?? 'Add your farm'}</span>
 		{#if progress}<span class="top-bar__count"><span class="visually-hidden">Done:</span> {progress.done}/{progress.needed}</span>{/if}
 	</a>
-	<button class="top-bar__button" type="button" onclick={theme.flip} aria-label={theme.isDark ? 'Use light mode' : 'Use dark mode'}>
+	<button class="top-bar__button" type="button" data-sound="none" onclick={flipLight} aria-label={theme.isDark ? 'Use light mode' : 'Use dark mode'}>
 		<PixelIcon name={theme.isDark ? 'moon' : 'sun'} size={28} />
 	</button>
 	<a class="top-bar__button" href={link('settings')} aria-label="Settings"><PixelIcon name="gear" size={28} /></a>

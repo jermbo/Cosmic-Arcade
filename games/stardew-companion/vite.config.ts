@@ -28,6 +28,8 @@ export default defineConfig({
 				],
 			},
 			workbox: {
+				// Room for your own pictures in src/art/own.
+				maximumFileSizeToCacheInBytes: 8_000_000,
 				// Everything the app needs, game data included, so it works with no network after the first visit.
 				globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
 			},

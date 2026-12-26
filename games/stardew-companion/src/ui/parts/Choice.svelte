@@ -46,8 +46,8 @@
 
 	.choice__option:has(:checked) {
 		--panel: var(--gold);
-		--panel-high: light-dark(#ffe08a, #ffd67d);
-		--panel-low: light-dark(#d79a24, #c98a22);
+		--panel-high: var(--gold-high);
+		--panel-low: var(--gold-low);
 		color: var(--gold-ink);
 	}
 

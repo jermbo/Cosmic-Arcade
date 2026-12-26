@@ -1,5 +1,7 @@
 // Which screen is open. The address holds it (#/item/parsnip), so the back button of the phone works.
-import { tick } from 'svelte';
+import { flushSync } from 'svelte';
+import { move } from '../motion/transitions.ts';
+import type { Move } from '../motion/transitions.ts';
 
 export const TABS = ['search', 'calendar', 'villagers', 'bundles'] as const;
 export type Tab = (typeof TABS)[number];
@@ -17,7 +19,12 @@ let scroller: HTMLElement | null = null;
 
 history.replaceState({ place }, '');
 
-window.addEventListener('hashchange', async () => {
+/** The phone already moved the page itself, because the player swiped back. */
+let isSwiped = false;
+window.addEventListener('popstate', (event) => (isSwiped = event.hasUAVisualTransition ?? false));
+
+window.addEventListener('hashchange', () => {
+	const from = { route, place };
 	scrolls.set(place, scroller?.scrollTop ?? 0);
 	const known: number | undefined = history.state?.place;
 	if (known === undefined) {
@@ -28,12 +35,40 @@ window.addEventListener('hashchange', async () => {
 	} else {
 		place = known;
 	}
-	route = parse();
-	if (isTab(route.screen)) lastTab = route.screen;
-	await tick();
+	const next = parse();
+	const kind = moveBetween(from.route, next, place < from.place);
 	// A screen that opens at one part of itself, such as a bundle, sets its own scroll.
-	if (!route.id || !isTab(route.screen) || known !== undefined) scroller?.scrollTo({ top: scrolls.get(place) ?? 0 });
+	const setsOwnTop = next.id && isTab(next.screen) && known === undefined;
+	show(next, setsOwnTop ? null : (scrolls.get(place) ?? 0), isSwiped ? null : kind, morphBetween(from.route, next, kind));
+	isSwiped = false;
 });
+
+/** `top` is where the new screen starts. It is set during the change, so the move already shows the right part. */
+function show(next: Route, top: number | null, kind: Move | null, morph?: string) {
+	const change = () => {
+		route = next;
+		if (isTab(next.screen)) lastTab = next.screen;
+	};
+	const settle = () => {
+		if (top !== null) scroller?.scrollTo({ top });
+	};
+	if (kind) move(kind, change, { morph, settle });
+	else {
+		flushSync(change);
+		settle();
+	}
+}
+
+function moveBetween(from: Route, to: Route, isBack: boolean): Move {
+	if (isTab(from.screen) && isTab(to.screen)) return TABS.indexOf(to.screen) < TABS.indexOf(from.screen) ? 'left' : 'right';
+	return isBack ? 'back' : 'forward';
+}
+
+/** The item or villager whose picture is on both screens. */
+function morphBetween(from: Route, to: Route, kind: Move): string | undefined {
+	const detail = kind === 'back' ? from : to;
+	return detail.id && (detail.screen === 'item' || detail.screen === 'villager') ? `${detail.screen}/${detail.id}` : undefined;
+}
 
 function parse(): Route {
 	const [screen = '', id = null] = location.hash.replace(/^#\/?/, '').split('/');
@@ -66,8 +101,7 @@ export const router = {
 	/** Opens a screen in place of this one, so that back does not return to a form. */
 	swap(screen: string, id?: string) {
 		history.replaceState({ place }, '', link(screen, id));
-		route = parse();
-		if (isTab(route.screen)) lastTab = route.screen;
+		show(parse(), 0, 'forward');
 	},
 };
 

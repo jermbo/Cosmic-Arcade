@@ -1,7 +1,7 @@
 // The one save of the app. Every change goes through here and into localStorage.
 import type { Farm } from '../core/farm.ts';
 import { mergeFarms, newSave, readSave, SAVE_KEY } from '../core/save.ts';
-import type { Save, Theme } from '../core/save.ts';
+import type { Save, Sound, Theme } from '../core/save.ts';
 import type { Season } from '../core/types.ts';
 
 /** `damaged` holds the text of a save that the app could not read, so the player can keep a copy. */
@@ -51,6 +51,9 @@ export const store = {
 	get theme(): Theme {
 		return save.settings.theme;
 	},
+	get sound(): Sound {
+		return save.settings.sound;
+	},
 	get damaged(): string | null {
 		return damaged;
 	},
@@ -71,6 +74,7 @@ export const store = {
 		change({ farms, activeFarm: save.activeFarm === id ? (farms[0]?.id ?? null) : save.activeFarm });
 	},
 	setSeason: (season: Season) => change({ settings: { ...save.settings, season } }),
+	setSound: (sound: Sound) => change({ settings: { ...save.settings, sound } }),
 	setTheme: (theme: Theme) => change({ settings: { ...save.settings, theme } }),
 
 	exportText: (): string => JSON.stringify(save, null, '\t'),

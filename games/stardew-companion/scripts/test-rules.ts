@@ -1,7 +1,11 @@
 // Tests the rules of the app: lookups, bundles, search and the save. Run: npm test -w stardew-companion
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bundleData, fansOf, itemById, isInSeason, universalGiftsFor, villagerById, villagers } from '../src/core/data.ts';
+import { PAINT } from '../src/art/colors.ts';
+import { paintFace } from '../src/art/faces.ts';
+import { lookOf, NAMES_WITH_A_LOOK, paintItem } from '../src/art/item-art.ts';
+import { SHAPES } from '../src/art/shapes/index.ts';
+import { bundleData, fansOf, itemById, items, isInSeason, universalGiftsFor, villagerById, villagers } from '../src/core/data.ts';
 import { allTasks, bundleProgress, farmBundles, farmProgress, farmTasks, filterTasks, isOpen, jojaProgress, needsFor, newFarm, PAID, toggleJoja, toggleRemixBundle, toggleRemixItem, toggleTask, unpickedCount } from '../src/core/farm.ts';
 import type { Farm } from '../src/core/farm.ts';
 import { mergeFarms, newSave, readSave, SCHEMA_VERSION } from '../src/core/save.ts';
@@ -147,4 +151,30 @@ test('added farms join the farms that are here', () => {
 	const merged = mergeFarms(current, added);
 	assert.deepEqual(merged.farms.map((farm) => farm.name), ['First again', 'Second']);
 	assert.equal(merged.activeFarm, first.id);
+});
+
+test('every item has a picture, and every name in the picture list is a real item', () => {
+	const names = new Set(items.map((item) => item.name));
+	assert.deepEqual(NAMES_WITH_A_LOOK.filter((name) => !names.has(name)), []);
+	for (const item of items) {
+		const look = lookOf(item);
+		assert.ok(look, `${item.name} has no picture`);
+		const [shape, ...colors] = look;
+		assert.ok(shape in SHAPES, `${item.name} has an unknown drawing: ${shape}`);
+		for (const color of colors) assert.ok(color in PAINT, `${item.name} has an unknown color: ${color}`);
+		assert.ok(paintItem(item).length > 1, `${item.name} is empty`);
+	}
+});
+
+test('every villager has a face of their own', () => {
+	const faces = villagers.map((villager) => JSON.stringify(paintFace(villager.id)));
+	assert.equal(new Set(faces).size, villagers.length);
+});
+
+test('a save from before the sounds gets the default sound', () => {
+	const old = JSON.parse(JSON.stringify(newSave()));
+	delete old.settings.sound;
+	const read = readSave(JSON.stringify(old));
+	assert.ok(read.ok);
+	assert.equal(read.save.settings.sound, 'keys');
 });

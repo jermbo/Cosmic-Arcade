@@ -2,14 +2,15 @@
 	import type { Snippet } from 'svelte';
 	import PixelIcon from './PixelIcon.svelte';
 
-	/** The box checks it off. The rest of the row can be a link. */
-	let { checked, label, onchange, isDim = false, children }: { checked: boolean; label: string; onchange: () => void; isDim?: boolean; children: Snippet } = $props();
+	/** The box checks it off. The rest of the row can be a link. `onchange` gets the box, so the party starts there. */
+	let box = $state<HTMLElement | null>(null);
+	let { checked, label, onchange, isDim = false, children }: { checked: boolean; label: string; onchange: (box: Element) => void; isDim?: boolean; children: Snippet } = $props();
 </script>
 
 <div class="check-row" class:check-row--done={checked} class:check-row--dim={isDim && !checked}>
 	<label class="check-row__label">
-		<input class="check-row__input visually-hidden" type="checkbox" {checked} {onchange} aria-label={label} />
-		<span class="check-row__box">{#if checked}<PixelIcon name="check" size={24} />{/if}</span>
+		<input class="check-row__input visually-hidden" type="checkbox" {checked} data-sound="none" onchange={() => box && onchange(box)} aria-label={label} />
+		<span class="check-row__box" bind:this={box}>{#if checked}<PixelIcon name="check" size={24} />{/if}</span>
 	</label>
 	<div class="check-row__content">{@render children()}</div>
 </div>
@@ -42,7 +43,7 @@
 	}
 
 	.check-row--done .check-row__box {
-		background: light-dark(#3f7d33, #4c8a36);
+		background: var(--check);
 	}
 
 	.check-row__input:focus-visible + .check-row__box {

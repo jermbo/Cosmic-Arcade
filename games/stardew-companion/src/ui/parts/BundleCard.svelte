@@ -1,13 +1,15 @@
 <script lang="ts">
 	import { itemById } from '../../core/data.ts';
-	import { bundleProgress, farmTasks, filterTasks, hasRandomItems, isChecked, PAID, shownCount, toggleTask } from '../../core/farm.ts';
+	import { bundleProgress, farmTasks, filterTasks, hasRandomItems, isChecked, PAID, shownCount } from '../../core/farm.ts';
 	import type { Farm, TaskFilter } from '../../core/farm.ts';
 	import type { Bundle } from '../../core/types.ts';
 	import { link } from '../../state/route.svelte.ts';
-	import { store } from '../../state/save.svelte.ts';
+	import { move } from '../../motion/transitions.ts';
 	import { view } from '../../state/view.svelte.ts';
+	import { checkTask } from '../check-off.ts';
 	import { taskAmount } from '../task-text.ts';
 	import CheckRow from './CheckRow.svelte';
+	import ItemPicture from './ItemPicture.svelte';
 	import Meter from './Meter.svelte';
 	import PixelIcon from './PixelIcon.svelte';
 	import SeasonTags from './SeasonTags.svelte';
@@ -23,20 +25,23 @@
 	const isUnpicked = $derived(farm.bundleSet === 'remixed' && hasRandomItems(bundle) && listed > shownCount(bundle));
 
 	function flip() {
-		view.openBundles = isOpen ? view.openBundles.filter((id) => id !== bundle.id) : [...view.openBundles, bundle.id];
+		const next = isOpen ? view.openBundles.filter((id) => id !== bundle.id) : [...view.openBundles, bundle.id];
+		move('glide', () => {
+			view.openBundles = next;
+		});
 	}
 
-	const toggle = (key: string) => store.updateFarm(toggleTask(farm, bundle.id, key));
+	const toggle = (key: string, box: Element) => checkTask(farm, bundle, key, box);
 </script>
 
-<article class="bundle panel" id="bundle-{bundle.id}">
+<article class="bundle panel" id="bundle-{bundle.id}" data-glide={bundle.id}>
 	{#if bundle.gold}
-		<CheckRow checked={progress.isComplete} label="{bundle.name} gold paid" onchange={() => toggle(PAID)}>
+		<CheckRow checked={progress.isComplete} label="{bundle.name} gold paid" onchange={(box) => toggle(PAID, box)}>
 			<span class="bundle__gold"><PixelIcon name="coin" /> <strong class="task__name">Pay {bundle.gold.toLocaleString('en')}g</strong></span>
 		</CheckRow>
 	{:else}
 		<h3 class="bundle__heading">
-			<button class="bundle__toggle" type="button" aria-expanded={isOpen} disabled={isFiltered} onclick={flip}>
+			<button class="bundle__toggle" type="button" aria-expanded={isOpen} data-sound={isOpen ? 'back' : 'open'} disabled={isFiltered} onclick={flip}>
 				<PixelIcon name={progress.isComplete ? 'star' : 'bundle'} size={28} />
 				<span class="bundle__name">{bundle.name}</span>
 				<span class="tag" class:tag--done={progress.isComplete}>{progress.isComplete ? 'Done' : `${progress.done}/${progress.needed}`}</span>
@@ -54,8 +59,9 @@
 				{#each tasks as task (task.key)}
 					{@const item = itemById.get(task.item)!}
 					<li class="bundle__row">
-						<CheckRow checked={isChecked(farm, bundle.id, task.key)} isDim={progress.isComplete} label={item.name} onchange={() => toggle(task.key)}>
+						<CheckRow checked={isChecked(farm, bundle.id, task.key)} isDim={progress.isComplete} label={item.name} onchange={(box) => toggle(task.key, box)}>
 							<a class="task" href={link('item', item.id)}>
+								<span class="task__picture" data-morph="item/{item.id}"><ItemPicture {item} /></span>
 								<span class="task__line">
 									<span class="task__name">{item.name}</span>
 									{#if taskAmount(task)}<span class="tag">{taskAmount(task)}</span>{/if}
@@ -135,12 +141,18 @@
 
 	.task {
 		display: grid;
+		grid-template-columns: auto 1fr;
 		align-content: center;
-		gap: 0.2rem;
+		align-items: center;
+		gap: 0.2rem 0.7rem;
 		min-height: 3.25rem;
 		padding: 0.5rem 0.9rem 0.5rem 0;
 		color: inherit;
 		text-decoration: none;
+	}
+
+	.task__picture {
+		grid-row: span 2;
 	}
 
 	.task__line {

@@ -23,7 +23,10 @@ Everything runs in Docker, from the root of the repo.
 | `src/core/` | The rules: farms, bundles, search and the save. No screen code. |
 | `src/state/` | The open farm, the theme, the address and app updates. |
 | `src/ui/` | The screens (`screens`), the bars (`shell`) and shared parts (`parts`). |
-| `src/art/` | The pixel icons and the farm picture. |
+| `src/art/` | The pixel art: icons, item pictures and villager faces. All of it is drawn in code. |
+| `src/art/own/` | Your own image files. See below. |
+| `src/sound/` | The instruments, the notes of each sound and the player. No sound files. |
+| `src/motion/` | The moves between screens (View Transitions API) and the check-off party. |
 | `scripts/` | The data scripts, the checks and the icon maker. |
 
 ## Update the game data
@@ -39,6 +42,16 @@ The data comes from the [Stardew Valley Wiki](https://stardewvalleywiki.com). Th
 ## The save
 
 One key in localStorage, `stardew-companion`, with a `schemaVersion`. It holds farms and settings, and only the IDs of items. When the shape changes, raise `SCHEMA_VERSION` in `src/core/save.ts` and add a step to `migrate`.
+
+## Pictures
+
+Each item has a line in `src/art/item-looks.ts`, such as `Pumpkin = pumpkin orange leaf`: a drawing from `src/art/shapes/` and its colors. Items without a line follow the rules in `src/art/item-rules.ts`. The faces are in `src/art/faces.ts`. A test checks that every item has a picture.
+
+To use an image file in place of a drawing, put it in `src/art/own/items/` or `src/art/own/villagers/`, named after the ID, such as `pumpkin.png`. Use only pictures you made or may share: the arcade is public.
+
+## Sounds
+
+`src/sound/score.ts` has the notes of each sound, and `src/sound/instruments.ts` has the instruments. Every link and button gets a tap sound by itself. Put `data-sound="back"` on an element for another sound, or `data-sound="none"` for silence.
 
 ## Icons
 

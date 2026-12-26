@@ -3,13 +3,15 @@
 	import { version } from '../../../package.json';
 	import { DATA_READ_ON } from '../../core/data.ts';
 	import { readSave } from '../../core/save.ts';
-	import type { Save, Theme } from '../../core/save.ts';
+	import type { Save, Sound, Theme } from '../../core/save.ts';
 	import { keepStorage, store } from '../../state/save.svelte.ts';
+	import { play, setInstrument } from '../../sound/player.ts';
 	import Choice from '../parts/Choice.svelte';
 	import PageHead from '../parts/PageHead.svelte';
 	import { downloadJson, exportName } from '../save-file.ts';
 
 	let theme = $state<Theme>(store.theme);
+	let sound = $state<Sound>(store.sound);
 	let waiting = $state<Save | null>(null);
 	let message = $state('');
 	let hasPerf = $state(perfOverlay());
@@ -18,6 +20,13 @@
 
 	$effect(() => {
 		if (theme !== store.theme) store.setTheme(theme);
+	});
+	// The new instrument plays a few notes, so you hear what you pick.
+	$effect(() => {
+		if (sound === store.sound) return;
+		store.setSound(sound);
+		setInstrument(sound === 'off' ? null : sound);
+		play('bundle');
 	});
 	$effect(() => (versionLine ? bindVersionDoor(versionLine, version) : undefined));
 
@@ -38,6 +47,7 @@
 		if (how === 'add') store.addFrom(waiting);
 		else store.replaceWith(waiting);
 		theme = store.theme;
+		sound = store.sound;
 		waiting = null;
 		message = `Done. ${count} ${count === 1 ? 'farm' : 'farms'} imported.`;
 	}
@@ -64,6 +74,19 @@
 			{ value: 'dark', label: 'Dark' },
 		]}
 	/>
+
+	<div data-sound="none">
+		<Choice
+			legend="Sound"
+			bind:value={sound}
+			options={[
+				{ value: 'keys', label: 'Soft keys', note: 'A calm electric piano' },
+				{ value: 'kalimba', label: 'Kalimba', note: 'A small thumb piano' },
+				{ value: 'wood', label: 'Wood', note: 'A short marimba' },
+				{ value: 'off', label: 'Off' },
+			]}
+		/>
+	</div>
 
 	<section class="panel panel--padded settings__part">
 		<h2>Backup</h2>

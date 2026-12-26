@@ -7,7 +7,7 @@
 </script>
 
 <a class="chip villager-chip" href={link('villager', villager.id)}>
-	<Avatar {villager} size="1.75rem" />
+	<span data-morph="villager/{villager.id}"><Avatar {villager} size="2rem" /></span>
 	{villager.name}
 </a>
 

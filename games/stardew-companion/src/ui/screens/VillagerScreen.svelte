@@ -21,7 +21,7 @@
 {:else}
 	<div class="stack">
 		<PageHead title={villager.name}>
-			{#snippet picture()}<Avatar {villager} size="4.5rem" />{/snippet}
+			{#snippet picture()}<span data-morph="villager/{villager.id}"><Avatar {villager} size="5rem" /></span>{/snippet}
 			{#if villager.birthday}
 				<p class="villager__birthday"><PixelIcon name={villager.birthday.season} size={20} /> <span>Birthday: <strong>{villager.birthday.season} {villager.birthday.day}</strong></span></p>
 			{/if}

@@ -3,7 +3,10 @@ import type { Season } from '../core/types.ts';
 
 export const view = $state({
 	query: '',
+	/** The words that the list shows. It follows `query` with a small move. */
+	shownQuery: '',
 	villagerQuery: '',
+	shownVillagerQuery: '',
 	/** Item IDs, newest first. */
 	recent: [] as string[],
 	openBundles: [] as string[],

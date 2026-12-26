@@ -12,7 +12,7 @@
 
 <a class="villager-row" href={link('villager', villager.id)}>
 	{#if day}<span class="villager-row__day">{day}</span>{/if}
-	<Avatar {villager} />
+	<span data-morph="villager/{villager.id}"><Avatar {villager} size="2.75rem" /></span>
 	<span class="villager-row__text">
 		<span class="villager-row__name">
 			{villager.name}
@@ -38,7 +38,7 @@
 	.villager-row__day {
 		flex: none;
 		width: 1.75rem;
-		font: 600 1.4rem/1 var(--font-title);
+		font: 700 1.25rem/1 var(--font-body);
 		text-align: center;
 	}
 
@@ -64,6 +64,12 @@
 		color: var(--ink-soft);
 		font-size: 0.875rem;
 		line-height: 1.35;
+		/* Penny loves every book. The full list is on the villager's own screen. */
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
 	}
 
 	.villager-row__heart {

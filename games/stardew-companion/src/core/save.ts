@@ -9,11 +9,15 @@ export const SCHEMA_VERSION = 1;
 /** "system" follows the light or dark setting of the phone. */
 export type Theme = 'system' | 'light' | 'dark';
 
+/** The instrument of the taps, or no sound. */
+export const SOUNDS = ['keys', 'kalimba', 'wood', 'off'] as const;
+export type Sound = (typeof SOUNDS)[number];
+
 export type Save = {
 	schemaVersion: typeof SCHEMA_VERSION;
 	activeFarm: string | null;
 	farms: Farm[];
-	settings: { theme: Theme; season: Season };
+	settings: { theme: Theme; season: Season; sound: Sound };
 };
 
 export type Checked = { ok: true; save: Save } | { ok: false; problem: string };
@@ -23,7 +27,7 @@ type Json = Record<string, unknown>;
 const MIGRATIONS: Record<number, (save: Json) => Json> = {};
 
 export function newSave(): Save {
-	return { schemaVersion: SCHEMA_VERSION, activeFarm: null, farms: [], settings: { theme: 'system', season: 'spring' } };
+	return { schemaVersion: SCHEMA_VERSION, activeFarm: null, farms: [], settings: { theme: 'system', season: 'spring', sound: 'keys' } };
 }
 
 /** Reads the text of a save, brings it up to date and checks every part. */
@@ -71,6 +75,7 @@ function checkSave(raw: Json): Checked {
 			settings: {
 				theme: isOneOf(settings.theme, ['system', 'light', 'dark'] as const) ? settings.theme : fresh.settings.theme,
 				season: isOneOf(settings.season, SEASONS) ? settings.season : fresh.settings.season,
+				sound: isOneOf(settings.sound, SOUNDS) ? settings.sound : fresh.settings.sound,
 			},
 		},
 	};

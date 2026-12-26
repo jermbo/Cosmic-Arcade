@@ -1,20 +1,20 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { kindIcon } from '../../art/icons.ts';
 	import { fansOf, itemById, recipesUsing, wikiUrl } from '../../core/data.ts';
 	import type { Item, ItemCount } from '../../core/types.ts';
-	import { needsFor, toggleTask } from '../../core/farm.ts';
+	import { needsFor } from '../../core/farm.ts';
 	import type { Need } from '../../core/farm.ts';
 	import { link } from '../../state/route.svelte.ts';
 	import { store } from '../../state/save.svelte.ts';
 	import { rememberItem } from '../../state/view.svelte.ts';
 	import CheckRow from '../parts/CheckRow.svelte';
+	import ItemPicture from '../parts/ItemPicture.svelte';
 	import ItemRow from '../parts/ItemRow.svelte';
 	import PageHead from '../parts/PageHead.svelte';
-	import PixelIcon from '../parts/PixelIcon.svelte';
 	import RowList from '../parts/RowList.svelte';
 	import SeasonTags from '../parts/SeasonTags.svelte';
 	import VillagerChip from '../parts/VillagerChip.svelte';
+	import { checkTask } from '../check-off.ts';
 	import { taskAmount } from '../task-text.ts';
 
 	let { id }: { id: string } = $props();
@@ -47,8 +47,8 @@
 		return facts.flatMap(([label, text]) => (text ? [{ label, text }] : []));
 	}
 
-	function toggle(need: Need) {
-		if (farm) store.updateFarm(toggleTask(farm, need.bundle.id, need.task.key));
+	function toggle(need: Need, box: Element) {
+		if (farm) checkTask(farm, need.bundle, need.task.key, box);
 	}
 
 	const needKey = (need: Need) => `${need.bundle.id} ${need.task.key}`;
@@ -60,7 +60,7 @@
 {:else}
 	<div class="stack">
 		<PageHead title={item.name}>
-			{#snippet picture()}<span class="item__slot panel"><PixelIcon name={kindIcon(item.kind)} size={48} /></span>{/snippet}
+			{#snippet picture()}<span class="item__slot panel" data-morph="item/{item.id}"><ItemPicture {item} size="4rem" /></span>{/snippet}
 			{#if item.kind !== 'Item'}<p class="soft">{item.kind}</p>{/if}
 		</PageHead>
 
@@ -88,7 +88,7 @@
 								</a>
 							{/snippet}
 							{#if farm}
-								<CheckRow checked={need.isDone} isDim={need.isComplete} label="{item.name} for {need.bundle.name}" onchange={() => toggle(need)}>{@render bundleLink()}</CheckRow>
+								<CheckRow checked={need.isDone} isDim={need.isComplete} label="{item.name} for {need.bundle.name}" onchange={(box) => toggle(need, box)}>{@render bundleLink()}</CheckRow>
 							{:else}
 								<div class="item__bundle-only">{@render bundleLink()}</div>
 							{/if}
@@ -150,8 +150,8 @@
 		flex: none;
 		display: grid;
 		place-items: center;
-		width: 4.5rem;
-		height: 4.5rem;
+		width: 5rem;
+		height: 5rem;
 	}
 
 	.item__part {

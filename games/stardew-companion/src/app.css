@@ -8,32 +8,35 @@
 	--font-title: 'Pixelify Sans', 'Trebuchet MS', sans-serif;
 	--font-body: 'Bricolage Grotesque', system-ui, sans-serif;
 
-	/* Page and parts. The first color is day, the second is night. */
-	--page: light-dark(#cfe0a3, #171a2b);
-	--page-dot: light-dark(#c3d694, #1c2034);
-	--panel: light-dark(#fdf1d3, #38281f);
-	--panel-high: light-dark(#fffaf0, #4a362a);
-	--panel-low: light-dark(#e8cd97, #291c16);
-	--slot: light-dark(#f0d8a6, #553f31);
-	--stroke: light-dark(#6b3f1f, #0f0a0a);
-	--line: light-dark(#e2c48c, #523c2e);
+	/* Page and parts, by day. The night colors are below. */
+	--page: #cfe0a3;
+	--page-dot: #c3d694;
+	--panel: #fdf1d3;
+	--panel-high: #fffaf0;
+	--panel-low: #e8cd97;
+	--slot: #f0d8a6;
+	--stroke: #6b3f1f;
+	--line: #e2c48c;
 
-	--ink: light-dark(#3a2312, #f8e9cb);
-	--ink-soft: light-dark(#73502f, #cfb490);
-	--link: light-dark(#8a3f12, #ffc46b);
+	--ink: #3a2312;
+	--ink-soft: #73502f;
+	--link: #8a3f12;
 
 	/* The wood of the bars and buttons. */
-	--wood: light-dark(#b06a35, #4a2f22);
-	--wood-high: light-dark(#cf8a4d, #64422f);
-	--wood-low: light-dark(#8c4f24, #2b1c18);
-	--wood-ink: light-dark(#fff6df, #f8e9cb);
+	--wood: #b06a35;
+	--wood-high: #cf8a4d;
+	--wood-low: #8c4f24;
+	--wood-ink: #fff6df;
 
-	--gold: light-dark(#f5c342, #f2b63f);
+	--gold: #f5c342;
+	--gold-high: #ffe08a;
+	--gold-low: #d79a24;
+	--check: #3f7d33;
 	--gold-ink: #3a2312;
-	--green: light-dark(#3f7d33, #7cc05a);
-	--green-ink: light-dark(#ffffff, #142108);
-	--heart: light-dark(#b8332c, #ff8d80);
-	--focus: light-dark(#1c5fb8, #8fd0ff);
+	--green: #3f7d33;
+	--green-ink: #ffffff;
+	--heart: #b8332c;
+	--focus: #1c5fb8;
 
 	--spring: #f3a9b8;
 	--summer: #f6cf5a;
@@ -45,8 +48,33 @@
 	--gap: clamp(0.75rem, 0.5rem + 1cqi, 1.25rem);
 }
 
+/* Night. The attribute is always there: index.html sets it before the first paint. */
 :root[data-theme='dark'] {
 	color-scheme: dark;
+
+	--page: #171a2b;
+	--page-dot: #1c2034;
+	--panel: #38281f;
+	--panel-high: #4a362a;
+	--panel-low: #291c16;
+	--slot: #553f31;
+	--stroke: #0f0a0a;
+	--line: #523c2e;
+	--ink: #f8e9cb;
+	--ink-soft: #cfb490;
+	--link: #ffc46b;
+	--wood: #4a2f22;
+	--wood-high: #64422f;
+	--wood-low: #2b1c18;
+	--wood-ink: #f8e9cb;
+	--gold: #f2b63f;
+	--green: #7cc05a;
+	--green-ink: #142108;
+	--heart: #ff8d80;
+	--focus: #8fd0ff;
+	--gold-high: #ffd67d;
+	--gold-low: #c98a22;
+	--check: #4c8a36;
 }
 
 *,
@@ -217,8 +245,8 @@ button {
 
 .button--main {
 	--wood: var(--gold);
-	--wood-high: light-dark(#ffe08a, #ffd67d);
-	--wood-low: light-dark(#d79a24, #c98a22);
+	--wood-high: var(--gold-high);
+	--wood-low: var(--gold-low);
 	color: var(--gold-ink);
 }
 

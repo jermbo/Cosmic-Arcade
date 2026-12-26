@@ -1,8 +1,11 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { move } from '../motion/transitions.ts';
 	import { router } from '../state/route.svelte.ts';
 	import { store } from '../state/save.svelte.ts';
 	import { applyTheme } from '../state/theme.svelte.ts';
 	import { view } from '../state/view.svelte.ts';
+	import { setInstrument } from '../sound/player.ts';
 	import SearchField from './parts/SearchField.svelte';
 	import BundlesScreen from './screens/BundlesScreen.svelte';
 	import CalendarScreen from './screens/CalendarScreen.svelte';
@@ -24,12 +27,23 @@
 	let scroller = $state<HTMLElement | null>(null);
 
 	$effect(applyTheme);
+	$effect(() => setInstrument(store.sound === 'off' ? null : store.sound));
 	$effect(() => router.setScroller(scroller));
+
+	// The words in the box change at once. The list follows them, and its rows move to their new place.
+	$effect(() => {
+		const { query, villagerQuery } = view;
+		if (query === untrack(() => view.shownQuery) && villagerQuery === untrack(() => view.shownVillagerQuery)) return;
+		move('glide', () => {
+			view.shownQuery = query;
+			view.shownVillagerQuery = villagerQuery;
+		}, { settle: router.toTop });
+	});
 </script>
 
 <div class="app">
 	<div class="app__shell">
-		<TopBar />
+		<div class="app__top"><TopBar /></div>
 		<main class="app__main" bind:this={scroller}>
 			<div class="app__page">
 				<Notices />
@@ -60,11 +74,10 @@
 				{/key}
 			</div>
 		</main>
-		<!-- New words show a new list, so it starts at its top. -->
 		{#if route.screen === 'search'}
-			<div class="app__search" oninput={router.toTop}><SearchField bind:value={view.query} label="Item, villager or bundle" /></div>
+			<div class="app__search"><SearchField bind:value={view.query} label="Item, villager or bundle" /></div>
 		{:else if route.screen === 'villagers'}
-			<div class="app__search" oninput={router.toTop}><SearchField bind:value={view.villagerQuery} label="Find a villager" /></div>
+			<div class="app__search"><SearchField bind:value={view.villagerQuery} label="Find a villager" /></div>
 		{/if}
 		<div class="app__tabs"><TabBar /></div>
 	</div>
@@ -97,6 +110,11 @@
 		width: min(100%, 72rem);
 		margin-inline: auto;
 		padding: 1rem max(0.75rem, env(safe-area-inset-right)) 2rem max(0.75rem, env(safe-area-inset-left));
+	}
+
+	.app__top {
+		position: relative;
+		z-index: 2;
 	}
 
 	.app__search {

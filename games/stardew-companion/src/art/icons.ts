@@ -18,27 +18,6 @@ const ICONS = {
 	summer: ['.....oo.....', '.o...oo...o.', '..o.kkkk.o..', '...kyyyyk...', '..kywyyyyk..', 'ookyyyyyykoo', 'ookyyyyyykoo', '..kyyyyyok..', '...kyyook...', '..o.kkkk.o..', '.o...oo...o.', '.....oo.....'],
 	fall: ['.....kk.....', '....kook....', '.kk.kook.kk.', '.kokkrokkok.', '..kooroook..', 'kkooorroookk', '.koorrrrook.', '..koorrook..', '...korrok...', '....krrk....', '.....nn.....', '.....n......'],
 	winter: ['.....bb.....', '..b..bb..b..', '...b.bb.b...', '....bwwb....', 'b..bwbbwb..b', 'bbbbbwwbbbbb', 'bbbbbwwbbbbb', 'b..bwbbwb..b', '....bwwb....', '...b.bb.b...', '..b..bb..b..', '.....bb.....'],
-	fish: ['............', '....kkkkk...', 'kk.kbbbbbkk.', 'kbkbbBbbbbbk', 'kbbbBbbbwkbk', 'kBbbBbbbkkbk', 'kBbbbBbbbbbk', 'kBkbbbbbbwk.', 'kk.kwwwwwk..', '....kkkkk...', '............', '............'],
-	seed: ['..kkkkkkkk..', '.kttttttttk.', '.kTTTTTTTTk.', '.kwwwwwwwwk.', '.kwwgwwgwwk.', '.kwggwwggwk.', '.kwwggggwwk.', '.kwwwGGwwwk.', '.kwwwGGwwwk.', '.kTTTTTTTTk.', '.kttttttttk.', '..kkkkkkkk..'],
-	crop: ['...kk..kk...', '..kggkkggk..', '..kGggggGk..', '...kGggGk...', '..kkkkkkkk..', '.kooooooook.', '.kowoooook..', '..koooook...', '..kooook....', '...koook....', '....kok.....', '.....k......'],
-	fruit: ['......kk....', '.....kngk...', '..kkkngGkk..', '.krrrrrrrrk.', 'krwwrrrrrrrk', 'krwrrrrrrrRk', 'krrrrrrrrrRk', 'krrrrrrrrrRk', '.krrrrrrrRk.', '.krrrrrrRRk.', '..kRRkkRRk..', '...kk..kk...'],
-	flower: ['...kkkkk....', '..kppkppk...', '.kpppkpppk..', '.kppkykppk..', '.kpppkpppk..', '..kppkppk...', '...kkgkk....', '.kk..gk.kk..', 'kggk.gkkggk.', '.kGgkgkgGk..', '..kkGgGkk...', '....kGk.....'],
-	mushroom: ['...kkkkkk...', '..krrrrrrk..', '.krwwrrrwrk.', 'krrwwrrrrrrk', 'krrrrrrwwrRk', 'kRrwrrrwwRRk', '.kkkkkkkkkk.', '...kwwwtk...', '...kwwwtk...', '...kwwwtk...', '..kwwwwttk..', '...kkkkkk...'],
-	leaf: ['.......kkkk.', '.....kkgggk.', '....kgggggk.', '...kgggGggk.', '..kggGgggGk.', '..kgggGggk..', '.kgGggGgGk..', '.kggGGggk...', '.kGgGgGk....', '..kGGkk.....', '.kGkk.......', '.kk.........'],
-	dish: ['....w..w....', '...w..w.....', '....w..w....', '............', '..kkkkkkkk..', '.kooyoogook.', 'kyoogooyoook', 'kkkkkkkkkkkk', '.kbbbbbbbBk.', '.kbbbbbbBBk.', '..kbbbbBBk..', '...kkkkkk...'],
-	jar: ['...kkkkkk...', '..knnnnnNk..', '..kkkkkkkk..', '.kwsssssswk.', '.kwrrrrrrsk.', '.kwrwrrrrsk.', '.kwwwwwwwsk.', '.kwtttttwsk.', '.kwwwwwwwsk.', '.kwrrrrrRsk.', '.kwRRRRRRsk.', '..kkkkkkkk..'],
-	egg: ['............', '....kkkk....', '...kwwwwk...', '..kwwwwwwk..', '..kwwwwwwk..', '.kwwwwwwwtk.', '.kwwwwwwwtk.', '.kwwwwwwttk.', '.kwwwwwwttk.', '..kwwwtttk..', '...kkkkkk...', '............'],
-	gem: ['............', '..kkkkkkkk..', '.kpwwppppPk.', 'kpwwpppppPPk', 'kkkkkkkkkkkk', '.kppkppkPPk.', '.kppkppkPPk.', '..kpkppkPk..', '..kppkkPPk..', '...kppPPk...', '....kpPk....', '.....kk.....'],
-	bone: ['..kk........', '.kwwk.......', 'kwwwwk......', 'kwwwwwk.....', '.kkwwwwk....', '...kwwwtk...', '....kwwwtk..', '.....kwwwtkk', '......kwwwwk', '.......kwwtk', '........kwk.', '.........k..'],
-	resource: ['............', '....kkkk....', '..kkssssk...', '.kswwsssSk..', '.kswsssssSk.', 'ksssssSsssSk', 'kssSssssssSk', 'ksssssssSSSk', 'kSsssSssSSSk', '.kSSSSSSSSk.', '..kkkkkkkk..', '............'],
-	crafted: ['..kkkkkkkk..', '.kssssssssk.', 'kssssssssSSk', 'kkkkkkkkkkkk', '.knnnnnnnNk.', '.knkkkkkkNk.', '.knkoyyokNk.', '.knkroorkNk.', '.knkrrrrkNk.', '.knkkkkkkNk.', '.kNNNNNNNNk.', '..kkkkkkkk..'],
-	book: ['.kkkkkkkkkk.', 'kBbbbbbbbbbk', 'kBbyyyyyybbk', 'kBbbbbbbbbbk', 'kBbbbyybbbbk', 'kBbbyyyybbbk', 'kBbbbyybbbbk', 'kBbbbbbbbbbk', 'kBbyyyyyybbk', 'kBkkkkkkkkkk', 'kwwwwwwwwwsk', '.kkkkkkkkkk.'],
-	ring: ['....kkkk....', '...kbwbBk...', '...kbbbBk...', '....kkkk....', '..kkyyyykk..', '.kyykkkkyok.', '.kyk....kok.', 'kyyk....kyok', '.kyk....kok.', '.kyykkkkook.', '..kkooookk..', '....kkkk....'],
-	weapon: ['.........kkk', '........kswk', '.......kswsk', '......kswsk.', '.....kswsk..', '.k..kswsk...', 'kykkswsk....', '.kyksskk....', '..kykkyk....', '.knkykyk....', 'knNk.kk.....', '.kk.........'],
-	hat: ['............', '....kkkk....', '...kyyyyk...', '..kywyyyyk..', '..kyyyyyyk..', '..krrrrrrk..', '..kRRRRRRk..', '.kkkkkkkkkk.', 'kyyyyyyyyyok', 'kyyyyyyyoook', '.kkkkkkkkkk.', '............'],
-	clothing: ['..kkk..kkk..', '.kggkkkkggk.', 'kgggwwwwgggk', 'kggggwwggggk', 'kgkggggggkgk', '.k.kgggggk.k', '...kggggGk..', '...kggggGk..', '...kggggGk..', '...kgggGGk..', '...kGGGGGk..', '....kkkkk...'],
-	chair: ['..kkkkk.....', '.knnnnNk....', '.knkkkNk....', '.knkrkNk....', '.knkrkNk....', '.knkkkNkkkk.', '.krrrrrrrrrk', '.kRRRRRRRRRk', '.knnnnnnnnNk', '.knkkkkkkkNk', '.knk.....kNk', '.kk.......kk'],
-	tool: ['..kkkk......', '.kssssk.....', 'kswwssSk....', 'kskkknSk....', 'kk..knNkk...', '.....knNk...', '......knNk..', '.......knNk.', '........knNk', '.........kNk', '..........k.', '............'],
 	star: ['.....kk.....', '....kyyk....', '....kywk....', '.kkkyywykkk.', 'kyyyyyyyyyyk', '.kyyyyyyyok.', '..kyyyyyok..', '..kyyyyyok..', '.kyyyookyok.', '.kyokkkkook.', '..kk....kk..', '............'],
 	coin: ['............', '...kkkkkk...', '..kyyyyyok..', '.kywwyyyyok.', 'kywyykkyyyok', 'kyyykyyyyyok', 'kyyykykkyyok', 'kyyykyykyyok', '.kyyykkyyok.', '..kyyyyook..', '...kkkkkk...', '............'],
 	flag: ['.kk.........', 'kNkkkk......', 'kNkrrrkkk...', 'kNkrwrrrrkk.', 'kNkrrrrrrrrk', 'kNkrrrrrrkk.', 'kNkrrrkkk...', 'kNkkkk......', 'kNk.........', 'kNk.........', 'kNk.........', '.kk.........'],
@@ -46,17 +25,6 @@ const ICONS = {
 } satisfies Record<string, string[]>;
 
 export type IconName = keyof typeof ICONS;
-
-const ICON_BY_KIND: Record<string, IconName> = {
-	'Animal product': 'egg', 'Artisan good': 'jar', Artifact: 'bone', Bait: 'fish', Book: 'book', Clothing: 'clothing', Crafted: 'crafted', Crop: 'crop', Dish: 'dish',
-	Fertilizer: 'seed', Fish: 'fish', Flower: 'flower', Footwear: 'clothing', Forage: 'leaf', Fossil: 'bone', Fruit: 'fruit', Furniture: 'chair', Hat: 'hat', Item: 'star',
-	Mineral: 'gem', 'Monster loot': 'bone', Mushroom: 'mushroom', Resource: 'resource', Ring: 'ring', Seed: 'seed', 'Special item': 'star', Tackle: 'fish', Tool: 'tool',
-	Trash: 'resource', Trinket: 'star', Vegetable: 'crop', Weapon: 'weapon',
-};
-
-export function kindIcon(kind: string): IconName {
-	return ICON_BY_KIND[kind] ?? 'star';
-}
 
 export type Shape = { color: string; path: string };
 const shapes = new Map<IconName, Shape[]>();

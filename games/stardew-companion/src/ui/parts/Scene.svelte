@@ -9,26 +9,66 @@
 <style>
 	/* The same farm by day and by night. At night the windows are lit. */
 	.scene {
+		--sky: #8fd0ee;
+		--horizon: #dff3ea;
+		--star: transparent;
+		--orb: #ffe27a;
+		--cloud: #ffffff;
+		--far: #86bf6a;
+		--near: #5f9e48;
+		--trunk: #7a4a25;
+		--tree: #3f7d4a;
+		--roof: #7b3b2b;
+		--barn: #c9503f;
+		--trim: #fff1d6;
+		--door: #8c4f24;
+		--window: #6fb4d6;
+		--soil: #8a5a33;
+		--leaf: #a7d65c;
+		--pumpkin: #f08c2e;
+		--fence: #d9a466;
+
 		display: block;
 		width: 100%;
 		height: 100%;
-		background: linear-gradient(light-dark(#8fd0ee, #141832), light-dark(#dff3ea, #3a3560));
+		background: linear-gradient(var(--sky), var(--horizon));
 	}
 
-	.scene__star { fill: light-dark(transparent, #fff3c4); }
-	.scene__orb { fill: light-dark(#ffe27a, #f4ecd0); }
-	.scene__cloud { fill: light-dark(#ffffff, #2c2d52); }
-	.scene__far { fill: light-dark(#86bf6a, #233a45); }
-	.scene__near { fill: light-dark(#5f9e48, #1b2b30); }
-	.scene__trunk { fill: light-dark(#7a4a25, #1a1416); }
-	.scene__tree { fill: light-dark(#3f7d4a, #15262c); }
-	.scene__roof { fill: light-dark(#7b3b2b, #2a1a26); }
-	.scene__barn { fill: light-dark(#c9503f, #5b2c33); }
-	.scene__trim { fill: light-dark(#fff1d6, #8d6a5c); }
-	.scene__door { fill: light-dark(#8c4f24, #35202a); }
-	.scene__window { fill: light-dark(#6fb4d6, #ffcf66); }
-	.scene__soil { fill: light-dark(#8a5a33, #2a1d1f); }
-	.scene__leaf { fill: light-dark(#a7d65c, #3d5f3c); }
-	.scene__pumpkin { fill: light-dark(#f08c2e, #b5642c); }
-	.scene__fence { fill: light-dark(#d9a466, #574036); }
+	:global(:root[data-theme='dark']) .scene {
+		--sky: #141832;
+		--horizon: #3a3560;
+		--star: #fff3c4;
+		--orb: #f4ecd0;
+		--cloud: #2c2d52;
+		--far: #233a45;
+		--near: #1b2b30;
+		--trunk: #1a1416;
+		--tree: #15262c;
+		--roof: #2a1a26;
+		--barn: #5b2c33;
+		--trim: #8d6a5c;
+		--door: #35202a;
+		--window: #ffcf66;
+		--soil: #2a1d1f;
+		--leaf: #3d5f3c;
+		--pumpkin: #b5642c;
+		--fence: #574036;
+	}
+
+	.scene__star { fill: var(--star); }
+	.scene__orb { fill: var(--orb); }
+	.scene__cloud { fill: var(--cloud); }
+	.scene__far { fill: var(--far); }
+	.scene__near { fill: var(--near); }
+	.scene__trunk { fill: var(--trunk); }
+	.scene__tree { fill: var(--tree); }
+	.scene__roof { fill: var(--roof); }
+	.scene__barn { fill: var(--barn); }
+	.scene__trim { fill: var(--trim); }
+	.scene__door { fill: var(--door); }
+	.scene__window { fill: var(--window); }
+	.scene__soil { fill: var(--soil); }
+	.scene__leaf { fill: var(--leaf); }
+	.scene__pumpkin { fill: var(--pumpkin); }
+	.scene__fence { fill: var(--fence); }
 </style>

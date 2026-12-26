@@ -6,7 +6,7 @@
 </script>
 
 <header class="page-head">
-	<button class="button button--plain page-head__back" type="button" onclick={router.back}><span aria-hidden="true">←</span> Back</button>
+	<button class="button button--plain page-head__back" type="button" data-sound="back" onclick={router.back}><span aria-hidden="true">←</span> Back</button>
 	<div class="page-head__main">
 		{@render picture?.()}
 		<div class="page-head__text">

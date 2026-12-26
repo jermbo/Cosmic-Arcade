@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { joja } from '../../core/data.ts';
-	import { JOJA_MEMBERSHIP, jojaProgress, toggleJoja } from '../../core/farm.ts';
+	import { JOJA_MEMBERSHIP, jojaProgress } from '../../core/farm.ts';
 	import type { Farm } from '../../core/farm.ts';
-	import { store } from '../../state/save.svelte.ts';
+	import { checkProject } from '../check-off.ts';
 	import CheckRow from './CheckRow.svelte';
 	import Meter from './Meter.svelte';
 	import RowList from './RowList.svelte';
@@ -22,7 +22,7 @@
 	</header>
 	<RowList entries={projects} key={(project) => project.id}>
 		{#snippet row(project)}
-			<CheckRow checked={farm.jojaDone.includes(project.id)} label="{project.name} paid" onchange={() => store.updateFarm(toggleJoja(farm, project.id))}>
+			<CheckRow checked={farm.jojaDone.includes(project.id)} label="{project.name} paid" onchange={(box) => checkProject(farm, project.id, box)}>
 				<div class="joja__project">
 					<span class="joja__line"><strong class="task__name">{project.name}</strong> <span class="tag">{project.price.toLocaleString('en')}g</span></span>
 					<span class="soft small">{project.description}</span>

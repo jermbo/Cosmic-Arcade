@@ -1,16 +1,15 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { kindIcon } from '../../art/icons.ts';
 	import type { Item } from '../../core/types.ts';
 	import { link } from '../../state/route.svelte.ts';
-	import PixelIcon from './PixelIcon.svelte';
+	import ItemPicture from './ItemPicture.svelte';
 
 	/** `children` go under the name. With none, the row shows where to get the item. */
 	let { item, children }: { item: Item; children?: Snippet } = $props();
 </script>
 
 <a class="item-row" href={link('item', item.id)}>
-	<span class="item-row__slot"><PixelIcon name={kindIcon(item.kind)} /></span>
+	<span class="item-row__slot" data-morph="item/{item.id}"><ItemPicture {item} /></span>
 	<span class="item-row__text">
 		<span class="item-row__name">{item.name}</span>
 		{#if children}
@@ -36,8 +35,8 @@
 		flex: none;
 		display: grid;
 		place-items: center;
-		width: 2.5rem;
-		height: 2.5rem;
+		width: 2.75rem;
+		height: 2.75rem;
 		background: var(--slot);
 		box-shadow: inset 0 0 0 2px var(--line);
 	}

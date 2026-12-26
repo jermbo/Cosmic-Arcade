@@ -14,7 +14,7 @@
 	import VillagerRow from '../parts/VillagerRow.svelte';
 	import { bundleTitle } from '../task-text.ts';
 
-	const results = $derived(search(view.query, store.farm));
+	const results = $derived(search(view.shownQuery, store.farm));
 	const recent = $derived(getItems(view.recent));
 	/** Bundles that are started and not done: the ones to finish next. */
 	const almost = $derived.by(() => {
@@ -30,7 +30,7 @@
 	const keyOf = (result: Result) => (result.type === 'item' ? `item ${result.item.id}` : result.type === 'villager' ? `villager ${result.villager.id}` : `bundle ${result.bundle.id}`);
 </script>
 
-{#if view.query.trim()}
+{#if view.shownQuery.trim()}
 	<h1 class="visually-hidden">Search</h1>
 	<p class="visually-hidden" role="status">{results.length} results</p>
 	{#if results.length > 0}
@@ -50,7 +50,7 @@
 		</RowList>
 	{:else}
 		<div class="panel panel--padded">
-			<h2>Nothing found for “{view.query.trim()}”</h2>
+			<h2>Nothing found for “{view.shownQuery.trim()}”</h2>
 			<p class="soft">Try fewer letters.</p>
 		</div>
 	{/if}
