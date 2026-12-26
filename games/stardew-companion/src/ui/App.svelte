@@ -3,9 +3,9 @@
 	import { move } from '../motion/transitions.ts';
 	import { router } from '../state/route.svelte.ts';
 	import { store } from '../state/save.svelte.ts';
-	import { applyTheme } from '../state/theme.svelte.ts';
+	import { applyTheme, theme } from '../state/theme.svelte.ts';
 	import { view } from '../state/view.svelte.ts';
-	import { setInstrument } from '../sound/player.ts';
+	import { setInstrument, setMood } from '../sound/player.ts';
 	import SearchField from './parts/SearchField.svelte';
 	import BundlesScreen from './screens/BundlesScreen.svelte';
 	import CalendarScreen from './screens/CalendarScreen.svelte';
@@ -14,10 +14,12 @@
 	import FarmsScreen from './screens/FarmsScreen.svelte';
 	import ItemScreen from './screens/ItemScreen.svelte';
 	import RemixScreen from './screens/RemixScreen.svelte';
+	import SeasonScreen from './screens/SeasonScreen.svelte';
 	import SearchScreen from './screens/SearchScreen.svelte';
 	import SettingsScreen from './screens/SettingsScreen.svelte';
 	import VillagerScreen from './screens/VillagerScreen.svelte';
 	import VillagersScreen from './screens/VillagersScreen.svelte';
+	import { isSection } from './season/sections.ts';
 	import Notices from './shell/Notices.svelte';
 	import TabBar from './shell/TabBar.svelte';
 	import TopBar from './shell/TopBar.svelte';
@@ -28,6 +30,7 @@
 
 	$effect(applyTheme);
 	$effect(() => setInstrument(store.sound === 'off' ? null : store.sound));
+	$effect(() => setMood({ season: store.season, isNight: theme.isDark }));
 	$effect(() => router.setScroller(scroller));
 
 	// The words in the box change at once. The list follows them, and its rows move to their new place.
@@ -54,6 +57,8 @@
 						<VillagerScreen id={route.id} />
 					{:else if route.screen === 'calendar'}
 						<CalendarScreen />
+					{:else if route.screen === 'season' && isSection(route.id)}
+						<SeasonScreen id={route.id} />
 					{:else if route.screen === 'villagers'}
 						<VillagersScreen />
 					{:else if route.screen === 'bundles'}

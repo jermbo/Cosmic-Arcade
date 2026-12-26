@@ -5,7 +5,8 @@
 	import { readSave } from '../../core/save.ts';
 	import type { Save, Sound, Theme } from '../../core/save.ts';
 	import { keepStorage, store } from '../../state/save.svelte.ts';
-	import { play, setInstrument } from '../../sound/player.ts';
+	import { setInstrument } from '../../sound/player.ts';
+	import { cue } from '../../sound/cues.ts';
 	import Choice from '../parts/Choice.svelte';
 	import PageHead from '../parts/PageHead.svelte';
 	import { downloadJson, exportName } from '../save-file.ts';
@@ -26,7 +27,7 @@
 		if (sound === store.sound) return;
 		store.setSound(sound);
 		setInstrument(sound === 'off' ? null : sound);
-		play('bundle');
+		cue.sample();
 	});
 	$effect(() => (versionLine ? bindVersionDoor(versionLine, version) : undefined));
 

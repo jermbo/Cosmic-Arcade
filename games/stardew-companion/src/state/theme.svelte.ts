@@ -16,10 +16,11 @@ export const theme = {
 	},
 };
 
-/** Puts the look on the page. index.html does the same before the first paint. */
+/** Puts the look of the day and the season on the page. index.html does the same before the first paint. */
 export function applyTheme() {
 	const look = theme.isDark ? 'dark' : 'light';
 	document.documentElement.dataset.theme = look;
+	document.documentElement.dataset.season = store.season;
 	const bar = getComputedStyle(document.documentElement).getPropertyValue(`--bar-${look}`).trim();
 	document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bar);
 }

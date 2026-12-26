@@ -4,6 +4,7 @@
 	import type { Farm } from '../../core/farm.ts';
 	import { checkProject } from '../check-off.ts';
 	import CheckRow from './CheckRow.svelte';
+	import Count from './Count.svelte';
 	import Meter from './Meter.svelte';
 	import RowList from './RowList.svelte';
 
@@ -16,7 +17,7 @@
 <div class="stack">
 	<header class="joja__head">
 		<h1>Joja projects</h1>
-		<p><strong>{progress.done}</strong> of {progress.needed} paid</p>
+		<p><strong><Count value={progress.done} /></strong> of {progress.needed} paid</p>
 		<div class="joja__meter"><Meter done={progress.done} needed={progress.needed} label="Joja projects paid" /></div>
 		<p class="joja__left soft">{progress.isComplete ? 'All paid.' : `${progress.goldLeft.toLocaleString('en')}g to go`}</p>
 	</header>

@@ -1,34 +1,72 @@
-// Checks something off on a farm, with the sound and the small party that go with it.
-import { bundleProgress, farmProgress, isChecked, jojaProgress, toggleJoja, toggleTask } from '../core/farm.ts';
+// Checks something off on a farm: the save first, then what you see, hear and feel.
+import { bundleProgress, farmProgress, isChecked, jojaProgress, PAID, toggleJoja, toggleTask } from '../core/farm.ts';
 import type { Farm } from '../core/farm.ts';
 import type { Bundle } from '../core/types.ts';
-import { burst, stamp } from '../motion/burst.ts';
-import { play } from '../sound/player.ts';
+import { burst, FLIGHT, gulp, hop, stamp, stampTag, turnIntoStar } from '../motion/check-moves.ts';
+import { cue } from '../sound/cues.ts';
 import { store } from '../state/save.svelte.ts';
+import { knock } from './haptics.ts';
 
-const SMALL_PARTY = 7;
-const BIG_PARTY = 26;
-
-type Step = { isOn: boolean; isPartDone: boolean; isAllDone: boolean };
+const SPLASH = 6;
+const PARTY = 34;
 
 export function checkTask(farm: Farm, bundle: Bundle, key: string, box: Element) {
+	const card = box.closest<HTMLElement>('.bundle');
+	const icon = () => card?.querySelector('.bundle__toggle > .pixel-icon') ?? null;
+	const bag = icon();
+	const target = bag && isBelowTheBar(bag) ? bag : document.querySelector('.top-bar .pixel-icon')!;
+	const picture = box.closest('.check-row')?.querySelector('.task__picture') ?? document.querySelector('.item__slot');
+
+	const before = bundleProgress(farm, bundle);
+	// The bag must be copied before the save changes it into a star.
 	const next = toggleTask(farm, bundle.id, key);
+	const after = bundleProgress(next, bundle);
+	const isNewlyDone = after.isComplete && !before.isComplete;
+	if (isNewlyDone && target === bag) turnIntoStar(bag, icon);
 	store.updateFarm(next);
-	const isNewlyDone = bundleProgress(next, bundle).isComplete && !bundleProgress(farm, bundle).isComplete;
-	celebrate(box, { isOn: isChecked(next, bundle.id, key), isPartDone: isNewlyDone, isAllDone: isNewlyDone && farmProgress(next).isComplete });
+
+	if (!isChecked(next, bundle.id, key)) {
+		cue.uncheck();
+		if (picture) hop(picture, target, true);
+		gulp(target, 0);
+		return;
+	}
+
+	stamp(box);
+	knock(isNewlyDone ? 'done' : 'check');
+	if (key === PAID) {
+		cue.pay();
+		return burst(box, PARTY, 120);
+	}
+	if (picture) hop(picture, target);
+	if (!isNewlyDone) {
+		cue.check(bundle.room, after.done, after.needed);
+		gulp(target);
+		return burst(target, SPLASH, FLIGHT);
+	}
+	if (farmProgress(next).isComplete) cue.farmDone();
+	else cue.bundleDone(bundle.room);
+	requestAnimationFrame(() => {
+		const tag = card?.querySelector('.tag--done');
+		if (tag) stampTag(tag);
+	});
+	burst(target, PARTY, FLIGHT + 180);
 }
 
 export function checkProject(farm: Farm, project: string, box: Element) {
 	const next = toggleJoja(farm, project);
 	store.updateFarm(next);
-	const isOn = next.jojaDone.includes(project);
-	celebrate(box, { isOn, isPartDone: false, isAllDone: isOn && jojaProgress(next).isComplete });
+	if (!next.jojaDone.includes(project)) return cue.uncheck();
+	const isAllDone = jojaProgress(next).isComplete;
+	stamp(box);
+	knock(isAllDone ? 'done' : 'check');
+	burst(box, isAllDone ? PARTY : SPLASH * 2, 90);
+	if (isAllDone) cue.farmDone();
+	else cue.pay();
 }
 
-function celebrate(box: Element, { isOn, isPartDone, isAllDone }: Step) {
-	if (!isOn) return play('uncheck');
-	const isBig = isPartDone || isAllDone;
-	play(isAllDone ? 'farm' : isPartDone ? 'bundle' : 'check');
-	stamp(box);
-	burst(box, isBig ? BIG_PARTY : SMALL_PARTY);
+function isBelowTheBar(element: Element): boolean {
+	const page = document.querySelector('.app__main')!.getBoundingClientRect();
+	const { top, bottom } = element.getBoundingClientRect();
+	return top >= page.top - 4 && bottom <= page.bottom;
 }

@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { getItems } from '../../core/data.ts';
 	import { farmBundles, bundleProgress } from '../../core/farm.ts';
-	import { search } from '../../core/search.ts';
+	import { search, simplify } from '../../core/search.ts';
 	import type { Result } from '../../core/search.ts';
+	import { cue } from '../../sound/cues.ts';
 	import { link } from '../../state/route.svelte.ts';
 	import { store } from '../../state/save.svelte.ts';
 	import { view } from '../../state/view.svelte.ts';
@@ -15,6 +16,18 @@
 	import { bundleTitle } from '../task-text.ts';
 
 	const results = $derived(search(view.shownQuery, store.farm));
+	/** The word is the whole name of the first result. */
+	const isFound = $derived.by(() => {
+		const [first] = results;
+		if (!first) return false;
+		const { name } = first.type === 'item' ? first.item : first.type === 'villager' ? first.villager : first.bundle;
+		return simplify(name) === simplify(view.shownQuery);
+	});
+	let wasFound = true;
+	$effect(() => {
+		if (isFound && !wasFound) cue.found();
+		wasFound = isFound;
+	});
 	const recent = $derived(getItems(view.recent));
 	/** Bundles that are started and not done: the ones to finish next. */
 	const almost = $derived.by(() => {
@@ -37,9 +50,9 @@
 		<RowList entries={results} key={keyOf}>
 			{#snippet row(result)}
 				{#if result.type === 'item'}
-					<ItemRow item={result.item}><ItemAnswer item={result.item} /></ItemRow>
+					<ItemRow item={result.item} words={view.shownQuery}><ItemAnswer item={result.item} /></ItemRow>
 				{:else if result.type === 'villager'}
-					<VillagerRow villager={result.villager} />
+					<VillagerRow villager={result.villager} words={view.shownQuery} />
 				{:else}
 					<a class="bundle-link" href={link('bundles', result.bundle.id)}>
 						<PixelIcon name="bundle" size={28} />

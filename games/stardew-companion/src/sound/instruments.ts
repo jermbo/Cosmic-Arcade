@@ -1,64 +1,50 @@
-// The instruments. Each one is a few Web Audio nodes, soft and short, with no harsh attack.
+// The instruments. Each one plays a single soft note, with no harsh attack.
+import { fade, filter, tone } from './studio.ts';
 
-/** Plays one note at a time (in seconds) into `out`. */
-export type Voice = (context: BaseAudioContext, out: AudioNode, time: number, frequency: number, level: number, length: number) => void;
+type Voice = (studio: BaseAudioContext, frequency: number) => void;
 
-function envelope(context: BaseAudioContext, time: number, level: number, attack: number, length: number): GainNode {
-	const gain = context.createGain();
-	gain.gain.setValueAtTime(0, time);
-	gain.gain.linearRampToValueAtTime(level, time + attack);
-	gain.gain.exponentialRampToValueAtTime(0.0001, time + length);
-	return gain;
-}
+export const NOTE_SECONDS = 1.9;
 
-function tone(context: BaseAudioContext, type: OscillatorType, frequency: number, time: number, length: number): OscillatorNode {
-	const oscillator = context.createOscillator();
-	oscillator.type = type;
-	oscillator.frequency.value = frequency;
-	oscillator.start(time);
-	oscillator.stop(time + length + 0.05);
-	return oscillator;
-}
-
-export function lowpass(context: BaseAudioContext, frequency: number): BiquadFilterNode {
-	const filter = context.createBiquadFilter();
-	filter.type = 'lowpass';
-	filter.frequency.value = frequency;
-	filter.Q.value = 0.4;
-	return filter;
-}
-
-/** A calm electric piano: one tone bends another, and the bright part fades first. */
-const keys: Voice = (context, out, time, frequency, level, length) => {
-	const body = tone(context, 'sine', frequency, time, length);
-	for (const [ratio, depth, life] of [[1, 1.1, 0.7], [7, 0.16, 0.12]]) {
-		const bend = context.createGain();
-		bend.gain.setValueAtTime(frequency * depth, time);
-		bend.gain.exponentialRampToValueAtTime(frequency * 0.02, time + length * life);
-		tone(context, 'sine', frequency * ratio, time, length).connect(bend).connect(body.frequency);
+/** A calm electric piano: two strings a hair apart, a felt hammer, and a bright part that fades first. */
+const keys: Voice = (studio, frequency) => {
+	const warm = filter(studio, 'lowpass', 3200);
+	warm.connect(studio.destination);
+	for (const [detune, level] of [[-2.5, 0.55], [2.5, 0.45]]) {
+		const string = tone(studio, 'sine', frequency, 0, NOTE_SECONDS);
+		string.detune.value = detune;
+		for (const [ratio, depth, life] of [[1, 1.25, 0.9], [3, 0.22, 0.35], [7, 0.12, 0.09]]) {
+			const bend = studio.createGain();
+			bend.gain.setValueAtTime(frequency * depth, 0);
+			bend.gain.exponentialRampToValueAtTime(frequency * 0.015, life);
+			tone(studio, 'sine', frequency * ratio, 0, NOTE_SECONDS).connect(bend).connect(string.frequency);
+		}
+		string.connect(fade(studio, 0, level, 0.005, NOTE_SECONDS)).connect(warm);
 	}
-	body.connect(envelope(context, time, level, 0.006, length)).connect(lowpass(context, 2600)).connect(out);
+	tone(studio, 'sine', frequency / 2, 0, 0.5).connect(fade(studio, 0, 0.12, 0.01, 0.5)).connect(warm);
+	tone(studio, 'triangle', 190, 0, 0.05).connect(fade(studio, 0, 0.1, 0.003, 0.05)).connect(warm);
 };
 
-/** A thumb piano: a round note with a small knock of wood. */
-const kalimba: Voice = (context, out, time, frequency, level, length) => {
-	const filter = lowpass(context, 3000);
-	filter.connect(out);
-	const note = tone(context, 'sine', frequency, time, length);
-	note.frequency.setValueAtTime(frequency * 1.012, time);
-	note.frequency.exponentialRampToValueAtTime(frequency, time + 0.04);
-	note.connect(envelope(context, time, level, 0.005, length * 0.8)).connect(filter);
-	tone(context, 'sine', frequency * 5.2, time, 0.1).connect(envelope(context, time, level * 0.08, 0.004, 0.1)).connect(filter);
-	tone(context, 'triangle', frequency / 2, time, 0.25).connect(envelope(context, time, level * 0.14, 0.008, 0.25)).connect(filter);
+/** A thumb piano: the tine settles into its pitch, and the wooden box answers. */
+const kalimba: Voice = (studio, frequency) => {
+	const warm = filter(studio, 'lowpass', 3600);
+	warm.connect(studio.destination);
+	const tine = tone(studio, 'sine', frequency, 0, 1.4);
+	tine.frequency.setValueAtTime(frequency * 1.014, 0);
+	tine.frequency.exponentialRampToValueAtTime(frequency, 0.045);
+	tine.connect(fade(studio, 0, 1, 0.004, 1.4)).connect(warm);
+	tone(studio, 'sine', frequency * 2.004, 0, 0.5).connect(fade(studio, 0, 0.1, 0.004, 0.5)).connect(warm);
+	tone(studio, 'sine', frequency * 5.4, 0, 0.14).connect(fade(studio, 0, 0.09, 0.003, 0.14)).connect(warm);
+	tone(studio, 'sine', 210, 0, 0.09).connect(fade(studio, 0, 0.2, 0.004, 0.09)).connect(warm);
 };
 
-/** A small marimba: dry wood, gone fast. */
-const wood: Voice = (context, out, time, frequency, level, length) => {
-	const filter = lowpass(context, 2200);
-	filter.connect(out);
-	const short = Math.min(length, 0.45);
-	tone(context, 'sine', frequency, time, short).connect(envelope(context, time, level * 1.1, 0.004, short)).connect(filter);
-	tone(context, 'sine', frequency * 3.9, time, 0.08).connect(envelope(context, time, level * 0.22, 0.003, 0.08)).connect(filter);
+/** A small marimba: a soft mallet on rosewood, with a tube below it that hums a little longer. */
+const wood: Voice = (studio, frequency) => {
+	const warm = filter(studio, 'lowpass', 2800);
+	warm.connect(studio.destination);
+	tone(studio, 'sine', frequency, 0, 0.75).connect(fade(studio, 0, 1, 0.004, 0.75)).connect(warm);
+	tone(studio, 'sine', frequency * 3.93, 0, 0.12).connect(fade(studio, 0, 0.24, 0.003, 0.12)).connect(warm);
+	tone(studio, 'sine', frequency * 9.2, 0, 0.04).connect(fade(studio, 0, 0.07, 0.002, 0.04)).connect(warm);
+	tone(studio, 'triangle', frequency / 2, 0, 0.3).connect(fade(studio, 0, 0.08, 0.012, 0.3)).connect(warm);
 };
 
 export const INSTRUMENTS = { keys, kalimba, wood };

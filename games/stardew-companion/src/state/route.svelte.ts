@@ -1,7 +1,10 @@
 // Which screen is open. The address holds it (#/item/parsnip), so the back button of the phone works.
 import { flushSync } from 'svelte';
+import { findRow, originOf, rowOf, takeTap } from '../motion/origin.ts';
+import type { Origin } from '../motion/origin.ts';
 import { move } from '../motion/transitions.ts';
 import type { Move } from '../motion/transitions.ts';
+import { playPage } from '../sound/page-cue.ts';
 
 export const TABS = ['search', 'calendar', 'villagers', 'bundles'] as const;
 export type Tab = (typeof TABS)[number];
@@ -15,6 +18,8 @@ let lastTab = $state<Tab>(isTab(first.screen) ? first.screen : 'search');
 let place: number = history.state?.place ?? 0;
 let newest = place;
 const scrolls = new Map<number, number>();
+/** The row that each place was opened from, so that it can become that row again. */
+const origins = new Map<number, Origin>();
 let scroller: HTMLElement | null = null;
 
 history.replaceState({ place }, '');
@@ -25,26 +30,36 @@ window.addEventListener('popstate', (event) => (isSwiped = event.hasUAVisualTran
 
 window.addEventListener('hashchange', () => {
 	const from = { route, place };
+	const tapped = takeTap();
 	scrolls.set(place, scroller?.scrollTop ?? 0);
 	const known: number | undefined = history.state?.place;
 	if (known === undefined) {
 		newest = place + 1;
 		place = newest;
 		scrolls.delete(place);
+		origins.delete(place);
+		if (tapped) origins.set(place, originOf(tapped));
 		history.replaceState({ place }, '');
 	} else {
 		place = known;
 	}
 	const next = parse();
-	const kind = moveBetween(from.route, next, place < from.place);
+	const origin = origins.get(from.place);
+	const kind = moveBetween(from.route, next, place < from.place, Boolean(tapped?.closest('.tab-bar')));
 	// A screen that opens at one part of itself, such as a bundle, sets its own scroll.
 	const setsOwnTop = next.id && isTab(next.screen) && known === undefined;
-	show(next, setsOwnTop ? null : (scrolls.get(place) ?? 0), isSwiped ? null : kind, morphBetween(from.route, next, kind));
+	show(next, {
+		kind,
+		top: setsOwnTop ? null : (scrolls.get(place) ?? 0),
+		findRow: kind === 'back' ? () => origin && findRow(origin) : () => tapped && rowOf(tapped),
+	});
 	isSwiped = false;
 });
 
 /** `top` is where the new screen starts. It is set during the change, so the move already shows the right part. */
-function show(next: Route, top: number | null, kind: Move | null, morph?: string) {
+type Way = { kind: Move; top: number | null; findRow?: () => HTMLElement | undefined };
+
+function show(next: Route, { kind, top, findRow }: Way) {
 	const change = () => {
 		route = next;
 		if (isTab(next.screen)) lastTab = next.screen;
@@ -52,22 +67,22 @@ function show(next: Route, top: number | null, kind: Move | null, morph?: string
 	const settle = () => {
 		if (top !== null) scroller?.scrollTo({ top });
 	};
-	if (kind) move(kind, change, { morph, settle });
-	else {
+	const onStart = () => playPage(kind, next.screen, next.id);
+	if (isSwiped) {
 		flushSync(change);
 		settle();
+		return onStart();
 	}
+	move(kind, change, { findRow, settle, onStart });
 }
 
-function moveBetween(from: Route, to: Route, isBack: boolean): Move {
-	if (isTab(from.screen) && isTab(to.screen)) return TABS.indexOf(to.screen) < TABS.indexOf(from.screen) ? 'left' : 'right';
-	return isBack ? 'back' : 'forward';
-}
-
-/** The item or villager whose picture is on both screens. */
-function morphBetween(from: Route, to: Route, kind: Move): string | undefined {
-	const detail = kind === 'back' ? from : to;
-	return detail.id && (detail.screen === 'item' || detail.screen === 'villager') ? `${detail.screen}/${detail.id}` : undefined;
+function moveBetween(from: Route, to: Route, isBack: boolean, isTabTap: boolean): Move {
+	if (isTab(to.screen) && (isTab(from.screen) || isTabTap)) {
+		const way = TABS.indexOf(to.screen) - TABS.indexOf(isTab(from.screen) ? from.screen : lastTab);
+		if (way === 0) return 'back';
+		return way < 0 ? 'left' : 'right';
+	}
+	return isBack ? 'back' : 'open';
 }
 
 function parse(): Route {
@@ -101,7 +116,7 @@ export const router = {
 	/** Opens a screen in place of this one, so that back does not return to a form. */
 	swap(screen: string, id?: string) {
 		history.replaceState({ place }, '', link(screen, id));
-		show(parse(), 0, 'forward');
+		show(parse(), { kind: 'open', top: 0 });
 	},
 };
 

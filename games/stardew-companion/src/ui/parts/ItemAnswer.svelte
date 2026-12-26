@@ -1,8 +1,11 @@
 <script lang="ts">
 	import { fansOf } from '../../core/data.ts';
 	import { isOpen, needsFor } from '../../core/farm.ts';
+	import { hasSeasons, isRodFish } from '../../core/seasons.ts';
 	import type { Item } from '../../core/types.ts';
 	import { store } from '../../state/save.svelte.ts';
+	import SkyTag from '../season/SkyTag.svelte';
+	import SeasonTags from './SeasonTags.svelte';
 
 	/** The short answer in a search result: who needs it, who loves it, where it is. */
 	let { item }: { item: Item } = $props();
@@ -24,6 +27,7 @@
 {:else if lovers.length > 0}
 	<span class="answer__fans"><span class="visually-hidden">Loved by</span><span aria-hidden="true">♥</span> {lovers.slice(0, MAX_NAMES).join(', ')}{lovers.length > MAX_NAMES ? ` +${lovers.length - MAX_NAMES}` : ''}</span>
 {/if}
+{#if isRodFish(item)}<span class="wrap tags">{#if hasSeasons(item)}<SeasonTags seasons={item.seasons} />{/if}<SkyTag fish={item} /></span>{/if}
 <span class="answer__source">{item.source ?? 'Source unknown'}</span>
 
 <style>

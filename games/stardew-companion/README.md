@@ -25,8 +25,8 @@ Everything runs in Docker, from the root of the repo.
 | `src/ui/` | The screens (`screens`), the bars (`shell`) and shared parts (`parts`). |
 | `src/art/` | The pixel art: icons, item pictures and villager faces. All of it is drawn in code. |
 | `src/art/own/` | Your own image files. See below. |
-| `src/sound/` | The instruments, the notes of each sound and the player. No sound files. |
-| `src/motion/` | The moves between screens (View Transitions API) and the check-off party. |
+| `src/sound/` | Materials, instruments, songs and the cues that use them. No sound files. |
+| `src/motion/` | The moves between screens (View Transitions API), the check-offs and the weather. |
 | `scripts/` | The data scripts, the checks and the icon maker. |
 
 ## Update the game data
@@ -51,7 +51,35 @@ To use an image file in place of a drawing, put it in `src/art/own/items/` or `s
 
 ## Sounds
 
-`src/sound/score.ts` has the notes of each sound, and `src/sound/instruments.ts` has the instruments. Every link and button gets a tap sound by itself. Put `data-sound="back"` on an element for another sound, or `data-sound="none"` for silence.
+Everything is a real thing, and you hear what you see.
+
+| File | What to change there |
+| ---- | -------------------- |
+| `cues.ts` | What plays for each action, how loud and when |
+| `materials.ts` | How wood, paper, water, stone and the rest are made |
+| `item-materials.ts` | Which item is made of what |
+| `songs.ts` | The scale of each season, the song of each room and the hello of each villager |
+| `instruments.ts` | The three instruments |
+
+Every link and button gets a tap sound by itself. Put `data-sound="none"` on a part that plays its own cue.
+
+## The season guide
+
+The tiles on the calendar open `#/season/<part>`. The parts are in `src/ui/season/`, and `sections.ts` lists them. The rules are in `src/core/seasons.ts`.
+
+Some things are only partly in season, such as "Fall, Winter with Rain Totem". `src/core/season-notes.ts` says what each of those texts means. After new wiki data, a test fails when a text is new or changed: read it and add its meaning.
+
+## Moves
+
+`src/motion/transitions.ts` makes the moves between pages and `moves.css` says how they look. Three rules:
+
+1. The thing you tap becomes the thing you get. A row grows into its page, and "Back" turns the page into that row again. Mark the picture and the name with `data-part` on both sides, and they travel by themselves.
+2. The page is full from the first frame. Nothing arrives empty.
+3. Nothing slow runs during a move. Other work waits for `whenStill()`.
+
+A check-off is in `check-moves.ts` and the falling petals, leaves and snow are in `weather.ts`. With "reduce motion" on, everything changes at once.
+
+Sound and picture share two times: an item is in the air for 420 ms (`FLIGHT`, `--lands` and `ITEM_LANDS`), and a page lands after 250 ms (`PAGE_LANDS`).
 
 ## Icons
 

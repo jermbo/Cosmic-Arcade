@@ -12,6 +12,7 @@
 		background: var(--panel-low);
 		box-shadow: inset 0 0 0 2px var(--stroke);
 		padding: 2px;
+		overflow: hidden;
 	}
 
 	.meter__fill {
@@ -20,11 +21,12 @@
 		background: var(--green);
 		transform: scaleX(var(--part));
 		transform-origin: left;
+		box-shadow: inset 0 2px #fff4;
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
 		.meter__fill {
-			transition: transform 250ms ease-out;
+			transition: transform 460ms var(--land) var(--lands);
 		}
 	}
 </style>

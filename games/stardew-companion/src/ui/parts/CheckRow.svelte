@@ -10,7 +10,7 @@
 <div class="check-row" class:check-row--done={checked} class:check-row--dim={isDim && !checked}>
 	<label class="check-row__label">
 		<input class="check-row__input visually-hidden" type="checkbox" {checked} data-sound="none" onchange={() => box && onchange(box)} aria-label={label} />
-		<span class="check-row__box" bind:this={box}>{#if checked}<PixelIcon name="check" size={24} />{/if}</span>
+		<span class="check-row__box" bind:this={box}>{#if checked}<span class="check-row__check"><PixelIcon name="check" size={24} /></span>{/if}</span>
 	</label>
 	<div class="check-row__content">{@render children()}</div>
 </div>
@@ -63,7 +63,19 @@
 		opacity: 0.65;
 	}
 
+	/* A line drawn through the name, from left to right. */
+	.check-row__content :global(.task__name) {
+		background: linear-gradient(currentColor, currentColor) 0 56% / 0 2px no-repeat;
+	}
+
 	.check-row--done .check-row__content :global(.task__name) {
-		text-decoration: line-through;
+		background-size: 100% 2px;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.check-row__content { transition: opacity 300ms; }
+		.check-row__content :global(.task__name) { transition: background-size 320ms steps(12) 120ms; }
+		.check-row__box { transition: background-color 120ms; }
+		.check-row__label:active .check-row__box { transform: scale(0.86); }
 	}
 </style>

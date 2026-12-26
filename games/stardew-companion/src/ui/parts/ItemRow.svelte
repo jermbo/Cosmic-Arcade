@@ -3,20 +3,18 @@
 	import type { Item } from '../../core/types.ts';
 	import { link } from '../../state/route.svelte.ts';
 	import ItemPicture from './ItemPicture.svelte';
+	import Matched from './Matched.svelte';
 
-	/** `children` go under the name. With none, the row shows where to get the item. */
-	let { item, children }: { item: Item; children?: Snippet } = $props();
+	/** `children` go under the name, and `detail` below them. With none of the two, the row shows where to get the item. `words` are marked in the name. */
+	let { item, words, detail, children }: { item: Item; words?: string; detail?: string; children?: Snippet } = $props();
 </script>
 
 <a class="item-row" href={link('item', item.id)}>
-	<span class="item-row__slot" data-morph="item/{item.id}"><ItemPicture {item} /></span>
+	<span class="item-row__slot" data-part="picture"><ItemPicture {item} /></span>
 	<span class="item-row__text">
-		<span class="item-row__name">{item.name}</span>
-		{#if children}
-			{@render children()}
-		{:else}
-			<span class="item-row__source">{item.source ?? 'Source unknown'}</span>
-		{/if}
+		<span class="item-row__name" data-part="name"><Matched name={item.name} {words} /></span>
+		{@render children?.()}
+		{#if detail || !children}<span class="item-row__source">{detail || (item.source ?? 'Source unknown')}</span>{/if}
 	</span>
 </a>
 
@@ -48,6 +46,7 @@
 	}
 
 	.item-row__name {
+		justify-self: start;
 		font-weight: 700;
 		overflow-wrap: anywhere;
 	}

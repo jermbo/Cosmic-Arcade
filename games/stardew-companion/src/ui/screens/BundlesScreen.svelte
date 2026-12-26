@@ -2,13 +2,16 @@
 	import { onMount } from 'svelte';
 	import { bundleData } from '../../core/data.ts';
 	import { bundleProgress, farmBundles, farmProgress, unpickedCount } from '../../core/farm.ts';
+	import type { TaskFilter } from '../../core/farm.ts';
 	import { SEASONS } from '../../core/types.ts';
 	import type { Bundle } from '../../core/types.ts';
 	import { move } from '../../motion/transitions.ts';
+	import { cue } from '../../sound/cues.ts';
 	import { link } from '../../state/route.svelte.ts';
 	import { store } from '../../state/save.svelte.ts';
 	import { view } from '../../state/view.svelte.ts';
 	import BundleCard from '../parts/BundleCard.svelte';
+	import Count from '../parts/Count.svelte';
 	import FarmForm from '../parts/FarmForm.svelte';
 	import JojaList from '../parts/JojaList.svelte';
 	import Meter from '../parts/Meter.svelte';
@@ -36,6 +39,14 @@
 			};
 		});
 	});
+	function pick({ stillNeeded, season }: TaskFilter) {
+		cue.toggle(stillNeeded || season !== null);
+		move('glide', () => {
+			view.stillNeeded = stillNeeded;
+			view.bundleSeason = season;
+		});
+	}
+
 	const isEmpty = $derived(rooms.every(({ shown }) => shown.length === 0));
 
 	onMount(() => {
@@ -61,14 +72,14 @@
 	<div class="stack">
 		<header class="bundles__head">
 			<h1>Bundles</h1>
-			<p class="bundles__count"><strong>{progress.done}</strong> of {progress.needed} done</p>
+			<p class="bundles__count"><strong><Count value={progress.done} /></strong> of {progress.needed} done</p>
 			<div class="bundles__meter"><Meter done={progress.done} needed={progress.needed} label="Bundles done" /></div>
 		</header>
 
-		<div class="bundles__filters" role="group" aria-label="Filter">
-			<button class="chip" type="button" aria-pressed={view.stillNeeded} onclick={() => move('glide', () => (view.stillNeeded = !view.stillNeeded))}>Still needed</button>
+		<div class="bundles__filters" data-sound="none" role="group" aria-label="Filter">
+			<button class="chip" type="button" aria-pressed={view.stillNeeded} onclick={() => pick({ stillNeeded: !view.stillNeeded, season: view.bundleSeason })}>Still needed</button>
 			{#each SEASONS as season (season)}
-				<button class="chip bundles__season" type="button" aria-pressed={view.bundleSeason === season} onclick={() => move('glide', () => (view.bundleSeason = view.bundleSeason === season ? null : season))}>
+				<button class="chip bundles__season" type="button" aria-pressed={view.bundleSeason === season} onclick={() => pick({ stillNeeded: view.stillNeeded, season: view.bundleSeason === season ? null : season })}>
 					<PixelIcon name={season} size={20} />{season}
 				</button>
 			{/each}
@@ -89,7 +100,7 @@
 				<section class="bundles__room">
 					<header class="bundles__room-head">
 						<h2>{room.name}</h2>
-						<span class="tag" class:tag--done={done === total}>{done}/{total}</span>
+						<span class="tag" class:tag--done={done === total}><span><Count value={done} />/{total}</span></span>
 						<span class="soft small bundles__reward">Reward: {room.reward}</span>
 					</header>
 					<div class="grid">

@@ -1,26 +1,28 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { getItems } from '../../core/data.ts';
 	import type { Villager } from '../../core/types.ts';
 	import { link } from '../../state/route.svelte.ts';
 	import Avatar from './Avatar.svelte';
+	import Matched from './Matched.svelte';
 	import PixelIcon from './PixelIcon.svelte';
 
-	/** `day` puts the day of the month in front, for the calendar. */
-	let { villager, day }: { villager: Villager; day?: number } = $props();
+	/** `day` puts the day of the month in front, for the calendar. `children` take the place of the loved gifts. */
+	let { villager, day, words, children }: { villager: Villager; day?: number; words?: string; children?: Snippet } = $props();
 	const loved = $derived(getItems(villager.loves).map((item) => item.name).join(', '));
 </script>
 
 <a class="villager-row" href={link('villager', villager.id)}>
 	{#if day}<span class="villager-row__day">{day}</span>{/if}
-	<span data-morph="villager/{villager.id}"><Avatar {villager} size="2.75rem" /></span>
+	<span data-part="picture"><Avatar {villager} size="2.75rem" /></span>
 	<span class="villager-row__text">
 		<span class="villager-row__name">
-			{villager.name}
+			<span data-part="name"><Matched name={villager.name} {words} /></span>
 			{#if !day && villager.birthday}
 				<span class="tag villager-row__birthday"><PixelIcon name={villager.birthday.season} size={14} />{villager.birthday.season} {villager.birthday.day}</span>
 			{/if}
 		</span>
-		<span class="villager-row__loves"><span class="visually-hidden">Loves</span><span class="villager-row__heart" aria-hidden="true">♥</span> {loved}</span>
+		{#if children}{@render children()}{:else}<span class="villager-row__loves"><span class="visually-hidden">Loves</span><span class="villager-row__heart" aria-hidden="true">♥</span> {loved}</span>{/if}
 	</span>
 </a>
 

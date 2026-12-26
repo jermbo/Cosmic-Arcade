@@ -22,6 +22,12 @@ const ICONS = {
 	coin: ['............', '...kkkkkk...', '..kyyyyyok..', '.kywwyyyyok.', 'kywyykkyyyok', 'kyyykyyyyyok', 'kyyykykkyyok', 'kyyykyykyyok', '.kyyykkyyok.', '..kyyyyook..', '...kkkkkk...', '............'],
 	flag: ['.kk.........', 'kNkkkk......', 'kNkrrrkkk...', 'kNkrwrrrrkk.', 'kNkrrrrrrrrk', 'kNkrrrrrrkk.', 'kNkrrrkkk...', 'kNkkkk......', 'kNk.........', 'kNk.........', 'kNk.........', '.kk.........'],
 	check: ['............', '..........w.', '.........www', '........www.', '.......www..', '.w....www...', 'www..www....', '.wwwwww.....', '..wwww......', '...ww.......', '............', '............'],
+	fish: ['............', '............', '...kkkkk..kk', '..kbbbbbkkbk', '.kbbbbbbbbbk', 'kbkbbbBbbbBk', 'kbbbbbBbbbBk', '.kwwwwwwBBBk', '..kwwwwkkkBk', '...kkkkk..kk', '............', '............'],
+	sprout: ['............', '.kkk....kkk.', 'kgggk..kgggk', 'kgggGkkGgggk', '.kgGGkkGGgk.', '..kkkGGkkk..', '....kGGk....', '....kGGk....', '.kkkkGGkkkk.', 'knnnnnnnnnnk', 'kNnNnnNnnNNk', '.kkkkkkkkkk.'],
+	berries: ['......kk....', '.....kGgk...', '..kkkGgkkk..', '.kggggGgggk.', '..kkkkGkkkk.', '.kppkkkkppk.', 'kpwppkkpwppk', 'kpppPkkpppPk', 'kppPPkkppPPk', '.kPPk..kPPk.', '..kk....kk..', '............'],
+	hourglass: ['.kkkkkkkkkk.', '.kNnnnnnnNk.', '..kwwwwwwk..', '..kwyyyywk..', '...kyyyyk...', '....kyyk....', '....kwyk....', '...kwwywk...', '..kwwyywwk..', '..kwyyyywk..', '.kNnnnnnnNk.', '.kkkkkkkkkk.'],
+	gift: ['..kk....kk..', '.krrk..krrk.', '.krkrkkrkrk.', '..kkrrrrkk..', 'kkkkkrrkkkkk', 'kiiikrrkiiik', 'kkkkkrrkkkkk', '.kiikrrkiik.', '.kiikrrkiik.', '.kiikrrkiik.', '.kiikrrkiik.', '.kkkkkkkkkk.'],
+	rain: ['....kkkk....', '..kksssskk..', '.kssssssssk.', 'ksswsssssssk', 'kssssssssSSk', '.kSSSSSSSSk.', '..kkkkkkkk..', '............', '..b...b...b.', '.b...b...b..', '.....b......', '.b.......b..'],
 } satisfies Record<string, string[]>;
 
 export type IconName = keyof typeof ICONS;

@@ -5,10 +5,12 @@
 	import type { Bundle } from '../../core/types.ts';
 	import { link } from '../../state/route.svelte.ts';
 	import { move } from '../../motion/transitions.ts';
+	import { cue } from '../../sound/cues.ts';
 	import { view } from '../../state/view.svelte.ts';
 	import { checkTask } from '../check-off.ts';
 	import { taskAmount } from '../task-text.ts';
 	import CheckRow from './CheckRow.svelte';
+	import Count from './Count.svelte';
 	import ItemPicture from './ItemPicture.svelte';
 	import Meter from './Meter.svelte';
 	import PixelIcon from './PixelIcon.svelte';
@@ -26,6 +28,7 @@
 
 	function flip() {
 		const next = isOpen ? view.openBundles.filter((id) => id !== bundle.id) : [...view.openBundles, bundle.id];
+		cue.unfold(!isOpen);
 		move('glide', () => {
 			view.openBundles = next;
 		});
@@ -41,10 +44,10 @@
 		</CheckRow>
 	{:else}
 		<h3 class="bundle__heading">
-			<button class="bundle__toggle" type="button" aria-expanded={isOpen} data-sound={isOpen ? 'back' : 'open'} disabled={isFiltered} onclick={flip}>
+			<button class="bundle__toggle" type="button" aria-expanded={isOpen} data-sound="none" disabled={isFiltered} onclick={flip}>
 				<PixelIcon name={progress.isComplete ? 'star' : 'bundle'} size={28} />
 				<span class="bundle__name">{bundle.name}</span>
-				<span class="tag" class:tag--done={progress.isComplete}>{progress.isComplete ? 'Done' : `${progress.done}/${progress.needed}`}</span>
+				<span class="tag" class:tag--done={progress.isComplete}>{#if progress.isComplete}Done{:else}<span><Count value={progress.done} />/{progress.needed}</span>{/if}</span>
 				{#if !isFiltered}<span class="bundle__arrow" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>{/if}
 			</button>
 		</h3>
@@ -61,9 +64,9 @@
 					<li class="bundle__row">
 						<CheckRow checked={isChecked(farm, bundle.id, task.key)} isDim={progress.isComplete} label={item.name} onchange={(box) => toggle(task.key, box)}>
 							<a class="task" href={link('item', item.id)}>
-								<span class="task__picture" data-morph="item/{item.id}"><ItemPicture {item} /></span>
+								<span class="task__picture" data-part="picture"><ItemPicture {item} /></span>
 								<span class="task__line">
-									<span class="task__name">{item.name}</span>
+									<span class="task__name" data-part="name">{item.name}</span>
 									{#if taskAmount(task)}<span class="tag">{taskAmount(task)}</span>{/if}
 									<SeasonTags seasons={item.seasons} />
 								</span>
@@ -83,6 +86,7 @@
 
 <style>
 	.bundle {
+		position: relative;
 		scroll-margin-top: 0.75rem;
 	}
 
@@ -126,6 +130,22 @@
 
 	.bundle__row {
 		border-top: 2px solid var(--line);
+	}
+
+	/* The rows roll out of the bag. */
+	@media (prefers-reduced-motion: no-preference) {
+		.bundle__row {
+			animation: 300ms var(--land) both roll-out;
+		}
+
+		.bundle__row:nth-child(2) { animation-delay: 35ms; }
+		.bundle__row:nth-child(3) { animation-delay: 70ms; }
+		.bundle__row:nth-child(4) { animation-delay: 105ms; }
+		.bundle__row:nth-child(n + 5) { animation-delay: 140ms; }
+	}
+
+	@keyframes roll-out {
+		from { transform: translateY(-14px); opacity: 0; }
 	}
 
 	.bundle__row:last-child {

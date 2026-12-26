@@ -10,6 +10,10 @@ import { allTasks, bundleProgress, farmBundles, farmProgress, farmTasks, filterT
 import type { Farm } from '../src/core/farm.ts';
 import { mergeFarms, newSave, readSave, SCHEMA_VERSION } from '../src/core/save.ts';
 import { search } from '../src/core/search.ts';
+import { SEASON_NOTES } from '../src/core/season-notes.ts';
+import { fishIn, giftsIn, isRodFish, leavingAfter, plantsIn, skyFor, specialIn, wantedIn, wildIn, yearOf } from '../src/core/seasons.ts';
+import { SEASONS } from '../src/core/types.ts';
+import type { Item } from '../src/core/types.ts';
 
 const standard = (id: string) => bundleData.standard.find((bundle) => bundle.id === id)!;
 const remixed = (id: string) => bundleData.remixed.bundles.find((bundle) => bundle.id === id)!;
@@ -177,4 +181,83 @@ test('a save from before the sounds gets the default sound', () => {
 	const read = readSave(JSON.stringify(old));
 	assert.ok(read.ok);
 	assert.equal(read.save.settings.sound, 'keys');
+});
+
+const idsOf = (list: Item[]) => list.map((item) => item.id);
+const item = (id: string) => itemById.get(id)!;
+const plant = (id: string, season: (typeof SEASONS)[number]) => plantsIn(season).crops.find((entry) => entry.item.id === id)!;
+
+test('every season note of the wiki has a meaning, and none is left over', () => {
+	const notes = new Set(items.flatMap((entry) => entry.seasonNote ?? []));
+	assert.deepEqual([...notes].filter((note) => !SEASON_NOTES[note]), [], 'add these to season-notes.ts');
+	assert.deepEqual(Object.keys(SEASON_NOTES).filter((note) => !notes.has(note)), [], 'the wiki does not say this anymore');
+});
+
+test('every fish for a rod is in one of the two lists of each of its seasons', () => {
+	for (const season of SEASONS) {
+		const { now, always } = fishIn(season);
+		assert.deepEqual(idsOf([...now, ...always]).sort(), idsOf(items.filter((entry) => isRodFish(entry) && entry.seasons?.includes(season))).sort());
+	}
+	assert.ok(idsOf(fishIn('fall').now).includes('walleye'));
+	assert.ok(!idsOf(fishIn('spring').now).includes('walleye'));
+	assert.ok(idsOf(fishIn('fall').always).includes('bream'));
+});
+
+test('a fish says which weather it needs', () => {
+	assert.equal(skyFor(item('walleye')), 'rain');
+	assert.equal(skyFor(item('pufferfish')), 'sun');
+	assert.equal(skyFor(item('salmon')), null);
+	assert.equal(skyFor(item('sunfish')), 'unknown', 'the wiki page gives no weather');
+});
+
+test('Catfish has two normal seasons and two special ones', () => {
+	assert.deepEqual(yearOf(item('catfish')).map(({ isIn, special }) => [isIn, Boolean(special)]), [[true, false], [true, true], [true, false], [true, true]]);
+	assert.equal(specialIn(item('catfish'), 'winter'), 'Only with a Rain Totem');
+	assert.deepEqual(yearOf(item('salmon')).map(({ isIn }) => isIn), [false, false, true, false]);
+});
+
+test('the last day to plant leaves time for one harvest', () => {
+	assert.equal(plant('pumpkin-seeds', 'fall').lastDay, 15);
+	assert.equal(plant('parsnip-seeds', 'spring').lastDay, 24);
+	assert.equal(plant('corn-seeds', 'summer').lastDay, 'any', 'corn grows on into fall');
+	assert.equal(plant('corn-seeds', 'fall').lastDay, 14);
+	assert.equal(plant('ancient-seeds', 'fall').lastDay, null, 'it needs the whole season');
+	assert.equal(plant('ancient-seeds', 'summer').lastDay, 'any');
+	assert.ok(plantsIn('fall').trees.some((tree) => tree.id === 'apple-sapling'));
+	assert.ok(!plantsIn('fall').crops.some((crop) => crop.item.id === 'apple-sapling'));
+});
+
+test('wild food follows the season, and a farm crop is not wild', () => {
+	assert.deepEqual(['daffodil', 'leek', 'salmonberry'].filter((id) => !idsOf(wildIn('spring').now).includes(id)), []);
+	assert.ok(idsOf(wildIn('summer').now).includes('grape'));
+	assert.ok(!idsOf(wildIn('fall').now).includes('grape'), 'in fall it only grows from a starter');
+	assert.ok(!idsOf(wildIn('fall').now).includes('pumpkin'));
+});
+
+test('the bundle list has only what is open and in season', () => {
+	const bundle = standard('fall-crops-bundle');
+	const farm = newFarm('Test', 'community', 'standard');
+	const wanted = (current: Farm) => idsOf(wantedIn(current, 'fall').map((entry) => entry.item));
+	assert.ok(wanted(farm).includes('yam') && wanted(farm).includes('walleye'));
+	assert.ok(!wanted(farm).includes('parsnip') && !wanted(farm).includes('wood'));
+	assert.ok(!wanted(toggleTask(farm, bundle.id, 'yam')).includes('yam'));
+	assert.deepEqual(wantedIn(newFarm('Test', 'joja', 'standard'), 'fall'), []);
+	assert.deepEqual(wantedIn(null, 'fall'), []);
+});
+
+test('last chance knows what is gone, and what only gets harder', () => {
+	const leaving = leavingAfter(newFarm('Test', 'community', 'standard'), 'fall');
+	const of = (id: string) => leaving.find((entry) => entry.item.id === id);
+	assert.deepEqual([of('eel')?.then, of('eel')?.back], [undefined, 'spring']);
+	assert.deepEqual([of('walleye')?.then, of('walleye')?.back], ['Only with a Rain Totem', 'fall']);
+	assert.equal(of('salmon')?.back, 'fall');
+	assert.equal(of('tiger-trout'), undefined, 'it stays in winter');
+	const firstFree = leaving.findIndex((entry) => entry.needs.length === 0);
+	assert.ok(leaving.slice(firstFree).every((entry) => entry.needs.length === 0), 'what you need comes first');
+});
+
+test('a birthday shows the loved gifts that you can get now', () => {
+	const abigail = giftsIn('fall').find(({ villager }) => villager.id === 'abigail')!;
+	assert.ok(idsOf(abigail.now).includes('pumpkin') && !idsOf(abigail.now).includes('pufferfish'));
+	assert.ok(idsOf(abigail.anytime).includes('amethyst'));
 });

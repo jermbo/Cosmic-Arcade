@@ -12,6 +12,9 @@ export const view = $state({
 	openBundles: [] as string[],
 	stillNeeded: false,
 	bundleSeason: null as Season | null,
+	/** The filters of the fish page. */
+	fishInRain: false,
+	fishForBundles: false,
 });
 
 const MAX_RECENT = 6;

@@ -3,6 +3,7 @@
 	import { fansOf, itemById, recipesUsing, wikiUrl } from '../../core/data.ts';
 	import type { Item, ItemCount } from '../../core/types.ts';
 	import { needsFor } from '../../core/farm.ts';
+	import { hasSeasons } from '../../core/seasons.ts';
 	import type { Need } from '../../core/farm.ts';
 	import { link } from '../../state/route.svelte.ts';
 	import { store } from '../../state/save.svelte.ts';
@@ -14,6 +15,7 @@
 	import RowList from '../parts/RowList.svelte';
 	import SeasonTags from '../parts/SeasonTags.svelte';
 	import VillagerChip from '../parts/VillagerChip.svelte';
+	import YearStrip from '../season/YearStrip.svelte';
 	import { checkTask } from '../check-off.ts';
 	import { taskAmount } from '../task-text.ts';
 
@@ -37,7 +39,6 @@
 			['Place', shown.catch?.place],
 			['Time', shown.catch?.time],
 			['Weather', shown.catch?.weather],
-			['Season', shown.seasonNote],
 			['Grows in', shown.growth],
 			['Made in', shown.machine && itemById.get(shown.machine)?.name],
 			['Takes', shown.machineTime],
@@ -60,15 +61,17 @@
 {:else}
 	<div class="stack">
 		<PageHead title={item.name}>
-			{#snippet picture()}<span class="item__slot panel" data-morph="item/{item.id}"><ItemPicture {item} size="4rem" /></span>{/snippet}
+			{#snippet picture()}<span class="item__slot panel" data-part="picture"><ItemPicture {item} size="4rem" /></span>{/snippet}
 			{#if item.kind !== 'Item'}<p class="soft">{item.kind}</p>{/if}
 		</PageHead>
+
+		{#if hasSeasons(item)}<YearStrip {item} />{/if}
 
 		<div class="grid">
 			<section class="panel panel--padded item__part">
 				<h2>Where to get it</h2>
 				<p>{item.source ?? "The wiki doesn't say."}</p>
-				{#if item.seasons}<SeasonTags seasons={item.seasons} />{/if}
+				{#if item.seasons && !hasSeasons(item)}<SeasonTags seasons={item.seasons} />{/if}
 				{#if facts.length > 0}
 					<dl class="item__facts">
 						{#each facts as { label, text } (label)}<div class="item__fact"><dt class="soft">{label}</dt><dd>{text}</dd></div>{/each}

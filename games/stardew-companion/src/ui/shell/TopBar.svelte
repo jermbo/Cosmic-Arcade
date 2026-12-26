@@ -4,7 +4,10 @@
 	import { store } from '../../state/save.svelte.ts';
 	import { theme } from '../../state/theme.svelte.ts';
 	import { move } from '../../motion/transitions.ts';
-	import { play } from '../../sound/player.ts';
+	import { lightFrom } from '../../motion/pixel-light.ts';
+	import { weather } from '../../motion/weather.ts';
+	import { cue } from '../../sound/cues.ts';
+	import Count from '../parts/Count.svelte';
 	import PixelIcon from '../parts/PixelIcon.svelte';
 
 	const farm = $derived(store.farm);
@@ -12,12 +15,12 @@
 
 	/** The new light spreads out from this button. */
 	function flipLight(event: MouseEvent & { currentTarget: HTMLElement }) {
-		const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
-		const page = document.documentElement.style;
-		page.setProperty('--light-x', `${left + width / 2}px`);
-		page.setProperty('--light-y', `${top + height / 2}px`);
-		play(theme.isDark ? 'day' : 'night');
-		move('light', theme.flip);
+		const isNight = !theme.isDark;
+		lightFrom(event.currentTarget);
+		move('light', theme.flip, {
+			onStart: isNight ? cue.night : cue.day,
+			onEnd: () => isNight && weather('fireflies'),
+		});
 	}
 </script>
 
@@ -25,10 +28,10 @@
 	<a class="top-bar__farm" href={farm ? link('farms') : link('farm-new')}>
 		<PixelIcon name="barn" size={28} />
 		<span class="top-bar__name">{farm?.name ?? 'Add your farm'}</span>
-		{#if progress}<span class="top-bar__count"><span class="visually-hidden">Done:</span> {progress.done}/{progress.needed}</span>{/if}
+		{#if progress}<span class="top-bar__count"><span class="visually-hidden">Done:</span> <Count value={progress.done} />/{progress.needed}</span>{/if}
 	</a>
 	<button class="top-bar__button" type="button" data-sound="none" onclick={flipLight} aria-label={theme.isDark ? 'Use light mode' : 'Use dark mode'}>
-		<PixelIcon name={theme.isDark ? 'moon' : 'sun'} size={28} />
+		{#key theme.isDark}<span class="top-bar__light"><PixelIcon name={theme.isDark ? 'moon' : 'sun'} size={28} /></span>{/key}
 	</button>
 	<a class="top-bar__button" href={link('settings')} aria-label="Settings"><PixelIcon name="gear" size={28} /></a>
 </header>
@@ -88,5 +91,23 @@
 		padding: 0;
 		border: 0;
 		background: none;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.top-bar__light {
+			animation: 700ms var(--land) both come-around;
+		}
+
+		.top-bar__button :global(.pixel-icon) {
+			transition: transform 300ms var(--land);
+		}
+
+		.top-bar__button:active :global(.pixel-icon) {
+			transform: rotate(60deg) scale(0.85);
+		}
+	}
+
+	@keyframes come-around {
+		from { transform: translateY(1.6rem) rotate(-150deg) scale(0.5); }
 	}
 </style>

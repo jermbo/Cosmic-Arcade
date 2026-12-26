@@ -1,9 +1,16 @@
 <script lang="ts">
-	import { playLetter } from '../../sound/tap-sounds.ts';
+	import { cue } from '../../sound/cues.ts';
 	import PixelIcon from './PixelIcon.svelte';
 
 	let { value = $bindable(), label }: { value: string; label: string } = $props();
 	let input = $state<HTMLInputElement | null>(null);
+
+	let length = 0;
+	function type(event: Event & { currentTarget: HTMLInputElement }) {
+		const { value: typed } = event.currentTarget;
+		cue.letter(typed.length, typed.length >= length);
+		length = typed.length;
+	}
 
 	function clear() {
 		value = '';
@@ -14,9 +21,9 @@
 <!-- It sits at the bottom of the screen, where a thumb can reach it. -->
 <form class="search-field" role="search" onsubmit={(event) => { event.preventDefault(); input?.blur(); }}>
 	<span class="search-field__icon"><PixelIcon name="search" /></span>
-	<input class="field search-field__input" type="search" bind:this={input} bind:value oninput={() => playLetter(value.length)} aria-label={label} placeholder={label} autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" />
+	<input class="field search-field__input" type="search" bind:this={input} bind:value oninput={type} aria-label={label} placeholder={label} autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" />
 	{#if value}
-		<button class="search-field__clear" type="button" onclick={clear} aria-label="Clear" data-sound="back">×</button>
+		<button class="search-field__clear" type="button" onclick={clear} aria-label="Clear">×</button>
 	{/if}
 </form>
 

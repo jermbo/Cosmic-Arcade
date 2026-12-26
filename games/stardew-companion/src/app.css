@@ -19,8 +19,8 @@
 	--line: #e2c48c;
 
 	--ink: #3a2312;
-	--ink-soft: #73502f;
-	--link: #8a3f12;
+	--ink-soft: #664526;
+	--link: #7d380f;
 
 	/* The wood of the bars and buttons. */
 	--wood: #b06a35;
@@ -35,7 +35,7 @@
 	--gold-ink: #3a2312;
 	--green: #3f7d33;
 	--green-ink: #ffffff;
-	--heart: #b8332c;
+	--heart: #9c2620;
 	--focus: #1c5fb8;
 
 	--spring: #f3a9b8;
@@ -76,6 +76,14 @@
 	--gold-low: #c98a22;
 	--check: #4c8a36;
 }
+
+/* The ground has the color of the season that is open in the calendar. */
+:root[data-season='summer'] { --page: #c3dd86; --page-dot: #b6d277; }
+:root[data-season='fall'] { --page: #ecd19c; --page-dot: #e3c58b; }
+:root[data-season='winter'] { --page: #dbe7ee; --page-dot: #cddde7; }
+:root[data-season='summer'][data-theme='dark'] { --page: #13212a; --page-dot: #182933; }
+:root[data-season='fall'][data-theme='dark'] { --page: #241a26; --page-dot: #2c212e; }
+:root[data-season='winter'][data-theme='dark'] { --page: #151d31; --page-dot: #1b2640; }
 
 *,
 *::before,
@@ -309,6 +317,24 @@ button {
 .tag--need {
 	background: var(--gold);
 	color: var(--gold-ink);
+}
+
+.tag--rain {
+	background: color-mix(in srgb, var(--focus) 22%, var(--panel));
+}
+
+/* Something to look out for, such as "Only with a Rain Totem". */
+.tag--special {
+	background: color-mix(in srgb, var(--heart) 20%, var(--panel));
+}
+
+/* Tags in a row. An empty group takes no room. */
+.tags {
+	gap: 0.3rem;
+}
+
+.tags:empty {
+	display: none;
 }
 
 .tag--done {

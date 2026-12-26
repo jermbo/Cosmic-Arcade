@@ -7,8 +7,8 @@
 </script>
 
 <a class="chip villager-chip" href={link('villager', villager.id)}>
-	<span data-morph="villager/{villager.id}"><Avatar {villager} size="2rem" /></span>
-	{villager.name}
+	<span data-part="picture"><Avatar {villager} size="2rem" /></span>
+	<span data-part="name">{villager.name}</span>
 </a>
 
 <style>

@@ -13,11 +13,15 @@
 			// Sets the look before the first paint, so a dark screen never flashes white. src/state/theme.svelte.ts takes over.
 			(() => {
 				let look = 'system';
+				let season = 'spring';
 				try {
-					look = JSON.parse(localStorage.getItem('stardew-companion')).settings.theme;
+					const settings = JSON.parse(localStorage.getItem('stardew-companion')).settings;
+					look = settings.theme;
+					season = settings.season ?? season;
 				} catch {}
 				if (look !== 'light' && look !== 'dark') look = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 				document.documentElement.dataset.theme = look;
+				document.documentElement.dataset.season = season;
 			})();
 		</script>
 	</head>
