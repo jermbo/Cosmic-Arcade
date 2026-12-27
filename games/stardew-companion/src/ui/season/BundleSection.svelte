@@ -31,8 +31,8 @@
 	<p class="soft">What {store.farm.name} still needs, of the things that change with the seasons.</p>
 	<RowList entries={wanted} key={({ item }) => item.id}>
 		{#snippet row({ item })}
-			{@const day = plantBy(item)}
-			{@const special = specialIn(item, season)}
+			{const day = $derived(plantBy(item))}
+			{const special = $derived(specialIn(item, season))}
 			<ItemRow {item} detail={isRodFish(item) ? fishText(item) : (item.source ?? undefined)}>
 				<span class="wrap tags">
 					<NeedTags {item} />

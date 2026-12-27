@@ -6,7 +6,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig({
 	base: './',
 	// The game data is in the code on purpose, so one download is enough.
-	build: { chunkSizeWarningLimit: 700 },
+	// These browsers know light-dark(), so the build leaves it as it is.
+	build: { chunkSizeWarningLimit: 700, cssTarget: ['chrome123', 'safari17.5', 'firefox121'] },
 	plugins: [
 		svelte(),
 		VitePWA({

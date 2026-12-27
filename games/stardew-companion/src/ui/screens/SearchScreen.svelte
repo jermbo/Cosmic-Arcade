@@ -7,6 +7,7 @@
 	import { link } from '../../state/route.svelte.ts';
 	import { store } from '../../state/save.svelte.ts';
 	import { view } from '../../state/view.svelte.ts';
+	import Fold from '../parts/Fold.svelte';
 	import ItemAnswer from '../parts/ItemAnswer.svelte';
 	import ItemRow from '../parts/ItemRow.svelte';
 	import PixelIcon from '../parts/PixelIcon.svelte';
@@ -86,8 +87,7 @@
 
 		<div class="grid">
 			{#if almost.length > 0}
-				<section class="stack">
-					<h2>Almost done</h2>
+				<Fold id="almost-done" title="Almost done" count={almost.length}>
 					<RowList entries={almost} key={({ bundle }) => bundle.id}>
 						{#snippet row({ bundle, progress })}
 							<a class="bundle-link" href={link('bundles', bundle.id)}>
@@ -97,15 +97,14 @@
 							</a>
 						{/snippet}
 					</RowList>
-				</section>
+				</Fold>
 			{/if}
 			{#if recent.length > 0}
-				<section class="stack">
-					<h2>Looked up before</h2>
+				<Fold id="recent" title="Looked up before">
 					<RowList entries={recent} key={(item) => item.id}>
 						{#snippet row(item)}<ItemRow {item}><ItemAnswer {item} /></ItemRow>{/snippet}
 					</RowList>
-				</section>
+				</Fold>
 			{/if}
 		</div>
 	</div>

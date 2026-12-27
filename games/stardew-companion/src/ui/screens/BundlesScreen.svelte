@@ -13,6 +13,7 @@
 	import BundleCard from '../parts/BundleCard.svelte';
 	import Count from '../parts/Count.svelte';
 	import FarmForm from '../parts/FarmForm.svelte';
+	import Fold from '../parts/Fold.svelte';
 	import JojaList from '../parts/JojaList.svelte';
 	import Meter from '../parts/Meter.svelte';
 	import PixelIcon from '../parts/PixelIcon.svelte';
@@ -32,6 +33,7 @@
 			const all = bundles.filter((bundle) => bundle.room === room.id);
 			return {
 				room,
+				all,
 				total: all.length + unpickedCount(farm, room.id),
 				done: all.filter((bundle) => bundleProgress(farm, bundle).isComplete).length,
 				unpicked: unpickedCount(farm, room.id),
@@ -51,7 +53,9 @@
 
 	onMount(() => {
 		if (!openId) return;
-		if (!view.openBundles.includes(openId)) view.openBundles.push(openId);
+		view.folds[`bundle-${openId}`] = true;
+		const room = rooms.find(({ all }) => all.some((bundle) => bundle.id === openId))?.room.id ?? 'after';
+		view.folds[`room-${room}`] = true;
 		view.stillNeeded = false;
 		view.bundleSeason = null;
 		requestAnimationFrame(() => document.getElementById(`bundle-${openId}`)?.scrollIntoView({ block: 'start' }));
@@ -86,10 +90,10 @@
 		</div>
 
 		{#if farm.bundleSet === 'remixed'}
-			{@const open = unpickedCount(farm)}
+			{const open = $derived(unpickedCount(farm))}
 			<div class="panel panel--padded bundles__remix">
 				<p>{open > 0 ? `${open} bundles are not picked yet.` : 'All your bundles are picked.'}</p>
-				<a class="button" class:button--main={open > 0} class:button--plain={open === 0} href={link('farm-setup', farm.id)}>{open > 0 ? 'Pick my bundles' : 'Change my bundles'}</a>
+				<a class={['button', open > 0 && 'button--main', open === 0 && 'button--plain']} href={link('farm-setup', farm.id)}>{open > 0 ? 'Pick my bundles' : 'Change my bundles'}</a>
 			</div>
 		{/if}
 
@@ -97,27 +101,23 @@
 
 		{#each rooms as { room, total, done, unpicked, shown } (room.id)}
 			{#if shown.length > 0 || (!isFiltered && unpicked > 0)}
-				<section class="bundles__room">
-					<header class="bundles__room-head">
-						<h2>{room.name}</h2>
-						<span class="tag" class:tag--done={done === total}><span><Count value={done} />/{total}</span></span>
+				<Fold id="room-{room.id}" title={room.name} isOnGround>
+					{#snippet extra()}
+						<span class={['tag', done === total && 'tag--done']}><span><Count value={done} />/{total}</span></span>
 						<span class="soft small bundles__reward">Reward: {room.reward}</span>
-					</header>
+					{/snippet}
 					<div class="grid">
 						{#each shown as bundle (bundle.id)}<BundleCard {farm} {bundle} {filter} />{/each}
 					</div>
-				</section>
+				</Fold>
 			{/if}
 		{/each}
 
 		{#if hasTasksFor(farm, missing, filter)}
-			<section class="bundles__room">
-				<header class="bundles__room-head">
-					<h2>After the Community Center</h2>
-					<span class="soft small bundles__reward">In the abandoned JojaMart. Not one of the 30.</span>
-				</header>
+			<Fold id="room-after" title="After the Community Center" isOnGround>
+				{#snippet extra()}<span class="soft small bundles__reward">In the abandoned JojaMart. Not one of the 30.</span>{/snippet}
 				<div class="grid"><BundleCard {farm} bundle={missing} {filter} /></div>
-			</section>
+			</Fold>
 		{/if}
 	</div>
 {/if}
@@ -160,20 +160,9 @@
 		gap: 0.5rem 1rem;
 	}
 
-	.bundles__room {
-		display: grid;
-		gap: 0.6rem;
-		margin-top: 0.5rem;
-	}
-
-	.bundles__room-head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.25rem 0.6rem;
-	}
-
 	.bundles__reward {
 		flex-basis: 100%;
+		/* In line with the title, after the arrow. */
+		padding-inline-start: 1.6rem;
 	}
 </style>

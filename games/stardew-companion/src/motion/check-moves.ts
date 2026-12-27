@@ -4,7 +4,6 @@ import { addToSky, flyAway } from './sky.ts';
 
 /** How long an item is in the air (milliseconds). ITEM_LANDS in src/sound/cues.ts and --lands in moves.css are the same time. */
 export const FLIGHT = 420;
-const COLORS = ['#f4bf38', '#5fa83f', '#f08fb0', '#6fd3e8', '#ef8b2c', '#fbf6e6'];
 
 export function stamp(box: Element) {
 	if (wantsLessMotion()) return;
@@ -62,28 +61,4 @@ export function stampTag(tag: Element) {
 export function glow(row: Element) {
 	if (wantsLessMotion()) return;
 	row.animate([{ backgroundColor: 'color-mix(in srgb, var(--gold) 55%, transparent)' }, { backgroundColor: 'transparent' }], { duration: 750, easing: 'ease-out' });
-}
-
-export function burst(from: Element, count: number, delay = 0) {
-	if (wantsLessMotion()) return;
-	const { left, top, width, height } = from.getBoundingClientRect();
-	const isBig = count > 12;
-	for (let at = 0; at < count; at++) {
-		const pixel = document.createElement('i');
-		const size = 3 * (1 + Math.floor(Math.random() * 3));
-		pixel.style.background = COLORS[at % COLORS.length];
-		addToSky(pixel, { left: left + width / 2 - size / 2, top: top + height / 2 - size / 2, width: size, height: size });
-		const angle = (at / count + Math.random() * 0.08) * Math.PI * 2;
-		const reach = (isBig ? 60 : 24) + Math.random() * (isBig ? 90 : 26);
-		const [x, y] = [Math.cos(angle) * reach, Math.sin(angle) * reach - (isBig ? 24 : 6)];
-		flyAway(
-			pixel,
-			[
-				{ transform: 'scale(0.4)', opacity: 1, easing: 'cubic-bezier(0.1, 0.8, 0.4, 1)' },
-				{ transform: `translate(${x}px, ${y}px) rotate(90deg)`, opacity: 1, offset: 0.42, easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)' },
-				{ transform: `translate(${x * 1.2}px, ${y + (isBig ? 190 : 60)}px) rotate(270deg)`, opacity: 0 },
-			],
-			{ duration: (isBig ? 900 : 480) + Math.random() * 380, delay, fill: 'backwards' },
-		);
-	}
 }

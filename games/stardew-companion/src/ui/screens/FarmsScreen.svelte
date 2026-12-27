@@ -20,9 +20,9 @@
 	<PageHead title="My farms" />
 	<ul class="grid">
 		{#each store.farms as farm (farm.id)}
-			{@const progress = progressOf(farm)}
-			{@const isActive = farm.id === store.farm?.id}
-			<li class="farm panel" class:farm--active={isActive}>
+			{const progress = $derived(progressOf(farm))}
+			{const isActive = $derived(farm.id === store.farm?.id)}
+			<li class="farm panel">
 				<button class="farm__open" type="button" onclick={() => open(farm)}>
 					<PixelIcon name="barn" size={40} />
 					<span class="farm__text">

@@ -9,6 +9,7 @@
 	import { store } from '../../state/save.svelte.ts';
 	import { rememberItem } from '../../state/view.svelte.ts';
 	import CheckRow from '../parts/CheckRow.svelte';
+	import Fold from '../parts/Fold.svelte';
 	import ItemPicture from '../parts/ItemPicture.svelte';
 	import ItemRow from '../parts/ItemRow.svelte';
 	import PageHead from '../parts/PageHead.svelte';
@@ -121,14 +122,13 @@
 			{/if}
 
 			{#if item.ingredients}
-				<section class="item__part">
-					<h2>Made from</h2>
+				<Fold id="made-from" title="Made from" count={item.ingredients.length}>
 					<RowList entries={ingredientsOf(item)} key={({ part }) => part.item}>
 						{#snippet row({ part, made })}
 							<ItemRow item={made}><span class="soft">{part.count === 1 ? '1 needed' : `${part.count} needed`}</span></ItemRow>
 						{/snippet}
 					</RowList>
-				</section>
+				</Fold>
 			{:else if item.ingredientsNote}
 				<section class="panel panel--padded item__part">
 					<h2>Made from</h2>
@@ -137,10 +137,9 @@
 			{/if}
 
 			{#if uses.length > 0}
-				<details class="panel item__uses">
-					<summary class="item__summary"><h2>Used to make {uses.length} {uses.length === 1 ? 'thing' : 'things'}</h2></summary>
-					{#each uses as made (made.id)}<ItemRow item={made} />{/each}
-				</details>
+				<Fold id="used-for" title="Used to make" count={uses.length} isOpen={false}>
+					<RowList entries={uses} key={(made) => made.id}>{#snippet row(made)}<ItemRow item={made} />{/snippet}</RowList>
+				</Fold>
 			{/if}
 		</div>
 
@@ -192,26 +191,5 @@
 
 	.item__bundle-only {
 		padding-inline-start: 1rem;
-	}
-
-	.item__summary {
-		display: flex;
-		align-items: center;
-		min-height: 3.25rem;
-		padding: 0.5rem 1rem;
-		cursor: pointer;
-	}
-
-	.item__summary::before {
-		content: '▸';
-		margin-inline-end: 0.6rem;
-	}
-
-	.item__uses[open] .item__summary::before {
-		content: '▾';
-	}
-
-	.item__summary::-webkit-details-marker {
-		display: none;
 	}
 </style>

@@ -24,12 +24,12 @@
 
 	const route = $derived(router.route);
 	const farm = $derived(route.id ? store.getFarm(route.id) : null);
-	let scroller = $state<HTMLElement | null>(null);
+	let page = $state<HTMLElement | null>(null);
 
 	$effect(applyTheme);
 	$effect(() => setInstrument(store.sound === 'off' ? null : store.sound));
 	$effect(() => setMood({ season: store.season, isNight: theme.isDark }));
-	$effect(() => router.setScroller(scroller));
+	$effect(() => router.setPage(page));
 
 	// The words in the box change at once. The list follows them, and its rows move to their new place.
 	$effect(() => {
@@ -38,14 +38,14 @@
 		move('glide', () => {
 			view.shownQuery = query;
 			view.shownVillagerQuery = villagerQuery;
-		}, { settle: router.toTop });
+		}, { settle: () => router.toTop() });
 	});
 </script>
 
 <div class="app">
 	<div class="app__shell">
 		<div class="app__top"><TopBar /></div>
-		<main class="app__main" bind:this={scroller}>
+		<main class="app__main" bind:this={page}>
 			<div class="app__page">
 				<Notices />
 				{#key `${route.screen}/${route.id}`}
@@ -111,6 +111,15 @@
 		width: min(100%, 72rem);
 		margin-inline: auto;
 		padding: 1rem max(0.75rem, env(safe-area-inset-right)) 2rem max(0.75rem, env(safe-area-inset-left));
+	}
+
+	/* The calendar has its own pages, and each of them scrolls by itself. */
+	.app__page:has(:global(.calendar)) {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		height: 100%;
+		padding: 0;
 	}
 
 	.app__top {

@@ -2,6 +2,7 @@
 	import { DAYS_IN_SEASON, plantsIn } from '../../core/seasons.ts';
 	import type { Plant } from '../../core/seasons.ts';
 	import { store } from '../../state/save.svelte.ts';
+	import Fold from '../parts/Fold.svelte';
 	import ItemRow from '../parts/ItemRow.svelte';
 	import RowList from '../parts/RowList.svelte';
 	import WildFood from './WildFood.svelte';
@@ -19,32 +20,28 @@
 	const growthOf = ({ item, days }: Plant) => (days === null ? 'Growing time varies' : `${item.growth!.toLowerCase()} to grow`);
 </script>
 
-<section class="stack">
-	<div>
-		<h2>Seeds to plant</h2>
-		<p class="soft">The last day to plant and still harvest once. Fertilizer is not counted.</p>
-	</div>
+<Fold id="seeds" title="Seeds to plant" count={crops.length}>
+	<p class="fold__note soft">The last day to plant and still harvest once. Fertilizer is not counted.</p>
 	<RowList entries={crops} key={(plant) => plant.item.id}>
 		{#snippet row(plant)}
 			<ItemRow item={plant.item} detail={plant.item.source ?? undefined}>
 				<span class="wrap tags">
-					<span class="tag" class:tag--need={typeof plant.lastDay === 'number' && plant.lastDay < DAYS_IN_SEASON} class:tag--special={plant.lastDay === null}>{limitOf(plant)}</span>
+					<span class={['tag', typeof plant.lastDay === 'number' && plant.lastDay < DAYS_IN_SEASON && 'tag--need', plant.lastDay === null && 'tag--special']}>{limitOf(plant)}</span>
 					<span class="tag">{growthOf(plant)}</span>
 				</span>
 			</ItemRow>
 		{/snippet}
 	</RowList>
-</section>
+</Fold>
 
 <WildFood />
 
 {#if trees.length > 0}
-	<section class="stack">
-		<h2>Trees with fruit in {season}</h2>
+	<Fold id="trees" title="Trees with fruit in {season}" count={trees.length}>
 		<RowList entries={trees} key={(item) => item.id}>
 			{#snippet row(item)}
 				<ItemRow {item} detail={item.source ?? undefined}><span class="wrap tags"><span class="tag">{item.growth} to grow</span></span></ItemRow>
 			{/snippet}
 		</RowList>
-	</section>
+	</Fold>
 {/if}

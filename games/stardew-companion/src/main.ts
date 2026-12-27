@@ -6,6 +6,7 @@ import '@fontsource/pixelify-sans/latin-600.css';
 import { mount } from 'svelte';
 import './app.css';
 import './motion/moves.css';
+import './motion/particles.css';
 import { watchTaps } from './motion/origin.ts';
 import { listenForTaps } from './sound/taps.ts';
 import App from './ui/App.svelte';

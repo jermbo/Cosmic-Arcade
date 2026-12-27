@@ -6,9 +6,9 @@
 	import { cue } from '../../sound/cues.ts';
 	import { store } from '../../state/save.svelte.ts';
 	import { view } from '../../state/view.svelte.ts';
+	import Fold from '../parts/Fold.svelte';
 	import PixelIcon from '../parts/PixelIcon.svelte';
 	import RowList from '../parts/RowList.svelte';
-	import AllYear from './AllYear.svelte';
 	import FishRow from './FishRow.svelte';
 
 	const season = $derived(store.season);
@@ -30,9 +30,12 @@
 	{#if hasBundles}<button class="chip" type="button" aria-pressed={view.fishForBundles} onclick={() => flip('fishForBundles')}><PixelIcon name="bundle" size={20} />For my bundles</button>{/if}
 </div>
 
+{#snippet row(item: Item)}<FishRow fish={item} />{/snippet}
 {#if now.length > 0}
-	<RowList entries={now} key={(item) => item.id}>{#snippet row(fish)}<FishRow {fish} />{/snippet}</RowList>
+	<Fold id="fish" title="Fish in {season}" count={now.length}><RowList entries={now} key={(item) => item.id} {row} /></Fold>
 {:else}
 	<p class="panel panel--padded">No special {season} fish with this filter.</p>
 {/if}
-<AllYear items={always}>{#snippet row(fish)}<FishRow {fish} />{/snippet}</AllYear>
+{#if always.length > 0}
+	<Fold id="fish-all-year" title="Fish of all seasons" count={always.length} isOpen={false}><RowList entries={always} key={(item) => item.id} {row} /></Fold>
+{/if}

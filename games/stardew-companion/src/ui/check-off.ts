@@ -2,13 +2,14 @@
 import { bundleProgress, farmProgress, isChecked, jojaProgress, PAID, toggleJoja, toggleTask } from '../core/farm.ts';
 import type { Farm } from '../core/farm.ts';
 import type { Bundle } from '../core/types.ts';
-import { burst, FLIGHT, gulp, hop, stamp, stampTag, turnIntoStar } from '../motion/check-moves.ts';
+import { FLIGHT, gulp, hop, stamp, stampTag, turnIntoStar } from '../motion/check-moves.ts';
+import { burst } from '../motion/particles.ts';
 import { cue } from '../sound/cues.ts';
 import { store } from '../state/save.svelte.ts';
 import { knock } from './haptics.ts';
 
-const SPLASH = 6;
-const PARTY = 34;
+const SPLASH = 7;
+const PARTY = 42;
 
 export function checkTask(farm: Farm, bundle: Bundle, key: string, box: Element) {
 	const card = box.closest<HTMLElement>('.bundle');

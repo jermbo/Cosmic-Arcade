@@ -1,4 +1,4 @@
-/* How things move. transitions.ts puts the kind of move on <html data-move> and names the parts. */
+/* How things move. transitions.ts says what kind of move it is and names the parts of a page. */
 
 :root {
 	view-transition-name: none;
@@ -6,6 +6,8 @@
 	--settle: linear(0, 0.058, 0.187, 0.338, 0.484, 0.613, 0.72, 0.803, 0.867, 0.913, 0.946, 0.968, 0.983, 0.992, 0.998, 1.001, 1.002, 1.003, 1.003, 1.003, 1.002, 1.002, 1);
 	/* A small thing that lands: one clear bounce. */
 	--land: linear(0, 0.101, 0.319, 0.561, 0.771, 0.926, 1.023, 1.071, 1.084, 1.075, 1.057, 1.037, 1.019, 1.006, 0.998, 0.994, 0.993, 0.994, 0.995, 0.997, 0.998, 0.999, 1);
+	/* Without a bounce at all. */
+	--ease: cubic-bezier(0.3, 0, 0.1, 1);
 	/* An item is in the air this long. FLIGHT in check-moves.ts is the same time. */
 	--lands: 420ms;
 	/* The ground in the shade, below a page that is lifted. */
@@ -16,11 +18,14 @@
 .app__search { view-transition-name: search-bar; }
 
 /* Here the parts can reach the bars, and have to go under them. In the page moves the bars stay live. */
-:root:is([data-move='glide'], [data-move='next'], [data-move='previous'], [data-move='later'], [data-move='earlier']) {
-	& .season-tabs { view-transition-name: season-tabs; }
+:root:active-view-transition-type(glide, later, earlier) {
 	& .app__top { view-transition-name: top-bar; }
 	& .app__tabs { view-transition-name: tab-bar; }
+	& .calendar__head { view-transition-name: calendar-head; }
 }
+
+/* A filter or a search: each row that stays goes to its new place. The browser gives every row a name of its own. */
+:root:active-view-transition-type(glide) :is(.row-list__row, .villagers__card, .bundle):not([inert] *, .fold:not([open]) *) { view-transition-name: match-element; }
 
 .sky {
 	view-transition-name: sky;
@@ -32,7 +37,7 @@
 }
 
 /* The page is lifted off this. */
-:root:is([data-move='open'], [data-move='back'], [data-move='left'], [data-move='right']) .app__shell { background: var(--shade); }
+:root:active-view-transition-type(open, back, left, right) .app__shell { background: var(--shade); }
 
 /* A tap during a move goes to the real page. */
 ::view-transition { pointer-events: none; }
@@ -50,7 +55,7 @@
 ::view-transition-old(*):only-child { display: block; animation: 110ms ease-out both leave; }
 
 ::view-transition-group(search-bar) { z-index: 3; overflow: clip; }
-::view-transition-group(season-tabs) { z-index: 2; }
+::view-transition-group(calendar-head) { z-index: 2; }
 ::view-transition-group(top-bar) { z-index: 3; }
 ::view-transition-group(tab-bar) { z-index: 4; }
 ::view-transition-group(sky) { z-index: 5; }
@@ -61,7 +66,7 @@
 
    The row is a card on the table. It is picked up, tips toward you, and grows until it is the page. The table sinks away
    below it. Back is the same way in reverse, into the gap that the card left in the list. */
-:root:is([data-move='open'], [data-move='back']) {
+:root:active-view-transition-type(open, back) {
 	--time: 420ms;
 
 	&::view-transition-group(table) { background: var(--shade); overflow: clip; animation-duration: var(--time); }
@@ -84,7 +89,7 @@
 	&::view-transition-group(back-button) { z-index: 2; }
 }
 
-:root[data-move='open'] {
+:root:active-view-transition-type(open) {
 	&::view-transition-old(table) { display: block; animation: var(--time) var(--settle) both sink-back; }
 	&::view-transition-image-pair(card) { animation: var(--time) ease-out both tip-up; }
 	/* First the words of the row go, then the page comes. Only the picture and the name are there all the time. */
@@ -98,7 +103,7 @@
 	&::view-transition-new(card):only-child { animation: var(--time) var(--settle) both rise; }
 }
 
-:root[data-move='back'] {
+:root:active-view-transition-type(back) {
 	--time: 380ms;
 
 	&::view-transition-new(table) { animation: var(--time) var(--settle) both come-back; }
@@ -114,7 +119,7 @@
 /* ------------------------------------------------------------ the tabs
 
    Boards on one rail. The new board pushes in over the old one, which lags behind it. */
-:root:is([data-move='left'], [data-move='right']) {
+:root:active-view-transition-type(left, right) {
 	--way: 1;
 
 	&::view-transition-group(page) { overflow: clip; background: var(--shade); animation-duration: 360ms; }
@@ -122,50 +127,29 @@
 	&::view-transition-new(page) { z-index: 1; box-shadow: 0 0 0 var(--pixel) var(--stroke); animation: 360ms var(--settle) both push; }
 }
 
-:root[data-move='left'] { --way: -1; }
+:root:active-view-transition-type(left) { --way: -1; }
 
-/* ------------------------------------------------------------ the tabs of the calendar
+/* ------------------------------------------------------------ another season
 
-   The same push, but only below the tabs. --scrolled is how far the page jumped to show the top of the new tab. */
-:root:is([data-move='next'], [data-move='previous']) {
+   One calm step to the side. The old list steps away and fades, and the new one comes in from the other side. The ground
+   changes its color below them, and the season buttons stay where they are. */
+:root:active-view-transition-type(later, earlier) {
 	--way: 1;
-	& .season-view { view-transition-name: season-view; }
+	& .calendar__panel:not([inert]) { view-transition-name: season; }
 
-	&::view-transition-group(season-view) { animation: none; }
-	&::view-transition-old(season-view) { display: block; translate: 0 var(--scrolled, 0); animation: 320ms var(--settle) both make-way; }
-	&::view-transition-new(season-view) { animation: 320ms var(--settle) both push; }
+	&::view-transition-old(page) { display: block; animation: 420ms ease-in-out both fade-out; mix-blend-mode: plus-lighter; }
+	&::view-transition-new(page) { animation: 420ms ease-in-out both fade-in; mix-blend-mode: plus-lighter; }
+
+	&::view-transition-group(season) { overflow: clip; }
+	/* The old words are gone before the new ones come, so you never see both. */
+	&::view-transition-old(season) { display: block; animation: 90ms ease-out both step-away; }
+	&::view-transition-new(season) { animation: 360ms 80ms var(--settle) both step-in, 160ms 80ms ease-out both fade-in; }
 }
 
-:root[data-move='previous'] { --way: -1; }
+:root:active-view-transition-type(earlier) { --way: -1; }
 
-/* ------------------------------------------------------------ the calendar on the wall
-
-   A later season: the page swings up over the top, and the next one is below it. An earlier season: it swings down again. */
-:root:is([data-move='later'], [data-move='earlier']) {
-	& .month { view-transition-name: month; }
-	& .month-list { view-transition-name: month-list; }
-
-	&::view-transition-group(month) { z-index: 2; }
-	&::view-transition-old(month) { display: block; }
-	&::view-transition-old(month),
-	&::view-transition-new(month) { transform-origin: 50% 0; backface-visibility: hidden; }
-	&::view-transition-image-pair(month) { background: linear-gradient(var(--shade), var(--shade)) 50% 50% / calc(100% - 8px) calc(100% - 8px) no-repeat; }
-	&::view-transition-old(month-list) { display: block; animation: 70ms ease-out both fade-out; }
-	&::view-transition-new(month-list) { animation: 320ms 60ms var(--settle) both nudge-up; }
-}
-
-:root[data-move='later'] {
-	&::view-transition-old(month) { z-index: 1; animation: 440ms both swing-up; }
-	&::view-transition-new(month) { animation: 420ms ease-out both into-light; }
-}
-
-:root[data-move='earlier'] {
-	&::view-transition-new(month) { z-index: 1; animation: 560ms both swing-down; }
-	&::view-transition-old(month) { animation: 420ms ease-in both into-shade; }
-}
-
-/* ------------------------------------------------------------ day and night: pixel-light.ts cuts the shape of the new light */
-:root[data-move='light'] {
+/* ------------------------------------------------------------ day and night: the new light grows out of the button */
+:root:active-view-transition-type(light) {
 	view-transition-name: root;
 
 	& .app__main,
@@ -173,7 +157,7 @@
 	& .sky { view-transition-name: none; }
 
 	&::view-transition-old(root) { display: block; animation: none; }
-	&::view-transition-group(root) { animation-duration: 820ms; }
+	&::view-transition-new(root) { animation: 760ms var(--ease) both spread; }
 }
 
 @keyframes arrive { from { transform: translateY(10px); opacity: 0; } }
@@ -190,26 +174,16 @@
 @keyframes carry { 40% { transform: scale(1.16) rotate(-5deg); } 74% { transform: scale(0.96, 0.92); } 88% { transform: scale(1.02, 1.03); } }
 @keyframes push { from { transform: translateX(calc(var(--way) * 100%)); } }
 @keyframes lag { to { transform: translateX(calc(var(--way) * -28%)); opacity: 0.6; } }
-@keyframes make-way { to { transform: translateX(calc(var(--way) * -100%)); } }
-@keyframes nudge-up { from { transform: translateY(26px); opacity: 0; } 45% { opacity: 1; } }
-@keyframes swing-up {
-	from { transform: perspective(1100px) rotateX(0); animation-timing-function: cubic-bezier(0.3, 0.25, 0.75, 0.7); }
-	to { transform: perspective(1100px) rotateX(96deg); }
+@keyframes step-away { to { transform: translateX(calc(var(--way) * -14px)); opacity: 0; } }
+@keyframes step-in { from { transform: translateX(calc(var(--way) * 40px)); } }
+@keyframes spread {
+	from { clip-path: circle(0 at var(--light-from)); }
+	to { clip-path: circle(150vmax at var(--light-from)); }
 }
-@keyframes swing-down {
-	from { transform: perspective(1100px) rotateX(96deg); animation-timing-function: cubic-bezier(0.3, 0.3, 0.6, 1); }
-	62% { transform: perspective(1100px) rotateX(0); animation-timing-function: ease-out; }
-	76% { transform: perspective(1100px) rotateX(9deg); animation-timing-function: ease-in; }
-	90% { transform: perspective(1100px) rotateX(0); }
-	95% { transform: perspective(1100px) rotateX(2deg); }
-	to { transform: perspective(1100px) rotateX(0); }
-}
-@keyframes into-light { from { opacity: 0.45; } }
-@keyframes into-shade { to { opacity: 0.45; } }
 
 /* ------------------------------------------------------------ the things you press go down, and come up again */
 @media (prefers-reduced-motion: no-preference) {
-	.button, .chip, .season-picker__season, .item-row__slot, .villager-row .avatar { transition: transform 180ms var(--land); }
+	.button, .chip, .item-row__slot, .villager-row .avatar { transition: transform 180ms var(--land); }
 	.button:active, .chip:active, .season-picker__season:active { transform: translateY(3px); transition-duration: 40ms; }
 	.item-row:active .item-row__slot, .villager-row:active .avatar { transform: scale(0.9); transition-duration: 40ms; }
 }

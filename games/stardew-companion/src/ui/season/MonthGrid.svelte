@@ -25,8 +25,8 @@
 	<div class="month__week" aria-hidden="true">{#each WEEKDAYS as weekday (weekday)}<span>{weekday}</span>{/each}</div>
 	<div class="month__days">
 		{#each DAYS as day (day)}
-			{@const festival = festivalOn(day)}
-			{@const villager = bornOn(day)}
+			{const festival = $derived(festivalOn(day))}
+			{const villager = $derived(bornOn(day))}
 			{#snippet flag()}{#if festival}<PixelIcon name="flag" size={20} /><span class="visually-hidden">{festival.name}</span>{/if}{/snippet}
 			{#if villager}
 				<a class="month__day month__day--full" href={link('villager', villager.id)}>

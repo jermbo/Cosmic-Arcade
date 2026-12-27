@@ -6,57 +6,78 @@
 
 	/** The page decides how it moves to the next season. */
 	let { onpick }: { onpick: (season: Season, isLater: boolean) => void } = $props();
-
-	function pick(next: Season) {
-		if (next !== store.season) onpick(next, SEASONS.indexOf(next) > SEASONS.indexOf(store.season));
-	}
+	const place = $derived(SEASONS.indexOf(store.season));
 </script>
 
-<div class="season-picker" data-sound="none" role="radiogroup" aria-label="Season">
-	{#each SEASONS as season (season)}
-		<button class="season-picker__season" type="button" role="radio" aria-checked={store.season === season} onclick={() => pick(season)}>
-			<PixelIcon name={season} size={28} />{season}
-		</button>
+<!-- Real radio buttons, so the arrow keys and screen readers work by themselves. -->
+<fieldset class="season-picker" data-sound="none" style:--place={place}>
+	<legend class="visually-hidden">Season</legend>
+	{#each SEASONS as season, at (season)}
+		<label class="season-picker__season">
+			<input class="visually-hidden" type="radio" name="season" value={season} checked={season === store.season} onchange={() => onpick(season, at > place)} />
+			<PixelIcon name={season} size={20} />{season}
+		</label>
 	{/each}
-</div>
+</fieldset>
 
 <style>
 	.season-picker {
+		position: relative;
 		display: grid;
 		grid-template-columns: repeat(4, 1fr);
-		gap: 0.6rem;
-		padding: var(--pixel);
+		min-width: 0;
+		margin: var(--pixel);
+		padding: 0;
+		border: 0;
+		background: var(--panel-low);
+		box-shadow: var(--frame);
+	}
+
+	/* The gold plate under the picked season. It slides. */
+	.season-picker::before {
+		content: '';
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: 25%;
+		background: var(--gold);
+		box-shadow: inset 0 var(--pixel) var(--gold-high), inset 0 calc(-1 * var(--pixel)) var(--gold-low);
+		translate: calc(var(--place) * 100%);
 	}
 
 	.season-picker__season {
-		display: grid;
-		justify-items: center;
-		gap: 0.2rem;
-		min-height: 3.75rem;
-		padding: 0.4rem 0;
-		border: 0;
-		background: var(--panel);
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.3rem;
+		min-height: var(--touch);
+		font-size: 0.9375rem;
 		font-weight: 600;
 		text-transform: capitalize;
-		box-shadow:
-			0 calc(-1 * var(--pixel)) var(--stroke),
-			0 var(--pixel) var(--stroke),
-			calc(-1 * var(--pixel)) 0 var(--stroke),
-			var(--pixel) 0 var(--stroke);
+		cursor: pointer;
+		touch-action: manipulation;
 	}
 
-	.season-picker__season[aria-checked='true'] {
-		background: var(--gold);
+	.season-picker__season:has(:checked) {
 		color: var(--gold-ink);
 	}
 
-	@media (prefers-reduced-motion: no-preference) {
-		.season-picker__season[aria-checked='true'] :global(.pixel-icon) {
-			animation: 420ms var(--land) pick;
+	.season-picker__season:has(:focus-visible) {
+		outline: var(--pixel) solid var(--focus);
+		outline-offset: var(--pixel);
+	}
+
+	@container page (width < 23.5rem) {
+		.season-picker__season {
+			gap: 0.15rem;
+			font-size: 0.8125rem;
 		}
 	}
 
-	@keyframes pick {
-		from { transform: scale(0.7) rotate(-18deg); }
+	@media (prefers-reduced-motion: no-preference) {
+		.season-picker::before { transition: translate 340ms var(--settle); }
+		.season-picker__season { transition: color 200ms; }
+		.season-picker__season :global(.pixel-icon) { transition: scale 180ms var(--land); }
+		.season-picker__season:active :global(.pixel-icon) { scale: 0.85; transition-duration: 40ms; }
 	}
 </style>

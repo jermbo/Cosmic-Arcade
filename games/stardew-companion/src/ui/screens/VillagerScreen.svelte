@@ -2,6 +2,7 @@
 	import { getItems, universalGiftsFor, villagerById, wikiUrl } from '../../core/data.ts';
 	import type { Item } from '../../core/types.ts';
 	import Avatar from '../parts/Avatar.svelte';
+	import Fold from '../parts/Fold.svelte';
 	import ItemRow from '../parts/ItemRow.svelte';
 	import PageHead from '../parts/PageHead.svelte';
 	import PixelIcon from '../parts/PixelIcon.svelte';
@@ -28,30 +29,24 @@
 			<p class="soft">{villager.home ?? 'Home unknown'}{villager.canMarry ? ' • Can marry' : ''}</p>
 		</PageHead>
 
+		{#snippet row(item: Item)}<ItemRow {item} />{/snippet}
 		<div class="grid">
-			<section class="villager__part">
-				<h2><span class="villager__heart" aria-hidden="true">♥</span> Loves</h2>
-				<RowList entries={loves} key={keyOf}>{#snippet row(item)}<ItemRow {item} />{/snippet}</RowList>
-			</section>
+			<Fold id="loves" title="Loves" count={loves.length}>
+				{#snippet extra()}<span class="villager__heart" aria-hidden="true">♥</span>{/snippet}
+				<RowList entries={loves} key={keyOf} {row} />
+			</Fold>
 			{#if likes.length > 0}
-				<section class="villager__part">
-					<h2>Likes</h2>
-					<RowList entries={likes} key={keyOf}>{#snippet row(item)}<ItemRow {item} />{/snippet}</RowList>
-				</section>
+				<Fold id="likes" title="Likes" count={likes.length}><RowList entries={likes} key={keyOf} {row} /></Fold>
 			{/if}
 		</div>
 
-		<details class="panel villager__universal">
-			<summary class="villager__summary">
-				<span><strong>Almost everyone likes these</strong><br /><span class="soft small">{universal.loves.length + universal.likes.length} more gifts that work for {villager.name}</span></span>
-			</summary>
-			<div class="villager__more">
-				<h3>Loves</h3>
-				<div class="grid villager__items">{#each universal.loves as item (item.id)}<ItemRow {item} />{/each}</div>
-				<h3>Likes</h3>
-				<div class="grid villager__items">{#each universal.likes as item (item.id)}<ItemRow {item} />{/each}</div>
-			</div>
-		</details>
+		<Fold id="everyone" title="Almost everyone likes these" count={universal.loves.length + universal.likes.length} isOpen={false}>
+			<p class="fold__note soft">More gifts that work for {villager.name}.</p>
+			<h3 class="villager__more">Loves</h3>
+			<div class="grid villager__items">{#each universal.loves as item (item.id)}{@render row(item)}{/each}</div>
+			<h3 class="villager__more">Likes</h3>
+			<div class="grid villager__items">{#each universal.likes as item (item.id)}{@render row(item)}{/each}</div>
+		</Fold>
 
 		<p><a class="button button--plain" href={wikiUrl(villager.name)} target="_blank" rel="noreferrer">Open on the wiki <span aria-hidden="true">↗</span></a></p>
 	</div>
@@ -68,42 +63,12 @@
 		text-transform: capitalize;
 	}
 
-	.villager__part {
-		display: grid;
-		gap: 0.6rem;
-	}
-
 	.villager__heart {
 		color: var(--heart);
 	}
 
-	.villager__summary {
-		display: flex;
-		align-items: center;
-		min-height: 3.75rem;
-		padding: 0.6rem 1rem;
-		cursor: pointer;
-	}
-
-	.villager__summary::before {
-		content: '▸';
-		margin-inline-end: 0.75rem;
-	}
-
-	.villager__universal[open] .villager__summary::before {
-		content: '▾';
-	}
-
-	.villager__summary::-webkit-details-marker {
-		display: none;
-	}
-
 	.villager__more {
-		padding: 0.25rem 0 0.75rem;
-	}
-
-	.villager__more h3 {
-		padding: 0.5rem 1rem;
+		padding: 0.9rem 0.9rem 0.5rem;
 	}
 
 	.villager__items {

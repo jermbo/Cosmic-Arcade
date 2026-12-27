@@ -56,7 +56,7 @@ export const cue = {
 		playMaterial('touch', { level: 0.09, at: 0.23, pan: side });
 		playNote(3, { level: 0.03, length: 0.45, at: 0.23 });
 	},
-	/** A bundle unfolds, or folds up. */
+	/** A section unfolds, or folds up. */
 	unfold(isOpen: boolean) {
 		playMaterial('cloth', { level: 0.075, pan: side });
 		playSong(isOpen ? [5, 8] : [7, 4], 0.07, { level: 0.05, length: 0.5 });

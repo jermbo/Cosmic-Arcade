@@ -1,42 +1,46 @@
 /* The look: a cozy farm. Parchment and warm wood by day, dark wood and lantern light by night. */
 
 :root {
-	color-scheme: light;
+	/* The phone decides, until the player picks a look. Then index.html and theme.svelte.ts set data-theme. */
+	color-scheme: light dark;
+	/* So a section can open to its own height with a move. */
+	interpolate-size: allow-keywords;
+
 	--bar-light: #b06a35;
 	--bar-dark: #2b1c18;
 
 	--font-title: 'Pixelify Sans', 'Trebuchet MS', sans-serif;
 	--font-body: 'Bricolage Grotesque', system-ui, sans-serif;
 
-	/* Page and parts, by day. The night colors are below. */
-	--page: #cfe0a3;
-	--page-dot: #c3d694;
-	--panel: #fdf1d3;
-	--panel-high: #fffaf0;
-	--panel-low: #e8cd97;
-	--slot: #f0d8a6;
-	--stroke: #6b3f1f;
-	--line: #e2c48c;
+	/* Each color, by day and by night. */
+	--page: light-dark(#cfe0a3, #171a2b);
+	--page-dot: light-dark(#c3d694, #1c2034);
+	--panel: light-dark(#fdf1d3, #38281f);
+	--panel-high: light-dark(#fffaf0, #4a362a);
+	--panel-low: light-dark(#e8cd97, #291c16);
+	--slot: light-dark(#f0d8a6, #553f31);
+	--stroke: light-dark(#6b3f1f, #0f0a0a);
+	--line: light-dark(#e2c48c, #523c2e);
 
-	--ink: #3a2312;
-	--ink-soft: #664526;
-	--link: #7d380f;
+	--ink: light-dark(#3a2312, #f8e9cb);
+	--ink-soft: light-dark(#664526, #cfb490);
+	--link: light-dark(#7d380f, #ffc46b);
 
 	/* The wood of the bars and buttons. */
-	--wood: #b06a35;
-	--wood-high: #cf8a4d;
-	--wood-low: #8c4f24;
-	--wood-ink: #fff6df;
+	--wood: light-dark(#b06a35, #4a2f22);
+	--wood-high: light-dark(#cf8a4d, #64422f);
+	--wood-low: light-dark(#8c4f24, #2b1c18);
+	--wood-ink: light-dark(#fff6df, #f8e9cb);
 
-	--gold: #f5c342;
-	--gold-high: #ffe08a;
-	--gold-low: #d79a24;
-	--check: #3f7d33;
+	--gold: light-dark(#f5c342, #f2b63f);
+	--gold-high: light-dark(#ffe08a, #ffd67d);
+	--gold-low: light-dark(#d79a24, #c98a22);
+	--check: light-dark(#3f7d33, #4c8a36);
 	--gold-ink: #3a2312;
-	--green: #3f7d33;
-	--green-ink: #ffffff;
-	--heart: #9c2620;
-	--focus: #1c5fb8;
+	--green: light-dark(#3f7d33, #7cc05a);
+	--green-ink: light-dark(#ffffff, #142108);
+	--heart: light-dark(#9c2620, #ff8d80);
+	--focus: light-dark(#1c5fb8, #8fd0ff);
 
 	--spring: #f3a9b8;
 	--summer: #f6cf5a;
@@ -44,46 +48,21 @@
 	--winter: #9fd0ee;
 
 	--pixel: 3px;
+	/* A frame with pixel corners. It is a shadow, so it takes no room inside. */
+	--frame:
+		0 calc(-1 * var(--pixel)) var(--stroke), 0 var(--pixel) var(--stroke),
+		calc(-1 * var(--pixel)) 0 var(--stroke), var(--pixel) 0 var(--stroke);
 	--touch: 2.75rem;
 	--gap: clamp(0.75rem, 0.5rem + 1cqi, 1.25rem);
 }
 
-/* Night. The attribute is always there: index.html sets it before the first paint. */
-:root[data-theme='dark'] {
-	color-scheme: dark;
-
-	--page: #171a2b;
-	--page-dot: #1c2034;
-	--panel: #38281f;
-	--panel-high: #4a362a;
-	--panel-low: #291c16;
-	--slot: #553f31;
-	--stroke: #0f0a0a;
-	--line: #523c2e;
-	--ink: #f8e9cb;
-	--ink-soft: #cfb490;
-	--link: #ffc46b;
-	--wood: #4a2f22;
-	--wood-high: #64422f;
-	--wood-low: #2b1c18;
-	--wood-ink: #f8e9cb;
-	--gold: #f2b63f;
-	--green: #7cc05a;
-	--green-ink: #142108;
-	--heart: #ff8d80;
-	--focus: #8fd0ff;
-	--gold-high: #ffd67d;
-	--gold-low: #c98a22;
-	--check: #4c8a36;
-}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
 
 /* The ground has the color of the season that is open in the calendar. */
-:root[data-season='summer'] { --page: #c3dd86; --page-dot: #b6d277; }
-:root[data-season='fall'] { --page: #ecd19c; --page-dot: #e3c58b; }
-:root[data-season='winter'] { --page: #dbe7ee; --page-dot: #cddde7; }
-:root[data-season='summer'][data-theme='dark'] { --page: #13212a; --page-dot: #182933; }
-:root[data-season='fall'][data-theme='dark'] { --page: #241a26; --page-dot: #2c212e; }
-:root[data-season='winter'][data-theme='dark'] { --page: #151d31; --page-dot: #1b2640; }
+:root[data-season='summer'] { --page: light-dark(#c3dd86, #13212a); --page-dot: light-dark(#b6d277, #182933); }
+:root[data-season='fall'] { --page: light-dark(#ecd19c, #241a26); --page-dot: light-dark(#e3c58b, #2c212e); }
+:root[data-season='winter'] { --page: light-dark(#dbe7ee, #151d31); --page-dot: light-dark(#cddde7, #1b2640); }
 
 *,
 *::before,
@@ -146,6 +125,10 @@ h3 {
 	font-size: 1.1rem;
 }
 
+p {
+	text-wrap: pretty;
+}
+
 a {
 	color: var(--link);
 }
@@ -176,15 +159,12 @@ button {
 	white-space: nowrap;
 }
 
-/* A frame with pixel corners. The outline is a shadow, so it takes no room inside: --pixel of space around it is enough. */
+/* --pixel of space around it is enough for the frame. */
 .panel {
 	margin: var(--pixel);
 	background: var(--panel);
 	box-shadow:
-		0 calc(-1 * var(--pixel)) var(--stroke),
-		0 var(--pixel) var(--stroke),
-		calc(-1 * var(--pixel)) 0 var(--stroke),
-		var(--pixel) 0 var(--stroke),
+		var(--frame),
 		inset 0 var(--pixel) var(--panel-high),
 		inset 0 calc(-1 * var(--pixel)) var(--panel-low);
 }
@@ -239,10 +219,7 @@ button {
 	text-align: center;
 	text-decoration: none;
 	box-shadow:
-		0 calc(-1 * var(--pixel)) var(--stroke),
-		0 var(--pixel) var(--stroke),
-		calc(-1 * var(--pixel)) 0 var(--stroke),
-		var(--pixel) 0 var(--stroke),
+		var(--frame),
 		inset 0 var(--pixel) var(--wood-high),
 		inset 0 calc(-1 * var(--pixel)) var(--wood-low);
 }
@@ -284,11 +261,7 @@ button {
 	font-weight: 600;
 	text-align: start;
 	text-decoration: none;
-	box-shadow:
-		0 calc(-1 * var(--pixel)) var(--stroke),
-		0 var(--pixel) var(--stroke),
-		calc(-1 * var(--pixel)) 0 var(--stroke),
-		var(--pixel) 0 var(--stroke);
+	box-shadow: var(--frame);
 }
 
 .chip[aria-pressed='true'],
@@ -300,6 +273,8 @@ button {
 .chip[aria-pressed='true']::before,
 .chip[aria-checked='true']::before {
 	content: '✓';
+	/* The empty text tells a screen reader to skip it: the button already says that it is on. */
+	content: '✓' / '';
 	font-weight: 800;
 }
 
@@ -352,11 +327,7 @@ button {
 	background: var(--panel-high);
 	/* 16px or more, or an iPhone zooms in. */
 	font-size: 1.0625rem;
-	box-shadow:
-		0 calc(-1 * var(--pixel)) var(--stroke),
-		0 var(--pixel) var(--stroke),
-		calc(-1 * var(--pixel)) 0 var(--stroke),
-		var(--pixel) 0 var(--stroke);
+	box-shadow: var(--frame);
 }
 
 .field::placeholder {
@@ -364,8 +335,143 @@ button {
 	opacity: 1;
 }
 
+/* ------------------------------------------------------------ a section that opens and closes
+
+   It is a <details>, so the browser does the work: keys, screen readers, and "find in page" opens it by itself.
+   With .fold--ground it lies on the ground, for a section that holds cards. */
+.fold__summary {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 0.6rem;
+	min-height: 3.25rem;
+	padding: 0.5rem 0.9rem;
+	list-style: none;
+	cursor: pointer;
+	touch-action: manipulation;
+	user-select: none;
+}
+
+.fold__summary::-webkit-details-marker {
+	display: none;
+}
+
+.fold__summary::before {
+	content: '';
+	flex: none;
+	width: 0.75rem;
+	height: 0.75rem;
+	margin-inline: 0.1rem 0.15rem;
+	background: currentColor;
+	clip-path: polygon(20% 0, 90% 50%, 20% 100%);
+}
+
+.fold[open] > .fold__summary::before {
+	rotate: 90deg;
+}
+
+/* In a long list the title stays at the top, so you can always close it. */
+.fold.panel[open] > .fold__summary {
+	position: sticky;
+	z-index: 1;
+	top: 0;
+	background: var(--panel);
+	box-shadow: 0 2px var(--line), inset 0 var(--pixel) var(--panel-high);
+}
+
+.fold::details-content {
+	overflow: clip;
+}
+
+/* The section is the panel, so a list in it needs no frame. */
+.fold.panel .row-list {
+	margin: 0;
+	box-shadow: none;
+}
+
+.fold__note {
+	padding: 0.7rem 0.9rem;
+	border-bottom: 2px solid var(--line);
+}
+
+.fold--ground > .fold__summary {
+	padding-inline: 0.1rem;
+}
+
+.fold--ground::details-content {
+	/* Room for the frames of the cards. */
+	margin-inline: calc(-1 * var(--pixel));
+	padding: var(--pixel);
+}
+
+/* ------------------------------------------------------------ a question in front of the page: <dialog popover> */
+/* A panel has its own margin, so this one says that it is in the middle. */
+.sheet.panel {
+	inset: 0;
+	margin: auto;
+}
+
+.sheet {
+	max-width: min(24rem, 100% - 2rem);
+	border: 0;
+	color: var(--ink);
+}
+
+.sheet::backdrop {
+	background: rgb(20 12 8 / 0.55);
+}
+
 @media (prefers-reduced-motion: no-preference) {
 	.button {
 		transition: transform 80ms ease-out;
+	}
+
+	.fold__summary::before {
+		transition: rotate 260ms var(--settle);
+	}
+
+	.fold::details-content {
+		block-size: 0;
+		opacity: 0;
+		transition:
+			block-size 300ms var(--ease),
+			opacity 200ms ease-out,
+			content-visibility 300ms allow-discrete;
+	}
+
+	.fold[open]::details-content {
+		block-size: auto;
+		opacity: 1;
+	}
+
+	.sheet,
+	.sheet::backdrop {
+		opacity: 0;
+		transition:
+			opacity 200ms ease-out,
+			translate 300ms var(--settle),
+			overlay 200ms allow-discrete,
+			display 200ms allow-discrete;
+	}
+
+	.sheet {
+		translate: 0 1.5rem;
+	}
+
+	.sheet:popover-open,
+	.sheet:popover-open::backdrop {
+		opacity: 1;
+		translate: 0;
+	}
+
+	@starting-style {
+		.sheet:popover-open,
+		.sheet:popover-open::backdrop {
+			opacity: 0;
+		}
+
+		.sheet:popover-open {
+			translate: 0 1.5rem;
+		}
 	}
 }

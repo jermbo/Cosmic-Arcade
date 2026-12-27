@@ -3,6 +3,7 @@
 	import type { Leaving } from '../../core/seasons.ts';
 	import { SEASONS } from '../../core/types.ts';
 	import { store } from '../../state/save.svelte.ts';
+	import Fold from '../parts/Fold.svelte';
 	import ItemRow from '../parts/ItemRow.svelte';
 	import RowList from '../parts/RowList.svelte';
 	import { fishText } from './fish-text.ts';
@@ -21,11 +22,8 @@
 	}
 </script>
 
-<section class="stack">
-	<div>
-		<h2>Get these before {season} ends</h2>
-		<p class="soft">They are gone or harder to get in {next}.</p>
-	</div>
+<Fold id="last-chance" title="Get these before {season} ends" count={leaving.length}>
+	<p class="fold__note soft">They are gone or harder to get in {next}.</p>
 	<RowList entries={leaving} key={({ item }) => item.id}>
 		{#snippet row(entry)}
 			<ItemRow item={entry.item} detail={isRodFish(entry.item) ? fishText(entry.item) : (entry.item.source ?? undefined)}>
@@ -37,4 +35,4 @@
 			</ItemRow>
 		{/snippet}
 	</RowList>
-</section>
+</Fold>

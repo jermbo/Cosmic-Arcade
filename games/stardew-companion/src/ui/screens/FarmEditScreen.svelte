@@ -6,7 +6,6 @@
 	import PageHead from '../parts/PageHead.svelte';
 
 	let { farm }: { farm: Farm } = $props();
-	let isAsking = $state(false);
 
 	function remove() {
 		const { id } = farm;
@@ -18,25 +17,22 @@
 <div class="stack">
 	<PageHead title="Change {farm.name}" />
 	<FarmForm {farm} />
-	<section class="panel panel--padded farm-edit__delete">
-		{#if isAsking}
-			<p><strong>Delete {farm.name}?</strong> Its progress is gone for good.</p>
+	<p class="farm-edit__delete"><button class="button button--plain" type="button" popovertarget="delete-farm">Delete this farm</button></p>
+	<dialog class="sheet panel panel--padded" id="delete-farm" popover aria-labelledby="delete-farm-title">
+		<div class="stack">
+			<h2 id="delete-farm-title">Delete {farm.name}?</h2>
+			<p>Its progress is gone for good.</p>
 			<div class="wrap">
-				<button class="button button--plain" type="button" onclick={() => (isAsking = false)}>Keep it</button>
+				<!-- svelte-ignore a11y_autofocus -->
+				<button class="button button--plain" type="button" popovertarget="delete-farm" popovertargetaction="hide" autofocus>Keep it</button>
 				<button class="button" type="button" onclick={remove}>Delete it</button>
 			</div>
-		{:else}
-			<button class="button button--plain" type="button" onclick={() => (isAsking = true)}>Delete this farm</button>
-		{/if}
-	</section>
+		</div>
+	</dialog>
 </div>
 
 <style>
 	.farm-edit__delete {
-		display: grid;
-		gap: 0.6rem;
-		justify-items: start;
-		max-width: 40rem;
 		margin-top: 1rem;
 	}
 </style>

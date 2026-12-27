@@ -13,10 +13,10 @@
 	});
 </script>
 
-<span class="count" class:count--down={previous !== null && shown < previous}>
+<span class={['count', previous !== null && shown < previous && 'count--down']}>
 	{#key shown}
 		{#if previous !== null}<span class="count__old" aria-hidden="true">{previous}</span>{/if}
-		<span class:count__new={previous !== null}>{shown}</span>
+		<span class={[previous !== null && 'count__new']}>{shown}</span>
 	{/key}
 </span>
 

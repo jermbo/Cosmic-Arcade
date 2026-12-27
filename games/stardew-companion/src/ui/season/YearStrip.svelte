@@ -26,7 +26,7 @@
 	<p class="year__answer"><strong class="year__season">{store.season}</strong>: {answer}</p>
 	<ol class="year__parts">
 		{#each year as { season, isIn, special } (season)}
-			<li class="year__part" class:year__part--in={isIn && !special} class:year__part--special={special} class:year__part--here={season === store.season} style:--tone="var(--{season})">
+			<li class={['year__part', isIn && !special && 'year__part--in', special && 'year__part--special', season === store.season && 'year__part--here']} style:--tone="var(--{season})">
 				<PixelIcon name={season} size={24} />
 				<span class="year__season">{season}</span>
 				<span class="year__mark" aria-hidden="true">{special ? '!' : isIn ? '✓' : '–'}</span>

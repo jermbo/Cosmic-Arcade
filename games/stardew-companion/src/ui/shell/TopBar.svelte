@@ -4,8 +4,7 @@
 	import { store } from '../../state/save.svelte.ts';
 	import { theme } from '../../state/theme.svelte.ts';
 	import { move } from '../../motion/transitions.ts';
-	import { lightFrom } from '../../motion/pixel-light.ts';
-	import { weather } from '../../motion/weather.ts';
+	import { weather } from '../../motion/particles.ts';
 	import { cue } from '../../sound/cues.ts';
 	import Count from '../parts/Count.svelte';
 	import PixelIcon from '../parts/PixelIcon.svelte';
@@ -16,7 +15,8 @@
 	/** The new light spreads out from this button. */
 	function flipLight(event: MouseEvent & { currentTarget: HTMLElement }) {
 		const isNight = !theme.isDark;
-		lightFrom(event.currentTarget);
+		const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
+		document.documentElement.style.setProperty('--light-from', `${left + width / 2}px ${top + height / 2}px`);
 		move('light', theme.flip, {
 			onStart: isNight ? cue.night : cue.day,
 			onEnd: () => isNight && weather('fireflies'),

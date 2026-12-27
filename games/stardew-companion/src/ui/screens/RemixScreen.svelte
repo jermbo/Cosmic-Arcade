@@ -5,6 +5,7 @@
 	import type { Bundle, RemixSlot } from '../../core/types.ts';
 	import { router } from '../../state/route.svelte.ts';
 	import { store } from '../../state/save.svelte.ts';
+	import Fold from '../parts/Fold.svelte';
 	import PageHead from '../parts/PageHead.svelte';
 	import { taskAmount } from '../task-text.ts';
 
@@ -35,29 +36,29 @@
 	</PageHead>
 
 	{#each rooms as { room, slots } (room.id)}
-		<section class="remix__room">
-			<h2>{room.name}</h2>
+		<Fold id="remix-{room.id}" title={room.name} isOnGround>
+			<div class="remix__room">
 			{#each slots as slot (slot.bundles[0])}
-				{@const picked = pickedInSlot(farm, slot)}
+				{const picked = $derived(pickedInSlot(farm, slot))}
 				<div class="panel panel--padded remix__slot">
 					{#if hasChoice(slot)}
-						<p class="remix__ask"><strong>{slot.count === 1 ? 'Which one do you have?' : `Which ${slot.count} do you have?`}</strong> <span class="tag" class:tag--done={picked.length === slot.count}>{picked.length}/{slot.count}</span></p>
+						<p class="remix__ask"><strong>{slot.count === 1 ? 'Which one do you have?' : `Which ${slot.count} do you have?`}</strong> <span class={['tag', picked.length === slot.count && 'tag--done']}>{picked.length}/{slot.count}</span></p>
 						<div class="wrap">
 							{#each slot.bundles as id (id)}
-								{@const isPicked = farm.remix.bundles.includes(id)}
+								{const isPicked = $derived(farm.remix.bundles.includes(id))}
 								<button class="chip" type="button" aria-pressed={isPicked} disabled={!isPicked && slot.count > 1 && picked.length === slot.count} onclick={() => store.updateFarm(toggleRemixBundle(farm, slot, id))}>{bundleById.get(id)?.name}</button>
 							{/each}
 						</div>
 					{/if}
 					{#each picked.filter(hasRandomItems) as bundle (bundle.id)}
-						{@const chosen = pickedItems(bundle)}
-						{@const isFull = chosen.length >= shownCount(bundle)}
+						{const chosen = $derived(pickedItems(bundle))}
+						{const isFull = $derived(chosen.length >= shownCount(bundle))}
 						<div class="remix__items">
-							<p class="remix__ask"><strong>{bundle.name}:</strong> which {shownCount(bundle)} items? <span class="tag" class:tag--done={isFull}>{chosen.length}/{shownCount(bundle)}</span></p>
+							<p class="remix__ask"><strong>{bundle.name}:</strong> which {shownCount(bundle)} items? <span class={['tag', isFull && 'tag--done']}>{chosen.length}/{shownCount(bundle)}</span></p>
 							<div class="wrap">
 								{#each allTasks(bundle) as task (task.key)}
-									{@const isPicked = chosen.includes(task.key)}
-									{@const canSwap = bundle.rows[task.choice].length > 1}
+									{const isPicked = $derived(chosen.includes(task.key))}
+									{const canSwap = $derived(bundle.rows[task.choice].length > 1)}
 									<button class="chip" type="button" aria-pressed={isPicked} disabled={!isPicked && isFull && !canSwap} onclick={() => store.updateFarm(toggleRemixItem(farm, bundle, task.key))}>
 										{itemById.get(task.item)?.name}{task.count > 1 ? ` ×${task.count}` : ''}
 									</button>
@@ -67,7 +68,8 @@
 					{/each}
 				</div>
 			{/each}
-		</section>
+			</div>
+		</Fold>
 	{/each}
 
 	<div class="remix__done">

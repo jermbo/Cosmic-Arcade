@@ -20,7 +20,9 @@ let newest = place;
 const scrolls = new Map<number, number>();
 /** The row that each place was opened from, so that it can become that row again. */
 const origins = new Map<number, Origin>();
-let scroller: HTMLElement | null = null;
+let page: HTMLElement | null = null;
+/** A part of the page that scrolls in place of the page, such as the open tab of the calendar. */
+let part: HTMLElement | null = null;
 
 history.replaceState({ place }, '');
 
@@ -31,7 +33,7 @@ window.addEventListener('popstate', (event) => (isSwiped = event.hasUAVisualTran
 window.addEventListener('hashchange', () => {
 	const from = { route, place };
 	const tapped = takeTap();
-	scrolls.set(place, scroller?.scrollTop ?? 0);
+	scrolls.set(place, (part ?? page)?.scrollTop ?? 0);
 	const known: number | undefined = history.state?.place;
 	if (known === undefined) {
 		newest = place + 1;
@@ -65,7 +67,7 @@ function show(next: Route, { kind, top, findRow }: Way) {
 		if (isTab(next.screen)) lastTab = next.screen;
 	};
 	const settle = () => {
-		if (top !== null) scroller?.scrollTo({ top });
+		if (top !== null) router.toTop(top);
 	};
 	const onStart = () => playPage(kind, next.screen, next.id);
 	if (isSwiped) {
@@ -102,10 +104,14 @@ export const router = {
 	get tab(): Tab {
 		return lastTab;
 	},
-	setScroller(element: HTMLElement | null) {
-		scroller = element;
+	setPage(element: HTMLElement | null) {
+		page = element;
 	},
-	toTop: () => scroller?.scrollTo({ top: 0 }),
+	setPart(element: HTMLElement | null) {
+		part = element;
+	},
+	/** At once, because this is often a part of a move. */
+	toTop: (top = 0) => (part ?? page)?.scrollTo({ top, behavior: 'instant' }),
 	back() {
 		if (place > 0) history.back();
 		else location.replace(link(lastTab));

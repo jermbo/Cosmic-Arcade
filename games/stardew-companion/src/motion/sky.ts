@@ -1,6 +1,6 @@
-// A clear layer above the whole app. Things that fly are drawn here, and each one removes itself.
+// A clear layer above the whole app. Things that fly are drawn here, and they remove themselves.
 
-const sky = document.createElement('div');
+export const sky = document.createElement('div');
 sky.className = 'sky';
 sky.setAttribute('aria-hidden', 'true');
 document.body.append(sky);

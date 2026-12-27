@@ -7,7 +7,7 @@
 	let { checked, label, onchange, isDim = false, children }: { checked: boolean; label: string; onchange: (box: Element) => void; isDim?: boolean; children: Snippet } = $props();
 </script>
 
-<div class="check-row" class:check-row--done={checked} class:check-row--dim={isDim && !checked}>
+<div class={['check-row', isDim && !checked && 'check-row--dim']}>
 	<label class="check-row__label">
 		<input class="check-row__input visually-hidden" type="checkbox" {checked} data-sound="none" onchange={() => box && onchange(box)} aria-label={label} />
 		<span class="check-row__box" bind:this={box}>{#if checked}<span class="check-row__check"><PixelIcon name="check" size={24} /></span>{/if}</span>
@@ -42,7 +42,7 @@
 		box-shadow: inset 0 0 0 2px var(--stroke);
 	}
 
-	.check-row--done .check-row__box {
+	.check-row:has(:checked) .check-row__box {
 		background: var(--check);
 	}
 
@@ -58,7 +58,7 @@
 		min-width: 0;
 	}
 
-	.check-row--done .check-row__content,
+	.check-row:has(:checked) .check-row__content,
 	.check-row--dim {
 		opacity: 0.65;
 	}
@@ -68,7 +68,7 @@
 		background: linear-gradient(currentColor, currentColor) 0 56% / 0 2px no-repeat;
 	}
 
-	.check-row--done .check-row__content :global(.task__name) {
+	.check-row:has(:checked) .check-row__content :global(.task__name) {
 		background-size: 100% 2px;
 	}
 

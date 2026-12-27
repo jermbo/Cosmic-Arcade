@@ -33,11 +33,12 @@ export const originOf = (link: HTMLAnchorElement): Origin => ({ href: link.getAt
 /** The same link can be on a page twice, so this takes the one closest to where it was. */
 export function findRow({ href, top }: Origin): HTMLElement | undefined {
 	const distance = (link: Element) => Math.abs(link.getBoundingClientRect().top - top);
-	const [link] = [...document.querySelectorAll<HTMLAnchorElement>(`a[href="${href}"]`)].sort((a, b) => distance(a) - distance(b));
-	return link && isOnScreen(link) ? rowOf(link) : undefined;
+	const links = [...document.querySelectorAll<HTMLAnchorElement>(`a[href="${href}"]`)].filter(isOnScreen);
+	const [link] = links.sort((a, b) => distance(a) - distance(b));
+	return link && rowOf(link);
 }
 
 export function isOnScreen(element: Element): boolean {
 	const box = element.getBoundingClientRect();
-	return box.height > 0 && box.bottom > 0 && box.top < window.innerHeight;
+	return box.height > 0 && box.bottom > 0 && box.top < window.innerHeight && box.right > 0 && box.left < window.innerWidth;
 }

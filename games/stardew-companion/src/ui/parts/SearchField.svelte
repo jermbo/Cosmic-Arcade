@@ -19,13 +19,15 @@
 </script>
 
 <!-- It sits at the bottom of the screen, where a thumb can reach it. -->
-<form class="search-field" role="search" onsubmit={(event) => { event.preventDefault(); input?.blur(); }}>
-	<span class="search-field__icon"><PixelIcon name="search" /></span>
-	<input class="field search-field__input" type="search" bind:this={input} bind:value oninput={type} aria-label={label} placeholder={label} autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" />
-	{#if value}
-		<button class="search-field__clear" type="button" onclick={clear} aria-label="Clear">×</button>
-	{/if}
-</form>
+<search>
+	<form class="search-field" onsubmit={(event) => { event.preventDefault(); input?.blur(); }}>
+		<span class="search-field__icon"><PixelIcon name="search" /></span>
+		<input class="field search-field__input" type="search" bind:this={input} bind:value oninput={type} aria-label={label} placeholder={label} autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" />
+		{#if value}
+			<button class="search-field__clear" type="button" onclick={clear} aria-label="Clear">×</button>
+		{/if}
+	</form>
+</search>
 
 <style>
 	.search-field {

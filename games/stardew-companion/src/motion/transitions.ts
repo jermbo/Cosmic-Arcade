@@ -7,13 +7,13 @@
 import { flushSync } from 'svelte';
 import { wantsLessMotion } from './less-motion.ts';
 import { isOnScreen } from './origin.ts';
-import { spreadLight } from './pixel-light.ts';
 
 /**
  * Pages: open (a row grows into its page), back (the page becomes that row again), left and right (the tabs).
- * Parts: glide (rows go to their new place), next and previous (a tab inside a page), later and earlier (the calendar turns a page). The whole screen: light.
+ * Parts: glide (rows go to their new place), later and earlier (another season). The whole screen: light.
+ * moves.css knows the move by its type: `:active-view-transition-type(open)`.
  */
-export type Move = 'open' | 'back' | 'left' | 'right' | 'glide' | 'next' | 'previous' | 'later' | 'earlier' | 'light';
+export type Move = 'open' | 'back' | 'left' | 'right' | 'glide' | 'later' | 'earlier' | 'light';
 
 export type MoveOptions = {
 	/** The row that grows into the page. With "back" it is looked up when the old page is there again. */
@@ -25,8 +25,8 @@ export type MoveOptions = {
 	onEnd?: () => void;
 };
 
-const MAX_GLIDING = 24;
-const root = document.documentElement;
+// Older browsers have no types, and without them the moves make no sense. There everything changes at once.
+const canMove = 'ViewTransition' in window && 'types' in ViewTransition.prototype;
 let current: ViewTransition | null = null;
 let named: HTMLElement[] = [];
 
@@ -40,34 +40,30 @@ export function move(kind: Move, change: () => void, { findRow, settle, onStart,
 		flushSync(change);
 		settle?.();
 	};
-	if (!document.startViewTransition || wantsLessMotion() || document.hidden) {
+	if (!canMove || wantsLessMotion() || document.hidden) {
 		update();
 		onStart?.();
 		onEnd?.();
 		return;
 	}
 
-	root.dataset.move = kind;
 	nameParts(kind, 'before', findRow);
-	const transition = document.startViewTransition(() => {
-		update();
-		nameParts(kind, 'after', findRow);
+	const transition = document.startViewTransition({
+		types: [kind],
+		update() {
+			update();
+			nameParts(kind, 'after', findRow);
+		},
 	});
 	current = transition;
-	transition.ready
-		.then(() => {
-			if (kind === 'light') spreadLight();
-			onStart?.();
-		})
-		// A newer move stopped this one. That is fine: the change itself is always made.
-		.catch(() => onStart?.());
+	// A newer move can stop this one. That is fine: the change itself is always made.
+	transition.ready.catch(() => {}).then(() => onStart?.());
 	transition.finished
 		.catch(() => {})
 		.then(() => {
 			if (current === transition) {
 				current = null;
 				clearNames();
-				delete root.dataset.move;
 			}
 			onEnd?.();
 		});
@@ -76,7 +72,6 @@ export function move(kind: Move, change: () => void, { findRow, settle, onStart,
 /** Two parts with the same name, one before and one after, are one thing to the browser. It carries the first to the second. */
 function nameParts(kind: Move, when: 'before' | 'after', findRow?: MoveOptions['findRow']) {
 	clearNames();
-	if (kind === 'glide') return nameRows();
 	if (kind !== 'open' && kind !== 'back') return;
 
 	const page = document.querySelector<HTMLElement>('.app__main')!;
@@ -100,17 +95,6 @@ function nameInside(part: Element | null) {
 	const name = part?.querySelector<HTMLElement>('[data-part="name"]');
 	if (picture && isOnScreen(picture)) giveName(picture, 'picture');
 	if (name && isOnScreen(name)) giveName(name, 'name');
-}
-
-function nameRows() {
-	const used = new Set<string>();
-	for (const part of document.querySelectorAll<HTMLElement>('[data-glide]')) {
-		const name = `glide-${part.dataset.glide?.replace(/[^\w-]/g, '-')}`;
-		if (used.size >= MAX_GLIDING) break;
-		if (used.has(name) || !isOnScreen(part)) continue;
-		used.add(name);
-		giveName(part, name);
-	}
 }
 
 function giveName(element: HTMLElement, name: string) {

@@ -10,7 +10,8 @@ export const view = $state({
 	shownVillagerQuery: '',
 	/** Item IDs, newest first. */
 	recent: [] as string[],
-	openBundles: [] as string[],
+	/** Which sections are open, by the id of the section. A section that you never touched is not in here. */
+	folds: {} as Record<string, boolean>,
 	stillNeeded: false,
 	bundleSeason: null as Season | null,
 	/** The open tab of the calendar, and its filters for fish. */

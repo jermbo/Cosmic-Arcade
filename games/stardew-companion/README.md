@@ -69,17 +69,28 @@ The calendar shows one season, with a tab for each question: fish, people, festi
 
 Some things are only partly in season, such as "Fall, Winter with Rain Totem". `src/core/season-notes.ts` says what each of those texts means. After new wiki data, a test fails when a text is new or changed: read it and add its meaning.
 
+## Sections that open and close
+
+`src/ui/parts/Fold.svelte` is a `<details>`, and its look is `.fold` in `src/app.css`. The browser does the keys, the screen reader words and the move. A section stays the way you left it until the app closes.
+
 ## Moves
 
-`src/motion/transitions.ts` makes the moves between pages and `moves.css` says how they look. Three rules:
+`src/motion/transitions.ts` makes the moves between pages and `moves.css` says how they look. Four rules:
 
 1. The thing you tap becomes the thing you get. A row grows into its page, and "Back" turns the page into that row again. Mark the picture and the name with `data-part` on both sides, and they travel by themselves.
 2. The page is full from the first frame. Nothing arrives empty.
-3. Nothing slow runs during a move. Other work waits for `whenStill()`.
+3. Old and new words are never on top of each other.
+4. Nothing slow runs during a move. Other work waits for `whenStill()`.
 
-A check-off is in `check-moves.ts` and the falling petals, leaves and snow are in `weather.ts`. With "reduce motion" on, everything changes at once.
+The tabs of the calendar are pages next to each other in a track that scrolls and snaps, so a swipe follows the finger. The gold line is tied to that scroll in CSS.
+
+`particles.ts` gives each petal, leaf, flake and piece of paper its own numbers, and `particles.css` moves them. A check-off is in `check-moves.ts`. With "reduce motion" on, everything changes at once.
 
 Sound and picture share two times: an item is in the air for 420 ms (`FLIGHT`, `--lands` and `ITEM_LANDS`), and a page lands after 250 ms (`PAGE_LANDS`).
+
+## HTML and CSS before JavaScript
+
+Use what the browser has: `<details>`, `popover`, `<progress>`, radio buttons, `light-dark()`, `:has()`, scroll snap. Something very new is fine when an older phone only misses the move, not the function.
 
 ## Icons
 

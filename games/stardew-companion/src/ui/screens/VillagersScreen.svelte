@@ -10,7 +10,7 @@
 <h1 class="visually-hidden">Villagers</h1>
 {#if found.length > 0}
 	<ul class="villagers grid">
-		{#each found as villager (villager.id)}<li class="panel" data-glide="villager-{villager.id}"><VillagerRow {villager} words={view.shownVillagerQuery} /></li>{/each}
+		{#each found as villager (villager.id)}<li class="villagers__card panel"><VillagerRow {villager} words={view.shownVillagerQuery} /></li>{/each}
 	</ul>
 {:else}
 	<p class="panel panel--padded">No villager has “{view.shownVillagerQuery.trim()}” in their name.</p>

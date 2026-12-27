@@ -4,32 +4,34 @@
 	import type { SeasonTab } from './tabs.ts';
 
 	let { tabs, open, onpick }: { tabs: SeasonTab[]; open: SeasonTab; onpick: (tab: SeasonTab) => void } = $props();
+
+	const STEPS: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, Home: -Infinity, End: Infinity };
+
+	/** Only the open tab is a stop for the Tab key. The arrow keys go to the others. */
+	function step(event: KeyboardEvent & { currentTarget: HTMLElement }) {
+		const way = STEPS[event.key];
+		if (!way) return;
+		event.preventDefault();
+		const next = Math.min(Math.max(tabs.indexOf(open) + way, 0), tabs.length - 1);
+		onpick(tabs[next]);
+		event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[next].focus();
+	}
 </script>
 
-<!-- It stays at the top while you scroll, so the next tab is always one tap away. -->
-<div class="season-tabs" data-sound="none" role="tablist" aria-label="About this season">
+<div class="season-tabs" data-sound="none" role="tablist" aria-label="About this season" tabindex="-1" onkeydown={step} style:--count={tabs.length} style:--place={tabs.indexOf(open)}>
 	{#each tabs as tab (tab)}
-		<button class="season-tabs__tab" type="button" role="tab" id="season-tab-{tab}" aria-controls="season-view" aria-selected={tab === open} onclick={() => tab !== open && onpick(tab)}>
+		<button class="season-tabs__tab" type="button" role="tab" id="season-tab-{tab}" aria-controls="season-{tab}" aria-selected={tab === open} tabindex={tab === open ? 0 : -1} onclick={() => onpick(tab)}>
 			<PixelIcon name={TAB_LOOK[tab].icon} size={24} />{TAB_LOOK[tab].label}
 		</button>
 	{/each}
+	<span class="season-tabs__line" role="presentation"></span>
 </div>
 
 <style>
 	.season-tabs {
-		position: sticky;
-		z-index: 2;
-		top: var(--pixel);
+		position: relative;
 		display: grid;
-		grid-auto-flow: column;
-		grid-auto-columns: 1fr;
-		margin-inline: var(--pixel);
-		background: var(--panel-low);
-		box-shadow:
-			0 calc(-1 * var(--pixel)) var(--stroke),
-			0 var(--pixel) var(--stroke),
-			calc(-1 * var(--pixel)) 0 var(--stroke),
-			var(--pixel) 0 var(--stroke);
+		grid-template-columns: repeat(var(--count), minmax(0, 1fr));
 	}
 
 	.season-tabs__tab {
@@ -37,9 +39,8 @@
 		justify-items: center;
 		align-content: center;
 		gap: 0.2rem;
-		min-width: 0;
 		min-height: 3.5rem;
-		padding: 0.4rem 0;
+		padding: 0.3rem 0 0.4rem;
 		border: 0;
 		background: none;
 		color: var(--ink-soft);
@@ -48,18 +49,42 @@
 	}
 
 	.season-tabs__tab[aria-selected='true'] {
-		background: var(--panel);
 		color: var(--ink);
-		box-shadow: inset 0 -4px var(--gold);
+	}
+
+	.season-tabs__tab:focus-visible {
+		outline-offset: calc(-1 * var(--pixel));
+	}
+
+	.season-tabs__line {
+		position: absolute;
+		inset: auto auto 0 0;
+		width: calc(100% / var(--count));
+		height: 4px;
+		background: var(--gold);
+		box-shadow: 0 -1px var(--gold-low);
+		translate: calc(var(--place) * 100%);
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
-		.season-tabs__tab :global(.pixel-icon) { transition: transform 180ms var(--land); }
-		.season-tabs__tab:active :global(.pixel-icon) { transform: translateY(3px); transition-duration: 40ms; }
-		.season-tabs__tab[aria-selected='true'] :global(.pixel-icon) { animation: 420ms var(--land) hop; }
+		.season-tabs__line { transition: translate 300ms var(--settle); }
+		.season-tabs__tab { transition: color 200ms; }
+		.season-tabs__tab :global(.pixel-icon) { transition: translate 260ms var(--land); }
+		.season-tabs__tab[aria-selected='true'] :global(.pixel-icon) { translate: 0 -2px; }
+		.season-tabs__tab:active :global(.pixel-icon) { translate: 0 3px; transition-duration: 40ms; }
 	}
 
-	@keyframes hop {
-		from { transform: translateY(6px) scale(0.8); }
+	/* The line is tied to the pages below it, so it follows your finger when you swipe. */
+	@supports (animation-timeline: --calendar) and (timeline-scope: --calendar) {
+		.season-tabs__line {
+			transition: none;
+			animation: follow linear both;
+			animation-timeline: --calendar;
+		}
+	}
+
+	@keyframes follow {
+		from { translate: 0; }
+		to { translate: calc((var(--count) - 1) * 100%); }
 	}
 </style>
