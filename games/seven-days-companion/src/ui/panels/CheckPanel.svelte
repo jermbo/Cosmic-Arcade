@@ -1,13 +1,16 @@
 <script lang="ts">
 	// Will it stand? The answer, the help, and the weak spots.
 	import { spotOf } from '../../engine/grid.ts';
+	import type { Support } from '../../engine/supports.ts';
 	import { analysis } from '../../state/analysis.svelte.ts';
 	import { store } from '../../state/designs.svelte.ts';
 	import { router } from '../../state/router.svelte.ts';
 	import { settings } from '../../state/settings.svelte.ts';
 	import { workspace } from '../../state/workspace.svelte.ts';
+	import { zombies } from '../../state/zombies.svelte.ts';
+	import Icon from '../parts/Icon.svelte';
 	import Segments from '../parts/Segments.svelte';
-	import { count, placeText } from '../words.ts';
+	import { count, numberText, placeText } from '../words.ts';
 	import { verdictOf } from '../verdict.ts';
 
 	const report = $derived(analysis.stability);
@@ -26,9 +29,9 @@
 		return `${count(report.blocks, 'block')} checked, with room to spare.`;
 	});
 
-	function show(index: number) {
-		analysis.shownSpot = index;
-		workspace.layer = spotOf(store.open.grid.size, index).z;
+	function show(support: Support) {
+		analysis.shownSupport = support;
+		workspace.layer = spotOf(store.open.grid.size, support.breaks[0]).z;
 		// On a phone the sheet covers the base.
 		if (router.sheet) router.closeSheet();
 	}
@@ -48,10 +51,10 @@
 	</div>
 	<div class="row">
 		{#if report?.falls}
-			<button class="btn btn--go" disabled={analysis.isBusy} onclick={async () => (message = await analysis.addPillars())}>Add {settings.data.materials[workspace.material].name.toLowerCase()} pillars for me</button>
+			<button class="btn btn--go" disabled={analysis.isBusy} onclick={async () => (message = await analysis.addPillars(zombies.report?.routes[0].cells ?? []))}>Add {settings.data.materials[workspace.material].name.toLowerCase()} pillars for me</button>
 		{/if}
 		{#if report?.blocks}
-			<button class="btn" disabled={analysis.isBusy} onclick={() => analysis.findWeakSpots()}>{analysis.isBusy ? 'Working…' : 'Find weak spots'}</button>
+			<button class="btn" disabled={analysis.isBusy} onclick={() => analysis.findSupports()}>{analysis.isBusy ? 'Working…' : 'How strong is it?'}</button>
 			<button class="btn" aria-pressed={workspace.showsStability} onclick={() => (workspace.showsStability = !workspace.showsStability)}>Show the colors</button>
 		{/if}
 	</div>
@@ -63,20 +66,22 @@
 			<li><i style:background="#e5352b"></i>Falls</li>
 		</ul>
 	{/if}
-	{#if analysis.weakSpots}
-		{#if analysis.weakSpots.length}
-			<p>When zombies break this one block:</p>
+	{#if analysis.supports}
+		{#if analysis.supports.length}
+			<h3>What must break near the ground</h3>
 			<ul class="spots">
-				{#each analysis.weakSpots as spot (spot.index)}
+				{#each analysis.supports as support (support.breaks.join())}
 					<li>
-						<button class="btn" aria-pressed={analysis.shownSpot === spot.index} onclick={() => show(spot.index)}>
-							<strong>{count(spot.falls, 'more falls', 'more fall')}</strong><span>{placeText(store.open.grid.size, spot.index)}</span>
+						<button class="btn spots__place" aria-pressed={analysis.shownSupport === support} onclick={() => show(support)}>
+							<strong>{count(support.breaks.length, 'block')}, {numberText(support.hitPoints)} hit points</strong><span>{count(support.fell.length, 'block falls', 'blocks fall')}. On {placeText(store.open.grid.size, support.breaks[0])}</span>
 						</button>
+						<button class="btn" disabled={analysis.isBusy} onclick={async () => (message = await analysis.wrap(support))}><Icon name="wrap" />Add plates</button>
 					</li>
 				{/each}
 			</ul>
+			<p class="mute">Plates use the material of your brush, {settings.data.materials[workspace.material].name.toLowerCase()}. A pillar with plates on four sides is five blocks strong.</p>
 		{:else}
-			<p>No single block near the ground brings anything down.</p>
+			<p>No small group of blocks near the ground brings anything down.</p>
 		{/if}
 	{/if}
 	<p class="mute">This is an estimate. The game can be stricter.</p>
@@ -131,10 +136,16 @@
 		list-style: none;
 	}
 
-	.spots .btn {
-		display: flex;
-		justify-content: space-between;
-		width: 100%;
+	.spots li {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 0.45rem;
+	}
+
+	.spots__place {
+		display: grid;
+		justify-content: start;
+		gap: 0.1rem;
 		text-align: left;
 	}
 

@@ -12,13 +12,14 @@
 	import Icon from '../parts/Icon.svelte';
 	import { count, fittingsText } from '../words.ts';
 
-	const NAMES: Record<StepKind, string> = { dig: 'dig', support: 'walls and pillars', span: 'floor or roof', hang: 'hanging blocks', fitting: 'fittings', upgrade: 'upgrade' };
+	const NAMES: Record<StepKind, string> = { dig: 'dig', support: 'walls and pillars', span: 'floor or roof', hang: 'hanging blocks', fitting: 'fittings', upgrade: 'upgrade', 'take-out': 'take out' };
 	const step = $derived(build.step);
 	const isDone = $derived(step ? build.isDone(step) : false);
 
 	function listOf(open: Step): string {
 		const { grid } = store.open;
 		if (open.kind === 'dig') return count(open.cells.length, 'block of earth', 'blocks of earth');
+		if (open.kind === 'take-out') return count(open.cells.length, 'old block');
 		const cells = open.cells.map(({ index }) => grid.cells[index]);
 		if (open.kind === 'fitting') return fittingsText(costOf(cells, settings.data).fittings);
 		const amounts = new Map<string, { amount: number; one: string; many: string }>();
@@ -41,6 +42,7 @@
 		hang: 'They hang from the blocks above. Start with the 1s.',
 		fitting: 'Any order is fine.',
 		upgrade: 'The blocks are there already. Any order is fine.',
+		'take-out': 'These are not in the new base. Take them out last.',
 	};
 </script>
 
@@ -48,7 +50,7 @@
 	<div class="step__bar" role="progressbar" aria-label="Part of the build that is done" aria-valuenow={Math.round(build.progress * 100)} aria-valuemin="0" aria-valuemax="100"><i style:transform="scaleX({build.progress})"></i></div>
 	{#if !step}
 		<h2>{analysis.guide ? 'Nothing to build yet' : 'Planning the steps…'}</h2>
-		{#if analysis.guide}<p>Draw a base in Design first.</p>{/if}
+		{#if analysis.guide}<p>{analysis.guideStart ? `Day ${store.open.day} is the same as day ${store.dayBefore?.day}. Change it in Design first.` : 'Draw a base in Design first.'}</p>{/if}
 	{:else}
 		<div>
 			<p class="step__count">Step {build.at + 1} of {build.steps.length}{#if build.isFinished}{'. '}All done!{/if}</p>

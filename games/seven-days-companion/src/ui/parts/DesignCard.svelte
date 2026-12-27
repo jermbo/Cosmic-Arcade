@@ -1,24 +1,28 @@
 <script lang="ts">
-	// One saved design with its picture and the numbers to compare.
+	// One saved base with the picture and the numbers of its last day.
 	import { addUp } from '../../engine/cost.ts';
+	import { standOf } from '../../engine/save.ts';
 	import type { Design } from '../../engine/save.ts';
 	import { store } from '../../state/designs.svelte.ts';
+	import type { Line } from '../../state/designs.svelte.ts';
 	import { settings } from '../../state/settings.svelte.ts';
 	import type { Summary } from '../../worker/jobs.ts';
 	import { count, numberText } from '../words.ts';
 	import DesignPicture from './DesignPicture.svelte';
 
 	interface Props {
-		design: Design;
+		line: Line;
+		/** About the last day. */
 		summary?: Summary;
 		isOpen: boolean;
-		open: () => void;
+		open: (design: Design) => void;
 	}
-	const { design, summary, isOpen, open }: Props = $props();
+	const { line, summary, isOpen, open }: Props = $props();
+	const last = $derived(line.days.at(-1)!);
 	let isDeleting = $state(false);
 
 	function remove() {
-		if (isDeleting) store.remove(design);
+		if (isDeleting) store.removeLine(line);
 		else isDeleting = true;
 	}
 
@@ -31,14 +35,17 @@
 	function routeText({ route }: Summary): string {
 		if (!route) return 'not set';
 		if (!route.arrives) return 'no way in';
-		return route.breaks ? `breaks ${route.breaks}` : 'open';
+		return route.breaks ? `breaks ${route.breaks}` : count(route.steps, 'step');
 	}
 </script>
 
 <li class={['card', isOpen && 'card--open']}>
-	<button class="card__picture" onclick={open} aria-label="Open {design.name}"><DesignPicture {design} /></button>
+	<button class="card__picture" onclick={() => open(last)} aria-label="Open {line.name}, day {last.day}"><DesignPicture grid={last.grid} stand={standOf(last)} /></button>
 	<div class="card__body">
-		<h3>{design.name}</h3>
+		<h3>{line.name}</h3>
+		<div class="row">
+			{#each line.days as design (design.id)}<button class="btn" aria-pressed={design.id === store.open.id} onclick={() => open(design)}>Day {design.day}</button>{/each}
+		</div>
 		{#if summary}
 			<dl>
 				<div><dt>Stands</dt><dd class={summary.falls ? 'is-danger' : summary.close ? 'is-warn' : 'is-safe'}>{standsText(summary)}</dd></div>
@@ -53,8 +60,7 @@
 			<p class="mute">Checking…</p>
 		{/if}
 		<div class="row">
-			<button class="btn btn--go" onclick={open}>Open</button>
-			<button class="btn" onclick={() => store.duplicate(design)}>Duplicate</button>
+			<button class="btn" onclick={() => store.duplicate(line)}>Duplicate</button>
 			<button class="btn" onclick={remove}>{isDeleting ? 'Yes, delete' : 'Delete'}</button>
 		</div>
 	</div>

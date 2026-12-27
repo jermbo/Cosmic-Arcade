@@ -38,6 +38,11 @@
 	</table>
 	<p class="mute">When you finish a step, its materials come off what you have.</p>
 
+	{#if store.dayBefore}
+		<h3>What stands already</h3>
+		<Segments label="What stands already" value={store.open.startsEmpty ? 'nothing' : 'before'} options={[{ value: 'before', label: `My base of day ${store.dayBefore.day}` }, { value: 'nothing', label: 'Nothing' }]} choose={(value) => store.change({ startsEmpty: value === 'nothing' })} />
+	{/if}
+
 	<h3>Where you start</h3>
 	<div class="carry__grid">
 		<label>Corner

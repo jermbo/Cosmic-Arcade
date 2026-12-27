@@ -41,6 +41,31 @@
 	</button>
 {/snippet}
 
+{#snippet upgrade()}
+	<label class="brush__group brush__upgrade">
+		<span class="brush__name">Upgrade later to</span>
+		<select class="field" value={workspace.upgradeTo ?? ''} onchange={(event) => (workspace.upgradeTo = event.currentTarget.value === '' ? null : Number(event.currentTarget.value))}>
+			<option value="">No upgrade</option>
+			{#each materials as material, position (material.name)}
+				{#if position > workspace.material}<option value={position}>{material.name}</option>{/if}
+			{/each}
+		</select>
+	</label>
+{/snippet}
+
+{#snippet how()}
+	<div class="brush__group">
+		<h3 class="brush__name">How</h3>
+		<div class="row">
+			<button class="btn" onclick={() => workspace.turnRight()}><Icon name="turn" />Faces {TURN_NAMES[workspace.turn]}</button>
+			<Stepper label="Height" value={workspace.height} less={() => (workspace.height -= 1)} more={() => (workspace.height += 1)} canLess={workspace.height > 1} canMore={workspace.height < 16} />
+			<button class="btn" aria-pressed={workspace.mirrorX} onclick={() => (workspace.mirrorX = !workspace.mirrorX)} title="Mirror left-right" aria-label="Mirror left-right"><Icon name="mirror-x" />{#if !isStrip}Mirror left-right{/if}</button>
+			<button class="btn" aria-pressed={workspace.mirrorY} onclick={() => (workspace.mirrorY = !workspace.mirrorY)} title="Mirror front-back" aria-label="Mirror front-back"><Icon name="mirror-y" />{#if !isStrip}Mirror front-back{/if}</button>
+		</div>
+	</div>
+{/snippet}
+
+<!-- In the strip, the wide groups go in an order that fills two rows. -->
 <div class={['brush', isStrip && 'brush--strip']}>
 	<div class="brush__group">
 		<h3 class="brush__name">Material</h3>
@@ -56,15 +81,7 @@
 		</div>
 	</div>
 
-	<label class="brush__group brush__upgrade">
-		<span class="brush__name">Upgrade later to</span>
-		<select class="field" value={workspace.upgradeTo ?? ''} onchange={(event) => (workspace.upgradeTo = event.currentTarget.value === '' ? null : Number(event.currentTarget.value))}>
-			<option value="">No upgrade</option>
-			{#each materials as material, position (material.name)}
-				{#if position > workspace.material}<option value={position}>{material.name}</option>{/if}
-			{/each}
-		</select>
-	</label>
+	{#if isStrip}{@render how()}{:else}{@render upgrade()}{/if}
 
 	<div class="brush__group">
 		<h3 class="brush__name">Shape</h3>
@@ -89,15 +106,7 @@
 		</div>
 	{/each}
 
-	<div class="brush__group">
-		<h3 class="brush__name">How</h3>
-		<div class="row">
-			<button class="btn" onclick={() => workspace.turnRight()}><Icon name="turn" />Faces {TURN_NAMES[workspace.turn]}</button>
-			<Stepper label="Height" value={workspace.height} less={() => (workspace.height -= 1)} more={() => (workspace.height += 1)} canLess={workspace.height > 1} canMore={workspace.height < 16} />
-			<button class="btn" aria-pressed={workspace.mirrorX} onclick={() => (workspace.mirrorX = !workspace.mirrorX)} title="Mirror left-right" aria-label="Mirror left-right"><Icon name="mirror-x" />{#if !isStrip}Mirror left-right{/if}</button>
-			<button class="btn" aria-pressed={workspace.mirrorY} onclick={() => (workspace.mirrorY = !workspace.mirrorY)} title="Mirror front-back" aria-label="Mirror front-back"><Icon name="mirror-y" />{#if !isStrip}Mirror front-back{/if}</button>
-		</div>
-	</div>
+	{#if isStrip}{@render upgrade()}{:else}{@render how()}{/if}
 </div>
 
 <style>

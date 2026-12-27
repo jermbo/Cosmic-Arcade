@@ -10,6 +10,7 @@ export interface Palette {
 	close: string;
 	falls: string;
 	route: string;
+	blindRoute: string;
 	otherRoute: string;
 	newRoute: string;
 	landing: string;
@@ -30,6 +31,7 @@ const DAY: Palette = {
 	close: '#f5b915',
 	falls: '#e5352b',
 	route: '#e5352b',
+	blindRoute: '#b98a86',
 	otherRoute: '#8a6fd1',
 	newRoute: '#1b7fd4',
 	landing: '#e5352b',
@@ -58,6 +60,7 @@ const HORDE: Palette = {
 	earth: '#6e4636',
 	hole: '#1f0b0f',
 	route: '#d9ff45',
+	blindRoute: '#8d7b6a',
 	otherRoute: '#ff9d5c',
 	newRoute: '#66d4ff',
 	landing: '#ff6a4d',

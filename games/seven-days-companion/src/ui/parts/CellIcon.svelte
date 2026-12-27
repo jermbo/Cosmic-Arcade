@@ -1,7 +1,7 @@
 <script lang="ts">
 	// A block or fitting as it looks on the plan.
-	import { FITTINGS } from '../../config/blocks.ts';
-	import { fittingOf, isBlock, isThing, lastMaterial } from '../../engine/cell.ts';
+	import { FITTINGS, PLATE } from '../../config/blocks.ts';
+	import { fittingOf, isBlock, isThing, lastMaterial, shapeOf } from '../../engine/cell.ts';
 	import { drawSymbol } from '../../map/symbols.ts';
 	import { settings } from '../../state/settings.svelte.ts';
 
@@ -16,7 +16,8 @@
 		canvas.width = canvas.height = size * ratio;
 		context.scale(ratio, ratio);
 		context.fillStyle = !isThing(cell) ? EARTH : isBlock(cell) ? settings.data.materials[lastMaterial(cell)].color : FITTINGS[fittingOf(cell)].color;
-		context.fillRect(0, 0, size, size);
+		// A plate is only as thick as it looks on the plan.
+		context.fillRect(0, 0, size, isBlock(cell) && shapeOf(cell) === PLATE ? size * 0.3 : size);
 		if (isThing(cell)) drawSymbol(context, cell, 0, 0, size, 0);
 	});
 </script>

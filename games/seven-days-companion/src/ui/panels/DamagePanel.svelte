@@ -60,10 +60,10 @@
 		<p><strong>To repair:</strong> {materialsText(repair.first, settings.data) || 'nothing to gather'}.</p>
 	{/if}
 	<div class="row">
-		<button class="btn btn--go" disabled={store.open.spot === null || zombies.isSearching} onclick={() => zombies.runHorde()}><Icon name="play" />Let the horde in</button>
+		<button class="btn btn--go" disabled={store.stand === null || zombies.isSearching} onclick={() => zombies.runHorde()}><Icon name="play" />Let the horde in</button>
 		{#if lost.length}<button class="btn" onclick={() => zombies.repair()}><Icon name="repair" />Repair all</button>{/if}
 	</div>
-	{#if store.open.spot === null}<p class="is-warn">First choose where you stand, in Routes.</p>{/if}
+	{#if store.stand === null}<p class="is-warn">First choose where you stand, in Spots.</p>{/if}
 	<p class="mute">Tap a block to break it yourself. “Let the horde in” breaks the blocks that zombies are most likely to hit, one at a time. Your saved base does not change.</p>
 </section>
 

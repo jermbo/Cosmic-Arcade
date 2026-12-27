@@ -11,7 +11,8 @@ import { countThings, gridAfter, planGuide } from '../src/engine/guide.ts';
 import { makeIdea } from '../src/engine/ideas.ts';
 import { addPillars } from '../src/engine/pillars.ts';
 import { newDesign, readDesign, readSettings, writeDesign } from '../src/engine/save.ts';
-import { breakBlocks, checkStability, findFalling, findWeakSpots, HOLD } from '../src/engine/stability.ts';
+import { checkStability, findFalling, HOLD } from '../src/engine/stability.ts';
+import { findSupports } from '../src/engine/supports.ts';
 
 const data = DEFAULT_DATA;
 
@@ -71,15 +72,14 @@ test('"Add pillars for me" makes a wide platform stand', () => {
 	assert.ok(fixed.pillars < 30, `${fixed.pillars} pillars`);
 });
 
-test('a weak spot is the one pillar under an arm', () => {
+test('the worst support is the one pillar under an arm', () => {
 	const grid = newGrid(21);
 	for (let z = 0; z < 6; z++) put(grid, 10, 10, z, block(2));
 	for (let x = 11; x < 15; x++) put(grid, x, 10, 5, block(2));
-	const [worst] = findWeakSpots(grid, 'first', data);
-	assert.equal(worst.index, indexOf(21, 10, 10, GROUND));
-	assert.equal(worst.falls, 9);
-	const { fell } = breakBlocks(grid, [worst.index], 'first', data);
-	assert.equal(fell.length, 9);
+	const [worst] = findSupports(grid, 'first', data);
+	assert.deepEqual(worst.breaks, [indexOf(21, 10, 10, GROUND)]);
+	assert.equal(worst.fell.length, 9);
+	assert.equal(worst.hitPoints, 5000);
 });
 
 test('costs match a base counted by hand', () => {
@@ -99,7 +99,7 @@ test('a saved design opens with the same grid, and wrong text is refused', () =>
 	const { grid } = makeIdea({ type: 'combo', plan: 'cross', storeys: 2, roof: 'step', way: 'corner', fall: 14, material: 2 }, data);
 	grid.cells[3] = DUG;
 	assert.deepEqual(readCode(writeCode(grid)), grid);
-	const design = { ...newDesign('a', '<b>Fort</b>', grid), spot: 500, marks: new Set([1, 2_000_003]) };
+	const design = { ...newDesign('a', '<b>Fort</b>', grid), line: 'b', day: 21, spots: [{ name: '<i>Roof</i>', index: 500 }, { name: 'Door', index: 12 }], spotAt: 1, marks: new Set([1, 2_000_003]) };
 	assert.deepEqual(readDesign(writeDesign(design)), design);
 	const code = writeCode(grid);
 	for (const bad of ['', '1.31.', '1.99.0-9', code.slice(0, -4), `${code}_0`, code.replace('1.31', '1.41'), '1.21.zzzz-z', 'x'.repeat(50)]) assert.equal(readCode(bad), null, bad.slice(0, 20));

@@ -12,7 +12,7 @@ tags:
 
 Seven Days Companion (`games/seven-days-companion`) is a base planner for the game 7 Days to Die. It has two jobs: to try possible layouts, and to be something to look at while the player builds in the game. Version 1 must show if this is a good idea. Parts that do not help with that come later.
 
-All parts in the table below are built as version 0.1.0, for one play-test of the owner ([D9](decision-log.md#d9-build-all-parts-for-one-test)). The [spec](spec.md) holds the full scope. The [pathing page](pathing.md) tells how the zombie routes work. The [decision log](decision-log.md) records what the owner decided.
+The first version, 0.1.0, had all parts for one play-test of the owner ([D9](decision-log.md#d9-build-all-parts-for-one-test)). Version 0.2.0 adds what the owner missed in that test: a maze tool, combat spots, plates, a base that grows over time, and eight samples. After that came five bases that each grow over five hordes ([D16](decision-log.md#d16-five-bases-over-five-hordes)). The [spec](spec.md) holds the full scope. The [pathing page](pathing.md) tells how the zombie routes work. The [decision log](decision-log.md) records what the owner decided.
 
 ## Goals
 
@@ -29,11 +29,14 @@ The first plan had one release for each part. The owner chose to test them all t
 | Part | What the player gets |
 | ---- | -------------------- |
 | Design | A large plot, below ground, draw tools, select and copy, saved parts, build stages |
-| Check | Stability, pillars, weak spots, cost |
-| Zombies | Routes, falls, breaks, and a comparison when a block changes |
+| Maze | Tap a path from point to point, with ramps, sides and pillars, and see the route at once |
+| Check | Stability, pillars, how much must break before something falls, plates, cost |
+| Zombies | Routes, falls, breaks, the shortcut through a wall, and a comparison when a block changes |
+| Spots | More than one place to fight from, side by side, and a look from each one |
+| Over time | One design for each horde day, with only the new work and the new cost |
 | Damage | Break blocks and watch what falls, repair cost, traps and power |
 | Build | The guide, the start corner, trips, stock |
-| Bases | Idea generator, and all designs side by side |
+| Bases | 13 samples, the idea generator, and all designs side by side |
 | Offline | Install, and use with no network |
 
 ## Later

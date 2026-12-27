@@ -1,5 +1,6 @@
 <script lang="ts">
 	// What the zombies do: the route, what they break, where they fall, and "what if".
+	import { spotOf } from '../../engine/grid.ts';
 	import { SIDE_NAMES } from '../../engine/routes.ts';
 	import type { Route, Side } from '../../engine/routes.ts';
 	import { isBlock, materialOf } from '../../engine/cell.ts';
@@ -7,11 +8,22 @@
 	import { settings } from '../../state/settings.svelte.ts';
 	import { workspace } from '../../state/workspace.svelte.ts';
 	import { zombies } from '../../state/zombies.svelte.ts';
+	import { router } from '../../state/router.svelte.ts';
+	import { spareText, trapsText } from '../route-lines.ts';
 	import { count, numberText } from '../words.ts';
 
 	const report = $derived(zombies.report);
 	const main = $derived(report?.routes[0] ?? null);
 	const longest = $derived(report?.falls[0] ?? null);
+
+	const shortcut = $derived(report?.shortcut ?? null);
+	const traps = $derived(main ? trapsText(store.open.grid, main.cells, settings.data) : '');
+
+	function showWall() {
+		zombies.showsShortcut = !zombies.showsShortcut;
+		if (shortcut) workspace.layer = spotOf(store.open.grid.size, shortcut.breaks[0]).z;
+		if (router.sheet) router.closeSheet();
+	}
 
 	const breaksText = (route: Route): string => {
 		if (!route.breaks.length) return 'breaks nothing';
@@ -38,22 +50,30 @@
 		const before = main;
 		const after = zombies.changedReport?.routes[0];
 		if (!zombies.changes.size || !before || !after) return null;
-		const difference = Math.round(after.cost - before.cost);
+		const difference = after.cells.length - before.cells.length;
 		if (!after.arrives) return 'With your change, zombies cannot get to you.';
 		if (!before.arrives) return 'With your change, zombies can get to you.';
-		return `With your change, the route costs ${numberText(after.cost)}${difference ? `, ${numberText(Math.abs(difference))} ${difference > 0 ? 'more' : 'less'}` : ', the same as before'}. It ${breaksText(after)}.`;
+		return `With your change, the route has ${count(after.cells.length - 1, 'step')}${difference ? `, ${numberText(Math.abs(difference))} ${difference > 0 ? 'more' : 'less'}` : ', the same as before'}. It ${breaksText(after)}.`;
 	});
 </script>
 
 <section class="stack">
-	{#if store.open.spot === null}
+	{#if store.stand === null}
 		<p class="routes__lead">Where do you stand on horde night?</p>
-		<p>Choose “I stand here”, then tap a place on the base.</p>
+		<p>Choose a spot first. The zombies walk to it.</p>
 	{:else if main}
 		<div aria-live="polite">
 			<p class="routes__lead">{main.arrives ? `They come from the ${SIDE_NAMES[main.side].toLowerCase()}` : 'They cannot get to you'}</p>
 			<p>{main.arrives ? `${numberText(main.cells.length - 1)} steps. The route ${breaksText(main)}.` : 'The route ends at the closest place they reach.'}</p>
 		</div>
+		{#if shortcut}
+			<div class="routes__change">
+				<p class="routes__spare">{spareText(shortcut.spare)}</p>
+				<p>You can make the way about that much longer. After that, it is cheaper to {breaksText({ ...main, breaks: shortcut.breaks }).replace('breaks', 'break')}. A stronger wall gives you more steps.</p>
+				<button class="btn" aria-pressed={zombies.showsShortcut} onclick={showWall}>{zombies.showsShortcut ? 'Hide this wall' : 'Show this wall'}</button>
+			</div>
+		{/if}
+		{#if traps}<p><strong>Traps on the way:</strong> {traps}.</p>{/if}
 		{#if change}
 			<div class="routes__change">
 				<p>{change}</p>
@@ -71,10 +91,10 @@
 				{#if report?.wayBack?.arrives}<div><dt>Way back up</dt><dd>{count(report.wayBack.cells.length - 1, 'step')}</dd></div>{/if}
 			{/if}
 			{#each report?.routes ?? [] as route (route.side)}
-				<div><dt>From the {SIDE_NAMES[route.side].toLowerCase()}</dt><dd>{route.arrives ? `costs ${numberText(route.cost)}` : 'no way'}</dd></div>
+				<div><dt>From the {SIDE_NAMES[route.side].toLowerCase()}</dt><dd>{route.arrives ? count(route.cells.length - 1, 'step') : 'no way'}</dd></div>
 			{/each}
 			{#each report?.others ?? [] as other, position (position)}
-				<div><dt>Other route {position + 1}</dt><dd>costs {numberText(other.cost)}</dd></div>
+				<div><dt>Other route {position + 1}</dt><dd>{count(other.cells.length - 1, 'step')}</dd></div>
 			{/each}
 		</dl>
 	{:else}
@@ -94,6 +114,7 @@
 		<li><i class="key__other"></i>Other routes</li>
 		<li><i class="key__fall"></i>Falls and the way back</li>
 		<li><i class="key__new"></i>With your change</li>
+		<li><i class="key__wall"></i>The way through the wall</li>
 	</ul>
 	<p class="mute">This is a rough estimate. Most of its numbers are not confirmed. You can change them in Settings.</p>
 </section>
@@ -169,6 +190,15 @@
 	.key__fall {
 		color: #ff6a4d;
 		border-top-style: dotted !important;
+	}
+
+	.routes__spare {
+		font: 700 1.4rem/1.05 var(--head);
+	}
+
+	.key__wall {
+		color: #f5b915;
+		border-top-style: dashed !important;
 	}
 
 	.key__new {

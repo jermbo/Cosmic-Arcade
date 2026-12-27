@@ -24,7 +24,7 @@ Player guides describe the game this way (see [Sources](#sources)). We found no 
 
 ## What the player can do
 
-1. Put a **player spot** on the grid: the place where they stand on horde night. A design can have more than one, to compare them.
+1. Put a **player spot** on the grid: the place where they stand on horde night. A design can have up to 6, to compare them.
 2. Choose the **sides** that the horde comes from: one side, or all four.
 3. See the **main route** in 2D and in 3D, with a direction and its cost.
 4. See the **other routes** that are almost as cheap. A small change can make one of these the main route.
@@ -37,6 +37,22 @@ Player guides describe the game this way (see [Sources](#sources)). We found no 
    - A second route costs almost the same as the main one.
    - A zombie that falls lands near a pillar that holds the base.
    - There is no way back from the landing place.
+10. **Draw a path** from point to point, and see the new route before it is built.
+11. See the **shortcut**: the cheapest way that breaks a wall, and how many steps are left before zombies take it.
+12. See the **traps** on the route.
+13. **Watch** a zombie walk the route.
+
+## The shortcut
+
+A maze can get too long. Then it is cheaper to break a wall than to walk. The planner looks for two routes: the cheapest open one, and the cheapest one that breaks at least one block. The difference is the number of steps "to spare". A block counts only when it skips at least 4 steps of the open route. The low wall beside the player skips nothing, so it is not a shortcut.
+
+**Example:** the open route costs 46. The way through a wall costs 62. The player has 16 steps to spare. A path that is 20 steps longer sends the zombies through the wall. A stronger wall gives more steps.
+
+The costs of the walls are rough guesses (see [The numbers](#the-numbers)), so the steps to spare are a guess too.
+
+## What a spot sees
+
+The planner draws a line from the eyes of the player, 1.6 blocks above the floor, to each step of the route. A full block, a door or a plate in the way stops the line. Bars do not. The reach of a club is 3 blocks. It is not confirmed, and the player can change it.
 
 ## How the estimate works
 

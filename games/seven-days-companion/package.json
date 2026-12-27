@@ -1,10 +1,10 @@
 {
 	"name": "seven-days-companion",
 	"private": true,
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"type": "module",
 	"scripts": {
-		"dev": "vite --host --port 4029",
+		"dev": "vite --open --host --port 4029",
 		"build": "npm test && npm run check && vite build",
 		"preview": "vite preview",
 		"check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json",

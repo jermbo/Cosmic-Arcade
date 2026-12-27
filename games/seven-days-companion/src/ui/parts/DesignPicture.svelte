@@ -1,17 +1,17 @@
 <script lang="ts">
-	// The small 3D picture of a saved design. It is drawn after the page is there, so the list opens at once.
-	import type { Design } from '../../engine/save.ts';
+	// The small 3D picture of a base. It is drawn after the page is there, so the list opens at once.
+	import type { Grid } from '../../engine/grid.ts';
 	import { thumbnailOf } from '../../scene/thumbnails.ts';
 	import { settings } from '../../state/settings.svelte.ts';
 
-	const { design }: { design: Design } = $props();
+	const { grid, stand }: { grid: Grid; stand: number | null } = $props();
 	let source = $state('');
 
 	$effect(() => {
-		const shown = design;
+		const [shown, player] = [grid, stand];
 		const timer = setTimeout(() => {
 			try {
-				source = thumbnailOf(shown, settings.data);
+				source = thumbnailOf(shown, player, settings.data);
 			} catch {
 				// A browser with no 3D shows the card without a picture.
 			}
@@ -24,6 +24,7 @@
 
 <style>
 	.picture {
+		min-height: 100%;
 		aspect-ratio: 48 / 34;
 	}
 

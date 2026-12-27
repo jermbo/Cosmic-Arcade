@@ -1,27 +1,39 @@
-// The Zombies screen: routes, "what if" changes, and horde damage.
+// What the zombies do: the route, the places to fight from, "what if" changes, and horde damage.
+// The Design screen shows the route too, while the player draws a path.
 import { airAt, copyGrid } from '../engine/grid.ts';
 import type { Grid } from '../engine/grid.ts';
 import { block } from '../engine/cell.ts';
 import type { HordeReport } from '../engine/horde.ts';
-import type { RouteReport, Side } from '../engine/routes.ts';
+import type { Route, RouteReport, Side } from '../engine/routes.ts';
+import { MAX_SPOTS } from '../engine/save.ts';
+import type { CombatSpot } from '../engine/save.ts';
+import type { SpotReport } from '../engine/spots.ts';
 import { ask } from '../worker/client.ts';
 import { store } from './designs.svelte.ts';
+import { pathing } from './pathing.svelte.ts';
 import { router } from './router.svelte.ts';
 import { settings } from './settings.svelte.ts';
+import { walker } from './walker.svelte.ts';
 import { workspace } from './workspace.svelte.ts';
 
-export type ZombieMode = 'routes' | 'damage';
+export type ZombieMode = 'routes' | 'spots' | 'damage';
 /** What a tap on the base does. */
-export type RouteTool = 'look' | 'spot' | 'take-out' | 'add';
+export type ZombieTool = 'look' | 'new-spot' | 'move-spot' | 'take-out' | 'add';
 
 let mode = $state<ZombieMode>('routes');
-let tool = $state<RouteTool>('look');
+let tool = $state<ZombieTool>('look');
 let report = $state.raw<RouteReport | null>(null);
 let isSearching = $state(false);
 let lastSearch = 0;
 /** Cells that "what if" changed, and what they become. */
 let changes = $state.raw<ReadonlyMap<number, number>>(new Map());
 let changedReport = $state.raw<RouteReport | null>(null);
+let showsShortcut = $state(false);
+
+/** One for each spot, in the same order. */
+let spotReports = $state.raw<(SpotReport | null)[]>([]);
+/** The player looks at the base with their own eyes, from the spot. */
+let isLooking = $state(false);
 
 /** Cells the player broke, or the horde run broke. */
 let broken = $state.raw<number[]>([]);
@@ -31,12 +43,21 @@ let horde = $state.raw<HordeReport | null>(null);
 /** How many hits of the horde run are shown. */
 let hitCount = $state(0);
 
+/** The base that the route is for: with the path that is not built yet, or as it is. */
+const routeGrid = $derived(router.screen === 'design' ? (pathing.preview ?? store.grid) : store.grid);
+const isRouteShown = $derived(router.screen === 'zombies' || (router.screen === 'design' && workspace.showsRoute));
+
 const changedGrid = $derived.by(() => {
-	if (!changes.size) return store.open.grid;
-	const grid = copyGrid(store.open.grid);
+	if (!changes.size) return store.grid;
+	const grid = copyGrid(store.grid);
 	for (const [index, cell] of changes) grid.cells[index] = cell;
 	return grid;
 });
+
+/** Stays the same while the open base changes. */
+const openId = $derived(store.open.id);
+
+const shownRoute = $derived<Route | null>((changedReport ?? report)?.routes[0] ?? null);
 
 function clearDamage() {
 	broken = [];
@@ -54,16 +75,24 @@ export function watchZombies() {
 		clearDamage();
 	});
 	$effect(() => {
-		if (router.screen !== 'zombies') return;
-		const { spot, sides } = store.open;
-		const { grid } = store;
-		if (spot === null) {
+		void openId;
+		pathing.clear();
+		report = null;
+		isLooking = false;
+		showsShortcut = false;
+	});
+	$effect(() => {
+		if (!isRouteShown) return;
+		const { sides } = store.open;
+		const { stand } = store;
+		const grid = routeGrid;
+		if (stand === null) {
 			report = null;
 			return;
 		}
 		isSearching = true;
 		const search = ++lastSearch;
-		void ask('routes', grid, workspace.stage, settings.data, spot, sides).then((found) => {
+		void ask('routes', grid, workspace.stage, settings.data, stand, sides).then((found) => {
 			// A newer search is on its way, so the old route stays until then.
 			if (search !== lastSearch) return;
 			isSearching = false;
@@ -71,15 +100,37 @@ export function watchZombies() {
 		});
 	});
 	$effect(() => {
-		const { spot, sides } = store.open;
+		const { stand } = store;
+		const { sides } = store.open;
 		const grid = changedGrid;
-		if (spot === null || !changes.size) {
+		if (stand === null || !changes.size) {
 			changedReport = null;
 			return;
 		}
-		void ask('whatIf', grid, workspace.stage, settings.data, spot, sides).then((found) => {
+		void ask('whatIf', grid, workspace.stage, settings.data, stand, sides).then((found) => {
 			if (grid === changedGrid) changedReport = found;
 		});
+	});
+	$effect(() => {
+		if (router.screen !== 'zombies' || mode !== 'spots') return;
+		const { spots, sides } = store.open;
+		const { grid } = store;
+		if (!spots.length) {
+			spotReports = [];
+			return;
+		}
+		void ask('spots', grid, workspace.stage, settings.data, spots.map((spot) => spot.index), sides).then((found) => {
+			if (found && spots === store.open.spots && grid === store.grid) spotReports = found;
+		});
+	});
+	$effect(() => {
+		// The walk is about one route. With another one, it stops.
+		void shownRoute;
+		void router.screen;
+		walker.stop();
+	});
+	$effect(() => {
+		if (router.screen !== 'zombies') isLooking = false;
 	});
 }
 
@@ -98,6 +149,8 @@ function withoutCells(grid: Grid, gone: number[]): Grid {
 	return next;
 }
 
+const changeSpots = (spots: CombatSpot[], spotAt: number) => store.change({ spots, spotAt: Math.max(0, Math.min(spots.length - 1, spotAt)) });
+
 export const zombies = {
 	get mode(): ZombieMode {
 		return mode;
@@ -105,15 +158,22 @@ export const zombies = {
 	set mode(next: ZombieMode) {
 		mode = next;
 		tool = 'look';
+		isLooking = false;
+		walker.stop();
 	},
-	get tool(): RouteTool {
+	get tool(): ZombieTool {
 		return tool;
 	},
-	set tool(next: RouteTool) {
+	set tool(next: ZombieTool) {
 		tool = next;
+		isLooking = false;
 	},
 	get report(): RouteReport | null {
 		return report;
+	},
+	/** The route that is on the screen: the one with the "what if" changes when there are any. */
+	get route(): Route | null {
+		return shownRoute;
 	},
 	get isSearching(): boolean {
 		return isSearching;
@@ -123,6 +183,21 @@ export const zombies = {
 	},
 	get changes(): ReadonlyMap<number, number> {
 		return changes;
+	},
+	get showsShortcut(): boolean {
+		return showsShortcut;
+	},
+	set showsShortcut(next: boolean) {
+		showsShortcut = next;
+	},
+	get spotReports(): (SpotReport | null)[] {
+		return spotReports.length === store.open.spots.length ? spotReports : [];
+	},
+	get isLooking(): boolean {
+		return isLooking;
+	},
+	set isLooking(next: boolean) {
+		isLooking = next;
 	},
 	/** The base to show: with the "what if" changes, or with the damage. */
 	get grid(): Grid {
@@ -142,9 +217,26 @@ export const zombies = {
 		return hitCount;
 	},
 
-	setSpot(index: number) {
-		store.change({ spot: index });
+	/** Starts to choose a place: the next tap on the base is a new spot. */
+	askForSpot() {
+		this.mode = 'spots';
+		tool = 'new-spot';
+	},
+	/** Puts a new spot here, or moves the open one. */
+	placeSpot(index: number) {
+		const { spots, spotAt } = store.open;
+		if (tool === 'move-spot' && spots.length) changeSpots(spots.map((spot, at) => (at === spotAt ? { ...spot, index } : spot)), spotAt);
+		else if (spots.length < MAX_SPOTS) changeSpots([...spots, { name: `Spot ${spots.length + 1}`, index }], spots.length);
 		tool = 'look';
+	},
+	standAt(at: number) {
+		if (at !== store.open.spotAt) store.change({ spotAt: at });
+	},
+	renameSpot: (at: number, name: string) => changeSpots(store.open.spots.map((spot, position) => (position === at ? { ...spot, name } : spot)), store.open.spotAt),
+	removeSpot(at: number) {
+		const { spots, spotAt } = store.open;
+		isLooking = false;
+		changeSpots(spots.filter((_, position) => position !== at), at < spotAt ? spotAt - 1 : spotAt);
 	},
 	flipSide(side: Side) {
 		const { sides } = store.open;
@@ -163,6 +255,9 @@ export const zombies = {
 	keepChanges() {
 		if (changes.size) store.edit(changedGrid);
 	},
+	watch() {
+		if (shownRoute) walker.start(shownRoute.cells.length);
+	},
 
 	async breakBlock(index: number) {
 		const grid = damaged ?? store.open.grid;
@@ -177,11 +272,12 @@ export const zombies = {
 		damaged = result.grid;
 	},
 	async runHorde() {
-		const { grid, spot, sides } = store.open;
-		if (spot === null) return;
+		const { grid, sides } = store.open;
+		const { stand } = store;
+		if (stand === null) return;
 		clearDamage();
 		isSearching = true;
-		const result = await ask('horde', grid, workspace.stage, settings.data, spot, sides);
+		const result = await ask('horde', grid, workspace.stage, settings.data, stand, sides);
 		isSearching = false;
 		if (!result || grid !== store.open.grid) return;
 		horde = result;

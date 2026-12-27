@@ -4,17 +4,24 @@ import type { Rect } from '../engine/edit.ts';
 import { indexOf, LAYERS } from '../engine/grid.ts';
 import type { Box, Grid } from '../engine/grid.ts';
 import type { Place } from '../map/map-camera.ts';
+import { wrapPillar } from '../engine/wrap.ts';
 import { store } from './designs.svelte.ts';
+import { pathing } from './pathing.svelte.ts';
 import { settings } from './settings.svelte.ts';
 import { workspace } from './workspace.svelte.ts';
 
 /** A stroke of the mouse that is not finished: the base as it will be. */
 let draft = $state.raw<Grid | null>(null);
 let last: Place | null = null;
+/** Where the mouse went down. */
+let first: Place | null = null;
 let isErasing = false;
 let hover = $state.raw<Place | null>(null);
 /** The cell that the arrow keys move. */
 let cursor = $state.raw<Place | null>(null);
+
+/** What the last tap with the plate tool did. */
+let wrapMessage = $state('');
 
 const usesArea = (): boolean => workspace.tool === 'fill' || workspace.tool === 'walls' || workspace.tool === 'select';
 
@@ -27,8 +34,10 @@ const area = $derived.by((): Rect | null => {
 	return cursor ? rectBetween(cursor, cursor) : null;
 });
 
-const ghost = $derived.by(() => {
-	const { placing } = workspace;
+/** What is planned but not there yet: a part in the hand, or a path. */
+const ghost = $derived.by((): { cells: ReadonlyMap<number, number>; area?: Rect } | null => {
+	const { placing, tool } = workspace;
+	if (tool === 'path' && pathing.plan) return { cells: pathing.plan.cells };
 	if (!placing) return null;
 	const cells = new Map<number, number>();
 	forEachPartCell(store.open.grid.size, placing.part, placing.at, (index, cell) => cells.set(index, cell));
@@ -55,10 +64,19 @@ function placesBetween(from: Place, to: Place): Place[] {
 	return Array.from({ length: steps }, (_, step) => ({ x: Math.round(from.x + ((to.x - from.x) * (step + 1)) / steps), y: Math.round(from.y + ((to.y - from.y) * (step + 1)) / steps) }));
 }
 
+function wrap(index: number) {
+	const { material, upgradeTo } = workspace;
+	const { grid, plates } = wrapPillar(store.open.grid, index, material, upgradeTo ?? material);
+	wrapMessage = plates ? `Added ${plates} plates.` : 'No room for plates here. Tap a pillar that stands free.';
+	store.edit(grid);
+}
+
 function tap(place: Place) {
 	const { tool, layer } = workspace;
 	cursor = null;
 	if (workspace.placing) workspace.centerPlacing(place.x, place.y);
+	else if (tool === 'path') pathing.tap(place);
+	else if (tool === 'wrap') wrap(indexOf(store.open.grid.size, place.x, place.y, layer));
 	else if (tool === 'pick') workspace.pickUp(store.open.grid.cells[indexOf(store.open.grid.size, place.x, place.y, layer)]);
 	else if (usesArea()) {
 		if (workspace.corner) finishArea(place);
@@ -68,6 +86,9 @@ function tap(place: Place) {
 		}
 	} else store.edit(paint(store.open.grid, [place], layer, workspace.brush, tool === 'erase'));
 }
+
+/** These tools do one thing for a press and release, with no drag. */
+const isTapTool = (): boolean => Boolean(workspace.placing) || workspace.tool === 'pick' || workspace.tool === 'wrap' || workspace.tool === 'path';
 
 export const drawing = {
 	get grid(): Grid {
@@ -83,13 +104,19 @@ export const drawing = {
 		return cursor;
 	},
 
+	get wrapMessage(): string {
+		return wrapMessage;
+	},
+
 	tap,
+	wrap,
 	hover: (place: Place | null) => (hover = place),
 
 	press(place: Place, erase: boolean) {
 		cursor = null;
 		last = place;
-		if (workspace.placing || workspace.tool === 'pick') return;
+		first = place;
+		if (isTapTool()) return;
 		if (usesArea() && !erase) {
 			// The second click of a click and click. Without a corner, this press starts the area.
 			if (!workspace.corner) {
@@ -120,7 +147,9 @@ export const drawing = {
 			return;
 		}
 		if (!end) return;
-		if (workspace.placing || workspace.tool === 'pick') {
+		if (isTapTool()) {
+			// A drag with the mouse draws the first piece of a path at once.
+			if (workspace.tool === 'path' && !pathing.points.length && first && (first.x !== end.x || first.y !== end.y)) tap(first);
 			tap(end);
 			return;
 		}

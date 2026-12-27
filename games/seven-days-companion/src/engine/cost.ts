@@ -2,6 +2,8 @@
 import { FITTINGS } from '../config/blocks.ts';
 import type { GameData } from '../config/blocks.ts';
 import { firstMaterial, fittingOf, isBlock, isFitting, lastMaterial } from './cell.ts';
+import type { Growth } from './growth.ts';
+import type { Grid } from './grid.ts';
 
 /** The amount of each thing to gather, in the order of the materials. */
 export type Materials = number[];
@@ -37,4 +39,18 @@ export function costOf(cells: Iterable<number>, data: GameData): Cost {
 	}
 	cost.fittings = cost.fittings.map((count, kind) => Math.ceil(count / FITTINGS[kind].tall));
 	return cost;
+}
+
+/** What it costs to get from the base of the last horde to this one. An upgrade pays only for the step up. */
+export function costOfGrowth(before: Grid, grid: Grid, growth: Growth, data: GameData): Cost {
+	const cost = costOf(growth.added.map((index) => grid.cells[index]), data);
+	for (const index of growth.upgraded) addBlock(cost.upgrades, lastMaterial(before.cells[index]), lastMaterial(grid.cells[index]), data);
+	return cost;
+}
+
+/** What one block costs when it gets stronger. */
+export function costOfUpgrade(from: number, to: number, data: GameData): Materials {
+	const total = noMaterials(data);
+	addBlock(total, from, to, data);
+	return total;
 }

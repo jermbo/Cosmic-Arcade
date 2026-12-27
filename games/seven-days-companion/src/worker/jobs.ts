@@ -3,34 +3,54 @@ import type { GameData } from '../config/blocks.ts';
 import type { Stage } from '../engine/cell.ts';
 import { costOf } from '../engine/cost.ts';
 import type { Cost } from '../engine/cost.ts';
-import type { Grid } from '../engine/grid.ts';
+import type { Grid, Spot } from '../engine/grid.ts';
 import { planGuide } from '../engine/guide.ts';
 import type { Guide } from '../engine/guide.ts';
 import { runHorde } from '../engine/horde.ts';
 import type { HordeReport } from '../engine/horde.ts';
 import { makeIdea } from '../engine/ideas.ts';
 import type { Idea, IdeaOptions } from '../engine/ideas.ts';
+import { cellsOfWay, isProblem, planPath, putPath } from '../engine/path.ts';
+import type { PathStyle } from '../engine/path.ts';
 import { addPillars } from '../engine/pillars.ts';
 import type { PillarResult } from '../engine/pillars.ts';
 import { findRoutes } from '../engine/routes.ts';
 import type { RouteReport, Side } from '../engine/routes.ts';
-import { breakBlocks, checkStability, findFalling, findWeakSpots } from '../engine/stability.ts';
-import type { StabilityReport, WeakSpot } from '../engine/stability.ts';
+import { buildSample } from '../engine/samples.ts';
+import type { SampleDay } from '../engine/samples.ts';
+import { reportSpot } from '../engine/spots.ts';
+import type { SpotReport } from '../engine/spots.ts';
+import { breakBlocks, checkStability, findFalling } from '../engine/stability.ts';
+import type { StabilityReport } from '../engine/stability.ts';
+import { findSupports } from '../engine/supports.ts';
+import type { Support } from '../engine/supports.ts';
 
 export interface Summary {
 	cost: Cost;
 	falls: number;
 	close: number;
-	route: { cost: number; breaks: number; arrives: boolean; drop: number } | null;
+	route: { steps: number; breaks: number; arrives: boolean; drop: number } | null;
 }
 
 export const jobs = {
 	check: (grid: Grid, stage: Stage, data: GameData): StabilityReport => checkStability(grid, stage, data),
 	/** How many blocks fall in the other build, the one that is not on the screen. */
 	fallsInOther: (grid: Grid, stage: Stage, data: GameData): number => findFalling(grid, stage, data).length,
-	weakSpots: (grid: Grid, stage: Stage, data: GameData): WeakSpot[] => findWeakSpots(grid, stage, data),
-	pillars: (grid: Grid, material: number, stage: Stage, data: GameData): PillarResult => addPillars(grid, material, stage, data),
-	guide: (grid: Grid, data: GameData, tripSize: number): Guide => planGuide(grid, data, tripSize),
+	supports: (grid: Grid, stage: Stage, data: GameData): Support[] => findSupports(grid, stage, data),
+	/** `way` are the places that zombies walk now. No pillar goes there. */
+	pillars: (grid: Grid, material: number, stage: Stage, data: GameData, way: number[]): PillarResult => addPillars(grid, material, stage, data, cellsOfWay(grid.size, way)),
+	/** Builds a path, and the pillars that it needs. */
+	path(grid: Grid, points: Spot[], style: PathStyle, stage: Stage, data: GameData, way: number[]): PillarResult | null {
+		const plan = planPath(grid, points, style);
+		if (isProblem(plan)) return null;
+		return addPillars(putPath(grid, plan), style.material, stage, data, new Set([...plan.free, ...cellsOfWay(grid.size, way)]));
+	},
+	spots(grid: Grid, stage: Stage, data: GameData, spots: number[], sides: Side[]): (SpotReport | null)[] {
+		const supports = findSupports(grid, stage, data);
+		return spots.map((spot) => reportSpot(grid, stage, data, spot, sides, supports));
+	},
+	sample: (id: string, data: GameData): SampleDay[] => buildSample(id, data),
+	guide: (grid: Grid, data: GameData, tripSize: number, before: Grid | null): Guide => planGuide(grid, data, tripSize, before),
 	routes: (grid: Grid, stage: Stage, data: GameData, spot: number, sides: Side[]): RouteReport | null => findRoutes(grid, stage, data, spot, sides),
 	/** The same search on a changed base, for "what if". It has its own name, so it never replaces the real one. */
 	whatIf: (grid: Grid, stage: Stage, data: GameData, spot: number, sides: Side[]): RouteReport | null => findRoutes(grid, stage, data, spot, sides),
@@ -45,7 +65,7 @@ export const jobs = {
 			cost: costOf(grid.cells, data),
 			falls,
 			close,
-			route: main ? { cost: main.cost, breaks: main.breaks.length, arrives: main.arrives, drop: report.falls[0]?.drop ?? 0 } : null,
+			route: main ? { steps: main.cells.length - 1, breaks: main.breaks.length, arrives: main.arrives, drop: report.falls[0]?.drop ?? 0 } : null,
 		};
 	},
 };

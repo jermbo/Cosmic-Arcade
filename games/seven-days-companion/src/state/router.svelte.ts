@@ -1,7 +1,7 @@
 // Which screen and which sheet is open. Both are in the browser history, so the back button of a phone
 // closes a sheet or goes to the last screen, and does not leave the app.
 export type Screen = 'design' | 'zombies' | 'build' | 'bases';
-export type Sheet = 'brush' | 'check' | 'cost' | 'parts' | 'routes' | 'damage' | 'carry' | 'settings' | 'name' | 'idea';
+export type Sheet = 'brush' | 'check' | 'cost' | 'parts' | 'routes' | 'damage' | 'carry' | 'settings' | 'name' | 'idea' | 'days' | 'spots';
 
 const SCREENS: Screen[] = ['design', 'zombies', 'build', 'bases'];
 

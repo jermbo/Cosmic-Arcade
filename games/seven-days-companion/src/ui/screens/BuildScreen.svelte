@@ -4,6 +4,7 @@
 	import type { Place } from '../../map/map-camera.ts';
 	import type { MapPicture } from '../../map/map-painter.ts';
 	import type { ModelPicture } from '../../scene/base-scene.ts';
+	import { analysis } from '../../state/analysis.svelte.ts';
 	import { build } from '../../state/build.svelte.ts';
 	import { store } from '../../state/designs.svelte.ts';
 	import { look } from '../../state/look.svelte.ts';
@@ -29,7 +30,7 @@
 		return { x0: Math.min(...columns), y0: Math.min(...rows), x1: Math.max(...columns), y1: Math.max(...rows) };
 	});
 	/** The base with this step in it, as it looks when the step is done. */
-	const placed = $derived(gridAfter(store.open.grid, build.steps, build.at + 1));
+	const placed = $derived(gridAfter(store.open.grid, build.steps, build.at + 1, analysis.guideStart));
 	const orders = $derived(new Map(step?.cells.map(({ index, order }) => [index, order])));
 	const done = $derived(new Set(step?.cells.filter(({ index }) => store.open.marks.has(markOf(step.kind, index))).map(({ index }) => index)));
 

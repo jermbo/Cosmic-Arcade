@@ -49,6 +49,7 @@ const SHAPE_SOLIDS: Solid[][] = [
 	[box(0, 0, 0, 1, 1, 0.5), box(0, 0, 0.5, 1, 0.5, 1)],
 	[box(0.32, 0.32, 0, 0.68, 0.68, 1)],
 	[box(0, 0, 0, 1, 1, 0.5)],
+	[box(0, 0, 0, 1, 0.14, 1)],
 ];
 
 const FITTING_SOLIDS: Record<string, Solid[]> = {

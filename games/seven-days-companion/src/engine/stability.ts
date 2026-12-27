@@ -4,7 +4,7 @@
 import type { GameData } from '../config/blocks.ts';
 import { isBlock, materialOf } from './cell.ts';
 import type { Stage } from './cell.ts';
-import { airAt, copyGrid, GROUND, isEarth, spotOf } from './grid.ts';
+import { airAt, copyGrid, isEarth } from './grid.ts';
 import type { Grid } from './grid.ts';
 
 export const HOLD = { none: 0, pillar: 1, safe: 2, close: 3, falls: 4 } as const;
@@ -206,51 +206,4 @@ export function breakBlocks(grid: Grid, broken: number[], stage: Stage, data: Ga
 		fell.push(...falling);
 	}
 	return { grid: next, fell };
-}
-
-export interface WeakSpot {
-	index: number;
-	/** How many more blocks fall when this one breaks. */
-	falls: number;
-}
-
-/** Only the blocks that a zombie on the ground can hit. */
-const REACH_LAYERS = 3;
-const MAX_CANDIDATES = 260;
-
-/** The single blocks near the ground that take the most with them. */
-export function findWeakSpots(grid: Grid, stage: Stage, data: GameData, count = 6): WeakSpot[] {
-	const before = findFalling(grid, stage, data).length;
-	const candidates = lowestBlocks(grid).filter((index) => isExposed(grid, index));
-	const step = Math.max(1, candidates.length / MAX_CANDIDATES);
-	const spots: WeakSpot[] = [];
-	for (let at = 0; at < candidates.length; at += step) {
-		const index = candidates[Math.floor(at)];
-		const next = copyGrid(grid);
-		next.cells[index] = airAt(grid.size, index);
-		const falls = findFalling(next, stage, data).length - before;
-		if (falls > 0) spots.push({ index, falls });
-	}
-	return spots.sort((a, b) => b.falls - a.falls).slice(0, count);
-}
-
-/** The lowest block of each column that a zombie on the ground can reach. */
-function lowestBlocks(grid: Grid): number[] {
-	const layer = grid.size * grid.size;
-	const lowest: number[] = [];
-	for (let column = 0; column < layer; column++) {
-		for (let z = GROUND; z < GROUND + REACH_LAYERS; z++) {
-			const index = z * layer + column;
-			if (!isBlock(grid.cells[index])) continue;
-			lowest.push(index);
-			break;
-		}
-	}
-	return lowest;
-}
-
-function isExposed(grid: Grid, index: number): boolean {
-	const { x, y } = spotOf(grid.size, index);
-	if (x === 0 || y === 0 || x === grid.size - 1 || y === grid.size - 1) return true;
-	return [index - 1, index + 1, index - grid.size, index + grid.size].some((side) => !isBlock(grid.cells[side]));
 }

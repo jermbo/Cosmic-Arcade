@@ -1,11 +1,10 @@
 // The idea generator: a base from a few choices, with pillars where it needs them.
-import { DOOR, FITTINGS, LADDER, SPIKES } from '../config/blocks.ts';
+import { DOOR, FITTINGS, LADDER, SPIKES, HALF, POLE, RAMP } from '../config/blocks.ts';
 import type { GameData } from '../config/blocks.ts';
 import { block, EMPTY, fitting } from './cell.ts';
 import { GROUND, indexOf, isInside, LAYERS, newGrid, PLOT_SIZES } from './grid.ts';
 import type { Grid } from './grid.ts';
-import { planGuide } from './guide.ts';
-import { addPillars } from './pillars.ts';
+import { makeSteady } from './steady.ts';
 import { WalkMap } from './walk.ts';
 
 export const IDEA_CHOICES = {
@@ -55,9 +54,6 @@ export function makeIdea(options: IdeaOptions, data: GameData): Idea {
 }
 
 const WOOD = 0;
-const RAMP = 1;
-const POLE = 3;
-const HALF = 4;
 /** The base is 9 blocks wide: 4 on each side of its middle. */
 const HALF_WIDTH = 4;
 const FLAT_BEFORE_CORNER = 3;
@@ -169,7 +165,7 @@ class IdeaBuilder {
 		else this.buildHouse();
 		this.buildLegs();
 		this.buildWay(way);
-		const grid = this.steady(addPillars(this.grid, material, 'first', this.data).grid);
+		const grid = makeSteady(this.grid, { material, data: this.data });
 		this.grid.cells.set(grid.cells);
 		this.furnish(way);
 		return {
@@ -177,29 +173,6 @@ class IdeaBuilder {
 			grid: this.grid,
 			spot: this.playerSpot(),
 		};
-	}
-
-	/** Adds pillars until every step of the build guide stands too, not only the finished base. */
-	private steady(grid: Grid): Grid {
-		let current = grid;
-		for (let turn = 0; turn < 6; turn++) {
-			const guide = planGuide(current, this.data, Infinity);
-			const bad = guide.steps.findIndex((step) => step.falls > 0);
-			if (bad < 0) return current;
-			current = this.supportStep(current, guide.steps.slice(0, bad + 1).flatMap((step) => step.cells.map((cell) => cell.index)));
-		}
-		return current;
-	}
-
-	private supportStep(grid: Grid, built: number[]): Grid {
-		const partial = newGrid(grid.size);
-		for (const index of built) partial.cells[index] = grid.cells[index];
-		const helped = addPillars(partial, this.options.material, 'first', this.data).grid;
-		const next = { size: grid.size, cells: grid.cells.slice() };
-		helped.cells.forEach((cell, index) => {
-			if (cell && !next.cells[index]) next.cells[index] = cell;
-		});
-		return next;
 	}
 
 	/** An outer corner of the floor plan. */

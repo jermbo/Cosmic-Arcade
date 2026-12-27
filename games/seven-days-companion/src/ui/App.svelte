@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { watchBase } from '../state/analysis.svelte.ts';
+	import { store } from '../state/designs.svelte.ts';
 	import { applyMood, look } from '../state/look.svelte.ts';
 	import { router } from '../state/router.svelte.ts';
 	import { settings } from '../state/settings.svelte.ts';
 	import { update } from '../state/update.svelte.ts';
 	import { watchZombies } from '../state/zombies.svelte.ts';
+	import DaysPanel from './panels/DaysPanel.svelte';
 	import NamePanel from './panels/NamePanel.svelte';
 	import SettingsPanel from './panels/SettingsPanel.svelte';
 	import Sheet from './parts/Sheet.svelte';
@@ -53,6 +55,8 @@
 	<Sheet title="Settings"><SettingsPanel /></Sheet>
 {:else if router.sheet === 'name'}
 	<Sheet title="This base"><NamePanel /></Sheet>
+{:else if router.sheet === 'days'}
+	<Sheet title="{store.open.name}, over time"><DaysPanel /></Sheet>
 {/if}
 
 <style>

@@ -37,6 +37,20 @@ export interface Search {
 	moveKinds: Uint8Array;
 }
 
+export interface SearchOptions {
+	/** Added to the cost of each place, to push a search away from it. */
+	extraCost?: Float32Array;
+	/** Uses only moves that break nothing. */
+	isOpenOnly?: boolean;
+	/** What it already cost to get to a start. */
+	startCosts?: ReadonlyMap<number, number>;
+	/** For a way that breaks blocks: what each place costs without breaking, and what was broken on the way to it. */
+	skip?: { openCosts: Float32Array; broken: Float32Array };
+}
+
+/** "To", its cost, how it moves, and how much of the cost is for breaking. */
+type Visit = (to: number, cost: number, kind: MoveKind, breaking: number) => void;
+
 /** The base as a zombie sees it. */
 export class WalkMap {
 	readonly grid: Grid;
@@ -115,7 +129,7 @@ export class WalkMap {
 	}
 
 	/** Calls `visit` for each move from a place. */
-	private forEachMove(feet: number, visit: (to: number, cost: number, kind: MoveKind) => void) {
+	private forEachMove(feet: number, visit: Visit) {
 		const { size } = this.grid;
 		const x = feet % size;
 		const y = Math.floor(feet / size) % size;
@@ -130,47 +144,47 @@ export class WalkMap {
 		for (const [dx, dy] of CORNERS) {
 			if (!isOnPlot(size, x + dx, y + dy)) continue;
 			const corner = feet + dy * size + dx;
-			if (this.canStand(corner) && this.isClear(feet + dx) && this.isClear(feet + dy * size)) visit(corner, DIAGONAL_COST, 'walk');
+			if (this.canStand(corner) && this.isClear(feet + dx) && this.isClear(feet + dy * size)) visit(corner, DIAGONAL_COST, 'walk', 0);
 		}
 		this.visitUpAndDown(feet, visit);
 	}
 
-	private visitSide(feet: number, side: number, roomAbove: number, visit: (to: number, cost: number, kind: MoveKind) => void) {
+	private visitSide(feet: number, side: number, roomAbove: number, visit: Visit) {
 		const breakCost = this.feetCost(side) + this.headCost(side + this.layer);
 		if (this.isHeld(side)) {
-			if (breakCost < Infinity) visit(side, STEP_COST + breakCost, 'walk');
+			if (breakCost < Infinity) visit(side, STEP_COST + breakCost, 'walk', breakCost);
 		} else if (breakCost === 0) {
 			const land = this.landing(side);
-			if (land !== null) visit(land, STEP_COST + ((feet - land) / this.layer) * FALL_COST_PER_BLOCK, 'fall');
+			if (land !== null) visit(land, STEP_COST + ((feet - land) / this.layer) * FALL_COST_PER_BLOCK, 'fall', 0);
 		}
 		const up = side + this.layer;
 		if (up >= this.bodies.length || !this.isHeld(up)) return;
 		const upCost = roomAbove + this.feetCost(up) + this.headCost(up + this.layer);
-		if (upCost < Infinity) visit(up, UP_COST + upCost, 'up');
+		if (upCost < Infinity) visit(up, UP_COST + upCost, 'up', upCost);
 	}
 
-	private visitJump(feet: number, x: number, y: number, dx: number, dy: number, visit: (to: number, cost: number, kind: MoveKind) => void) {
+	private visitJump(feet: number, x: number, y: number, dx: number, dy: number, visit: Visit) {
 		const { size } = this.grid;
 		for (let gap = 1; gap <= this.jumpGap; gap++) {
 			const over = feet + gap * (dy * size + dx);
 			if (!isOnPlot(size, x + dx * (gap + 1), y + dy * (gap + 1)) || !this.isClear(over) || this.isHeld(over)) return;
 			const to = over + dy * size + dx;
-			if (this.canStand(to)) visit(to, gap + 1 + JUMP_EXTRA_COST, 'jump');
+			if (this.canStand(to)) visit(to, gap + 1 + JUMP_EXTRA_COST, 'jump', 0);
 		}
 	}
 
-	private visitUpAndDown(feet: number, visit: (to: number, cost: number, kind: MoveKind) => void) {
+	private visitUpAndDown(feet: number, visit: Visit) {
 		const above = feet + this.layer;
 		const below = feet - this.layer;
 		if (above < this.bodies.length && this.bodies[feet] === BODY.climb && this.isHeld(above)) {
 			const cost = this.feetCost(above) + this.headCost(above + this.layer);
-			if (cost < Infinity) visit(above, CLIMB_COST + cost, 'climb');
+			if (cost < Infinity) visit(above, CLIMB_COST + cost, 'climb', cost);
 		}
 		if (below < 0) return;
-		if (this.bodies[below] === BODY.climb) visit(below, CLIMB_COST, 'climb-down');
+		if (this.bodies[below] === BODY.climb) visit(below, CLIMB_COST, 'climb-down', 0);
 		if (this.bodies[below] === BODY.closed) {
 			const land = this.landingAfterBreak(below);
-			if (land !== null) visit(land, STEP_COST + this.breakCosts[below], 'break-floor');
+			if (land !== null) visit(land, STEP_COST + this.breakCosts[below], 'break-floor', this.breakCosts[below]);
 		}
 	}
 
@@ -181,22 +195,28 @@ export class WalkMap {
 	}
 
 	/** Finds the cheapest way from any of the starts to every place, or only until it reaches the goal. */
-	search(starts: number[], goal: number | null, extraCost?: Float32Array): Search {
+	search(starts: Iterable<number>, goal: number | null, { extraCost, isOpenOnly = false, startCosts, skip }: SearchOptions = {}): Search {
 		const costs = new Float32Array(this.bodies.length).fill(Infinity);
 		const cameFrom = new Int32Array(this.bodies.length).fill(-1);
 		const moveKinds = new Uint8Array(this.bodies.length);
 		const heap = new MinHeap();
 		for (const start of starts) {
-			costs[start] = 0;
-			heap.push(start, 0);
+			costs[start] = startCosts?.get(start) ?? 0;
+			heap.push(start, costs[start]);
 		}
 		while (heap.size) {
 			const { value: feet, cost } = heap.pop();
 			if (cost > costs[feet]) continue;
 			if (feet === goal) break;
-			this.forEachMove(feet, (to, moveCost, kind) => {
+			this.forEachMove(feet, (to, moveCost, kind, breaking) => {
+				if (isOpenOnly && breaking > 0) return;
 				const total = Math.fround(cost + moveCost + (extraCost?.[to] ?? 0));
 				if (total >= costs[to]) return;
+				if (skip) {
+					const broken = skip.broken[feet] + breaking;
+					if (!skipsSteps(skip.openCosts[to], total - broken)) return;
+					skip.broken[to] = broken;
+				}
 				costs[to] = total;
 				cameFrom[to] = feet;
 				moveKinds[to] = MOVE_KINDS.indexOf(kind);
@@ -206,15 +226,41 @@ export class WalkMap {
 		return { costs, cameFrom, moveKinds };
 	}
 
+	/** The cheapest way that breaks a block to skip a part of the open way. A block that skips nothing does not count. */
+	searchBreaking(starts: number[], goal: number): { cost: number; moves: Move[] } | null {
+		const open = this.search(starts, null, { isOpenOnly: true });
+		const doors = new Map<number, { cost: number; from: number; kind: MoveKind }>();
+		const broken = new Float32Array(this.bodies.length);
+		open.costs.forEach((cost, feet) => {
+			if (cost === Infinity) return;
+			this.forEachMove(feet, (to, moveCost, kind, breaking) => {
+				const total = Math.fround(cost + moveCost);
+				if (!breaking || total >= (doors.get(to)?.cost ?? Infinity) || !skipsSteps(open.costs[to], total - breaking)) return;
+				doors.set(to, { cost: total, from: feet, kind });
+				broken[to] = breaking;
+			});
+		});
+		const inside = this.search(doors.keys(), goal, { startCosts: new Map([...doors].map(([to, { cost }]) => [to, cost])), skip: { openCosts: open.costs, broken } });
+		if (inside.costs[goal] === Infinity) return null;
+		const after = this.movesTo(inside, goal);
+		const entry = after[0]?.from ?? goal;
+		const { from, kind } = doors.get(entry)!;
+		return { cost: inside.costs[goal], moves: [...this.movesTo(open, from), this.toMove(from, entry, kind), ...after] };
+	}
+
 	/** The moves from the start to a place that a search reached. */
 	movesTo(search: Search, goal: number): Move[] {
 		const moves: Move[] = [];
 		for (let to = goal; search.cameFrom[to] >= 0; to = search.cameFrom[to]) {
 			const from = search.cameFrom[to];
-			const kind = MOVE_KINDS[search.moveKinds[to]];
-			moves.push({ from, to, kind, breaks: this.breaksOf(from, to, kind), drop: kind === 'fall' || kind === 'break-floor' ? Math.floor(from / this.layer) - Math.floor(to / this.layer) : 0 });
+			moves.push(this.toMove(from, to, MOVE_KINDS[search.moveKinds[to]]));
 		}
 		return moves.reverse();
+	}
+
+	private toMove(from: number, to: number, kind: MoveKind): Move {
+		const falls = kind === 'fall' || kind === 'break-floor';
+		return { from, to, kind, breaks: this.breaksOf(from, to, kind), drop: falls ? Math.floor(from / this.layer) - Math.floor(to / this.layer) : 0 };
 	}
 
 	private breaksOf(from: number, to: number, kind: MoveKind): number[] {
@@ -230,6 +276,11 @@ export class WalkMap {
 		return this.breakCosts[index];
 	}
 }
+
+/** With fewer steps than this, to break a block is no shortcut. */
+const MIN_SKIP = 4;
+/** `walked` is the cost of the way so far, without the blocks that it broke. */
+const skipsSteps = (openCost: number, walked: number): boolean => openCost - walked >= MIN_SKIP;
 
 const SIDES = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
 const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const;

@@ -32,6 +32,15 @@ export interface Fall {
 	nearBlock: number;
 }
 
+/** The way that zombies take when the open route gets too long: through a wall. */
+export interface Shortcut {
+	cells: number[];
+	cost: number;
+	breaks: number[];
+	/** How much longer the open route can get before this one is cheaper. One step costs 1. */
+	spare: number;
+}
+
 export interface RouteReport {
 	/** The place where the player stands, after it is moved to a real floor. */
 	goal: number;
@@ -39,6 +48,8 @@ export interface RouteReport {
 	routes: Route[];
 	/** Other ways that cost almost the same as the cheapest one. */
 	others: Route[];
+	/** Null when the main route breaks something already, or when nothing can be broken. */
+	shortcut: Shortcut | null;
 	/** Where a zombie falls when it is pushed off the cheapest route. The longest fall first. */
 	falls: Fall[];
 	/** From the landing place of the longest fall back to the player. */
@@ -70,10 +81,18 @@ export function findRoutes(grid: Grid, stage: Stage, data: GameData, spot: numbe
 		goal,
 		routes,
 		others: main.arrives ? findOthers(map, main, goal) : [],
+		shortcut: main.arrives && !main.breaks.length ? findShortcut(map, main, sides.flatMap((side) => startsOf(map, side)), goal) : null,
 		falls,
 		wayBack: falls.length ? routeFrom(map, [falls[0].to], goal, main.side) : null,
 		attacks: main.arrives ? [] : nearestBlocks(grid, main.cells.at(-1)!, goal),
 	};
+}
+
+function findShortcut(map: WalkMap, main: Route, starts: number[], goal: number): Shortcut | null {
+	const found = map.searchBreaking(starts, goal);
+	if (!found) return null;
+	const { cost, moves } = found;
+	return { cost, cells: [moves[0].from, ...moves.map((move) => move.to)], breaks: moves.flatMap((move) => move.breaks), spare: Math.max(0, cost - main.cost) };
 }
 
 const byArrivalThenCost = (a: Route, b: Route): number => Number(b.arrives) - Number(a.arrives) || a.cost - b.cost;
@@ -93,7 +112,7 @@ function startsOf(map: WalkMap, side: Side): number[] {
 
 function routeFrom(map: WalkMap, starts: number[], goal: number, side: Side, extraCost?: Float32Array): Route | null {
 	if (!starts.length) return null;
-	const search = map.search(starts, goal, extraCost);
+	const search = map.search(starts, goal, { extraCost });
 	const arrives = search.costs[goal] < Infinity;
 	const end = arrives ? goal : nearestReached(map, search.costs, goal);
 	return toRoute(map.movesTo(search, end), end, search.costs[end], side, arrives, extraCost);

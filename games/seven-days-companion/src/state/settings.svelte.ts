@@ -43,7 +43,7 @@ export const settings = {
 	setTheme: (theme: Theme) => changeSettings({ theme }),
 	setTripSize: (tripSize: number) => changeSettings({ tripSize }),
 	setNumber: (material: number, key: NumberKey, value: number) => changeData((data) => (data.materials[material][key] = value)),
-	setRule: (key: 'fittingBreakCost' | 'jumpGap' | 'rageFall', value: number) => changeData((data) => (data[key] = value)),
+	setRule: (key: 'fittingBreakCost' | 'jumpGap' | 'rageFall' | 'meleeReach' | 'hordeEvery', value: number) => changeData((data) => (data[key] = value)),
 	setRange: (id: string, value: number) => changeData((data) => (data.ranges[id] = value)),
 	resetData: () => changeSettings({ data: structuredClone(DEFAULT_DATA) }),
 	addPart: (part: Part) => changeSettings({ parts: [...current.parts, part] }),

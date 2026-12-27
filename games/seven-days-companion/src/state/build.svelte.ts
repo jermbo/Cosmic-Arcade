@@ -1,6 +1,8 @@
 // The build guide: which step is open, what is done, and what is left to gather.
-import { addUp, costOf, noMaterials } from '../engine/cost.ts';
+import { addUp, costOf, costOfUpgrade, noMaterials } from '../engine/cost.ts';
 import type { Materials } from '../engine/cost.ts';
+import { firstMaterial, lastMaterial } from '../engine/cell.ts';
+import { isSameKind } from '../engine/growth.ts';
 import { markOf } from '../engine/guide.ts';
 import type { Step } from '../engine/guide.ts';
 import { analysis } from './analysis.svelte.ts';
@@ -22,14 +24,25 @@ const at = $derived.by(() => {
 
 /** What the cells of a step cost: a build step pays the first material, an upgrade step pays the rest. */
 function costOfStep(step: Step, only?: (index: number) => boolean): Materials {
-	if (step.kind === 'dig' || step.kind === 'fitting') return noMaterials(settings.data);
-	const cells = step.cells.filter(({ index }) => !only || only(index)).map(({ index }) => store.open.grid.cells[index]);
-	const cost = costOf(cells, settings.data);
-	return step.kind === 'upgrade' ? cost.upgrades : cost.first;
+	if (step.kind === 'dig' || step.kind === 'fitting' || step.kind === 'take-out') return noMaterials(settings.data);
+	const { cells } = store.open.grid;
+	const places = step.cells.filter(({ index }) => !only || only(index)).map(({ index }) => index);
+	if (step.kind !== 'upgrade') return costOf(places.map((index) => cells[index]), settings.data).first;
+	return places.reduce((sum, index) => addUp(sum, costOfUpgrade(materialBefore(index), lastMaterial(cells[index]), settings.data)), noMaterials(settings.data));
+}
+
+/** What a block is made of before its upgrade: from the last horde, or from a step of this build. */
+function materialBefore(index: number): number {
+	const cell = store.open.grid.cells[index];
+	const old = analysis.guideStart?.cells[index];
+	return old !== undefined && isSameKind(old, cell) ? lastMaterial(old) : firstMaterial(cell);
 }
 
 const used = $derived(steps.reduce((sum, step) => addUp(sum, costOfStep(step, (index) => store.open.marks.has(markOf(step.kind, index)))), noMaterials(settings.data)));
-const needed = $derived(addUp(analysis.cost.first, analysis.cost.upgrades));
+const needed = $derived.by(() => {
+	const { first, upgrades } = (analysis.guideStart && analysis.growthCost) ?? analysis.cost;
+	return addUp(first, upgrades);
+});
 
 export const build = {
 	get steps(): Step[] {

@@ -12,7 +12,7 @@ status: draft
 
 # Seven Days Companion v1 spec
 
-This is a draft until the play-test. All of it is built in version 0.1.0 ([D9](decision-log.md#d9-build-all-parts-for-one-test)). Stories go in `docs/features/seven-days-companion/v<version>/`.
+This is a draft until the play-test. Parts 1 to 12 are built in version 0.1.0 ([D9](decision-log.md#d9-build-all-parts-for-one-test)), and parts 13 to 17 in version 0.2.0. Stories go in `docs/features/seven-days-companion/v<version>/`.
 
 ## The problem
 
@@ -45,7 +45,7 @@ Example: a player plans a platform 14 blocks up, with a ramp and a gap. The chec
    - b. All other blocks pass their mass sideways to a supported block. Where two blocks touch, the weaker one sets the limit
    - c. Fittings such as doors, ladders and storage carry no load
    - d. Red falls. Yellow uses more than 75% of the limit. Green is safe
-   - e. "Add pillars for me" and "Find weak spots"
+   - e. "Add pillars for me", and "How strong is it?" (part 14)
    - f. The planner always shows that this is an estimate and that the game can be stricter
 5. **Cost and stock**
    - a. Total materials for the base and for each stage
@@ -71,6 +71,27 @@ Example: a player plans a platform 14 blocks up, with a ramp and a gap. The chec
     - d. Turrets, traps, generators and wires as fittings. Their range shows when the player gives the number
 11. **Saving**: the player keeps many designs, and can name, open, duplicate and delete them. Designs and progress stay in localStorage, with a schema version. What does not fit is dropped. Each design is stored as a design code, which counts equal cells in a row, and the code is checked when it is read. A name is text, never HTML
 12. **Offline**: the planner installs and works with no network after the first visit
+13. **The maze** (D12)
+    - a. The player taps points. The planner makes the floor, the ramps and the pillars between them
+    - b. The path is 1, 2 or 3 blocks wide. Its sides are open, bars or walls
+    - c. The route of the zombies shows on the Design screen, also before the path is built
+    - d. The planner tells how many steps the route can grow before a way through a wall is cheaper
+    - e. "Watch" lets a zombie walk the route
+14. **Plates** (D11)
+    - a. A plate is a thin block with the full mass, hit points and cost of its material
+    - b. One tap puts plates around a pillar, from the ground to the floor. No plate goes next to a ramp or at the height of a floor, because it would block the path or be a step for zombies
+    - c. "How strong is it?" lists the smallest groups of blocks near the ground that bring something down, with their hit points
+15. **Combat spots** (D13)
+    - a. A design has up to 6 spots, each with a name
+    - b. For each spot: the steps of the route that it sees, how far away they are, how many a club can hit, whether zombies get to it, and what holds its floor
+    - c. "Look from here" shows the base from the eyes of the player
+16. **The base over time** (D14)
+    - a. A base has one design for each horde day. A new day starts as a copy of the last one
+    - b. The planner shows what is new, what gets stronger, what goes away and what to gather
+    - c. The guide builds only the new work. The player can also start with nothing
+17. **Samples**
+    - a. Eight bases for one stage of the game (D15): three early ones on the ground, three in the middle of the game that stand high, and two late ones
+    - b. Five bases that grow over five hordes, from day 7 to day 35 (D16)
 
 ## The game data
 
@@ -94,6 +115,9 @@ The costs add up: concrete costs wood, cobblestone and concrete mix. Assumption:
 5. The costs match a small base that is counted by hand
 6. A zombie takes an open ramp, not a wall. When the ramp closes, the route changes
 7. Each test base from the game gives the route that the owner saw
+8. A bare pillar falls after 1 block. With plates on 4 sides, it falls after 5
+9. Each day of each sample stands, and zombies can walk to each of its spots that needs it
+10. The guide of a new day ends in the design of that day
 
 ## What the tests of the large grid showed
 
@@ -110,11 +134,13 @@ The 3D view uses Three.js (D8). It draws equal blocks as one group (instancing),
 
 ## Open questions
 
-1. **Grid size.** Are plots up to 51 blocks and 32 layers above ground enough?
-2. **Stages.** Does the owner build all in wood first, upgrade each part at once, or mix the two?
-3. **The stack.** The first plan asks for SvelteKit, Tailwind, Vitest and Playwright. The app uses Svelte, Vite, plain CSS and the test runner of Node, as the other games do. Is that right?
-4. **The cost of wood.** Is it 8 or 10 wood in the owner's version of the game?
-5. **The version of the game.** Which version do the numbers follow?
+1. **The numbers of the shortcut.** Do zombies go through the wall at the point where the planner says so? This needs a test in the game.
+2. **Plates.** Does a plate of the game have the same hit points and mass as a full block of its material?
+3. **Grid size.** Are plots up to 51 blocks and 32 layers above ground enough?
+4. **Stages.** Does the owner build all in wood first, upgrade each part at once, or mix the two?
+5. **The stack.** The first plan asks for SvelteKit, Tailwind, Vitest and Playwright. The app uses Svelte, Vite, plain CSS and the test runner of Node, as the other games do. Is that right?
+6. **The cost of wood.** Is it 8 or 10 wood in the owner's version of the game?
+7. **The version of the game.** Which version do the numbers follow?
 
 ## Not in scope
 

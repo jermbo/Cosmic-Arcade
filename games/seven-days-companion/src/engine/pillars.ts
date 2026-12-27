@@ -17,7 +17,8 @@ const MAX_PILLARS = 80;
 /** A pillar that helps nothing is taken out again. After this many in a row, it stops. */
 const MAX_MISSES = 8;
 
-export function addPillars(grid: Grid, material: number, stage: Stage, data: GameData): PillarResult {
+/** `keepFree` are cells that must stay open, like the way that zombies walk. */
+export function addPillars(grid: Grid, material: number, stage: Stage, data: GameData, keepFree: ReadonlySet<number> = new Set()): PillarResult {
 	const added: number[][] = [];
 	const noUse = new Set<number>();
 	let current = grid;
@@ -25,9 +26,9 @@ export function addPillars(grid: Grid, material: number, stage: Stage, data: Gam
 	let misses = 0;
 
 	while (falling.length && added.length < MAX_PILLARS && misses < MAX_MISSES) {
-		const column = bestColumn(current, falling, noUse, reachOf(material, data));
+		const column = bestColumn(current, falling, noUse, reachOf(material, data), keepFree);
 		if (column === null) break;
-		const cells = pillarCells(current, falling, column)!;
+		const cells = pillarCells(current, falling, column, keepFree)!;
 		const next = withPillar(current, cells, material);
 		const left = findFalling(next, stage, data);
 		if (left.length < falling.length) {
@@ -50,7 +51,7 @@ function reachOf(material: number, data: GameData): number {
 }
 
 /** The column with the most falling blocks within reach. When some are equal, the one nearest to the middle of them. */
-function bestColumn(grid: Grid, falling: number[], noUse: Set<number>, reach: number): number | null {
+function bestColumn(grid: Grid, falling: number[], noUse: Set<number>, reach: number, keepFree: ReadonlySet<number>): number | null {
 	const { size } = grid;
 	const layer = size * size;
 	const load = new Uint16Array(layer);
@@ -66,7 +67,7 @@ function bestColumn(grid: Grid, falling: number[], noUse: Set<number>, reach: nu
 
 	let best: { column: number; score: number } | null = null;
 	for (let column = 0; column < layer; column++) {
-		if (!load[column] || noUse.has(column) || !pillarCells(grid, falling, column)) continue;
+		if (!load[column] || noUse.has(column) || !pillarCells(grid, falling, column, keepFree)) continue;
 		const x = column % size;
 		const y = Math.floor(column / size);
 		const score = loadWithin(load, size, x, y, reach) - Math.hypot(x - middleX, y - middleY) / 1000;
@@ -84,14 +85,14 @@ function loadWithin(load: Uint16Array, size: number, x: number, y: number, reach
 	return sum;
 }
 
-/** The empty cells under the lowest falling block of a column. Null when a fitting is in the way. */
-function pillarCells(grid: Grid, falling: number[], column: number): number[] | null {
+/** The empty cells under the lowest falling block of a column. Null when something is in the way. */
+function pillarCells(grid: Grid, falling: number[], column: number, keepFree: ReadonlySet<number>): number[] | null {
 	const layer = grid.size * grid.size;
 	const top = falling.find((index) => index % layer === column);
 	if (top === undefined) return null;
 	const cells: number[] = [];
 	for (let index = top - layer; index >= 0 && !isEarth(grid, index); index -= layer) {
-		if (isFitting(grid.cells[index])) return null;
+		if (isFitting(grid.cells[index]) || keepFree.has(index)) return null;
 		if (!isBlock(grid.cells[index])) cells.push(index);
 	}
 	return cells.length ? cells : null;

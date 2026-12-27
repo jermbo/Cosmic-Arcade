@@ -23,6 +23,10 @@ export interface GameData {
 	jumpGap: number;
 	/** After a fall of this many blocks, a zombie hits what is near it. */
 	rageFall: number;
+	/** How far the player can hit with a club or a spear, in blocks. */
+	meleeReach: number;
+	/** A blood moon comes every this many days. */
+	hordeEvery: number;
 	/** The reach of each fitting, by its id. 0 means not known. */
 	ranges: Record<string, number>;
 }
@@ -48,6 +52,8 @@ export const DEFAULT_DATA: GameData = {
 	fittingBreakCost: 10,
 	jumpGap: 1,
 	rageFall: 10,
+	meleeReach: 3,
+	hordeEvery: 7,
 	ranges: {},
 };
 
@@ -56,16 +62,25 @@ export interface Shape {
 	name: string;
 	plural: string;
 	walk: 'full' | 'low';
+	/** What the player sees over or past it. */
+	sight: 'closed' | 'bars' | 'half' | 'slope' | 'plate';
 }
 
 /** The place in this list is saved in each design, so add new shapes at the end. */
 export const SHAPES: Shape[] = [
-	{ name: 'Block', plural: 'blocks', walk: 'full' },
-	{ name: 'Ramp', plural: 'ramps', walk: 'low' },
-	{ name: 'Stairs', plural: 'stairs', walk: 'low' },
-	{ name: 'Pole', plural: 'poles', walk: 'full' },
-	{ name: 'Half block', plural: 'half blocks', walk: 'low' },
+	{ name: 'Block', plural: 'blocks', walk: 'full', sight: 'closed' },
+	{ name: 'Ramp', plural: 'ramps', walk: 'low', sight: 'slope' },
+	{ name: 'Stairs', plural: 'stairs', walk: 'low', sight: 'slope' },
+	{ name: 'Pole', plural: 'poles', walk: 'full', sight: 'bars' },
+	{ name: 'Half block', plural: 'half blocks', walk: 'low', sight: 'half' },
+	// Thin to look at, but as strong as a full block. It stands against one side of its cell.
+	{ name: 'Plate', plural: 'plates', walk: 'full', sight: 'plate' },
 ];
+
+export const RAMP = 1;
+export const POLE = 3;
+export const HALF = 4;
+export const PLATE = 5;
 
 export interface Fitting {
 	id: string;

@@ -16,9 +16,13 @@
 		/** The id of the base. Another base gets its own camera. */
 		frameKey: string;
 		pick?: (picked: Picked) => void;
+		/** Looks from one cell to another, with the eyes of the player. */
+		eyes?: { from: number; to: number } | null;
+		/** Where the zombie is on its walk. */
+		walkAt?: number | null;
 		children?: Snippet;
 	}
-	const { picture, frameKey, pick, children }: Props = $props();
+	const { picture, frameKey, pick, eyes = null, walkAt = null, children }: Props = $props();
 
 	let canvas = $state<HTMLCanvasElement | null>(null);
 	let width = $state(0);
@@ -56,6 +60,11 @@
 		});
 		shownKey = key;
 	});
+	$effect(() => scene?.lookFrom(eyes));
+	$effect(() => {
+		void picture;
+		scene?.walkTo(walkAt ?? 0);
+	});
 </script>
 
 <div class="model" bind:clientWidth={width} bind:clientHeight={height}>
@@ -63,9 +72,11 @@
 	{#if hasProblem}
 		<p class="model__problem">This browser cannot show 3D. The plan still works.</p>
 	{/if}
-	<div class="model__zoom">
-		<button class="btn btn--icon" onclick={() => scene?.frameBase(picture.grid)} aria-label="Show the whole base"><Icon name="fit" /></button>
-	</div>
+	{#if !eyes}
+		<div class="model__zoom">
+			<button class="btn btn--icon" onclick={() => scene?.frameBase(picture.grid)} aria-label="Show the whole base"><Icon name="fit" /></button>
+		</div>
+	{/if}
 	{@render children?.()}
 </div>
 

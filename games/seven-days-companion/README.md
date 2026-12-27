@@ -21,7 +21,7 @@ Everything runs in Docker, from the root of the repo.
 | Folder | What is in it |
 | ------ | ------------- |
 | `src/config/blocks.ts` | All game numbers: materials, shapes, fittings, and what is not confirmed. Change them here. |
-| `src/engine/` | The rules: stability, cost, build guide, routes, horde, ideas, parts and the save. No screen code. |
+| `src/engine/` | The rules: stability, supports, plates, cost, build guide, routes, paths, spots, horde, growth, samples, ideas, parts and the save. No screen code. |
 | `src/worker/` | Runs the heavy parts of the engine, so the screen never freezes. |
 | `src/state/` | The saved bases, the brush, and the answers of the engine. |
 | `src/map/` | The 2D plan: colors, symbols, drawing, fingers and mouse. |
@@ -35,7 +35,11 @@ A plot is 21, 31, 41 or 51 blocks wide and 40 layers high. The lowest 8 layers a
 
 ## The save
 
-localStorage has one key for the settings, `seven-days-companion`, and one for each base. What does not fit the current shape is dropped, not changed.
+localStorage has one key for the settings, `seven-days-companion`, and one for each horde day of each base. The days of one base share a `line` id. What does not fit the current shape is dropped, not changed.
+
+## The samples
+
+The sample bases are code. Eight show one stage of the game, in `src/engine/samples.ts`. Five grow over five hordes, with one file each in `src/engine/journeys/`. `tests/samples.test.ts` checks that each day stands and that zombies can get to you. `SHOW=1` in front of the test command prints the route and what each spot sees.
 
 ## Icons
 

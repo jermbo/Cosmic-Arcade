@@ -1,7 +1,7 @@
 // Draws one layer of the base on a 2D canvas, with all that a screen wants to show on it.
-import { FITTINGS } from '../config/blocks.ts';
+import { FITTINGS, PLATE } from '../config/blocks.ts';
 import type { Material } from '../config/blocks.ts';
-import { DUG, fittingOf, isBlock, isThing, materialOf } from '../engine/cell.ts';
+import { DUG, fittingOf, isBlock, isThing, materialOf, shapeOf, turnOf } from '../engine/cell.ts';
 import type { Stage } from '../engine/cell.ts';
 import type { Rect } from '../engine/edit.ts';
 import { GROUND, spotOf } from '../engine/grid.ts';
@@ -13,8 +13,14 @@ import { drawSymbol } from './symbols.ts';
 
 export interface RouteLine {
 	cells: number[];
-	look: 'main' | 'other' | 'new' | 'back';
+	/** `blind` is a part of the main route that the player does not see. */
+	look: 'main' | 'blind' | 'other' | 'new' | 'back' | 'shortcut';
 }
+
+/** A place to fight from where the player does not stand now. */
+export const OTHER_SPOT = '#fbf3e4';
+
+export const ROUTE_COLORS: Record<RouteLine['look'], keyof Palette & string> = { main: 'route', blind: 'blindRoute', other: 'otherRoute', new: 'newRoute', back: 'landing', shortcut: 'close' };
 
 /** All that can be on the plan. A screen gives only what it needs. */
 export interface MapPicture {
@@ -34,11 +40,18 @@ export interface MapPicture {
 	routes?: RouteLine[];
 	landings?: number[];
 	player?: number | null;
+	/** The other places to fight from. */
+	otherSpots?: number[];
+	/** The points of a path that the player draws, and the steps between them. */
+	pathPoints?: number[];
+	pathWay?: number[];
+	/** Where the zombie is on its walk. */
+	walkAt?: { cells: number[]; at: number } | null;
 	/** Cells with a thick colored frame. */
 	frames?: { index: number; color: string }[];
 	area?: Rect | null;
 	/** A part that is not put down yet: its cells, and the box around it. */
-	ghost?: { cells: ReadonlyMap<number, number>; area: Rect } | null;
+	ghost?: { cells: ReadonlyMap<number, number>; area?: Rect } | null;
 	mirrorX?: boolean;
 	mirrorY?: boolean;
 	ranges?: { index: number; reach: number }[];
@@ -74,7 +87,9 @@ class Painter {
 		this.paintFrames();
 		this.paintRanges();
 		this.paintRoutes();
-		this.paintPlayer();
+		this.paintPathPoints();
+		this.paintPlayers();
+		this.paintWalker();
 		if (this.picture.area) this.paintArea(this.picture.area);
 		this.paintCounts();
 	}
@@ -134,10 +149,33 @@ class Painter {
 	private paintThing(index: number, cell: number, x: number, y: number) {
 		const { palette, holds, showsStability } = this.picture;
 		const hold = holds?.[index] ?? HOLD.none;
-		this.fill(x, y, showsStability && isBlock(cell) && hold ? this.holdColor(hold) : this.colorOf(cell), 0.5);
-		this.outline(x, y);
+		const color = showsStability && isBlock(cell) && hold ? this.holdColor(hold) : this.colorOf(cell);
+		if (isBlock(cell) && shapeOf(cell) === PLATE) this.paintPlate(cell, x, y, color);
+		else {
+			this.fill(x, y, color, 0.5);
+			this.outline(x, y);
+		}
 		drawSymbol(this.context, cell, x, y, this.camera.cell, this.camera.turn);
 		if (!showsStability && hold >= HOLD.close) this.frame(x, y, hold === HOLD.falls ? palette.falls : palette.close);
+	}
+
+	/** A thin bar at the side that the plate stands against, so a pillar with plates still looks slim. */
+	private paintPlate(cell: number, x: number, y: number, color: string) {
+		const { cell: size, turn } = this.camera;
+		const depth = Math.max(2.5, size * 0.3);
+		const side = (turnOf(cell) + turn) % 4;
+		const [left, top, width, height] = [
+			[x, y, size, depth],
+			[x + size - depth, y, depth, size],
+			[x, y + size - depth, size, depth],
+			[x, y, depth, size],
+		][side];
+		this.context.fillStyle = color;
+		this.context.fillRect(left, top, width, height);
+		if (size < 6) return;
+		this.context.strokeStyle = '#1c211b';
+		this.context.lineWidth = size < 14 ? 1 : 1.5;
+		this.context.strokeRect(left + 0.5, top + 0.5, width - 1, height - 1);
 	}
 
 	private paintOrder(index: number, order: number, x: number, y: number) {
@@ -260,7 +298,7 @@ class Painter {
 			this.paintThing(-1, cell, at.x, at.y);
 			this.context.globalAlpha = 1;
 		}
-		this.paintArea(ghost.area);
+		if (ghost.area) this.paintArea(ghost.area);
 	}
 
 	private paintMirror() {
@@ -331,8 +369,9 @@ class Painter {
 	private paintRoute({ cells, look }: RouteLine) {
 		const { grid, layer, palette } = this.picture;
 		const { context, camera } = this;
-		const color = { main: palette.route, other: palette.otherRoute, new: palette.newRoute, back: palette.landing }[look];
-		const width = Math.max(3, camera.cell * (look === 'main' || look === 'new' ? 0.3 : 0.2));
+		const color = palette[ROUTE_COLORS[look]] as string;
+		const isThick = look === 'main' || look === 'new' || look === 'blind';
+		const width = Math.max(3, camera.cell * (isThick ? 0.3 : 0.2));
 		const points = cells.map((index) => this.centerOf(index, grid.size));
 		const strokeAll = (strokeColor: string, strokeWidth: number) => {
 			context.strokeStyle = strokeColor;
@@ -347,12 +386,12 @@ class Painter {
 			context.globalAlpha = 1;
 		};
 		context.lineCap = 'round';
-		if (look === 'main' || look === 'new') strokeAll('#1c0d10', width + 3);
-		if (look === 'back' || look === 'other') context.setLineDash([width * 1.6, width * 1.8]);
+		if (isThick) strokeAll('#1c0d10', width + 3);
+		if (!isThick) context.setLineDash([width * 1.6, width * 1.8]);
 		strokeAll(color, width);
 		context.setLineDash([]);
 		context.lineCap = 'butt';
-		if (look === 'main' || look === 'new') this.paintArrows(points, color, width);
+		if (isThick) this.paintArrows(points, color, width);
 	}
 
 	private paintArrows(points: { x: number; y: number }[], color: string, width: number) {
@@ -377,16 +416,57 @@ class Painter {
 		}
 	}
 
-	private paintPlayer() {
-		const { player, grid, palette, layer } = this.picture;
-		if (player === null || player === undefined) return;
-		const { x, y, z } = this.centerOf(player, grid.size);
+	private paintPathPoints() {
+		const { pathPoints = [], pathWay = [], grid, palette } = this.picture;
+		const { context } = this;
+		context.beginPath();
+		for (const index of pathWay) {
+			const { x, y } = this.centerOf(index, grid.size);
+			context.lineTo(x, y);
+		}
+		context.strokeStyle = palette.select;
+		context.lineWidth = Math.max(4, this.camera.cell * 0.45);
+		context.lineJoin = 'round';
+		context.stroke();
+		pathPoints.forEach((index, at) => {
+			const { x, y } = this.centerOf(index, grid.size);
+			const radius = Math.max(9, this.camera.cell * 0.4);
+			this.context.beginPath();
+			this.context.arc(x, y, radius, 0, Math.PI * 2);
+			this.context.fillStyle = palette.select;
+			this.context.fill();
+			this.write(String(at + 1), x, y, radius * 1.3, '#ffffff');
+		});
+	}
+
+	private paintPlayers() {
+		const { player, otherSpots = [], palette } = this.picture;
+		for (const spot of otherSpots) this.paintPerson(spot, OTHER_SPOT);
+		if (player !== null && player !== undefined) this.paintPerson(player, palette.player);
+	}
+
+	private paintWalker() {
+		const { walkAt, grid } = this.picture;
+		if (!walkAt) return;
+		const [from, to] = [Math.floor(walkAt.at), Math.ceil(walkAt.at)].map((at) => this.centerOf(walkAt.cells[at], grid.size));
+		const part = walkAt.at % 1;
+		this.paintFigure(from.x + (to.x - from.x) * part, from.y + (to.y - from.y) * part, '#8fae72');
+	}
+
+	private paintPerson(index: number, color: string) {
+		const { grid, layer } = this.picture;
+		const { x, y, z } = this.centerOf(index, grid.size);
+		this.context.globalAlpha = z === layer ? 1 : 0.6;
+		this.paintFigure(x, y, color);
+		this.context.globalAlpha = 1;
+	}
+
+	private paintFigure(x: number, y: number, color: string) {
 		const { context } = this;
 		const radius = Math.max(6, this.camera.cell * 0.42);
-		context.globalAlpha = z === layer ? 1 : 0.6;
 		context.beginPath();
 		context.arc(x, y, radius, 0, Math.PI * 2);
-		context.fillStyle = palette.player;
+		context.fillStyle = color;
 		context.strokeStyle = '#1c211b';
 		context.lineWidth = Math.max(2, radius * 0.22);
 		context.fill();
@@ -397,7 +477,6 @@ class Painter {
 		context.arc(x, y + radius * 0.52, radius * 0.42, Math.PI, 0);
 		context.fillStyle = '#1c211b';
 		context.fill();
-		context.globalAlpha = 1;
 	}
 
 	/** Numbers from the start corner, to the right and forward, as the player counts them in the game. */

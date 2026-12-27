@@ -8,7 +8,7 @@ import { boundsOf, GROUND, LAYERS } from '../engine/grid.ts';
 import type { Box, Spot } from '../engine/grid.ts';
 import { store } from './designs.svelte.ts';
 
-export type Tool = 'draw' | 'fill' | 'walls' | 'erase' | 'pick' | 'select';
+export type Tool = 'draw' | 'fill' | 'walls' | 'erase' | 'pick' | 'select' | 'path' | 'wrap';
 export type View = 'map' | 'model';
 
 /** What the brush draws: a shape in a material, or a fitting, or earth. */
@@ -38,6 +38,10 @@ let view = $state<View>('map');
 let stage = $state<Stage>('last');
 let showsStability = $state(false);
 let isCut = $state(false);
+/** Shows the route of the zombies while the player designs. */
+let showsRoute = $state(false);
+/** Marks what is new since the last horde. */
+let showsGrowth = $state(false);
 let selection = $state.raw<Box | null>(null);
 let corner = $state.raw<{ x: number; y: number } | null>(null);
 let placing = $state.raw<Placing | null>(null);
@@ -72,7 +76,7 @@ export const workspace = {
 	},
 	set kind(next: BrushKind) {
 		kind = next;
-		if (tool === 'erase' || tool === 'pick' || tool === 'select') this.tool = 'draw';
+		if (tool !== 'draw' && tool !== 'fill' && tool !== 'walls') this.tool = 'draw';
 	},
 	get material(): number {
 		return material;
@@ -147,6 +151,19 @@ export const workspace = {
 	},
 	set isCut(next: boolean) {
 		isCut = next;
+	},
+
+	get showsRoute(): boolean {
+		return showsRoute || tool === 'path';
+	},
+	set showsRoute(next: boolean) {
+		showsRoute = next;
+	},
+	get showsGrowth(): boolean {
+		return showsGrowth;
+	},
+	set showsGrowth(next: boolean) {
+		showsGrowth = next;
 	},
 
 	/** The first corner of an area that a tap started. The next tap ends it. */

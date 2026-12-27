@@ -27,6 +27,8 @@ const SHAPE_DRAWINGS: (Drawing | null)[] = [
 	},
 	(path, size) => circle(path, size, 0.2),
 	(path, size) => line(path, size, -0.38, 0.38, 0.38, -0.38),
+	// The plan draws a plate as a thin bar, and needs no symbol on it.
+	null,
 ];
 
 const FITTING_DRAWINGS: Record<string, Drawing> = {

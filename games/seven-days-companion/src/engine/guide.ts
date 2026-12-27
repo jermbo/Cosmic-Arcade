@@ -1,12 +1,14 @@
 // The build guide: one step at a time, in an order where nothing falls.
 // Dig first. Then go up layer by layer: supports, then work out from them. Upgrades come last.
+// With a base from the last horde, only the changes are steps: old blocks get stronger first, and what goes away goes last.
 import type { GameData } from '../config/blocks.ts';
 import { DUG, EMPTY, firstMaterial, isBlock, isFitting, isThing, lastMaterial, withMaterials } from './cell.ts';
-import { GROUND, isSolid, LAYERS, newGrid, spotOf } from './grid.ts';
+import { finished, isSameKind } from './growth.ts';
+import { airAt, copyGrid, GROUND, isSolid, LAYERS, newGrid, spotOf } from './grid.ts';
 import type { Grid } from './grid.ts';
 import { findFalling, findPillars } from './stability.ts';
 
-export type StepKind = 'dig' | 'support' | 'span' | 'hang' | 'fitting' | 'upgrade';
+export type StepKind = 'dig' | 'support' | 'span' | 'hang' | 'fitting' | 'upgrade' | 'take-out';
 
 export interface StepCell {
 	index: number;
@@ -31,17 +33,19 @@ export interface Guide {
 	floating: number[];
 }
 
-type Phase = 'dig' | 'build' | 'upgrade';
-export const phaseOf = (kind: StepKind): Phase => (kind === 'dig' || kind === 'upgrade' ? kind : 'build');
+type Phase = 'dig' | 'build' | 'upgrade' | 'take-out';
+export const phaseOf = (kind: StepKind): Phase => (kind === 'dig' || kind === 'upgrade' || kind === 'take-out' ? kind : 'build');
 
 /** A check mark is one number: the phase and the cell. */
 const PHASE_ROOM = 1_000_000;
-const PHASES: Phase[] = ['build', 'dig', 'upgrade'];
+const PHASES: Phase[] = ['build', 'dig', 'upgrade', 'take-out'];
+export const MARK_COUNT = PHASE_ROOM * PHASES.length;
 export const markOf = (kind: StepKind, index: number): number => PHASES.indexOf(phaseOf(kind)) * PHASE_ROOM + index;
 export const cellOfMark = (mark: number): number => mark % PHASE_ROOM;
 
-export function planGuide(grid: Grid, data: GameData, tripSize: number): Guide {
-	return new Planner(grid, data, tripSize).plan();
+/** `before` is the finished base of the last horde, on a plot of the same size. */
+export function planGuide(grid: Grid, data: GameData, tripSize: number, before: Grid | null = null): Guide {
+	return new Planner(grid, data, tripSize, before).plan();
 }
 
 class Planner {
@@ -54,19 +58,21 @@ class Planner {
 	private readonly data: GameData;
 	private readonly tripSize: number;
 
-	constructor(grid: Grid, data: GameData, tripSize: number) {
+	constructor(grid: Grid, data: GameData, tripSize: number, before: Grid | null) {
 		this.grid = grid;
 		this.data = data;
 		this.tripSize = tripSize;
 		this.layer = grid.size * grid.size;
 		this.pillars = findPillars(grid);
-		this.placed = newGrid(grid.size);
+		this.placed = before ? copyGrid(finished(before)) : newGrid(grid.size);
 	}
 
 	plan(): Guide {
 		this.dig();
+		this.upgrade();
 		const floating = this.build();
-		this.upgrade(new Set(floating));
+		this.upgrade();
+		this.takeOut();
 		return { steps: this.steps, floating };
 	}
 
@@ -78,7 +84,7 @@ class Planner {
 
 	private dig() {
 		for (let z = GROUND - 1; z >= 0; z--) {
-			const cells = this.cellsOfLayer(z, (cell) => cell !== EMPTY);
+			const cells = this.cellsOfLayer(z, (cell, index) => cell !== EMPTY && this.placed.cells[index] === EMPTY);
 			this.addSteps('dig', z, anyOrder(cells), (index) => (this.placed.cells[index] = DUG));
 		}
 	}
@@ -87,15 +93,18 @@ class Planner {
 		this.placed.cells[index] = this.grid.cells[index];
 	};
 
+	/** False when the same block stands there from the last horde. It can still get stronger later. */
+	private isNew = (index: number): boolean => !isSameKind(this.placed.cells[index], this.grid.cells[index]);
+
 	/** Returns the blocks that nothing touches. */
 	private build(): number[] {
 		let waiting: number[] = [];
 		for (let z = 0; z < LAYERS; z++) {
-			this.addSteps('support', z, anyOrder(this.cellsOfLayer(z, (cell, index) => isBlock(cell) && this.pillars[index] === 1)), this.place);
-			const span = this.workOut(this.cellsOfLayer(z, (cell, index) => isBlock(cell) && !this.pillars[index]));
+			this.addSteps('support', z, anyOrder(this.cellsOfLayer(z, (cell, index) => isBlock(cell) && this.pillars[index] === 1 && this.isNew(index))), this.place);
+			const span = this.workOut(this.cellsOfLayer(z, (cell, index) => isBlock(cell) && !this.pillars[index] && this.isNew(index)));
 			this.addSteps('span', z, span.reached, this.place);
 			waiting = this.hang([...waiting, ...span.left], z);
-			this.addSteps('fitting', z, anyOrder(this.cellsOfLayer(z, isFitting)), this.place);
+			this.addSteps('fitting', z, anyOrder(this.cellsOfLayer(z, (cell, index) => isFitting(cell) && this.isNew(index))), this.place);
 		}
 		return waiting;
 	}
@@ -115,14 +124,23 @@ class Planner {
 		return left;
 	}
 
-	private upgrade(floating: Set<number>) {
+	/** Everything that stands and is still weaker than it will be. */
+	private upgrade() {
 		for (let z = 0; z < LAYERS; z++) {
-			const cells = this.cellsOfLayer(z, (cell, index) => isBlock(cell) && firstMaterial(cell) !== lastMaterial(cell) && !floating.has(index));
+			const cells = this.cellsOfLayer(z, (cell, index) => isBlock(cell) && !this.isNew(index) && firstMaterial(this.placed.cells[index]) < lastMaterial(cell));
 			const supportsFirst = [...cells].sort((a, b) => this.pillars[b] - this.pillars[a]);
 			this.addSteps('upgrade', z, anyOrder(supportsFirst), (index) => {
 				const last = lastMaterial(this.grid.cells[index]);
 				this.placed.cells[index] = withMaterials(this.grid.cells[index], last, last);
 			});
+		}
+	}
+
+	/** From the top down, so nothing hangs in the air on the way. */
+	private takeOut() {
+		for (let z = LAYERS - 1; z >= 0; z--) {
+			const cells = this.cellsOfLayer(z, (cell, index) => !isThing(cell) && isThing(this.placed.cells[index]));
+			this.addSteps('take-out', z, anyOrder(cells), (index) => (this.placed.cells[index] = airAt(this.grid.size, index)));
 		}
 	}
 
@@ -181,15 +199,15 @@ class Planner {
 const anyOrder = (cells: number[]): StepCell[] => cells.map((index) => ({ index, order: 0 }));
 
 /** The base as it looks when the steps before `count` are done. */
-export function gridAfter(grid: Grid, steps: Step[], count: number): Grid {
-	const built = newGrid(grid.size);
+export function gridAfter(grid: Grid, steps: Step[], count: number, before: Grid | null = null): Grid {
+	const built = before ? copyGrid(finished(before)) : newGrid(grid.size);
 	for (const step of steps.slice(0, count)) {
-		for (const { index } of step.cells) built.cells[index] = cellAfter(step.kind, grid.cells[index]);
+		for (const { index } of step.cells) built.cells[index] = step.kind === 'take-out' ? airAt(grid.size, index) : cellAfter(step.kind, grid.cells[index]);
 	}
 	return built;
 }
 
-function cellAfter(kind: StepKind, cell: number): number {
+function cellAfter(kind: Exclude<StepKind, 'take-out'>, cell: number): number {
 	if (kind === 'dig') return DUG;
 	if (kind === 'upgrade') return withMaterials(cell, lastMaterial(cell), lastMaterial(cell));
 	return cell;

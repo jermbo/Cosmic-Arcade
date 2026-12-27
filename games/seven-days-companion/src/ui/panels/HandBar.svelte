@@ -1,15 +1,31 @@
 <script lang="ts">
 	// What to do with the selection, or with the part in the hand. It shows only when there is one.
 	import { layerName } from '../../engine/grid.ts';
+	import { MAX_PATH_WIDTH, PATH_EDGES } from '../../engine/path.ts';
+	import { look } from '../../state/look.svelte.ts';
 	import { drawing } from '../../state/drawing.svelte.ts';
+	import { pathing } from '../../state/pathing.svelte.ts';
+	import { zombies } from '../../state/zombies.svelte.ts';
 	import { workspace } from '../../state/workspace.svelte.ts';
 	import Icon from '../parts/Icon.svelte';
+	import Segments from '../parts/Segments.svelte';
 	import Stepper from '../parts/Stepper.svelte';
+	import PathActions from './PathActions.svelte';
+	import { spareText } from '../route-lines.ts';
+	import { count } from '../words.ts';
 
 	const selection = $derived(workspace.selection);
 	const placing = $derived(workspace.placing);
 	let isNaming = $state(false);
 	let name = $state('');
+
+	const pathText = $derived.by(() => {
+		if (pathing.message) return pathing.message;
+		if (!pathing.points.length) return `Tap where the path starts, on layer ${layerName(workspace.layer)}.`;
+		if (!pathing.plan) return 'Tap the next point. For a ramp, change the layer first.';
+		const shortcut = zombies.report?.shortcut;
+		return `${count(pathing.plan.way.length - 1, 'step')} of path.${shortcut ? ` The whole way has ${spareText(shortcut.spare)}.` : ''}`;
+	});
 
 	$effect(() => {
 		if (!selection) isNaming = false;
@@ -65,6 +81,17 @@
 		<span>Now tap the other corner.</span>
 		<button class="btn" onclick={() => (workspace.corner = null)}>Cancel</button>
 	</div>
+{:else if workspace.tool === 'path'}
+	<div class="hand">
+		<p class="hand__text" aria-live="polite">{pathText}</p>
+		<div class="row">
+			<Stepper label="Wide" value={pathing.width} less={() => (pathing.width -= 1)} more={() => (pathing.width += 1)} canLess={pathing.width > 1} canMore={pathing.width < MAX_PATH_WIDTH} />
+			<Segments label="Sides of the path" value={pathing.edge} options={PATH_EDGES} choose={(edge) => (pathing.edge = edge)} />
+		</div>
+		{#if look.isWide && pathing.points.length}<PathActions />{/if}
+	</div>
+{:else if workspace.tool === 'wrap'}
+	<p class="hand hand__text" aria-live="polite">{drawing.wrapMessage || 'Tap a pillar to put plates around it. It looks slim, but more has to break.'}</p>
 {:else if workspace.tool === 'select'}
 	<div class="hand row">
 		<span>Tap two corners.</span>
@@ -80,6 +107,12 @@
 
 	.hand.row {
 		display: flex;
+	}
+
+	/* Room for two lines, so the plan does not jump when the text gets longer. */
+	.hand__text {
+		min-height: 2lh;
+		align-content: center;
 	}
 
 	.hand__name {

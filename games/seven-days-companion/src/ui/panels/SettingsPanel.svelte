@@ -20,6 +20,8 @@
 		{ key: 'fittingBreakCost', name: 'Cost to break a door or other fitting', least: 1, most: 1000 },
 		{ key: 'jumpGap', name: 'Gap that a zombie can jump', least: 0, most: 4 },
 		{ key: 'rageFall', name: 'Fall that makes a zombie hit what is near it', least: 1, most: 40 },
+		{ key: 'meleeReach', name: 'Reach of a club or spear, in blocks', least: 1, most: 10 },
+		{ key: 'hordeEvery', name: 'Days from one horde to the next', least: 1, most: 100 },
 	] as const;
 	const THEMES: { value: Theme; label: string }[] = [
 		{ value: 'system', label: 'Same as my device' },
@@ -63,9 +65,9 @@
 			</fieldset>
 		{/each}
 		<fieldset>
-			<legend>Zombies <strong class="is-warn" title="Not confirmed">?</strong></legend>
+			<legend>Zombies and hordes <strong class="is-warn" title="Not confirmed">?</strong></legend>
 			{#each RULES as { key, name, least, most } (key)}
-				<label class="settings__line"><span>{name}</span><input class="field field--number" type="number" inputmode="numeric" value={settings.data[key]} onchange={(event) => read(event, least, most, settings.data[key], (value) => settings.setRule(key, key === 'jumpGap' ? Math.round(value) : value))} /></label>
+				<label class="settings__line"><span>{name}</span><input class="field field--number" type="number" inputmode="numeric" value={settings.data[key]} onchange={(event) => read(event, least, most, settings.data[key], (value) => settings.setRule(key, key === 'jumpGap' || key === 'hordeEvery' ? Math.round(value) : value))} /></label>
 			{/each}
 		</fieldset>
 		<fieldset>
@@ -82,6 +84,7 @@
 		<p>A block with solid blocks under it, all the way to the ground, always holds. Every other block passes its mass sideways to one of those. Where two blocks touch, the weaker one sets the limit.</p>
 		<p>The planner shares the load in the best way it can, and the game can be stricter. Every shape counts as a full block, and earth next to a block holds it. Uneven ground is not checked.</p>
 		<h3>How the routes work</h3>
+		<p>When the open way gets longer than the way through a wall, they break the wall. “Steps to spare” is how far you are from that.</p>
 		<p>A zombie takes the cheapest way. A step costs 1, and a block in the way costs more when it is stronger. They go up 1 block, climb ladders, jump small gaps and fall down. Spiders, cops and other special zombies are not in it.</p>
 	</section>
 

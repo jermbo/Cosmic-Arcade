@@ -1,11 +1,8 @@
 // Ready parts, drawn as text. Each text is one layer from the bottom up, and each row is one line from the back to the front.
-import { DOOR, LADDER, SPIKES } from '../config/blocks.ts';
+import { DOOR, LADDER, SPIKES, HALF, POLE, RAMP } from '../config/blocks.ts';
 import { block, EMPTY, fitting } from './cell.ts';
 import type { Part } from './edit.ts';
 
-const RAMP = 1;
-const POLE = 3;
-const HALF = 4;
 
 /** `^ > v <` are ramps. They go up in the direction of the arrow. */
 const LEGEND: Record<string, (material: number) => number> = {

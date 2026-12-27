@@ -46,6 +46,8 @@ import type { Stage } from '../engine/cell.ts';
 import { boundsOf, GROUND, isEarth, LAYERS, spotOf } from '../engine/grid.ts';
 import type { Grid } from '../engine/grid.ts';
 import { HOLD } from '../engine/stability.ts';
+import { EYE_HEIGHT } from '../engine/sight.ts';
+import { OTHER_SPOT, ROUTE_COLORS } from '../map/map-painter.ts';
 import type { RouteLine } from '../map/map-painter.ts';
 import type { Palette } from '../map/palette.ts';
 import { figureGeometry, geometryOf, shapeKey } from './geometry.ts';
@@ -71,6 +73,10 @@ export interface ModelPicture {
 	routes?: RouteLine[];
 	falls?: { from: number; to: number }[];
 	player?: number | null;
+	/** The other places to fight from. */
+	otherSpots?: number[];
+	/** The way of the zombie. It stands at the start until it walks. */
+	walk?: number[];
 	ranges?: { index: number; reach: number }[];
 }
 
@@ -85,6 +91,12 @@ export interface View {
 	position: Vector3;
 	target: Vector3;
 }
+
+/** The camera for the whole base, and for the eyes of the player. */
+const FAR_VIEW = { fov: 38, near: 0.5, rotateSpeed: 1, maxPolarAngle: Math.PI * 0.62, minDistance: 4 };
+/** The camera turns around a point right in front of it. The other way of turning feels like looking around. */
+const EYE_VIEW = { fov: 72, near: 0.05, rotateSpeed: -0.4, maxPolarAngle: Math.PI * 0.95, minDistance: 0.01 };
+const EYE_DISTANCE = 0.05;
 
 const MAX_PIXEL_RATIO = 2;
 const TAP_ROOM = 7;
@@ -118,7 +130,7 @@ function toonSteps(): DataTexture {
 export class BaseScene {
 	private readonly renderer: WebGLRenderer;
 	private readonly scene = new Scene();
-	private readonly camera = new PerspectiveCamera(38, 1, 0.5, 400);
+	private readonly camera = new PerspectiveCamera(FAR_VIEW.fov, 1, FAR_VIEW.near, 400);
 	private readonly controls: OrbitControls;
 	private readonly sun = new DirectionalLight('#ffffff', 2.3);
 	private readonly blockMaterial = new MeshToonMaterial({ vertexColors: true, map: edgeTexture(0.62), gradientMap: toonSteps() });
@@ -130,6 +142,10 @@ export class BaseScene {
 	private plotSize = 0;
 	/** What the last ground was made from, so an edit above the ground does not make it again. */
 	private groundKey = '';
+	private walk: number[] = [];
+	private zombie: Mesh | null = null;
+	/** The view to go back to after the player looked through their own eyes. */
+	private viewBefore: View | null = null;
 
 	constructor(canvas: HTMLCanvasElement, onPick?: (picked: Picked) => void) {
 		this.renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
@@ -140,8 +156,8 @@ export class BaseScene {
 		this.ground.receiveShadow = true;
 		this.scene.add(new AmbientLight('#dfe8ff', 1.25), this.sun, this.sun.target, this.ground, this.blocks, this.extras);
 		this.controls = new OrbitControls(this.camera, canvas);
-		this.controls.maxPolarAngle = Math.PI * 0.62;
-		this.controls.minDistance = 4;
+		this.controls.maxPolarAngle = FAR_VIEW.maxPolarAngle;
+		this.controls.minDistance = FAR_VIEW.minDistance;
 		this.controls.maxDistance = 160;
 		this.controls.addEventListener('change', () => this.draw());
 		if (onPick) this.listenForTaps(canvas, onPick);
@@ -169,7 +185,7 @@ export class BaseScene {
 	}
 
 	/** Moves the camera so the whole base is in sight. */
-	frameBase(grid: Grid) {
+	frameBase(grid: Grid, room = 1.02) {
 		const bounds = boundsOf(grid);
 		const half = grid.size / 2;
 		const box = bounds
@@ -178,15 +194,44 @@ export class BaseScene {
 		const middle = box.getCenter(new Vector3());
 		const radius = Math.max(6, box.getSize(new Vector3()).length() / 2);
 		const narrow = Math.min(1, this.camera.aspect);
-		const distance = (radius / Math.sin((this.camera.fov * Math.PI) / 360) / narrow) * 1.02;
+		const distance = (radius / Math.sin((this.camera.fov * Math.PI) / 360) / narrow) * room;
 		this.controls.target.copy(middle);
 		this.camera.position.copy(middle).add(new Vector3(0.62, 0.5, 0.86).normalize().multiplyScalar(distance));
 		this.controls.update();
 		this.draw();
 	}
 
+	/** Looks from the eyes of the player to another cell. Null goes back to the view of the whole base. */
+	lookFrom(eyes: { from: number; to: number } | null) {
+		if (!eyes && !this.viewBefore) return;
+		const { fov, near, rotateSpeed, maxPolarAngle, minDistance } = eyes ? EYE_VIEW : FAR_VIEW;
+		const before = this.viewBefore ?? this.view;
+		Object.assign(this.camera, { fov, near });
+		this.camera.updateProjectionMatrix();
+		Object.assign(this.controls, { rotateSpeed, maxPolarAngle, minDistance, enableZoom: !eyes, enablePan: !eyes });
+		this.viewBefore = null;
+		if (!eyes) {
+			this.view = before;
+			return;
+		}
+		const position = this.positionOf(eyes.from, EYE_HEIGHT);
+		const way = this.positionOf(eyes.to, 1).sub(position).normalize();
+		this.view = { target: position, position: position.clone().addScaledVector(way, -EYE_DISTANCE) };
+		this.viewBefore = before;
+	}
+
+	/** Puts the zombie on its way: 2.5 is halfway from the third cell to the fourth. */
+	walkTo(at: number) {
+		if (!this.zombie || this.walk.length < 2) return;
+		const from = Math.min(this.walk.length - 2, Math.floor(at));
+		const [start, end] = [this.positionOf(this.walk[from]), this.positionOf(this.walk[from + 1])];
+		this.zombie.position.lerpVectors(start, end, at - from);
+		if (start.x !== end.x || start.z !== end.z) this.zombie.rotation.y = Math.atan2(start.x - end.x, start.z - end.z);
+		this.draw();
+	}
+
 	get view(): View {
-		return { position: this.camera.position.clone(), target: this.controls.target.clone() };
+		return this.viewBefore ?? { position: this.camera.position.clone(), target: this.controls.target.clone() };
 	}
 
 	set view({ position, target }: View) {
@@ -292,12 +337,16 @@ export class BaseScene {
 
 	private showExtras(picture: ModelPicture) {
 		empty(this.extras);
-		const { palette, layer, player, routes = [], falls = [], ranges = [], ghosts = [] } = picture;
+		const { palette, layer, player, otherSpots = [], walk = [], routes = [], falls = [], ranges = [], ghosts = [] } = picture;
 		if (layer !== null && layer !== undefined) this.extras.add(this.layerFrame(layer, palette.select));
 		for (const route of routes) this.addRoute(route, palette);
 		if (falls.length) this.extras.add(this.fallLines(falls, palette.landing));
 		for (const { index, reach } of ranges) this.extras.add(this.rangeRing(index, reach, palette.select));
 		if (player !== null && player !== undefined) this.addFigure(player, palette.player, false);
+		for (const spot of otherSpots) this.addFigure(spot, OTHER_SPOT, false);
+		this.walk = walk;
+		this.zombie = walk.length ? this.addFigure(walk[0], '#8fae72', true) : null;
+		this.walkTo(0);
 		if (ghosts.length) this.addGhosts(ghosts);
 	}
 
@@ -308,10 +357,10 @@ export class BaseScene {
 	}
 
 	private addRoute({ cells, look }: RouteLine, palette: Palette) {
-		const color = { main: palette.route, other: palette.otherRoute, new: palette.newRoute, back: palette.landing }[look];
+		const color = palette[ROUTE_COLORS[look]] as string;
 		const points = cells.map((index) => this.positionOf(index, 0.55));
 		if (points.length > 1) {
-			const isThick = look === 'main' || look === 'new';
+			const isThick = look === 'main' || look === 'new' || look === 'blind';
 			const curve = new CatmullRomCurve3(points, false, 'catmullrom', 0.05);
 			const tube = new TubeGeometry(curve, points.length * 3, isThick ? 0.17 : 0.09, 6);
 			const outline = isThick ? new Mesh(new TubeGeometry(curve, points.length * 3, 0.25, 6), new MeshBasicMaterial({ color: '#1c0d10', side: BackSide })) : null;
@@ -322,7 +371,6 @@ export class BaseScene {
 			if (outline) this.extras.add(outline);
 			if (isThick) this.addArrows(points, color);
 		}
-		if (look === 'main' && cells.length) this.addFigure(cells[0], '#8fae72', true, cells[1]);
 	}
 
 	private addArrows(points: Vector3[], color: string) {
@@ -336,19 +384,16 @@ export class BaseScene {
 		}
 	}
 
-	private addFigure(index: number, color: string, isZombie: boolean, lookAt?: number) {
+	private addFigure(index: number, color: string, isZombie: boolean): Mesh {
 		const figure = new Mesh(figureGeometry(isZombie), new MeshToonMaterial({ vertexColors: true, color, gradientMap: this.blockMaterial.gradientMap }));
 		figure.position.copy(this.positionOf(index));
 		figure.castShadow = true;
-		if (lookAt !== undefined) {
-			const way = new Vector3().subVectors(this.positionOf(lookAt), figure.position);
-			figure.rotation.y = Math.atan2(-way.x, -way.z);
-		}
 		const outline = new Mesh(figure.geometry, new MeshBasicMaterial({ color: '#14100f', side: BackSide }));
 		outline.scale.set(1.18, 1.05, 1.22);
 		outline.position.y = -0.03;
 		figure.add(outline);
 		this.extras.add(figure);
+		return figure;
 	}
 
 	/** One dashed line for each place where a zombie can fall. */
