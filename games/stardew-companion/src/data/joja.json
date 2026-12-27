@@ -1,0 +1,35 @@
+{
+	"membership": 5000,
+	"projects": [
+		{
+			"id": "minecarts",
+			"name": "Minecarts",
+			"description": "Repairs the minecart system that runs between the bus stop, the mountains and Pelican Town.",
+			"price": 15000
+		},
+		{
+			"id": "panning",
+			"name": "Panning",
+			"description": "Removes the glimmering boulder near the mine entrance.",
+			"price": 20000
+		},
+		{
+			"id": "bridge",
+			"name": "Bridge",
+			"description": "Repairs the broken bridge in the mountains.",
+			"price": 25000
+		},
+		{
+			"id": "greenhouse",
+			"name": "Greenhouse",
+			"description": "Repairs the old ruins on the farm, turning it into a greenhouse.",
+			"price": 35000
+		},
+		{
+			"id": "bus",
+			"name": "Bus",
+			"description": "Repairs the bus that runs to the Calico Desert.",
+			"price": 40000
+		}
+	]
+}

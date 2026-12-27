@@ -1,0 +1,104 @@
+# Stardew Companion
+
+A phone app to use next to Stardew Valley 1.6: who loves which gift, birthdays, bundles and where to get every item. Svelte 5, TypeScript, plain CSS. No backend. It works offline after the first visit.
+
+## Run it
+
+Everything runs in Docker, from the root of the repo.
+
+| To do this | Run |
+| ---------- | --- |
+| Start it at `http://localhost:4000` | `GAME=stardew-companion docker compose up --build -d` |
+| Check the game data | `docker compose exec -T arcade npm run validate -w stardew-companion` |
+| Test the rules | `docker compose exec -T arcade npm test -w stardew-companion` |
+| Check the types | `docker compose exec -T arcade npm run check -w stardew-companion` |
+
+`npm run build` runs all of these checks first, so bad data stops the build.
+
+## Where things are
+
+| Folder | What is in it |
+| ------ | ------------- |
+| `src/data/` | The game data as JSON. A script writes it, so do not change it by hand. |
+| `src/core/` | The rules: farms, bundles, search and the save. No screen code. |
+| `src/state/` | The open farm, the theme, the address and app updates. |
+| `src/ui/` | The screens (`screens`), the bars (`shell`) and shared parts (`parts`). |
+| `src/art/` | The pixel art: icons, item pictures and villager faces. All of it is drawn in code. |
+| `src/art/own/` | Your own image files. See below. |
+| `src/sound/` | Materials, instruments, songs and the cues that use them. No sound files. |
+| `src/motion/` | The moves between screens (View Transitions API), the check-offs and the weather. |
+| `scripts/` | The data scripts, the checks and the icon maker. |
+
+## Update the game data
+
+The data comes from the [Stardew Valley Wiki](https://stardewvalleywiki.com). The script reads all the pages it needs through the wiki's API, slowly, and takes about two minutes.
+
+1. `docker compose exec -T arcade npm run data -w stardew-companion`
+2. `docker compose cp arcade:/arcade/games/stardew-companion/src/data/. games/stardew-companion/src/data/`
+3. `docker compose cp arcade:/arcade/games/stardew-companion/DATA_GAPS.md games/stardew-companion/DATA_GAPS.md`
+4. Read `DATA_GAPS.md`. It lists what the wiki does not say. Those values are `null`; nothing is guessed.
+5. Look at the changes with `git diff` before you commit.
+
+## The save
+
+One key in localStorage, `stardew-companion`, with a `schemaVersion`. It holds farms and settings, and only the IDs of items. When the shape changes, raise `SCHEMA_VERSION` in `src/core/save.ts` and add a step to `migrate`.
+
+## Pictures
+
+Each item has a line in `src/art/item-looks.ts`, such as `Pumpkin = pumpkin orange leaf`: a drawing from `src/art/shapes/` and its colors. Items without a line follow the rules in `src/art/item-rules.ts`. The faces are in `src/art/faces.ts`. A test checks that every item has a picture.
+
+To use an image file in place of a drawing, put it in `src/art/own/items/` or `src/art/own/villagers/`, named after the ID, such as `pumpkin.png`. Use only pictures you made or may share: the arcade is public.
+
+## Sounds
+
+Everything is a real thing, and you hear what you see.
+
+| File | What to change there |
+| ---- | -------------------- |
+| `cues.ts` | What plays for each action, how loud and when |
+| `materials.ts` | How wood, paper, water, stone and the rest are made |
+| `item-materials.ts` | Which item is made of what |
+| `songs.ts` | The scale of each season, the song of each room and the hello of each villager |
+| `instruments.ts` | The three instruments |
+
+Every link and button gets a tap sound by itself. Put `data-sound="none"` on a part that plays its own cue.
+
+## The season guide
+
+The calendar shows one season, with a tab for each question: fish, people, festivals, plants and bundles. `src/ui/season/tabs.ts` lists the tabs, and each one is a `…Section.svelte` file next to it. The rules are in `src/core/seasons.ts`.
+
+Some things are only partly in season, such as "Fall, Winter with Rain Totem". `src/core/season-notes.ts` says what each of those texts means. After new wiki data, a test fails when a text is new or changed: read it and add its meaning.
+
+## Sections that open and close
+
+`src/ui/parts/Fold.svelte` is a `<details>`, and its look is `.fold` in `src/app.css`. The browser does the keys, the screen reader words and the move. A section stays the way you left it until the app closes.
+
+## Moves
+
+`src/motion/transitions.ts` makes the moves between pages and `moves.css` says how they look. Four rules:
+
+1. The thing you tap becomes the thing you get. A row grows into its page, and "Back" turns the page into that row again. Mark the picture and the name with `data-part` on both sides, and they travel by themselves.
+2. The page is full from the first frame. Nothing arrives empty.
+3. Old and new words are never on top of each other.
+4. Nothing slow runs during a move. Other work waits for `whenStill()`.
+
+The tabs of the calendar are pages next to each other in a track that scrolls and snaps, so a swipe follows the finger. The gold line is tied to that scroll in CSS.
+
+`particles.ts` gives each petal, leaf, flake and piece of paper its own numbers, and `particles.css` moves them. A check-off is in `check-moves.ts`. With "reduce motion" on, everything changes at once.
+
+Sound and picture share two times: an item is in the air for 420 ms (`FLIGHT`, `--lands` and `ITEM_LANDS`), and a page lands after 250 ms (`PAGE_LANDS`).
+
+## HTML and CSS before JavaScript
+
+Use what the browser has: `<details>`, `popover`, `<progress>`, radio buttons, `light-dark()`, `:has()`, scroll snap. Something very new is fine when an older phone only misses the move, not the function.
+
+## Icons
+
+Change the pixels in `src/art/icons.ts`. For the app icons, run the script and copy the files out:
+
+1. `docker compose exec -T arcade npm run icons -w stardew-companion`
+2. `docker compose cp arcade:/arcade/games/stardew-companion/public/. games/stardew-companion/public/`
+
+## Credit
+
+A fan-made helper. Stardew Valley is made by ConcernedApe, who has nothing to do with this app. The wiki's text is shared under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/), and so is the data in `src/data/`.

@@ -1,0 +1,161 @@
+/* How the small things in the air move. particles.ts gives each piece its own numbers.
+
+   Nothing here stops and starts. Each piece has a few simple moves that run next to each other and never end at the same
+   time: it falls evenly, it swings like a pendulum, and it leans over on its own axis. Together that looks alive. */
+
+.air,
+.air > i,
+.burst,
+.burst > i {
+	position: absolute;
+}
+
+/* More swings than any piece needs. Not endless: app-life freezes endless animations when you rest, and leaves would hang still. */
+.air,
+.burst {
+	--swings: 24;
+	--swing: cubic-bezier(0.37, 0, 0.63, 1);
+}
+
+.air {
+	inset: 0;
+	transition: opacity 500ms ease-out;
+}
+
+/* A newer season is in the air. */
+.air--gone {
+	opacity: 0;
+}
+
+.air > i {
+	left: var(--x);
+	top: var(--y);
+	width: var(--size);
+	height: var(--size);
+	animation:
+		air-fall var(--time) linear var(--delay) both,
+		air-life var(--time) linear var(--delay) both,
+		air-swing var(--beat) var(--swing) var(--phase) var(--swings) alternate;
+}
+
+.air > i::before,
+.burst > i::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: var(--color);
+}
+
+.air > i::before {
+	animation: air-rock var(--turn) var(--swing) var(--phase) var(--swings) alternate;
+}
+
+/* A petal: round, with one point. */
+.air--spring > i::before {
+	border-radius: 85% 15% 75% 60%;
+	background: linear-gradient(135deg, var(--color) 35%, color-mix(in oklab, var(--color), #e0668f 42%));
+}
+
+/* A leaf: two points and a vein. It hangs more, so it swings more. */
+.air--fall > i {
+	--tilt: 26deg;
+}
+
+.air--fall > i::before {
+	border-radius: 4% 88% 8% 88%;
+	background: linear-gradient(135deg, var(--color) 46%, color-mix(in oklab, var(--color), #4a1c08 45%) 47% 52%, color-mix(in oklab, var(--color), #7a2f0d 22%) 53%);
+}
+
+/* Snow has no sides to turn. The near flakes are out of focus. */
+.air--winter > i {
+	--tilt: 0deg;
+}
+
+.air--winter > i::before {
+	border-radius: 50%;
+	/* The blue edge makes a white flake show on the light paper too. */
+	background: radial-gradient(closest-side, #ffffff 34%, var(--color) 62%, transparent);
+	animation: none;
+}
+
+/* Warm dust and fireflies go up, and glow. */
+:is(.air--summer, .air--fireflies) > i {
+	--fall: -46vh;
+	--tilt: 0deg;
+	top: calc(48% + var(--y));
+}
+
+:is(.air--summer, .air--fireflies) > i::before {
+	inset: -60%;
+	border-radius: 50%;
+	background: radial-gradient(closest-side, #fffbe0 12%, var(--color) 28%, color-mix(in srgb, var(--color), transparent 72%) 52%, transparent);
+	animation: air-glow var(--turn) var(--swing) var(--phase) var(--swings) alternate;
+}
+
+.air--fireflies > i {
+	--fall: -22vh;
+}
+
+@keyframes air-fall {
+	to { translate: var(--drift) var(--fall, 105vh); }
+}
+
+@keyframes air-life {
+	from { opacity: 0; }
+	14%, 62% { opacity: var(--clear); }
+	to { opacity: 0; }
+}
+
+/* The turn comes before the step to the side, so the piece swings along a curve, as on a thread. */
+@keyframes air-swing {
+	from { rotate: calc(-1 * var(--tilt, 18deg)); transform: translateX(calc(-1 * var(--sway))); }
+	to { rotate: var(--tilt, 18deg); transform: translateX(var(--sway)); }
+}
+
+/* It leans over to both sides. It never shows its thin edge, which would look like a scratch. */
+@keyframes air-rock {
+	from { rotate: var(--axis) -64deg; }
+	to { rotate: var(--axis) 64deg; }
+}
+
+@keyframes air-turn {
+	from { rotate: var(--axis) 0deg; }
+	to { rotate: var(--axis) 360deg; }
+}
+
+@keyframes air-glow {
+	from { opacity: 0.25; scale: 0.7; }
+	to { opacity: 1; scale: 1.1; }
+}
+
+/* ------------------------------------------------------------ paper: sideways it only slows down, and up and down it follows gravity */
+.burst > i {
+	width: var(--size);
+	height: calc(var(--size) * 0.7);
+	margin: calc(var(--size) / -2);
+	animation:
+		burst-out var(--time) cubic-bezier(0.12, 0.75, 0.3, 1) var(--delay) both,
+		burst-fall var(--time) var(--delay) both,
+		burst-life var(--time) linear var(--delay) both;
+}
+
+.burst > i::before {
+	border-radius: var(--round);
+	animation: air-turn var(--turn) linear var(--swings);
+}
+
+@keyframes burst-out {
+	to { translate: var(--x) 0; }
+}
+
+@keyframes burst-fall {
+	from { transform: scale(0.3); animation-timing-function: cubic-bezier(0.22, 0.9, 0.5, 1); }
+	32% { transform: translateY(var(--up)); animation-timing-function: cubic-bezier(0.4, 0, 0.75, 0.75); }
+	to { transform: translateY(calc(var(--up) + var(--down))); }
+}
+
+@keyframes burst-life {
+	from { opacity: 0; }
+	4%, 65% { opacity: 1; }
+	to { opacity: 0; }
+}

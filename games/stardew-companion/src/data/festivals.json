@@ -1,0 +1,14 @@
+[
+	{"id":"egg-festival","name":"Egg Festival","season":"spring","from":13,"to":13,"place":"Pelican Town","time":"9am – 2pm"},
+	{"id":"desert-festival","name":"Desert Festival","season":"spring","from":15,"to":17,"place":"The Desert","time":"10am – 2am"},
+	{"id":"flower-dance","name":"Flower Dance","season":"spring","from":24,"to":24,"place":"Cindersap Forest","time":"9am – 2pm"},
+	{"id":"luau","name":"Luau","season":"summer","from":11,"to":11,"place":"The Beach","time":"9am – 2pm"},
+	{"id":"trout-derby","name":"Trout Derby","season":"summer","from":20,"to":21,"place":"Cindersap Forest","time":"6:10am – 2am"},
+	{"id":"dance-of-the-moonlight-jellies","name":"Dance of the Moonlight Jellies","season":"summer","from":28,"to":28,"place":"The Beach","time":"10pm – 12am"},
+	{"id":"stardew-valley-fair","name":"Stardew Valley Fair","season":"fall","from":16,"to":16,"place":"Pelican Town","time":"9am – 3pm"},
+	{"id":"spirits-eve","name":"Spirit's Eve","season":"fall","from":27,"to":27,"place":"Pelican Town","time":"10pm – 11:50pm"},
+	{"id":"festival-of-ice","name":"Festival of Ice","season":"winter","from":8,"to":8,"place":"Cindersap Forest","time":"9am – 2pm"},
+	{"id":"squidfest","name":"SquidFest","season":"winter","from":12,"to":13,"place":"The Beach","time":"6:10am – 2am"},
+	{"id":"night-market","name":"Night Market","season":"winter","from":15,"to":17,"place":"The Beach","time":"5pm – 2am"},
+	{"id":"feast-of-the-winter-star","name":"Feast of the Winter Star","season":"winter","from":25,"to":25,"place":"Pelican Town","time":"9am – 2pm"}
+]

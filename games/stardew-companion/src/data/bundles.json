@@ -1,0 +1,3817 @@
+{
+	"rooms": [
+		{
+			"id": "crafts-room",
+			"name": "Crafts Room",
+			"reward": "Bridge Repair"
+		},
+		{
+			"id": "pantry",
+			"name": "Pantry",
+			"reward": "Greenhouse"
+		},
+		{
+			"id": "fish-tank",
+			"name": "Fish Tank",
+			"reward": "Glittering Boulder Removed"
+		},
+		{
+			"id": "boiler-room",
+			"name": "Boiler Room",
+			"reward": "Minecarts Repaired"
+		},
+		{
+			"id": "bulletin-board",
+			"name": "Bulletin Board",
+			"reward": "Friendship"
+		},
+		{
+			"id": "vault",
+			"name": "Vault",
+			"reward": "Bus Repair"
+		}
+	],
+	"standard": [
+		{
+			"id": "spring-foraging-bundle",
+			"name": "Spring Foraging",
+			"room": "crafts-room",
+			"pick": 4,
+			"rows": [
+				[
+					{
+						"item": "wild-horseradish",
+						"count": 1,
+						"quality": null,
+						"source": "Spring Foraging"
+					}
+				],
+				[
+					{
+						"item": "daffodil",
+						"count": 1,
+						"quality": null,
+						"source": "Spring Foraging, buy from Pierre at Flower Dance"
+					}
+				],
+				[
+					{
+						"item": "leek",
+						"count": 1,
+						"quality": null,
+						"source": "Spring Foraging"
+					}
+				],
+				[
+					{
+						"item": "dandelion",
+						"count": 1,
+						"quality": null,
+						"source": "Spring Foraging, buy from Pierre at Flower Dance"
+					}
+				]
+			],
+			"reward": {
+				"item": "spring-seeds",
+				"count": 30
+			}
+		},
+		{
+			"id": "summer-foraging-bundle",
+			"name": "Summer Foraging",
+			"room": "crafts-room",
+			"pick": 3,
+			"rows": [
+				[
+					{
+						"item": "grape",
+						"count": 1,
+						"quality": null,
+						"source": "Summer Foraging, Fall Farming"
+					}
+				],
+				[
+					{
+						"item": "spice-berry",
+						"count": 1,
+						"quality": null,
+						"source": "Summer Foraging, The Farm Cave (fruit bat option)"
+					}
+				],
+				[
+					{
+						"item": "sweet-pea",
+						"count": 1,
+						"quality": null,
+						"source": "Summer Foraging"
+					}
+				]
+			],
+			"reward": {
+				"item": "summer-seeds",
+				"count": 30
+			}
+		},
+		{
+			"id": "fall-foraging-bundle",
+			"name": "Fall Foraging",
+			"room": "crafts-room",
+			"pick": 4,
+			"rows": [
+				[
+					{
+						"item": "common-mushroom",
+						"count": 1,
+						"quality": null,
+						"source": "Fall Foraging, Spring & Fall Foraging in the Secret Woods, The Farm Cave (mushroom option), Tapping a Mushroom Tree"
+					}
+				],
+				[
+					{
+						"item": "wild-plum",
+						"count": 1,
+						"quality": null,
+						"source": "Fall Foraging, The Farm Cave (fruit bat option)"
+					}
+				],
+				[
+					{
+						"item": "hazelnut",
+						"count": 1,
+						"quality": null,
+						"source": "Fall Foraging"
+					}
+				],
+				[
+					{
+						"item": "blackberry",
+						"count": 1,
+						"quality": null,
+						"source": "Fall Foraging, The Farm Cave (fruit bat option)"
+					}
+				]
+			],
+			"reward": {
+				"item": "fall-seeds",
+				"count": 30
+			}
+		},
+		{
+			"id": "winter-foraging-bundle",
+			"name": "Winter Foraging",
+			"room": "crafts-room",
+			"pick": 4,
+			"rows": [
+				[
+					{
+						"item": "winter-root",
+						"count": 1,
+						"quality": null,
+						"source": "Tilling soil or Artifact Spots in Winter, dropped by Blue Slimes on floors 41-79 of The Mines"
+					}
+				],
+				[
+					{
+						"item": "crystal-fruit",
+						"count": 1,
+						"quality": null,
+						"source": "Winter Foraging, dropped by Dust Sprites on floors 41-79 of The Mines"
+					}
+				],
+				[
+					{
+						"item": "snow-yam",
+						"count": 1,
+						"quality": null,
+						"source": "Tilling soil or Artifact Spots in Winter"
+					}
+				],
+				[
+					{
+						"item": "crocus",
+						"count": 1,
+						"quality": null,
+						"source": "Winter Foraging"
+					}
+				]
+			],
+			"reward": {
+				"item": "winter-seeds",
+				"count": 30
+			}
+		},
+		{
+			"id": "construction-bundle",
+			"name": "Construction",
+			"room": "crafts-room",
+			"pick": 4,
+			"rows": [
+				[
+					{
+						"item": "wood",
+						"count": 99,
+						"quality": null,
+						"source": "Chopping Trees or branches with an Axe, Carpenter's Shop"
+					}
+				],
+				[
+					{
+						"item": "wood",
+						"count": 99,
+						"quality": null,
+						"source": "Chopping Trees or branches with an Axe, Carpenter's Shop"
+					}
+				],
+				[
+					{
+						"item": "stone",
+						"count": 99,
+						"quality": null,
+						"source": "Smashing stones with a Pickaxe, Carpenter's Shop"
+					}
+				],
+				[
+					{
+						"item": "hardwood",
+						"count": 10,
+						"quality": null,
+						"source": "Chopping Large Stumps or Large Logs with an upgraded Axe, smashing crates in The Mines, chopping Mahogany Trees"
+					}
+				]
+			],
+			"reward": {
+				"item": "charcoal-kiln",
+				"count": 1
+			}
+		},
+		{
+			"id": "exotic-foraging-bundle",
+			"name": "Exotic Foraging",
+			"room": "crafts-room",
+			"pick": 5,
+			"rows": [
+				[
+					{
+						"item": "coconut",
+						"count": 1,
+						"quality": null,
+						"source": "Desert Foraging, Oasis, shaking a Palm Tree in the Desert and on Ginger Island"
+					}
+				],
+				[
+					{
+						"item": "cactus-fruit",
+						"count": 1,
+						"quality": null,
+						"source": "Desert Foraging, Oasis"
+					}
+				],
+				[
+					{
+						"item": "cave-carrot",
+						"count": 1,
+						"quality": null,
+						"source": "The Mines, either smashing boxes or tilling soil"
+					}
+				],
+				[
+					{
+						"item": "red-mushroom",
+						"count": 1,
+						"quality": null,
+						"source": "Foraging in The Mines, Summer or Fall Foraging in the Secret Woods, The Farm Cave (mushroom option), Tapping a Mushroom Tree, Forest Farm Map in Fall"
+					}
+				],
+				[
+					{
+						"item": "purple-mushroom",
+						"count": 1,
+						"quality": null,
+						"source": "The Mines, The Farm Cave (mushroom option), Forest Farm Map Foraging in Fall"
+					}
+				],
+				[
+					{
+						"item": "maple-syrup",
+						"count": 1,
+						"quality": null,
+						"source": "Tapped Maple Tree"
+					}
+				],
+				[
+					{
+						"item": "oak-resin",
+						"count": 1,
+						"quality": null,
+						"source": "Tapped Oak Tree, Haunted Skull"
+					}
+				],
+				[
+					{
+						"item": "pine-tar",
+						"count": 1,
+						"quality": null,
+						"source": "Tapped Pine Tree"
+					}
+				],
+				[
+					{
+						"item": "morel",
+						"count": 1,
+						"quality": null,
+						"source": "Foraging in the Secret Woods or Forest Farm Map in Spring, The Farm Cave (mushroom option)"
+					}
+				]
+			],
+			"reward": {
+				"item": "autumns-bounty",
+				"count": 5
+			}
+		},
+		{
+			"id": "spring-crops-bundle",
+			"name": "Spring Crops",
+			"room": "pantry",
+			"pick": 4,
+			"rows": [
+				[
+					{
+						"item": "parsnip",
+						"count": 1,
+						"quality": null,
+						"source": "Spring Crops"
+					}
+				],
+				[
+					{
+						"item": "green-bean",
+						"count": 1,
+						"quality": null,
+						"source": "Spring Crops"
+					}
+				],
+				[
+					{
+						"item": "cauliflower",
+						"count": 1,
+						"quality": null,
+						"source": "Spring Crops"
+					}
+				],
+				[
+					{
+						"item": "potato",
+						"count": 1,
+						"quality": null,
+						"source": "Spring Crops"
+					}
+				]
+			],
+			"reward": {
+				"item": "speed-gro",
+				"count": 20
+			}
+		},
+		{
+			"id": "summer-crops-bundle",
+			"name": "Summer Crops",
+			"room": "pantry",
+			"pick": 4,
+			"rows": [
+				[
+					{
+						"item": "tomato",
+						"count": 1,
+						"quality": null,
+						"source": "Summer Crops"
+					}
+				],
+				[
+					{
+						"item": "hot-pepper",
+						"count": 1,
+						"quality": null,
+						"source": "Summer Crops"
+					}
+				],
+				[
+					{
+						"item": "blueberry",
+						"count": 1,
+						"quality": null,
+						"source": "Summer Crops"
+					}
+				],
+				[
+					{
+						"item": "melon",
+						"count": 1,
+						"quality": null,
+						"source": "Summer Crops"
+					}
+				]
+			],
+			"reward": {
+				"item": "quality-sprinkler",
+				"count": 1
+			}
+		},
+		{
+			"id": "fall-crops-bundle",
+			"name": "Fall Crops",
+			"room": "pantry",
+			"pick": 4,
+			"rows": [
+				[
+					{
+						"item": "corn",
+						"count": 1,
+						"quality": null,
+						"source": "Summer / Fall Crops"
+					}
+				],
+				[
+					{
+						"item": "eggplant",
+						"count": 1,
+						"quality": null,
+						"source": "Fall Crops"
+					}
+				],
+				[
+					{
+						"item": "pumpkin",
+						"count": 1,
+						"quality": null,
+						"source": "Fall Crops"
+					}
+				],
+				[
+					{
+						"item": "yam",
+						"count": 1,
+						"quality": null,
+						"source": "Fall Crops, dropped by Duggies on floors 6-29 of The Mines (3%)"
+					}
+				]
+			],
+			"reward": {
+				"item": "bee-house",
+				"count": 1
+			}
+		},
+		{
+			"id": "quality-crops-bundle",
+			"name": "Quality Crops",
+			"room": "pantry",
+			"pick": 3,
+			"rows": [
+				[
+					{
+						"item": "parsnip",
+						"count": 5,
+						"quality": "gold",
+						"source": "Gold quality Spring Crops"
+					}
+				],
+				[
+					{
+						"item": "melon",
+						"count": 5,
+						"quality": "gold",
+						"source": "Gold quality Summer Crops"
+					}
+				],
+				[
+					{
+						"item": "pumpkin",
+						"count": 5,
+						"quality": "gold",
+						"source": "Gold quality Fall Crops"
+					}
+				],
+				[
+					{
+						"item": "corn",
+						"count": 5,
+						"quality": "gold",
+						"source": "Gold quality Summer / Fall Crops"
+					}
+				]
+			],
+			"reward": {
+				"item": "preserves-jar",
+				"count": 1
+			}
+		},
+		{
+			"id": "animal-bundle",
+			"name": "Animal",
+			"room": "pantry",
+			"pick": 5,
+			"rows": [
+				[
+					{
+						"item": "large-milk",
+						"count": 1,
+						"quality": null,
+						"source": "Cows"
+					}
+				],
+				[
+					{
+						"item": "large-brown-egg",
+						"count": 1,
+						"quality": null,
+						"source": "Brown Chickens"
+					}
+				],
+				[
+					{
+						"item": "large-egg",
+						"count": 1,
+						"quality": null,
+						"source": "White Chickens"
+					}
+				],
+				[
+					{
+						"item": "large-goat-milk",
+						"count": 1,
+						"quality": null,
+						"source": "Goats"
+					}
+				],
+				[
+					{
+						"item": "wool",
+						"count": 1,
+						"quality": null,
+						"source": "Sheep, Rabbits"
+					}
+				],
+				[
+					{
+						"item": "duck-egg",
+						"count": 1,
+						"quality": null,
+						"source": "Ducks"
+					}
+				]
+			],
+			"reward": {
+				"item": "cheese-press",
+				"count": 1
+			}
+		},
+		{
+			"id": "artisan-bundle",
+			"name": "Artisan",
+			"room": "pantry",
+			"pick": 6,
+			"rows": [
+				[
+					{
+						"item": "truffle-oil",
+						"count": 1,
+						"quality": null,
+						"source": "Made from Truffles using an Oil Maker"
+					}
+				],
+				[
+					{
+						"item": "cloth",
+						"count": 1,
+						"quality": null,
+						"source": "Loom, Recycling a Soggy Newspaper, Desert Trader, dropped by Mummies in Skull Cavern"
+					}
+				],
+				[
+					{
+						"item": "goat-cheese",
+						"count": 1,
+						"quality": null,
+						"source": "Cheese Press"
+					}
+				],
+				[
+					{
+						"item": "cheese",
+						"count": 1,
+						"quality": null,
+						"source": "Cheese Press, Desert Trader"
+					}
+				],
+				[
+					{
+						"item": "honey",
+						"count": 1,
+						"quality": null,
+						"source": "Bee House, Oasis"
+					}
+				],
+				[
+					{
+						"item": "jelly",
+						"count": 1,
+						"quality": null,
+						"source": "Preserves Jar"
+					}
+				],
+				[
+					{
+						"item": "apple",
+						"count": 1,
+						"quality": null,
+						"source": "Apple Trees during Fall, The Farm Cave (fruit bat option)"
+					}
+				],
+				[
+					{
+						"item": "apricot",
+						"count": 1,
+						"quality": null,
+						"source": "Apricot Trees during Spring, The Farm Cave (fruit bat option)"
+					}
+				],
+				[
+					{
+						"item": "orange",
+						"count": 1,
+						"quality": null,
+						"source": "Orange Trees during Summer, The Farm Cave (fruit bat option)"
+					}
+				],
+				[
+					{
+						"item": "peach",
+						"count": 1,
+						"quality": null,
+						"source": "Peach Trees during Summer, The Farm Cave (fruit bat option)"
+					}
+				],
+				[
+					{
+						"item": "pomegranate",
+						"count": 1,
+						"quality": null,
+						"source": "Pomegranate Trees during Fall, The Farm Cave (fruit bat option)"
+					}
+				],
+				[
+					{
+						"item": "cherry",
+						"count": 1,
+						"quality": null,
+						"source": "Cherry Trees during Spring, The Farm Cave (fruit bat option)"
+					}
+				]
+			],
+			"reward": {
+				"item": "keg",
+				"count": 1
+			}
+		},
+		{
+			"id": "river-fish-bundle",
+			"name": "River Fish",
+			"room": "fish-tank",
+			"pick": 4,
+			"rows": [
+				[
+					{
+						"item": "sunfish",
+						"count": 1,
+						"quality": null,
+						"source": "Found in Rivers, 6am – 7pm, Spring and Summer during sunny weather"
+					}
+				],
+				[
+					{
+						"item": "catfish",
+						"count": 1,
+						"quality": null,
+						"source": "Found in Rivers and Secret Woods, 6am – midnight, Spring and Fall. Only when raining, Can be found in Summer during rain in the Secret Woods and Witch's Swamp, Winter with a Rain Totem"
+					}
+				],
+				[
+					{
+						"item": "shad",
+						"count": 1,
+						"quality": null,
+						"source": "Found in Rivers, 9am – 2am, Spring, Summer and Fall. Only when raining"
+					}
+				],
+				[
+					{
+						"item": "tiger-trout",
+						"count": 1,
+						"quality": null,
+						"source": "Found in Rivers, 6am – 7pm, Fall and Winter. Can be found in any weather"
+					}
+				]
+			],
+			"reward": {
+				"item": "deluxe-bait",
+				"count": 30
+			}
+		},
+		{
+			"id": "lake-fish-bundle",
+			"name": "Lake Fish",
+			"room": "fish-tank",
+			"pick": 4,
+			"rows": [
+				[
+					{
+						"item": "largemouth-bass",
+						"count": 1,
+						"quality": null,
+						"source": "Found in the Mountain Lake, 6am – 7pm, All Seasons"
+					}
+				],
+				[
+					{
+						"item": "carp",
+						"count": 1,
+						"quality": null,
+						"source": "Found in the Mountain Lake, Anytime during Spring, Summer or Fall, Found in Secret Woods or Sewer, Anytime, All Seasons"
+					}
+				],
+				[
+					{
+						"item": "bullhead",
+						"count": 1,
+						"quality": null,
+						"source": "Found in the Mountain Lake, Anytime, All Seasons"
+					}
+				],
+				[
+					{
+						"item": "sturgeon",
+						"count": 1,
+						"quality": null,
+						"source": "Found in the Mountain Lake, 6am – 7pm, Summer and Winter"
+					}
+				]
+			],
+			"reward": {
+				"item": "dressed-spinner",
+				"count": 1
+			}
+		},
+		{
+			"id": "ocean-fish-bundle",
+			"name": "Ocean Fish",
+			"room": "fish-tank",
+			"pick": 4,
+			"rows": [
+				[
+					{
+						"item": "sardine",
+						"count": 1,
+						"quality": null,
+						"source": "Found in the Ocean, 6am – 7pm, Spring, Fall and Winter"
+					}
+				],
+				[
+					{
+						"item": "tuna",
+						"count": 1,
+						"quality": null,
+						"source": "Found in the Ocean, 6am – 7pm, Summer and Winter"
+					}
+				],
+				[
+					{
+						"item": "red-snapper",
+						"count": 1,
+						"quality": null,
+						"source": "Found in the Ocean, 6am – 7pm, Summer and Fall. Only when raining"
+					}
+				],
+				[
+					{
+						"item": "tilapia",
+						"count": 1,
+						"quality": null,
+						"source": "Found in the Ocean, 6am – 2pm, Summer and Fall"
+					}
+				]
+			],
+			"reward": {
+				"item": "warp-totem-beach",
+				"count": 5
+			}
+		},
+		{
+			"id": "night-fishing-bundle",
+			"name": "Night Fishing",
+			"room": "fish-tank",
+			"pick": 3,
+			"rows": [
+				[
+					{
+						"item": "walleye",
+						"count": 1,
+						"quality": null,
+						"source": "Found in Rivers, the Mountain Lake and Cindersap Forest Pond, 12pm – 2am, Fall (Winter with Rain Totem.) Only when raining"
+					}
+				],
+				[
+					{
+						"item": "bream",
+						"count": 1,
+						"quality": null,
+						"source": "Found in Rivers, 6pm – 2am, All Seasons"
+					}
+				],
+				[
+					{
+						"item": "eel",
+						"count": 1,
+						"quality": null,
+						"source": "Found in the Ocean, 4pm – 2am, Spring or Fall. Only when raining"
+					}
+				]
+			],
+			"reward": {
+				"item": "glow-ring",
+				"count": 1
+			}
+		},
+		{
+			"id": "crab-pot-bundle",
+			"name": "Crab Pot",
+			"room": "fish-tank",
+			"pick": 5,
+			"rows": [
+				[
+					{
+						"item": "lobster",
+						"count": 1,
+						"quality": null,
+						"source": "Caught in Crab Pots (ocean)"
+					}
+				],
+				[
+					{
+						"item": "crayfish",
+						"count": 1,
+						"quality": null,
+						"source": "Caught in Crab Pots (freshwater)"
+					}
+				],
+				[
+					{
+						"item": "crab",
+						"count": 1,
+						"quality": null,
+						"source": "Caught in Crab Pots (ocean), drops from Rock Crabs or Lava Crabs in The Mines"
+					}
+				],
+				[
+					{
+						"item": "cockle",
+						"count": 1,
+						"quality": null,
+						"source": "Caught in Crab Pots (ocean), Beach Foraging"
+					}
+				],
+				[
+					{
+						"item": "mussel",
+						"count": 1,
+						"quality": null,
+						"source": "Caught in Crab Pots (ocean), Beach Foraging"
+					}
+				],
+				[
+					{
+						"item": "shrimp",
+						"count": 1,
+						"quality": null,
+						"source": "Caught in Crab Pots (ocean)"
+					}
+				],
+				[
+					{
+						"item": "snail",
+						"count": 1,
+						"quality": null,
+						"source": "Caught in Crab Pots (freshwater)"
+					}
+				],
+				[
+					{
+						"item": "periwinkle",
+						"count": 1,
+						"quality": null,
+						"source": "Caught in Crab Pots (freshwater)"
+					}
+				],
+				[
+					{
+						"item": "oyster",
+						"count": 1,
+						"quality": null,
+						"source": "Caught in Crab Pots (ocean), Beach Foraging"
+					}
+				],
+				[
+					{
+						"item": "clam",
+						"count": 1,
+						"quality": null,
+						"source": "Caught in Crab Pots (ocean), Beach Foraging"
+					}
+				]
+			],
+			"reward": {
+				"item": "crab-pot",
+				"count": 3
+			}
+		},
+		{
+			"id": "specialty-fish-bundle",
+			"name": "Specialty Fish",
+			"room": "fish-tank",
+			"pick": 4,
+			"rows": [
+				[
+					{
+						"item": "pufferfish",
+						"count": 1,
+						"quality": null,
+						"source": "Found in the Ocean, 12pm – 4pm, Summer during sunny weather"
+					}
+				],
+				[
+					{
+						"item": "ghostfish",
+						"count": 1,
+						"quality": null,
+						"source": "Found in ponds in The Mines floors 20 and 60, Anytime, All Seasons. May also be dropped by Ghosts"
+					}
+				],
+				[
+					{
+						"item": "sandfish",
+						"count": 1,
+						"quality": null,
+						"source": "Found in the pond in The Desert, 6am – 8pm, All Seasons"
+					}
+				],
+				[
+					{
+						"item": "woodskip",
+						"count": 1,
+						"quality": null,
+						"source": "Found in the Secret Woods and the Forest Farm, Anytime, All Seasons"
+					}
+				]
+			],
+			"reward": {
+				"item": "dish-o-the-sea",
+				"count": 5
+			}
+		},
+		{
+			"id": "blacksmiths-bundle",
+			"name": "Blacksmith's",
+			"room": "boiler-room",
+			"pick": 3,
+			"rows": [
+				[
+					{
+						"item": "copper-bar",
+						"count": 1,
+						"quality": null,
+						"source": "Smelting Copper Ore in the Furnace"
+					}
+				],
+				[
+					{
+						"item": "iron-bar",
+						"count": 1,
+						"quality": null,
+						"source": "Smelting Iron Ore in the Furnace, Crafting the \"Transmute (Fe)\" recipe"
+					}
+				],
+				[
+					{
+						"item": "gold-bar",
+						"count": 1,
+						"quality": null,
+						"source": "Smelting Gold Ore in the Furnace, Crafting the \"Transmute (Au)\" recipe"
+					}
+				]
+			],
+			"reward": {
+				"item": "furnace",
+				"count": 1
+			}
+		},
+		{
+			"id": "geologists-bundle",
+			"name": "Geologist's",
+			"room": "boiler-room",
+			"pick": 4,
+			"rows": [
+				[
+					{
+						"item": "quartz",
+						"count": 1,
+						"quality": null,
+						"source": "Foraging on all floors of The Mines"
+					}
+				],
+				[
+					{
+						"item": "earth-crystal",
+						"count": 1,
+						"quality": null,
+						"source": "Foraging on floors 1-39 of The Mines, Geodes, Omni Geodes, drop from Duggies in the Mines (floors 6-29)"
+					}
+				],
+				[
+					{
+						"item": "frozen-tear",
+						"count": 1,
+						"quality": null,
+						"source": "Foraging on floors 41-79 of The Mines, Frozen Geodes, Omni Geodes, drop from Dust Sprites in the Mines (floors 41-79)"
+					}
+				],
+				[
+					{
+						"item": "fire-quartz",
+						"count": 1,
+						"quality": null,
+						"source": "Foraging on floors 81-119 of The Mines, Magma Geodes, Omni Geodes"
+					}
+				]
+			],
+			"reward": {
+				"item": "omni-geode",
+				"count": 5
+			}
+		},
+		{
+			"id": "adventurers-bundle",
+			"name": "Adventurer's",
+			"room": "boiler-room",
+			"pick": 2,
+			"rows": [
+				[
+					{
+						"item": "slime",
+						"count": 99,
+						"quality": null,
+						"source": "Dropped by Slimes"
+					}
+				],
+				[
+					{
+						"item": "bat-wing",
+						"count": 10,
+						"quality": null,
+						"source": "Dropped by Bats in The Mines or the Skull Cavern"
+					}
+				],
+				[
+					{
+						"item": "solar-essence",
+						"count": 1,
+						"quality": null,
+						"source": "Dropped by Ghosts, Squid Kids or Metal Heads in The Mines, dropped by Mummies or Iridium Bats in the Skull Cavern; produced by Sunfish in Fish Ponds; buy from Krobus"
+					}
+				],
+				[
+					{
+						"item": "void-essence",
+						"count": 1,
+						"quality": null,
+						"source": "Dropped by Shadow Brutes or Shadow Shamans in The Mines or Serpents in the Skull Cavern; produced by Void Salmon in Fish Ponds; buy from Krobus"
+					}
+				]
+			],
+			"reward": {
+				"item": "small-magnet-ring",
+				"count": 1
+			}
+		},
+		{
+			"id": "chefs-bundle",
+			"name": "Chef's",
+			"room": "bulletin-board",
+			"pick": 6,
+			"rows": [
+				[
+					{
+						"item": "maple-syrup",
+						"count": 1,
+						"quality": null,
+						"source": "Tapped Maple Tree"
+					}
+				],
+				[
+					{
+						"item": "fiddlehead-fern",
+						"count": 1,
+						"quality": null,
+						"source": "Summer Foraging in the Secret Woods, Foraging on Prehistoric Floors at the Skull Cavern, Cutting down Green Rain Trees"
+					}
+				],
+				[
+					{
+						"item": "truffle",
+						"count": 1,
+						"quality": null,
+						"source": "Pigs"
+					}
+				],
+				[
+					{
+						"item": "poppy",
+						"count": 1,
+						"quality": null,
+						"source": "Summer Crops"
+					}
+				],
+				[
+					{
+						"item": "maki-roll",
+						"count": 1,
+						"quality": null,
+						"source": "Cooking (recipe sources: The Queen of Sauce, The Saloon)"
+					}
+				],
+				[
+					{
+						"item": "fried-egg",
+						"count": 1,
+						"quality": null,
+						"source": "Cooking"
+					}
+				]
+			],
+			"reward": {
+				"item": "pink-cake",
+				"count": 3
+			}
+		},
+		{
+			"id": "dye-bundle",
+			"name": "Dye",
+			"room": "bulletin-board",
+			"pick": 6,
+			"rows": [
+				[
+					{
+						"item": "red-mushroom",
+						"count": 1,
+						"quality": null,
+						"source": "Foraging in The Mines, Summer or Fall Foraging in the Secret Woods, The Farm Cave (mushroom option), Tapping a Mushroom Tree"
+					}
+				],
+				[
+					{
+						"item": "sea-urchin",
+						"count": 1,
+						"quality": null,
+						"source": "Beach Foraging, after using 300 wood to fix the bridge to the right side of The Beach or any side of the beach during crab mating season; foraging in the Beach Farm"
+					}
+				],
+				[
+					{
+						"item": "sunflower",
+						"count": 1,
+						"quality": null,
+						"source": "Summer / Fall Crops"
+					}
+				],
+				[
+					{
+						"item": "duck-feather",
+						"count": 1,
+						"quality": null,
+						"source": "Ducks"
+					}
+				],
+				[
+					{
+						"item": "aquamarine",
+						"count": 1,
+						"quality": null,
+						"source": "Aquamarine Nodes, boxes in The Mines, Fishing Treasure Chests"
+					}
+				],
+				[
+					{
+						"item": "red-cabbage",
+						"count": 1,
+						"quality": null,
+						"source": "Summer Crops (Red Cabbage Seeds are available at Pierre's General Store in year 2+ at the Traveling Cart or dropped by Serpents, Mummies and Purple Slimes)"
+					}
+				]
+			],
+			"reward": {
+				"item": "seed-maker",
+				"count": 1
+			}
+		},
+		{
+			"id": "field-research-bundle",
+			"name": "Field Research",
+			"room": "bulletin-board",
+			"pick": 4,
+			"rows": [
+				[
+					{
+						"item": "purple-mushroom",
+						"count": 1,
+						"quality": null,
+						"source": "The Mines, The Farm Cave (mushroom option), Forest Farm Map Foraging in Fall"
+					}
+				],
+				[
+					{
+						"item": "nautilus-shell",
+						"count": 1,
+						"quality": null,
+						"source": "Winter Beach Foraging, Beach Farm Map Foraging during any season, Random gift from Demetrius (Note: NOT the Nautilus Fossil artifact)"
+					}
+				],
+				[
+					{
+						"item": "chub",
+						"count": 1,
+						"quality": null,
+						"source": "Can be found in the mountain lake and river during all seasons, any time"
+					}
+				],
+				[
+					{
+						"item": "frozen-geode",
+						"count": 1,
+						"quality": null,
+						"source": "The Mines floors 41-79"
+					}
+				]
+			],
+			"reward": {
+				"item": "recycling-machine",
+				"count": 1
+			}
+		},
+		{
+			"id": "fodder-bundle",
+			"name": "Fodder",
+			"room": "bulletin-board",
+			"pick": 3,
+			"rows": [
+				[
+					{
+						"item": "wheat",
+						"count": 10,
+						"quality": null,
+						"source": "Summer / Fall Crops"
+					}
+				],
+				[
+					{
+						"item": "hay",
+						"count": 10,
+						"quality": null,
+						"source": "Purchase at Marnie's Ranch or Desert Trader or harvest from Grass or Wheat."
+					}
+				],
+				[
+					{
+						"item": "apple",
+						"count": 3,
+						"quality": null,
+						"source": "Apple Trees during Fall, The Farm Cave (fruit bat option)"
+					}
+				]
+			],
+			"reward": {
+				"item": "heater",
+				"count": 1
+			}
+		},
+		{
+			"id": "enchanters-bundle",
+			"name": "Enchanter's",
+			"room": "bulletin-board",
+			"pick": 4,
+			"rows": [
+				[
+					{
+						"item": "oak-resin",
+						"count": 1,
+						"quality": null,
+						"source": "Tapped Oak Tree"
+					}
+				],
+				[
+					{
+						"item": "wine",
+						"count": 1,
+						"quality": null,
+						"source": "Keg"
+					}
+				],
+				[
+					{
+						"item": "rabbits-foot",
+						"count": 1,
+						"quality": null,
+						"source": "Rabbits, Serpent drop in Skull Cavern (0.8%), Cat (1.7%)"
+					}
+				],
+				[
+					{
+						"item": "pomegranate",
+						"count": 1,
+						"quality": null,
+						"source": "Pomegranate Trees during Fall, The Farm Cave (fruit bat option)"
+					}
+				]
+			],
+			"reward": {
+				"item": "gold-bar",
+				"count": 5
+			}
+		},
+		{
+			"id": "2-500-bundle",
+			"name": "2,500",
+			"room": "vault",
+			"pick": 0,
+			"rows": [],
+			"gold": 2500,
+			"reward": {
+				"item": "chocolate-cake",
+				"count": 3
+			}
+		},
+		{
+			"id": "5-000-bundle",
+			"name": "5,000",
+			"room": "vault",
+			"pick": 0,
+			"rows": [],
+			"gold": 5000,
+			"reward": {
+				"item": "quality-fertilizer",
+				"count": 30
+			}
+		},
+		{
+			"id": "10-000-bundle",
+			"name": "10,000",
+			"room": "vault",
+			"pick": 0,
+			"rows": [],
+			"gold": 10000,
+			"reward": {
+				"item": "lightning-rod",
+				"count": 1
+			}
+		},
+		{
+			"id": "25-000-bundle",
+			"name": "25,000",
+			"room": "vault",
+			"pick": 0,
+			"rows": [],
+			"gold": 25000,
+			"reward": {
+				"item": "crystalarium",
+				"count": 1
+			}
+		}
+	],
+	"remixed": {
+		"slots": [
+			{
+				"room": "crafts-room",
+				"count": 1,
+				"bundles": [
+					"remix-spring-foraging-bundle"
+				]
+			},
+			{
+				"room": "crafts-room",
+				"count": 1,
+				"bundles": [
+					"remix-summer-foraging-bundle"
+				]
+			},
+			{
+				"room": "crafts-room",
+				"count": 1,
+				"bundles": [
+					"remix-fall-foraging-bundle"
+				]
+			},
+			{
+				"room": "crafts-room",
+				"count": 1,
+				"bundles": [
+					"remix-winter-foraging-bundle"
+				]
+			},
+			{
+				"room": "crafts-room",
+				"count": 1,
+				"bundles": [
+					"remix-construction-bundle",
+					"remix-sticky-bundle",
+					"remix-forest-bundle"
+				]
+			},
+			{
+				"room": "crafts-room",
+				"count": 1,
+				"bundles": [
+					"remix-exotic-foraging-bundle",
+					"remix-wild-medicine-bundle"
+				]
+			},
+			{
+				"room": "pantry",
+				"count": 1,
+				"bundles": [
+					"remix-spring-crops-bundle"
+				]
+			},
+			{
+				"room": "pantry",
+				"count": 1,
+				"bundles": [
+					"remix-summer-crops-bundle"
+				]
+			},
+			{
+				"room": "pantry",
+				"count": 1,
+				"bundles": [
+					"remix-fall-crops-bundle"
+				]
+			},
+			{
+				"room": "pantry",
+				"count": 1,
+				"bundles": [
+					"remix-quality-crops-bundle",
+					"remix-rare-crops-bundle"
+				]
+			},
+			{
+				"room": "pantry",
+				"count": 1,
+				"bundles": [
+					"remix-animal-bundle",
+					"remix-fish-farmers-bundle",
+					"remix-garden-bundle"
+				]
+			},
+			{
+				"room": "pantry",
+				"count": 1,
+				"bundles": [
+					"remix-artisan-bundle",
+					"remix-brewers-bundle"
+				]
+			},
+			{
+				"room": "fish-tank",
+				"count": 1,
+				"bundles": [
+					"remix-river-fish-bundle"
+				]
+			},
+			{
+				"room": "fish-tank",
+				"count": 1,
+				"bundles": [
+					"remix-lake-fish-bundle"
+				]
+			},
+			{
+				"room": "fish-tank",
+				"count": 1,
+				"bundles": [
+					"remix-ocean-fish-bundle"
+				]
+			},
+			{
+				"room": "fish-tank",
+				"count": 1,
+				"bundles": [
+					"remix-night-fishing-bundle"
+				]
+			},
+			{
+				"room": "fish-tank",
+				"count": 1,
+				"bundles": [
+					"remix-crab-pot-bundle"
+				]
+			},
+			{
+				"room": "fish-tank",
+				"count": 1,
+				"bundles": [
+					"remix-specialty-fish-bundle",
+					"remix-quality-fish-bundle",
+					"remix-master-fishers-bundle"
+				]
+			},
+			{
+				"room": "boiler-room",
+				"count": 3,
+				"bundles": [
+					"remix-blacksmiths-bundle",
+					"remix-geologists-bundle",
+					"remix-adventurers-bundle",
+					"remix-treasure-hunters-bundle",
+					"remix-engineers-bundle"
+				]
+			},
+			{
+				"room": "bulletin-board",
+				"count": 5,
+				"bundles": [
+					"remix-chefs-bundle",
+					"remix-dye-bundle",
+					"remix-field-research-bundle",
+					"remix-fodder-bundle",
+					"remix-enchanters-bundle",
+					"remix-childrens-bundle",
+					"remix-foragers-bundle",
+					"remix-home-cooks-bundle",
+					"remix-helpers-bundle",
+					"remix-spirits-eve-bundle",
+					"remix-winter-star-bundle"
+				]
+			},
+			{
+				"room": "vault",
+				"count": 4,
+				"bundles": [
+					"remix-2-500-bundle",
+					"remix-5-000-bundle",
+					"remix-10-000-bundle",
+					"remix-25-000-bundle"
+				]
+			}
+		],
+		"bundles": [
+			{
+				"id": "remix-spring-foraging-bundle",
+				"name": "Spring Foraging",
+				"room": "crafts-room",
+				"pick": 4,
+				"rows": [
+					[
+						{
+							"item": "wild-horseradish",
+							"count": 1,
+							"quality": null,
+							"source": "Spring Foraging"
+						}
+					],
+					[
+						{
+							"item": "daffodil",
+							"count": 1,
+							"quality": null,
+							"source": "Spring Foraging, buy from Pierre at Flower Dance"
+						}
+					],
+					[
+						{
+							"item": "leek",
+							"count": 1,
+							"quality": null,
+							"source": "Spring Foraging"
+						}
+					],
+					[
+						{
+							"item": "dandelion",
+							"count": 1,
+							"quality": null,
+							"source": "Spring Foraging, buy from Pierre at Flower Dance"
+						}
+					],
+					[
+						{
+							"item": "spring-onion",
+							"count": 1,
+							"quality": null,
+							"source": "Spring Foraging"
+						}
+					]
+				],
+				"shown": 4,
+				"reward": {
+					"item": "spring-seeds",
+					"count": 30
+				}
+			},
+			{
+				"id": "remix-summer-foraging-bundle",
+				"name": "Summer Foraging",
+				"room": "crafts-room",
+				"pick": 3,
+				"rows": [
+					[
+						{
+							"item": "grape",
+							"count": 1,
+							"quality": null,
+							"source": "Summer Foraging, Fall Farming"
+						}
+					],
+					[
+						{
+							"item": "spice-berry",
+							"count": 1,
+							"quality": null,
+							"source": "Summer Foraging, The Farm Cave (fruit bat option)"
+						}
+					],
+					[
+						{
+							"item": "sweet-pea",
+							"count": 1,
+							"quality": null,
+							"source": "Summer Foraging"
+						}
+					]
+				],
+				"reward": {
+					"item": "summer-seeds",
+					"count": 30
+				}
+			},
+			{
+				"id": "remix-fall-foraging-bundle",
+				"name": "Fall Foraging",
+				"room": "crafts-room",
+				"pick": 4,
+				"rows": [
+					[
+						{
+							"item": "common-mushroom",
+							"count": 1,
+							"quality": null,
+							"source": "Fall Foraging, Spring & Fall Foraging in the Secret Woods, The Farm Cave (mushroom option), Tapping a Mushroom Tree, Mushroom Log"
+						}
+					],
+					[
+						{
+							"item": "wild-plum",
+							"count": 1,
+							"quality": null,
+							"source": "Fall Foraging, The Farm Cave (fruit bat option)"
+						}
+					],
+					[
+						{
+							"item": "hazelnut",
+							"count": 1,
+							"quality": null,
+							"source": "Fall Foraging"
+						}
+					],
+					[
+						{
+							"item": "blackberry",
+							"count": 1,
+							"quality": null,
+							"source": "Fall Foraging, The Farm Cave (fruit bat option)"
+						}
+					]
+				],
+				"reward": {
+					"item": "fall-seeds",
+					"count": 30
+				}
+			},
+			{
+				"id": "remix-winter-foraging-bundle",
+				"name": "Winter Foraging",
+				"room": "crafts-room",
+				"pick": 4,
+				"rows": [
+					[
+						{
+							"item": "winter-root",
+							"count": 1,
+							"quality": null,
+							"source": "Tilling soil or Artifact Spots in Winter, dropped by Blue Slimes on floors 41-79 of The Mines"
+						}
+					],
+					[
+						{
+							"item": "crystal-fruit",
+							"count": 1,
+							"quality": null,
+							"source": "Winter Foraging, dropped by Dust Sprites on floors 41-79 of The Mines"
+						}
+					],
+					[
+						{
+							"item": "snow-yam",
+							"count": 1,
+							"quality": null,
+							"source": "Tilling soil or Artifact Spots in Winter"
+						}
+					],
+					[
+						{
+							"item": "crocus",
+							"count": 1,
+							"quality": null,
+							"source": "Winter Foraging"
+						}
+					],
+					[
+						{
+							"item": "holly",
+							"count": 1,
+							"quality": null,
+							"source": "Winter Foraging"
+						}
+					]
+				],
+				"shown": 4,
+				"reward": {
+					"item": "winter-seeds",
+					"count": 30
+				}
+			},
+			{
+				"id": "remix-construction-bundle",
+				"name": "Construction",
+				"room": "crafts-room",
+				"pick": 4,
+				"rows": [
+					[
+						{
+							"item": "wood",
+							"count": 99,
+							"quality": null,
+							"source": "Chopping Trees or branches with an Axe"
+						}
+					],
+					[
+						{
+							"item": "wood",
+							"count": 99,
+							"quality": null,
+							"source": "Chopping Trees or branches with an Axe"
+						}
+					],
+					[
+						{
+							"item": "stone",
+							"count": 99,
+							"quality": null,
+							"source": "Smashing stones with a Pickaxe"
+						}
+					],
+					[
+						{
+							"item": "hardwood",
+							"count": 10,
+							"quality": null,
+							"source": "Chopping Large Stumps or Large Logs with an upgraded Axe, smashing crates in The Mines, cutting down Mahogany trees"
+						}
+					]
+				],
+				"reward": {
+					"item": "charcoal-kiln",
+					"count": 1
+				}
+			},
+			{
+				"id": "remix-sticky-bundle",
+				"name": "Sticky",
+				"room": "crafts-room",
+				"pick": 1,
+				"rows": [
+					[
+						{
+							"item": "sap",
+							"count": 500,
+							"quality": null,
+							"source": "Chopping Trees, drop from Slimes"
+						}
+					]
+				],
+				"reward": {
+					"item": "charcoal-kiln",
+					"count": 1
+				}
+			},
+			{
+				"id": "remix-forest-bundle",
+				"name": "Forest",
+				"room": "crafts-room",
+				"pick": 3,
+				"rows": [
+					[
+						{
+							"item": "moss",
+							"count": 10,
+							"quality": null,
+							"source": "Chopping Trees"
+						}
+					],
+					[
+						{
+							"item": "fiber",
+							"count": 200,
+							"quality": null,
+							"source": "Destroying Weeds or harvesting Fiber Seeds"
+						}
+					],
+					[
+						{
+							"item": "acorn",
+							"count": 10,
+							"quality": null,
+							"source": "Shaking/Chopping Oak Trees"
+						}
+					],
+					[
+						{
+							"item": "maple-seed",
+							"count": 10,
+							"quality": null,
+							"source": "Shaking/Chopping Maple Trees"
+						}
+					]
+				],
+				"shown": 3,
+				"reward": {
+					"item": "charcoal-kiln",
+					"count": 1
+				}
+			},
+			{
+				"id": "remix-exotic-foraging-bundle",
+				"name": "Exotic Foraging",
+				"room": "crafts-room",
+				"pick": 5,
+				"rows": [
+					[
+						{
+							"item": "coconut",
+							"count": 1,
+							"quality": null,
+							"source": "Desert Foraging"
+						}
+					],
+					[
+						{
+							"item": "cactus-fruit",
+							"count": 1,
+							"quality": null,
+							"source": "Desert Foraging"
+						}
+					],
+					[
+						{
+							"item": "cave-carrot",
+							"count": 1,
+							"quality": null,
+							"source": "The Mines, either smashing boxes or tilling soil"
+						}
+					],
+					[
+						{
+							"item": "red-mushroom",
+							"count": 1,
+							"quality": null,
+							"source": "Foraging in The Mines, Summer or Fall Foraging in the Secret Woods, The Farm Cave (mushroom option), Tapping a Mushroom Tree, Forest Farm Map in Fall, Mushroom Log"
+						}
+					],
+					[
+						{
+							"item": "purple-mushroom",
+							"count": 1,
+							"quality": null,
+							"source": "The Mines, The Farm Cave (mushroom option), Forest Farm Map, Foraging in Fall, Mushroom Log"
+						}
+					],
+					[
+						{
+							"item": "maple-syrup",
+							"count": 1,
+							"quality": null,
+							"source": "Tapped Maple Tree"
+						}
+					],
+					[
+						{
+							"item": "oak-resin",
+							"count": 1,
+							"quality": null,
+							"source": "Tapped Oak Tree"
+						}
+					],
+					[
+						{
+							"item": "pine-tar",
+							"count": 1,
+							"quality": null,
+							"source": "Tapped Pine Tree"
+						}
+					],
+					[
+						{
+							"item": "morel",
+							"count": 1,
+							"quality": null,
+							"source": "Foraging in the Secret Woods or Forest Farm Map in Spring, The Farm Cave (mushroom option), Mushroom Log"
+						}
+					]
+				],
+				"reward": {
+					"item": "autumns-bounty",
+					"count": 5
+				}
+			},
+			{
+				"id": "remix-wild-medicine-bundle",
+				"name": "Wild Medicine",
+				"room": "crafts-room",
+				"pick": 3,
+				"rows": [
+					[
+						{
+							"item": "purple-mushroom",
+							"count": 5,
+							"quality": null,
+							"source": "The Mines, The Farm Cave (mushroom option), Forest Farm Map Foraging in Fall, Mushroom Log"
+						}
+					],
+					[
+						{
+							"item": "fiddlehead-fern",
+							"count": 5,
+							"quality": null,
+							"source": "Summer forage in the Secret Woods, Prehistoric levels in Skull Cavern, Green Rain Trees"
+						}
+					],
+					[
+						{
+							"item": "white-algae",
+							"count": 5,
+							"quality": null,
+							"source": "Fishing, Monster drops"
+						}
+					],
+					[
+						{
+							"item": "hops",
+							"count": 5,
+							"quality": null,
+							"source": "Summer Crops"
+						}
+					]
+				],
+				"reward": {
+					"item": "cookout-kit",
+					"count": 2
+				}
+			},
+			{
+				"id": "remix-spring-crops-bundle",
+				"name": "Spring Crops",
+				"room": "pantry",
+				"pick": 4,
+				"rows": [
+					[
+						{
+							"item": "parsnip",
+							"count": 1,
+							"quality": null,
+							"source": "Spring Crops"
+						}
+					],
+					[
+						{
+							"item": "green-bean",
+							"count": 1,
+							"quality": null,
+							"source": "Spring Crops"
+						}
+					],
+					[
+						{
+							"item": "cauliflower",
+							"count": 1,
+							"quality": null,
+							"source": "Spring Crops"
+						}
+					],
+					[
+						{
+							"item": "potato",
+							"count": 1,
+							"quality": null,
+							"source": "Spring Crops"
+						}
+					],
+					[
+						{
+							"item": "kale",
+							"count": 1,
+							"quality": null,
+							"source": "Spring Crops"
+						}
+					],
+					[
+						{
+							"item": "carrot",
+							"count": 1,
+							"quality": null,
+							"source": "Spring Crops"
+						}
+					]
+				],
+				"shown": 4,
+				"reward": {
+					"item": "speed-gro",
+					"count": 20
+				}
+			},
+			{
+				"id": "remix-summer-crops-bundle",
+				"name": "Summer Crops",
+				"room": "pantry",
+				"pick": 4,
+				"rows": [
+					[
+						{
+							"item": "tomato",
+							"count": 1,
+							"quality": null,
+							"source": "Summer Crops"
+						}
+					],
+					[
+						{
+							"item": "hot-pepper",
+							"count": 1,
+							"quality": null,
+							"source": "Summer Crops"
+						}
+					],
+					[
+						{
+							"item": "blueberry",
+							"count": 1,
+							"quality": null,
+							"source": "Summer Crops"
+						}
+					],
+					[
+						{
+							"item": "melon",
+							"count": 1,
+							"quality": null,
+							"source": "Summer Crops"
+						}
+					],
+					[
+						{
+							"item": "summer-squash",
+							"count": 1,
+							"quality": null,
+							"source": "Summer Crops"
+						}
+					]
+				],
+				"shown": 4,
+				"reward": {
+					"item": "quality-sprinkler",
+					"count": 1
+				}
+			},
+			{
+				"id": "remix-fall-crops-bundle",
+				"name": "Fall Crops",
+				"room": "pantry",
+				"pick": 4,
+				"rows": [
+					[
+						{
+							"item": "corn",
+							"count": 1,
+							"quality": null,
+							"source": "Summer / Fall Crops"
+						}
+					],
+					[
+						{
+							"item": "eggplant",
+							"count": 1,
+							"quality": null,
+							"source": "Fall Crops"
+						}
+					],
+					[
+						{
+							"item": "pumpkin",
+							"count": 1,
+							"quality": null,
+							"source": "Fall Crops"
+						}
+					],
+					[
+						{
+							"item": "yam",
+							"count": 1,
+							"quality": null,
+							"source": "Fall Crops, dropped by Duggies on floors 6-29 of The Mines (3%)"
+						}
+					],
+					[
+						{
+							"item": "broccoli",
+							"count": 1,
+							"quality": null,
+							"source": "Fall Crops"
+						}
+					]
+				],
+				"shown": 4,
+				"reward": {
+					"item": "bee-house",
+					"count": 1
+				}
+			},
+			{
+				"id": "remix-quality-crops-bundle",
+				"name": "Quality Crops",
+				"room": "pantry",
+				"pick": 3,
+				"rows": [
+					[
+						{
+							"item": "parsnip",
+							"count": 5,
+							"quality": "gold",
+							"source": "Gold quality Spring Crops"
+						},
+						{
+							"item": "green-bean",
+							"count": 5,
+							"quality": "gold",
+							"source": "Gold quality Spring Crops"
+						},
+						{
+							"item": "potato",
+							"count": 5,
+							"quality": "gold",
+							"source": "Gold quality Spring Crops"
+						},
+						{
+							"item": "cauliflower",
+							"count": 5,
+							"quality": "gold",
+							"source": "Gold quality Spring Crops"
+						}
+					],
+					[
+						{
+							"item": "melon",
+							"count": 5,
+							"quality": "gold",
+							"source": "Gold quality Summer Crops"
+						},
+						{
+							"item": "blueberry",
+							"count": 5,
+							"quality": "gold",
+							"source": "Gold quality Summer Crops"
+						},
+						{
+							"item": "hot-pepper",
+							"count": 5,
+							"quality": "gold",
+							"source": "Gold quality Summer Crops"
+						}
+					],
+					[
+						{
+							"item": "pumpkin",
+							"count": 5,
+							"quality": "gold",
+							"source": "Gold quality Fall Crops"
+						},
+						{
+							"item": "yam",
+							"count": 5,
+							"quality": "gold",
+							"source": "Gold quality Fall Crops"
+						},
+						{
+							"item": "eggplant",
+							"count": 5,
+							"quality": "gold",
+							"source": "Gold quality Fall Crops"
+						}
+					],
+					[
+						{
+							"item": "corn",
+							"count": 5,
+							"quality": "gold",
+							"source": "Gold quality Summer / Fall Crops"
+						}
+					]
+				],
+				"reward": {
+					"item": "preserves-jar",
+					"count": 1
+				}
+			},
+			{
+				"id": "remix-rare-crops-bundle",
+				"name": "Rare Crops",
+				"room": "pantry",
+				"pick": 1,
+				"rows": [
+					[
+						{
+							"item": "ancient-fruit",
+							"count": 1,
+							"quality": null,
+							"source": "Spring / Summer / Fall Crops; seed obtained from Ancient Seed artifact"
+						}
+					],
+					[
+						{
+							"item": "sweet-gem-berry",
+							"count": 1,
+							"quality": null,
+							"source": "Fall Crops; Rare Seed purchased from Traveling Cart"
+						}
+					]
+				],
+				"reward": {
+					"item": "preserves-jar",
+					"count": 1
+				}
+			},
+			{
+				"id": "remix-animal-bundle",
+				"name": "Animal",
+				"room": "pantry",
+				"pick": 5,
+				"rows": [
+					[
+						{
+							"item": "large-milk",
+							"count": 1,
+							"quality": null,
+							"source": "Cows"
+						}
+					],
+					[
+						{
+							"item": "large-brown-egg",
+							"count": 1,
+							"quality": null,
+							"source": "Chickens"
+						}
+					],
+					[
+						{
+							"item": "large-egg",
+							"count": 1,
+							"quality": null,
+							"source": "Chickens"
+						}
+					],
+					[
+						{
+							"item": "large-goat-milk",
+							"count": 1,
+							"quality": null,
+							"source": "Goats"
+						}
+					],
+					[
+						{
+							"item": "wool",
+							"count": 1,
+							"quality": null,
+							"source": "Sheep, Rabbits"
+						}
+					],
+					[
+						{
+							"item": "duck-egg",
+							"count": 1,
+							"quality": null,
+							"source": "Ducks"
+						}
+					]
+				],
+				"reward": {
+					"item": "cheese-press",
+					"count": 1
+				}
+			},
+			{
+				"id": "remix-fish-farmers-bundle",
+				"name": "Fish Farmer's",
+				"room": "pantry",
+				"pick": 2,
+				"rows": [
+					[
+						{
+							"item": "roe",
+							"count": 15,
+							"quality": null,
+							"source": "Fish Pond product from many Fish, Fishing Treasure Chests"
+						}
+					],
+					[
+						{
+							"item": "aged-roe",
+							"count": 15,
+							"quality": null,
+							"source": "Preserves Jar product from Roe"
+						}
+					],
+					[
+						{
+							"item": "squid-ink",
+							"count": 1,
+							"quality": null,
+							"source": "Squid Kid drop; Fish Pond product from Squid and Midnight Squid"
+						}
+					]
+				],
+				"reward": {
+					"item": "worm-bin",
+					"count": 1
+				}
+			},
+			{
+				"id": "remix-garden-bundle",
+				"name": "Garden",
+				"room": "pantry",
+				"pick": 4,
+				"rows": [
+					[
+						{
+							"item": "tulip",
+							"count": 1,
+							"quality": null,
+							"source": "Spring Crops"
+						}
+					],
+					[
+						{
+							"item": "blue-jazz",
+							"count": 1,
+							"quality": null,
+							"source": "Spring Crops"
+						}
+					],
+					[
+						{
+							"item": "summer-spangle",
+							"count": 1,
+							"quality": null,
+							"source": "Summer Crops"
+						}
+					],
+					[
+						{
+							"item": "sunflower",
+							"count": 1,
+							"quality": null,
+							"source": "Summer/Fall Crops"
+						}
+					],
+					[
+						{
+							"item": "fairy-rose",
+							"count": 1,
+							"quality": null,
+							"source": "Fall Crops"
+						}
+					]
+				],
+				"reward": {
+					"item": "quality-sprinkler",
+					"count": 1
+				}
+			},
+			{
+				"id": "remix-artisan-bundle",
+				"name": "Artisan",
+				"room": "pantry",
+				"pick": 6,
+				"rows": [
+					[
+						{
+							"item": "truffle-oil",
+							"count": 1,
+							"quality": null,
+							"source": "Oil Maker product from Truffle"
+						}
+					],
+					[
+						{
+							"item": "cloth",
+							"count": 1,
+							"quality": null,
+							"source": "Loom, Recycling a Soggy Newspaper, Desert Trader"
+						}
+					],
+					[
+						{
+							"item": "goat-cheese",
+							"count": 1,
+							"quality": null,
+							"source": "Cheese Press"
+						}
+					],
+					[
+						{
+							"item": "cheese",
+							"count": 1,
+							"quality": null,
+							"source": "Cheese Press, Desert Trader"
+						}
+					],
+					[
+						{
+							"item": "honey",
+							"count": 1,
+							"quality": null,
+							"source": "Bee House, Oasis"
+						}
+					],
+					[
+						{
+							"item": "jelly",
+							"count": 1,
+							"quality": null,
+							"source": "Preserves Jar"
+						}
+					],
+					[
+						{
+							"item": "apple",
+							"count": 1,
+							"quality": null,
+							"source": "Apple Trees during Fall, The Farm Cave (fruit bat option)"
+						}
+					],
+					[
+						{
+							"item": "apricot",
+							"count": 1,
+							"quality": null,
+							"source": "Apricot Trees during Spring, The Farm Cave (fruit bat option)"
+						}
+					],
+					[
+						{
+							"item": "orange",
+							"count": 1,
+							"quality": null,
+							"source": "Orange Trees during Summer, The Farm Cave (fruit bat option)"
+						}
+					],
+					[
+						{
+							"item": "peach",
+							"count": 1,
+							"quality": null,
+							"source": "Peach Trees during Summer, The Farm Cave (fruit bat option)"
+						}
+					],
+					[
+						{
+							"item": "pomegranate",
+							"count": 1,
+							"quality": null,
+							"source": "Pomegranate Trees during Fall, The Farm Cave (fruit bat option)"
+						}
+					],
+					[
+						{
+							"item": "cherry",
+							"count": 1,
+							"quality": null,
+							"source": "Cherry Trees during Spring, The Farm Cave (fruit bat option)"
+						}
+					]
+				],
+				"reward": {
+					"item": "keg",
+					"count": 1
+				}
+			},
+			{
+				"id": "remix-brewers-bundle",
+				"name": "Brewer's",
+				"room": "pantry",
+				"pick": 4,
+				"rows": [
+					[
+						{
+							"item": "mead",
+							"count": 1,
+							"quality": null,
+							"source": "Keg product from Honey"
+						}
+					],
+					[
+						{
+							"item": "pale-ale",
+							"count": 1,
+							"quality": null,
+							"source": "Keg product from Hops"
+						}
+					],
+					[
+						{
+							"item": "wine",
+							"count": 1,
+							"quality": null,
+							"source": "Keg product from Fruits"
+						}
+					],
+					[
+						{
+							"item": "juice",
+							"count": 1,
+							"quality": null,
+							"source": "Keg product from Vegetables"
+						}
+					],
+					[
+						{
+							"item": "green-tea",
+							"count": 1,
+							"quality": null,
+							"source": "Keg product from Tea Leaves"
+						}
+					]
+				],
+				"reward": {
+					"item": "keg",
+					"count": 1
+				}
+			},
+			{
+				"id": "remix-river-fish-bundle",
+				"name": "River Fish",
+				"room": "fish-tank",
+				"pick": 4,
+				"rows": [
+					[
+						{
+							"item": "sunfish",
+							"count": 1,
+							"quality": null,
+							"source": "Found in Rivers, 6am – 7pm, Spring and Summer during sunny weather. Found in the Riverlands Farm or in the Wilderness Farm pond during rainy weather."
+						}
+					],
+					[
+						{
+							"item": "catfish",
+							"count": 1,
+							"quality": null,
+							"source": "Found in Rivers and Secret Woods Pond 6am – midnight, Spring and Fall. Only when raining."
+						}
+					],
+					[
+						{
+							"item": "shad",
+							"count": 1,
+							"quality": null,
+							"source": "Found in Rivers, 9am – 2am, Spring, Summer and Fall. Only when raining."
+						}
+					],
+					[
+						{
+							"item": "tiger-trout",
+							"count": 1,
+							"quality": null,
+							"source": "Found in Rivers, 6am – 7pm, Fall and Winter."
+						}
+					]
+				],
+				"reward": {
+					"item": "deluxe-bait",
+					"count": 30
+				}
+			},
+			{
+				"id": "remix-lake-fish-bundle",
+				"name": "Lake Fish",
+				"room": "fish-tank",
+				"pick": 4,
+				"rows": [
+					[
+						{
+							"item": "largemouth-bass",
+							"count": 1,
+							"quality": null,
+							"source": "Found in the Mountain lake, 6am – 7pm, All Seasons."
+						}
+					],
+					[
+						{
+							"item": "carp",
+							"count": 1,
+							"quality": null,
+							"source": "Found in the Mountain lake or Cindersap Forest pond, Anytime during Spring, Summer or Fall. Found in Secret Woods or Sewer, Anytime, All Seasons."
+						}
+					],
+					[
+						{
+							"item": "bullhead",
+							"count": 1,
+							"quality": null,
+							"source": "Found in the Mountain Lake, Anytime, All Seasons."
+						}
+					],
+					[
+						{
+							"item": "sturgeon",
+							"count": 1,
+							"quality": null,
+							"source": "Found in the Mountain Lake, 6am – 7pm, Summer and Winter."
+						}
+					]
+				],
+				"reward": {
+					"item": "dressed-spinner",
+					"count": 1
+				}
+			},
+			{
+				"id": "remix-ocean-fish-bundle",
+				"name": "Ocean Fish",
+				"room": "fish-tank",
+				"pick": 4,
+				"rows": [
+					[
+						{
+							"item": "sardine",
+							"count": 1,
+							"quality": null,
+							"source": "Found in the Ocean, 6am – 7pm, Spring, Fall and Winter."
+						}
+					],
+					[
+						{
+							"item": "tuna",
+							"count": 1,
+							"quality": null,
+							"source": "Found in the Ocean, 6am – 7pm, Summer and Winter."
+						}
+					],
+					[
+						{
+							"item": "red-snapper",
+							"count": 1,
+							"quality": null,
+							"source": "Found in the Ocean, 6am – 7pm, Summer and Fall. Only when raining."
+						}
+					],
+					[
+						{
+							"item": "tilapia",
+							"count": 1,
+							"quality": null,
+							"source": "Found in the Ocean, 6am – 2pm, Summer and Fall."
+						}
+					]
+				],
+				"reward": {
+					"item": "warp-totem-beach",
+					"count": 5
+				}
+			},
+			{
+				"id": "remix-night-fishing-bundle",
+				"name": "Night Fishing",
+				"room": "fish-tank",
+				"pick": 3,
+				"rows": [
+					[
+						{
+							"item": "walleye",
+							"count": 1,
+							"quality": null,
+							"source": "Found in Rivers, Lakes and Forest Pond, 12pm – 2am, Fall (Winter with Rain Totem). Only when raining."
+						}
+					],
+					[
+						{
+							"item": "bream",
+							"count": 1,
+							"quality": null,
+							"source": "Found in Rivers, 6pm – 2am, All Seasons."
+						}
+					],
+					[
+						{
+							"item": "eel",
+							"count": 1,
+							"quality": null,
+							"source": "Found in the Ocean, 4pm – 2am, Spring or Fall. Only when raining."
+						}
+					]
+				],
+				"reward": {
+					"item": "glow-ring",
+					"count": 1
+				}
+			},
+			{
+				"id": "remix-crab-pot-bundle",
+				"name": "Crab Pot",
+				"room": "fish-tank",
+				"pick": 5,
+				"rows": [
+					[
+						{
+							"item": "lobster",
+							"count": 1,
+							"quality": null,
+							"source": "Caught in Crab Pots (ocean)"
+						}
+					],
+					[
+						{
+							"item": "crayfish",
+							"count": 1,
+							"quality": null,
+							"source": "Caught in Crab Pots (freshwater)"
+						}
+					],
+					[
+						{
+							"item": "crab",
+							"count": 1,
+							"quality": null,
+							"source": "Caught in Crab Pots (ocean), drops from Rock Crabs or Lava Crabs in The Mines"
+						}
+					],
+					[
+						{
+							"item": "cockle",
+							"count": 1,
+							"quality": null,
+							"source": "Caught in Crab Pots (ocean), Beach Foraging"
+						}
+					],
+					[
+						{
+							"item": "mussel",
+							"count": 1,
+							"quality": null,
+							"source": "Caught in Crab Pots (ocean), Beach Foraging"
+						}
+					],
+					[
+						{
+							"item": "shrimp",
+							"count": 1,
+							"quality": null,
+							"source": "Caught in Crab Pots (ocean)"
+						}
+					],
+					[
+						{
+							"item": "snail",
+							"count": 1,
+							"quality": null,
+							"source": "Caught in Crab Pots (freshwater)"
+						}
+					],
+					[
+						{
+							"item": "periwinkle",
+							"count": 1,
+							"quality": null,
+							"source": "Caught in Crab Pots (freshwater)"
+						}
+					],
+					[
+						{
+							"item": "oyster",
+							"count": 1,
+							"quality": null,
+							"source": "Caught in Crab Pots (ocean), Beach Foraging"
+						}
+					],
+					[
+						{
+							"item": "clam",
+							"count": 1,
+							"quality": null,
+							"source": "Caught in Crab Pots (ocean), Beach Foraging"
+						}
+					]
+				],
+				"reward": {
+					"item": "crab-pot",
+					"count": 3
+				}
+			},
+			{
+				"id": "remix-specialty-fish-bundle",
+				"name": "Specialty Fish",
+				"room": "fish-tank",
+				"pick": 4,
+				"rows": [
+					[
+						{
+							"item": "pufferfish",
+							"count": 1,
+							"quality": null,
+							"source": "Found in the Ocean, 12pm – 4pm, Summer during sunny weather."
+						}
+					],
+					[
+						{
+							"item": "ghostfish",
+							"count": 1,
+							"quality": null,
+							"source": "Found in ponds in The Mines floors 20 and 60, Anytime, All Seasons. May also be dropped by Ghosts."
+						}
+					],
+					[
+						{
+							"item": "sandfish",
+							"count": 1,
+							"quality": null,
+							"source": "Found in the pond in The Desert, 6am – 8pm, All Seasons."
+						}
+					],
+					[
+						{
+							"item": "woodskip",
+							"count": 1,
+							"quality": null,
+							"source": "Found in the Secret Woods and the Forest Farm, Anytime, All Seasons."
+						}
+					]
+				],
+				"reward": {
+					"item": "dish-o-the-sea",
+					"count": 5
+				}
+			},
+			{
+				"id": "remix-quality-fish-bundle",
+				"name": "Quality Fish",
+				"room": "fish-tank",
+				"pick": 4,
+				"rows": [
+					[
+						{
+							"item": "largemouth-bass",
+							"count": 1,
+							"quality": "gold",
+							"source": "Mountain Lake or Wilderness Farm, all seasons"
+						}
+					],
+					[
+						{
+							"item": "shad",
+							"count": 1,
+							"quality": "gold",
+							"source": "River, when raining, all seasons except Winter"
+						}
+					],
+					[
+						{
+							"item": "tuna",
+							"count": 1,
+							"quality": "gold",
+							"source": "Ocean, Summer or Winter"
+						}
+					],
+					[
+						{
+							"item": "walleye",
+							"count": 1,
+							"quality": "gold",
+							"source": "River, Mountain Lake, Forest Pond or Forest Farm; when raining; Fall (or Winter w/ Rain Totem)"
+						}
+					]
+				],
+				"reward": {
+					"item": "dish-o-the-sea",
+					"count": 5
+				}
+			},
+			{
+				"id": "remix-master-fishers-bundle",
+				"name": "Master Fisher's",
+				"room": "fish-tank",
+				"pick": 2,
+				"rows": [
+					[
+						{
+							"item": "lava-eel",
+							"count": 1,
+							"quality": null,
+							"source": "The Mines on the 100th floor during all seasons"
+						}
+					],
+					[
+						{
+							"item": "scorpion-carp",
+							"count": 1,
+							"quality": null,
+							"source": "The Desert during all seasons"
+						}
+					],
+					[
+						{
+							"item": "octopus",
+							"count": 1,
+							"quality": null,
+							"source": "Summer in the ocean and (more rarely) in Garbage Cans, & submarine ride at the Night Market (≈2% chance)."
+						}
+					],
+					[
+						{
+							"item": "blobfish",
+							"count": 1,
+							"quality": null,
+							"source": "Submarine ride at the Night Market (Winter 15-17)."
+						}
+					]
+				],
+				"reward": {
+					"item": "dish-o-the-sea",
+					"count": 5
+				}
+			},
+			{
+				"id": "remix-blacksmiths-bundle",
+				"name": "Blacksmith's",
+				"room": "boiler-room",
+				"pick": 3,
+				"rows": [
+					[
+						{
+							"item": "copper-bar",
+							"count": 1,
+							"quality": null,
+							"source": "Smelting Copper Ore in the Furnace"
+						}
+					],
+					[
+						{
+							"item": "iron-bar",
+							"count": 1,
+							"quality": null,
+							"source": "Smelting Iron Ore in the Furnace, Crafting the \"Transmute (Fe)\" recipe"
+						}
+					],
+					[
+						{
+							"item": "gold-bar",
+							"count": 1,
+							"quality": null,
+							"source": "Smelting Gold Ore in the Furnace, Crafting the \"Transmute (Au)\" recipe"
+						}
+					]
+				],
+				"reward": {
+					"item": "furnace",
+					"count": 1
+				}
+			},
+			{
+				"id": "remix-geologists-bundle",
+				"name": "Geologist's",
+				"room": "boiler-room",
+				"pick": 4,
+				"rows": [
+					[
+						{
+							"item": "quartz",
+							"count": 1,
+							"quality": null,
+							"source": "Foraging on all floors of The Mines"
+						}
+					],
+					[
+						{
+							"item": "earth-crystal",
+							"count": 1,
+							"quality": null,
+							"source": "Foraging on floors 1-39 of The Mines, Geodes, Omni Geodes, drop from Duggies in the Mines (floors 1-29)"
+						}
+					],
+					[
+						{
+							"item": "frozen-tear",
+							"count": 1,
+							"quality": null,
+							"source": "Foraging on floors 40-79 of The Mines, Frozen Geodes, Omni Geodes, drop from Dust Sprites in the Mines (floors 40-79)"
+						}
+					],
+					[
+						{
+							"item": "fire-quartz",
+							"count": 1,
+							"quality": null,
+							"source": "Foraging on floors 80-120 of The Mines, Magma Geodes, Omni Geodes"
+						}
+					]
+				],
+				"reward": {
+					"item": "omni-geode",
+					"count": 5
+				}
+			},
+			{
+				"id": "remix-adventurers-bundle",
+				"name": "Adventurer's",
+				"room": "boiler-room",
+				"pick": 2,
+				"rows": [
+					[
+						{
+							"item": "slime",
+							"count": 99,
+							"quality": null,
+							"source": "Dropped by Slimes"
+						}
+					],
+					[
+						{
+							"item": "bat-wing",
+							"count": 10,
+							"quality": null,
+							"source": "Dropped by Bats in The Mines and the Skull Cavern"
+						}
+					],
+					[
+						{
+							"item": "solar-essence",
+							"count": 1,
+							"quality": null,
+							"source": "Dropped by Ghosts, Squid Kids or Metal Heads in The Mines or by Mummies in the Skull Cavern; Fish Pond product from Sunfish; buy from Krobus"
+						}
+					],
+					[
+						{
+							"item": "void-essence",
+							"count": 1,
+							"quality": null,
+							"source": "Dropped by Shadow Brutes in The Mines or Serpents in the Skull Cavern; Fish Pond product from Void Salmon; buy from Krobus"
+						}
+					],
+					[
+						{
+							"item": "bone-fragment",
+							"count": 10,
+							"quality": null,
+							"source": "Dropped by Skeletons in The Mines or crates and barrels in Skull Cavern, Artifact Spots"
+						}
+					]
+				],
+				"shown": 4,
+				"reward": {
+					"item": "small-magnet-ring",
+					"count": 1
+				}
+			},
+			{
+				"id": "remix-treasure-hunters-bundle",
+				"name": "Treasure Hunter's",
+				"room": "boiler-room",
+				"pick": 5,
+				"rows": [
+					[
+						{
+							"item": "amethyst",
+							"count": 1,
+							"quality": null,
+							"source": "Gem Node or individual nodes for each gem type in The Mines; Panning; Fishing Treasure Chests"
+						}
+					],
+					[
+						{
+							"item": "aquamarine",
+							"count": 1,
+							"quality": null,
+							"source": "Gem Node or individual nodes for each gem type in The Mines; Panning; Fishing Treasure Chests"
+						}
+					],
+					[
+						{
+							"item": "diamond",
+							"count": 1,
+							"quality": null,
+							"source": "Gem Node or individual nodes for each gem type in The Mines; Panning; Fishing Treasure Chests"
+						}
+					],
+					[
+						{
+							"item": "emerald",
+							"count": 1,
+							"quality": null,
+							"source": "Gem Node or individual nodes for each gem type in The Mines; Panning; Fishing Treasure Chests"
+						}
+					],
+					[
+						{
+							"item": "ruby",
+							"count": 1,
+							"quality": null,
+							"source": "Gem Node or individual nodes for each gem type in The Mines; Panning; Fishing Treasure Chests"
+						}
+					],
+					[
+						{
+							"item": "topaz",
+							"count": 1,
+							"quality": null,
+							"source": "Gem Node or individual nodes for each gem type in The Mines; Panning; Fishing Treasure Chests"
+						}
+					]
+				],
+				"reward": {
+					"item": "lucky-lunch",
+					"count": 1
+				}
+			},
+			{
+				"id": "remix-engineers-bundle",
+				"name": "Engineer's",
+				"room": "boiler-room",
+				"pick": 3,
+				"rows": [
+					[
+						{
+							"item": "iridium-ore",
+							"count": 1,
+							"quality": null,
+							"source": "Mines, Skull Cavern, Magma Geode, Omni Geode"
+						}
+					],
+					[
+						{
+							"item": "battery-pack",
+							"count": 1,
+							"quality": null,
+							"source": "Lightning Rod, purchase from Traveling Cart"
+						}
+					],
+					[
+						{
+							"item": "refined-quartz",
+							"count": 5,
+							"quality": null,
+							"source": "Furnace product from Quartz or Fire Quartz, Recycling Machine product from Broken Glasses or Broken CD"
+						}
+					]
+				],
+				"reward": {
+					"item": "furnace",
+					"count": 2
+				}
+			},
+			{
+				"id": "remix-chefs-bundle",
+				"name": "Chef's",
+				"room": "bulletin-board",
+				"pick": 6,
+				"rows": [
+					[
+						{
+							"item": "maple-syrup",
+							"count": 1,
+							"quality": null,
+							"source": "Tapped Maple Tree"
+						}
+					],
+					[
+						{
+							"item": "fiddlehead-fern",
+							"count": 1,
+							"quality": null,
+							"source": "Summer Foraging in the Secret Woods"
+						}
+					],
+					[
+						{
+							"item": "truffle",
+							"count": 1,
+							"quality": null,
+							"source": "Pigs"
+						}
+					],
+					[
+						{
+							"item": "poppy",
+							"count": 1,
+							"quality": null,
+							"source": "Summer Crops"
+						}
+					],
+					[
+						{
+							"item": "maki-roll",
+							"count": 1,
+							"quality": null,
+							"source": "Cooking (recipe sources: The Queen of Sauce, The Saloon)"
+						}
+					],
+					[
+						{
+							"item": "fried-egg",
+							"count": 1,
+							"quality": null,
+							"source": "Cooking"
+						}
+					]
+				],
+				"reward": {
+					"item": "pink-cake",
+					"count": 3
+				}
+			},
+			{
+				"id": "remix-dye-bundle",
+				"name": "Dye",
+				"room": "bulletin-board",
+				"pick": 6,
+				"rows": [
+					[
+						{
+							"item": "red-mushroom",
+							"count": 1,
+							"quality": null,
+							"source": "Foraging in The Mines, Summer or Fall Foraging in the Secret Woods, The Farm Cave (mushroom option), Tapping a Mushroom Tree, Mushroom Log"
+						},
+						{
+							"item": "beet",
+							"count": 1,
+							"quality": null,
+							"source": "Fall Crops, seeds purchased at Oasis"
+						}
+					],
+					[
+						{
+							"item": "sea-urchin",
+							"count": 1,
+							"quality": null,
+							"source": "Beach Foraging, after using 300 wood to fix the bridge to the right side of the beach"
+						},
+						{
+							"item": "amaranth",
+							"count": 1,
+							"quality": null,
+							"source": "Fall Crops"
+						}
+					],
+					[
+						{
+							"item": "sunflower",
+							"count": 1,
+							"quality": null,
+							"source": "Summer / Fall Crops"
+						},
+						{
+							"item": "starfruit",
+							"count": 1,
+							"quality": null,
+							"source": "Summer Crops, seeds purchased at Oasis"
+						}
+					],
+					[
+						{
+							"item": "duck-feather",
+							"count": 1,
+							"quality": null,
+							"source": "Ducks"
+						},
+						{
+							"item": "cactus-fruit",
+							"count": 1,
+							"quality": null,
+							"source": "Foraged in Desert; Indoor-only Crops, seeds purchased at Oasis"
+						}
+					],
+					[
+						{
+							"item": "aquamarine",
+							"count": 1,
+							"quality": null,
+							"source": "Aquamarine Nodes, boxes in The Mines, Fishing Treasure Chests"
+						},
+						{
+							"item": "blueberry",
+							"count": 1,
+							"quality": null,
+							"source": "Summer Crops"
+						}
+					],
+					[
+						{
+							"item": "red-cabbage",
+							"count": 1,
+							"quality": null,
+							"source": "Summer Crops (Red Cabbage Seeds are available at Pierre's General Store in year 2+)"
+						},
+						{
+							"item": "iridium-bar",
+							"count": 1,
+							"quality": null,
+							"source": "Can be smelted in a furnace; Rarely obtained as a monster drop."
+						}
+					]
+				],
+				"reward": {
+					"item": "seed-maker",
+					"count": 1
+				}
+			},
+			{
+				"id": "remix-field-research-bundle",
+				"name": "Field Research",
+				"room": "bulletin-board",
+				"pick": 4,
+				"rows": [
+					[
+						{
+							"item": "purple-mushroom",
+							"count": 1,
+							"quality": null,
+							"source": "The Mines, The Farm Cave (mushroom option), Forest Farm Map Foraging in Fall, Mushroom Log"
+						}
+					],
+					[
+						{
+							"item": "nautilus-shell",
+							"count": 1,
+							"quality": null,
+							"source": "Winter Beach Foraging (Note: NOT the Nautilus Fossil artifact)"
+						}
+					],
+					[
+						{
+							"item": "chub",
+							"count": 1,
+							"quality": null,
+							"source": "Can be found in the mountain lake and river during all seasons, any time."
+						}
+					],
+					[
+						{
+							"item": "frozen-geode",
+							"count": 1,
+							"quality": null,
+							"source": "The Mines floors 40-79"
+						}
+					]
+				],
+				"reward": {
+					"item": "recycling-machine",
+					"count": 1
+				}
+			},
+			{
+				"id": "remix-fodder-bundle",
+				"name": "Fodder",
+				"room": "bulletin-board",
+				"pick": 3,
+				"rows": [
+					[
+						{
+							"item": "wheat",
+							"count": 10,
+							"quality": null,
+							"source": "Summer / Fall Crops"
+						}
+					],
+					[
+						{
+							"item": "hay",
+							"count": 10,
+							"quality": null,
+							"source": "Purchase at Marnie's Ranch or Desert Trader or harvest from Grass or Wheat."
+						}
+					],
+					[
+						{
+							"item": "apple",
+							"count": 3,
+							"quality": null,
+							"source": "Apple Trees during Fall, The Farm Cave (fruit bat option)"
+						}
+					]
+				],
+				"reward": {
+					"item": "heater",
+					"count": 1
+				}
+			},
+			{
+				"id": "remix-enchanters-bundle",
+				"name": "Enchanter's",
+				"room": "bulletin-board",
+				"pick": 4,
+				"rows": [
+					[
+						{
+							"item": "oak-resin",
+							"count": 1,
+							"quality": null,
+							"source": "Tapped Oak Tree"
+						}
+					],
+					[
+						{
+							"item": "wine",
+							"count": 1,
+							"quality": null,
+							"source": "Keg"
+						}
+					],
+					[
+						{
+							"item": "rabbits-foot",
+							"count": 1,
+							"quality": null,
+							"source": "Rabbits, Serpent drop in Skull Cavern (0.8%)"
+						}
+					],
+					[
+						{
+							"item": "pomegranate",
+							"count": 1,
+							"quality": null,
+							"source": "Pomegranate Trees during Fall, The Farm Cave (fruit bat option)"
+						}
+					]
+				],
+				"reward": {
+					"item": "gold-bar",
+					"count": 5
+				}
+			},
+			{
+				"id": "remix-childrens-bundle",
+				"name": "Children's",
+				"room": "bulletin-board",
+				"pick": 3,
+				"rows": [
+					[
+						{
+							"item": "salmonberry",
+							"count": 10,
+							"quality": null,
+							"source": "Spring forage, days 15-18 only, Farm Cave (fruit bat option)"
+						}
+					],
+					[
+						{
+							"item": "cookie",
+							"count": 1,
+							"quality": null,
+							"source": "Cooking recipe; random gift in mail from the player's mother or Evelyn"
+						}
+					],
+					[
+						{
+							"item": "ancient-doll",
+							"count": 1,
+							"quality": null,
+							"source": "Artifact dug up from Mountain, Bus Stop, Forest or Town; Fishing Treasure Chests"
+						}
+					],
+					[
+						{
+							"item": "ice-cream",
+							"count": 1,
+							"quality": null,
+							"source": "Cooking recipe; purchase from Ice Cream Stand during Summer or from the Oasis on Sundays"
+						}
+					]
+				],
+				"reward": {
+					"item": "battery-pack",
+					"count": 3
+				}
+			},
+			{
+				"id": "remix-foragers-bundle",
+				"name": "Forager's",
+				"room": "bulletin-board",
+				"pick": 2,
+				"rows": [
+					[
+						{
+							"item": "salmonberry",
+							"count": 50,
+							"quality": null,
+							"source": "Spring forage, days 15-18 only, Farm Cave (fruit bat option)"
+						}
+					],
+					[
+						{
+							"item": "blackberry",
+							"count": 50,
+							"quality": null,
+							"source": "Fall forage, especially days 8-11; Fall Seeds"
+						}
+					],
+					[
+						{
+							"item": "wild-plum",
+							"count": 15,
+							"quality": null,
+							"source": "Fall forage, Fall Seeds, Farm Cave (fruit bat option)"
+						}
+					]
+				],
+				"reward": {
+					"item": "tapper",
+					"count": 3
+				}
+			},
+			{
+				"id": "remix-home-cooks-bundle",
+				"name": "Home Cook's",
+				"room": "bulletin-board",
+				"pick": 3,
+				"rows": [
+					[
+						{
+							"item": "egg",
+							"count": 10,
+							"quality": null,
+							"source": "Chicken"
+						}
+					],
+					[
+						{
+							"item": "milk",
+							"count": 10,
+							"quality": null,
+							"source": "Cow, Goat"
+						}
+					],
+					[
+						{
+							"item": "wheat-flour",
+							"count": 100,
+							"quality": null,
+							"source": "Mill product from Wheat, purchase from Pierre's General Store"
+						}
+					]
+				],
+				"reward": {
+					"item": "complete-breakfast",
+					"count": 5
+				}
+			},
+			{
+				"id": "remix-helpers-bundle",
+				"name": "Helper's",
+				"room": "bulletin-board",
+				"pick": 2,
+				"rows": [
+					[
+						{
+							"item": "prize-ticket",
+							"count": 1,
+							"quality": null,
+							"source": "Reward for Help Wanted Quests"
+						}
+					],
+					[
+						{
+							"item": "mystery-box",
+							"count": 5,
+							"quality": null,
+							"source": "Found through various means (Fishing, Mining, chopping Trees)"
+						}
+					]
+				],
+				"reward": {
+					"item": "stardrop-tea",
+					"count": 1
+				}
+			},
+			{
+				"id": "remix-spirits-eve-bundle",
+				"name": "Spirit's Eve",
+				"room": "bulletin-board",
+				"pick": 3,
+				"rows": [
+					[
+						{
+							"item": "jack-o-lantern",
+							"count": 1,
+							"quality": null,
+							"source": "Purchasable on Spirit's Eve"
+						}
+					],
+					[
+						{
+							"item": "corn",
+							"count": 10,
+							"quality": null,
+							"source": "Summer / Fall Crops"
+						}
+					],
+					[
+						{
+							"item": "bat-wing",
+							"count": 10,
+							"quality": null,
+							"source": "Dropped by Bats in The Mines or Skull Cavern"
+						}
+					]
+				],
+				"reward": {
+					"item": "complete-breakfast",
+					"count": 5
+				}
+			},
+			{
+				"id": "remix-winter-star-bundle",
+				"name": "Winter Star",
+				"room": "bulletin-board",
+				"pick": 2,
+				"rows": [
+					[
+						{
+							"item": "holly",
+							"count": 5,
+							"quality": null,
+							"source": "Winter Foraging"
+						}
+					],
+					[
+						{
+							"item": "plum-pudding",
+							"count": 1,
+							"quality": null,
+							"source": "Cooking recipe from Queen of Sauce"
+						}
+					],
+					[
+						{
+							"item": "stuffing",
+							"count": 1,
+							"quality": null,
+							"source": "Cooking recipe from Pam's 7 Heart Event"
+						}
+					],
+					[
+						{
+							"item": "powdermelon",
+							"count": 5,
+							"quality": null,
+							"source": "Winter Crops"
+						}
+					]
+				],
+				"reward": {
+					"item": "mystery-box",
+					"count": 3
+				}
+			},
+			{
+				"id": "remix-2-500-bundle",
+				"name": "2,500",
+				"room": "vault",
+				"pick": 0,
+				"rows": [],
+				"gold": 2500,
+				"reward": {
+					"item": "chocolate-cake",
+					"count": 3
+				}
+			},
+			{
+				"id": "remix-5-000-bundle",
+				"name": "5,000",
+				"room": "vault",
+				"pick": 0,
+				"rows": [],
+				"gold": 5000,
+				"reward": {
+					"item": "quality-fertilizer",
+					"count": 30
+				}
+			},
+			{
+				"id": "remix-10-000-bundle",
+				"name": "10,000",
+				"room": "vault",
+				"pick": 0,
+				"rows": [],
+				"gold": 10000,
+				"reward": {
+					"item": "lightning-rod",
+					"count": 1
+				}
+			},
+			{
+				"id": "remix-25-000-bundle",
+				"name": "25,000",
+				"room": "vault",
+				"pick": 0,
+				"rows": [],
+				"gold": 25000,
+				"reward": {
+					"item": "crystalarium",
+					"count": 1
+				}
+			}
+		]
+	},
+	"missing": {
+		"id": "the-missing-bundle",
+		"name": "Missing Bundle",
+		"room": "abandoned-jojamart",
+		"pick": 5,
+		"rows": [
+			[
+				{
+					"item": "wine",
+					"count": 1,
+					"quality": "silver",
+					"source": "Cask, Ginger Island resort"
+				}
+			],
+			[
+				{
+					"item": "dinosaur-mayonnaise",
+					"count": 1,
+					"quality": null,
+					"source": "Mayonnaise Machine"
+				}
+			],
+			[
+				{
+					"item": "prismatic-shard",
+					"count": 1,
+					"quality": null,
+					"source": "Mining"
+				}
+			],
+			[
+				{
+					"item": "ancient-fruit",
+					"count": 5,
+					"quality": "gold",
+					"source": "Crops"
+				}
+			],
+			[
+				{
+					"item": "void-salmon",
+					"count": 1,
+					"quality": "gold",
+					"source": "Fishing in the Witch's Swamp"
+				}
+			],
+			[
+				{
+					"item": "caviar",
+					"count": 1,
+					"quality": null,
+					"source": "Preserves Jar product from Sturgeon roe"
+				}
+			]
+		],
+		"reward": null
+	}
+}

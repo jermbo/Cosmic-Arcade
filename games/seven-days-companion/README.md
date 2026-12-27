@@ -1,0 +1,53 @@
+# Seven Days Companion
+
+A base planner to use next to 7 Days to Die: draw a base in layers, see if it stands, see where zombies walk, then build it step by step. For a phone and a computer. Svelte 5, TypeScript, Three.js, plain CSS. No backend. It works offline after the first visit.
+
+The plan, the open questions and the decisions are in `docs/initiatives/seven-days-companion/v1/`.
+
+## Run it
+
+Everything runs in Docker, from the root of the repo.
+
+| To do this | Run |
+| ---------- | --- |
+| Start it at `http://localhost:4000` | `GAME=seven-days-companion docker compose up --build -d` |
+| Test the engine | `docker compose exec -T arcade npm test -w seven-days-companion` |
+| Check the types | `docker compose exec -T arcade npm run check -w seven-days-companion` |
+
+`npm run build` runs both checks first. The tests try a part of the possible ideas. `EVERY=1` in front of the test command tries all of them, which takes more than a minute.
+
+## Where things are
+
+| Folder | What is in it |
+| ------ | ------------- |
+| `src/config/blocks.ts` | All game numbers: materials, shapes, fittings, and what is not confirmed. Change them here. |
+| `src/engine/` | The rules: stability, supports, plates, cost, build guide, routes, paths, spots, horde, growth, samples, ideas, parts and the save. No screen code. |
+| `src/worker/` | Runs the heavy parts of the engine, so the screen never freezes. |
+| `src/state/` | The saved bases, the brush, and the answers of the engine. |
+| `src/map/` | The 2D plan: colors, symbols, drawing, fingers and mouse. |
+| `src/scene/` | The 3D view: block shapes, ground, routes and the small pictures. |
+| `src/ui/` | The screens (`screens`), the bars (`shell`), the panels (`panels`) and shared parts (`parts`). |
+| `references/` | The first prototype. |
+
+## The grid
+
+A plot is 21, 31, 41 or 51 blocks wide and 40 layers high. The lowest 8 layers are under the ground. `y = 0` is the back and `z` goes up. Each cell is one 16-bit number, described in `src/engine/cell.ts`.
+
+## The save
+
+localStorage has one key for the settings, `seven-days-companion`, and one for each horde day of each base. The days of one base share a `line` id. What does not fit the current shape is dropped, not changed.
+
+## The samples
+
+The sample bases are code. Eight show one stage of the game, in `src/engine/samples.ts`. Five grow over five hordes, with one file each in `src/engine/journeys/`. `tests/samples.test.ts` checks that each day stands and that zombies can get to you. `SHOW=1` in front of the test command prints the route and what each spot sees.
+
+## Icons
+
+Change the picture in `scripts/make-icons.ts`, then run the script and copy the files out:
+
+1. `docker compose exec -T arcade npm run icons -w seven-days-companion`
+2. `docker compose cp arcade:/arcade/games/seven-days-companion/public/. games/seven-days-companion/public/`
+
+## Credit
+
+A fan-made helper. 7 Days to Die is made by The Fun Pimps, who have nothing to do with this app. There is no art from the game in it.
