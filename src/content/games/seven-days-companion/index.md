@@ -19,7 +19,7 @@ My bases stand high up, with a drop of 14 blocks or more under the path. What ha
 
 ## What's in it
 
-- **Samples:** 13 bases to start from. Five of them grow from day 7 to day 35: a corkscrew tower, three rings in the sky, a ship on stilts, a castle and a sinkhole.
+- **Samples:** 28 bases to start from, such as a treehouse, a windmill, a rocket and a skull. Each one has an idea for a change to try. Five of them grow from day 7 to day 35: a corkscrew tower, three rings in the sky, a ship on stilts, a castle and a sinkhole.
 - **Build:** put blocks down right in 3D, or draw on the flat plan. Turn on what you want to see: the way the zombies walk, how well each block holds, or what is new.
 - **Shapes:** 26 of them, from ramps and stairs to bars, arches and arrow slits. Turn them, or tip them over.
 - **Forks:** copy a solid base, change it, and put the two side by side.

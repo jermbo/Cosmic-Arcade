@@ -262,3 +262,33 @@ This page holds only what the owner decided. The open questions are in the [spec
 **Choice:** One level at a time, from the bottom up, with the layout of that level.
 
 **Reason:** This is how the owner wants to read the plan while building in the game. When a level cannot be done in one go, the guide says when to come back.
+
+## D23. Fifteen more samples, each with its own look
+
+**Date:** 2026-12-28
+
+**Question:** What do the next sample bases show?
+
+**Choice:** Fifteen bases that look like something, and teach one idea each. Every sample, old or new, also has a "Try this" line with an idea for a fork.
+
+| Base | From day | The idea to learn |
+| ---- | -------- | ----------------- |
+| The Treehouse | 7 | One ladder, so they arrive one at a time |
+| The Barn | 7 | Leave the doors open, and fight from above |
+| Home and horde deck | 7 | Sleep in one building and fight in another |
+| Covered bridge | 14 | One narrow way over a trench, with a hole in it |
+| The Pillbox | 7 | The least you need: under 80 blocks |
+| Girders | 21 | Three slopes from side to side, all in sight |
+| The Chimney | 21 | A fall that nobody can avoid |
+| The Windmill | 14 | They walk past your windows to the back door |
+| The Lighthouse | 21 | The path winds around the tower that holds it |
+| Plan B | 21 | A second stand to go back to |
+| The Pagoda | 35 | Fight inside, on the stairs |
+| The Ziggurat | 35 | Four ways in become one |
+| The Rocket | 35 | One thin bridge, straight at you |
+| The Skull | 35 | Two views from one place: the field and the stairs |
+| The Saucer | 49 | One steel leg can hold a wide floor |
+
+**Reason:** The owner asked for 15 more samples, to see ideas and to change them. The new shapes (D21) make forms that the first samples could not have.
+
+**Note:** The ideas are based on the rules of the planner. Nobody has tried these bases in the game.

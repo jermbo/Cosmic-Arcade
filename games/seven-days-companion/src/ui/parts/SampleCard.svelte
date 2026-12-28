@@ -12,6 +12,8 @@
 	// The last day is the best picture of what it becomes.
 	const at = $derived(chosen ?? sample.days.length - 1);
 
+	const useLabel = $derived(['Use this base', 'Use this base, both days'][sample.days.length - 1] ?? `Use this base, all ${sample.days.length} days`);
+
 	$effect(() => {
 		let isOld = false;
 		void askEach('sample', sample.id, settings.data).then((built) => {
@@ -30,9 +32,10 @@
 			<div class="row"><span class="sample__label">Day</span><Segments label="Horde day" value={at} options={sample.days.map(({ day }, position) => ({ value: position, label: String(day) }))} choose={(position) => (chosen = position)} /></div>
 		{/if}
 		<p class="mute"><strong>Day {sample.days[at].day}.</strong> {sample.days[at].note}</p>
+		<p class="sample__riff"><strong>Try this.</strong> {sample.riff}</p>
 	</div>
 	<div class="sample__use">
-		<button class="btn btn--go" disabled={!days} onclick={() => days && use(days)}>{sample.days.length > 1 ? `Use this base, all ${sample.days.length} days` : 'Use this base'}</button>
+		<button class="btn btn--go" disabled={!days} onclick={() => days && use(days)}>{useLabel}</button>
 	</div>
 </li>
 
@@ -62,6 +65,11 @@
 
 	.sample__body h3 {
 		font-size: 1.35rem;
+	}
+
+	.sample__riff {
+		padding-top: 0.6rem;
+		border-top: var(--edge);
 	}
 
 	.sample__use {

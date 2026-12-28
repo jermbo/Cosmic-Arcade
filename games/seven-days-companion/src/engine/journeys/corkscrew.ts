@@ -35,6 +35,7 @@ export const corkscrew: Sample = {
 	name: 'Corkscrew',
 	group: 'Journey',
 	about: 'Grows up. Each horde gets one more storey and half a turn of path around the outside. The tower holds the path, so it needs almost no pillars.',
+	riff: 'Make each storey one block smaller. Or turn the path the other way halfway up.',
 	size: 41,
 	days: [
 		{

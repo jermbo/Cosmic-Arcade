@@ -40,7 +40,7 @@ The first plan had one release for each part. The owner chose to test them all t
 | Over time | One design for each horde day, with only the new work and the new cost |
 | Test: damage | Break blocks and watch what falls, repair cost, traps and power |
 | Construction | The guide level by level, the sides of the base, the start corner, trips, stock |
-| Bases | 13 samples, the idea generator, and all designs side by side |
+| Bases | 28 samples with an idea to change each one, the idea generator, and all designs side by side |
 | Offline | Install, and use with no network |
 
 ## Later

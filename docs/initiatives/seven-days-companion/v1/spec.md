@@ -92,6 +92,8 @@ Example: a player plans a platform 14 blocks up, with a ramp and a gap. The chec
 17. **Samples**
     - a. Eight bases for one stage of the game (D15): three early ones on the ground, three in the middle of the game that stand high, and two late ones
     - b. Five bases that grow over five hordes, from day 7 to day 35 (D16)
+    - c. Fifteen bases with their own look (D23): five early, five in the middle of the game and five late
+    - d. Each sample has an idea for a fork of it (D23)
 18. **Two modes** (D17, D18, D22): see [Build, Test and Construction](modes.md)
     - a. Build: one large view, the tools, and the toggles of "Show"
     - b. Test: the horde night, one tap away from Build
