@@ -1,6 +1,6 @@
 // The small drawings that tell shapes and fittings apart on the 2D plan.
 import { FITTINGS } from '../config/blocks.ts';
-import { fittingOf, isBlock, shapeOf, turnOf } from '../engine/cell.ts';
+import { fittingOf, isBlock, shapeOf, tiltOf, turnOf } from '../engine/cell.ts';
 
 type Drawing = (path: CanvasRenderingContext2D, size: number) => void;
 
@@ -14,7 +14,7 @@ const circle = (path: CanvasRenderingContext2D, size: number, radius: number) =>
 	path.arc(0, 0, radius * size, 0, Math.PI * 2);
 };
 
-/** In the order of SHAPES. A full block has no symbol. */
+/** The first shapes of SHAPES, in the same order. A full block has no symbol. All others are drawn as they look from above. */
 const SHAPE_DRAWINGS: (Drawing | null)[] = [
 	null,
 	(path, size) => {
@@ -89,6 +89,9 @@ const FITTING_DRAWINGS: Record<string, Drawing> = {
 		for (const [x, y] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) line(path, size, x * 0.24, y * 0.24, x * 0.38, y * 0.38);
 	},
 };
+
+/** True for a block with a symbol of its own: one of the first shapes that stands upright. */
+export const hasSymbol = (cell: number): boolean => shapeOf(cell) === 0 || (shapeOf(cell) < SHAPE_DRAWINGS.length && tiltOf(cell) === 0);
 
 const DARK_INK = '#1c211b';
 const LIGHT_INK = '#ffffff';

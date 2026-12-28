@@ -1,16 +1,16 @@
 // What can the player see from a place? A line from the eyes to a zombie, in small steps through the base.
 import { FITTINGS, SHAPES } from '../config/blocks.ts';
-import { fittingOf, isBlock, isFitting, shapeOf, turnOf } from './cell.ts';
+import { fittingOf, isBlock, isFitting, shapeOf } from './cell.ts';
 import { indexOf, isEarth, isInside, spotOf } from './grid.ts';
 import type { Grid } from './grid.ts';
+import { isInForm } from './orient.ts';
 
-/** The eyes of the player and the chest of a zombie, in blocks above the feet. */
 /** The cosine of the angle from the middle of the view to its side, about 25 degrees. */
 const IN_VIEW = 0.9;
+/** The eyes of the player and the chest of a zombie, in blocks above the feet. */
 export const EYE_HEIGHT = 1.6;
 const CHEST_HEIGHT = 1.1;
 const STEP = 0.08;
-const PLATE_DEPTH = 0.12;
 
 interface Point {
 	x: number;
@@ -46,25 +46,7 @@ function isClosedAt(grid: Grid, x: number, y: number, z: number): boolean {
 	const cell = grid.cells[index];
 	if (isEarth(grid, index)) return true;
 	if (isFitting(cell)) return FITTINGS[fittingOf(cell)].path === 'closed';
-	return isBlock(cell) && isInShape(cell, x - column, y - row, z - layer);
-}
-
-/** True when a point inside the cell is in the block. The numbers go from 0 to 1. */
-function isInShape(cell: number, x: number, y: number, z: number): boolean {
-	/** How far the point is from the side that the block faces. */
-	const fromSide = [y, 1 - x, 1 - y, x][turnOf(cell)];
-	switch (SHAPES[shapeOf(cell)].sight) {
-		case 'closed':
-			return true;
-		case 'bars':
-			return false;
-		case 'half':
-			return z < 0.5;
-		case 'slope':
-			return z < 1 - fromSide;
-		case 'plate':
-			return fromSide < PLATE_DEPTH;
-	}
+	return isBlock(cell) && !SHAPES[shapeOf(cell)].isOpen && isInForm(cell, [x - column, y - row, z - layer]);
 }
 
 /** The cell to look at so that the most of the others are in view too. Null for an empty list. */

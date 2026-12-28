@@ -21,8 +21,8 @@
 
 	const pathText = $derived.by(() => {
 		if (pathing.message) return pathing.message;
-		if (!pathing.points.length) return `Tap where the path starts, on layer ${layerName(workspace.layer)}.`;
-		if (!pathing.plan) return 'Tap the next point. For a ramp, change the layer first.';
+		if (!pathing.points.length) return `Tap where the path starts. The open level is ${layerName(workspace.layer)}.`;
+		if (!pathing.plan) return 'Tap the next point. For a ramp, tap on another level.';
 		const shortcut = zombies.report?.shortcut;
 		return `${count(pathing.plan.way.length - 1, 'step')} of path.${shortcut ? ` The whole way has ${spareText(shortcut.spare)}.` : ''}`;
 	});
@@ -51,7 +51,7 @@
 		<div class="row">
 			<button class="btn btn--go" onclick={() => drawing.putDown()}><Icon name="check" />Put down</button>
 			<button class="btn" onclick={() => workspace.stopPlacing()}>{placing.from ? 'Cancel' : 'Done'}</button>
-			<span class="mute">Tap where it goes. It starts at the open layer.</span>
+			<span class="mute">Tap where it goes. It starts at the open level.</span>
 		</div>
 	</div>
 {:else if selection && isNaming}
@@ -64,8 +64,8 @@
 {:else if selection}
 	<div class="hand">
 		<div class="row">
-			<Stepper label="From layer" value={layerName(selection.z0)} less={() => drawing.growSelection('z0', -1)} more={() => drawing.growSelection('z0', 1)} />
-			<Stepper label="To layer" value={layerName(selection.z1)} less={() => drawing.growSelection('z1', -1)} more={() => drawing.growSelection('z1', 1)} />
+			<Stepper label="From level" value={layerName(selection.z0)} less={() => drawing.growSelection('z0', -1)} more={() => drawing.growSelection('z0', 1)} />
+			<Stepper label="To level" value={layerName(selection.z1)} less={() => drawing.growSelection('z1', -1)} more={() => drawing.growSelection('z1', 1)} />
 			<button class="btn btn--icon" onclick={() => (workspace.selection = null)} aria-label="Drop the selection"><Icon name="close" /></button>
 		</div>
 		<div class="row">
@@ -94,7 +94,7 @@
 	<p class="hand hand__text" aria-live="polite">{drawing.wrapMessage || 'Tap a pillar to put plates around it. It looks slim, but more has to break.'}</p>
 {:else if workspace.tool === 'select'}
 	<div class="hand row">
-		<span>Tap two corners.</span>
+		<span>Tap two corners. They can be on two levels.</span>
 		<button class="btn" onclick={() => workspace.selectAll()}>Select the whole base</button>
 	</div>
 {/if}

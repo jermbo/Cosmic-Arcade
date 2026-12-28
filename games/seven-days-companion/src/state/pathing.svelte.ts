@@ -20,8 +20,8 @@ const goodPlan = $derived<PathPlan | null>(plan && !isProblem(plan) ? plan : nul
 const preview = $derived(goodPlan && putPath(store.grid, goodPlan));
 
 function problemText(problem: PathProblem): string {
-	if (problem.kind === 'too-steep') return `Too steep: a ramp goes up 1 block for each step. Tap ${problem.missing} further away, or use a layer that is closer.`;
-	if (problem.kind === 'crosses') return 'The path crosses itself too close. Leave 3 layers between the two parts.';
+	if (problem.kind === 'too-steep') return `Too steep: a ramp goes up 1 block for each step. Tap ${problem.missing} further away, or use a level that is closer.`;
+	if (problem.kind === 'crosses') return 'The path crosses itself too close. Leave 3 levels between the two parts.';
 	return 'The path leaves the plot at the top or at the bottom.';
 }
 

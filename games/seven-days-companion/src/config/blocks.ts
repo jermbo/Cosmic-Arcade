@@ -57,24 +57,49 @@ export const DEFAULT_DATA: GameData = {
 	ranges: {},
 };
 
-/** How a shape is for a zombie's feet: a full block to walk on, or a low one to walk up. */
+export type ShapeGroup = 'basic' | 'ramps' | 'stairs' | 'poles' | 'walls';
+
+/** What a shape looks like is in engine/solids.ts, under the same id. */
 export interface Shape {
+	id: string;
 	name: string;
 	plural: string;
-	walk: 'full' | 'low';
-	/** What the player sees over or past it. */
-	sight: 'closed' | 'bars' | 'half' | 'slope' | 'plate';
+	group: ShapeGroup;
+	/** The player sees past it, like bars. For the other shapes, the line of sight follows the form. */
+	isOpen?: boolean;
+	/** It stands against one side of its cell. In 3D it turns to the block that the player tapped the side of. */
+	sticks?: boolean;
 }
 
 /** The place in this list is saved in each design, so add new shapes at the end. */
 export const SHAPES: Shape[] = [
-	{ name: 'Block', plural: 'blocks', walk: 'full', sight: 'closed' },
-	{ name: 'Ramp', plural: 'ramps', walk: 'low', sight: 'slope' },
-	{ name: 'Stairs', plural: 'stairs', walk: 'low', sight: 'slope' },
-	{ name: 'Pole', plural: 'poles', walk: 'full', sight: 'bars' },
-	{ name: 'Half block', plural: 'half blocks', walk: 'low', sight: 'half' },
-	// Thin to look at, but as strong as a full block. It stands against one side of its cell.
-	{ name: 'Plate', plural: 'plates', walk: 'full', sight: 'plate' },
+	{ id: 'block', name: 'Block', plural: 'blocks', group: 'basic' },
+	{ id: 'ramp', name: 'Ramp', plural: 'ramps', group: 'ramps' },
+	{ id: 'stairs', name: 'Stairs', plural: 'stairs', group: 'stairs' },
+	{ id: 'pole', name: 'Pole', plural: 'poles', group: 'poles', isOpen: true },
+	{ id: 'half', name: 'Half block', plural: 'half blocks', group: 'basic' },
+	// Thin to look at, but as strong as a full block.
+	{ id: 'plate', name: 'Plate', plural: 'plates', group: 'walls', sticks: true },
+	{ id: 'ramp-corner', name: 'Ramp corner', plural: 'ramp corners', group: 'ramps' },
+	{ id: 'ramp-inner', name: 'Inner ramp corner', plural: 'inner ramp corners', group: 'ramps' },
+	{ id: 'ramp-tip', name: 'Ramp tip', plural: 'ramp tips', group: 'ramps' },
+	{ id: 'gentle-low', name: 'Gentle ramp, low', plural: 'gentle ramps, low part', group: 'ramps' },
+	{ id: 'gentle-high', name: 'Gentle ramp, high', plural: 'gentle ramps, high part', group: 'ramps' },
+	{ id: 'pyramid', name: 'Pyramid', plural: 'pyramids', group: 'ramps' },
+	{ id: 'slab', name: 'Thin slab', plural: 'thin slabs', group: 'basic' },
+	{ id: 'beam', name: 'Beam', plural: 'beams', group: 'basic' },
+	{ id: 'cube', name: 'Small cube', plural: 'small cubes', group: 'basic' },
+	{ id: 'side-pole', name: 'Side pole', plural: 'side poles', group: 'poles', isOpen: true, sticks: true },
+	{ id: 'corner-pole', name: 'Corner pole', plural: 'corner poles', group: 'poles', isOpen: true },
+	{ id: 'round', name: 'Round pillar', plural: 'round pillars', group: 'poles' },
+	{ id: 'stairs-corner', name: 'Stair corner', plural: 'stair corners', group: 'stairs' },
+	{ id: 'stairs-inner', name: 'Inner stair corner', plural: 'inner stair corners', group: 'stairs' },
+	{ id: 'corner-plate', name: 'Corner plate', plural: 'corner plates', group: 'walls', sticks: true },
+	{ id: 'bars', name: 'Bars', plural: 'bars', group: 'walls', isOpen: true, sticks: true },
+	{ id: 'railing', name: 'Railing', plural: 'railings', group: 'walls', isOpen: true, sticks: true },
+	{ id: 'slit', name: 'Arrow slit', plural: 'arrow slits', group: 'walls' },
+	{ id: 'window', name: 'Window', plural: 'windows', group: 'walls', sticks: true },
+	{ id: 'arch', name: 'Arch', plural: 'arches', group: 'walls', sticks: true },
 ];
 
 export const RAMP = 1;

@@ -8,6 +8,7 @@
 	import { store } from '../../state/designs.svelte.ts';
 	import { router } from '../../state/router.svelte.ts';
 	import { settings } from '../../state/settings.svelte.ts';
+	import { versions } from '../../state/versions.svelte.ts';
 	import { workspace } from '../../state/workspace.svelte.ts';
 	import DesignPicture from '../parts/DesignPicture.svelte';
 	import Icon from '../parts/Icon.svelte';
@@ -45,8 +46,16 @@
 	function plan() {
 		workspace.cancel();
 		store.addDay();
+		versions.compareWith(null);
 		workspace.showsGrowth = true;
-		router.go('design');
+		router.go('build');
+	}
+
+	/** Marks the work since the last horde, and not what differs from a fork. */
+	function markNew() {
+		versions.compareWith(null);
+		workspace.showsGrowth = !workspace.showsGrowth;
+		router.go('build');
 	}
 
 	function remove(design: Design) {
@@ -75,10 +84,10 @@
 		{/each}
 	</ol>
 	{#if store.dayBefore}
-		<button class="btn" aria-pressed={workspace.showsGrowth} onclick={() => { workspace.showsGrowth = !workspace.showsGrowth; router.go('design'); }}><Icon name="eye" />Mark what is new on day {store.open.day}</button>
+		<button class="btn" aria-pressed={workspace.showsGrowth} onclick={markNew}><Icon name="eye" />Mark what is new on day {store.open.day}</button>
 	{/if}
 	<button class="btn btn--go" onclick={plan}><Icon name="plus" />Plan day {nextDay}</button>
-	<p class="mute">A new day starts with a copy of your last one. Change it, and Build shows only the new work.</p>
+	<p class="mute">A new day starts with a copy of your last one. Change it, and Construction shows only the new work.</p>
 </section>
 
 <style>
@@ -117,6 +126,8 @@
 	.day__picture > :global(*) {
 		position: absolute;
 		inset: 0;
+		width: 100%;
+		height: 100%;
 	}
 
 	.day__text {

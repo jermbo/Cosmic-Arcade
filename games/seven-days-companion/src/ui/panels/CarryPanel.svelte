@@ -1,7 +1,7 @@
 <script lang="ts">
 	// What to carry for this step, what is in the chest, and what is still to gather.
 	import { TRIP_SIZES } from '../../engine/save.ts';
-	import { build } from '../../state/build.svelte.ts';
+	import { construction } from '../../state/construction.svelte.ts';
 	import { store } from '../../state/designs.svelte.ts';
 	import { settings } from '../../state/settings.svelte.ts';
 	import Segments from '../parts/Segments.svelte';
@@ -11,11 +11,11 @@
 	let isSure = $state(false);
 
 	function setInHand(material: number, event: Event & { currentTarget: HTMLInputElement }) {
-		build.setInHand(material, Number(event.currentTarget.value) || 0);
+		construction.setInHand(material, Number(event.currentTarget.value) || 0);
 	}
 
 	function startAgain() {
-		if (isSure) build.startAgain();
+		if (isSure) construction.startAgain();
 		isSure = !isSure;
 	}
 </script>
@@ -25,12 +25,12 @@
 		<thead><tr><th scope="col"><span class="hidden-label">Material</span></th><th scope="col">This step</th><th scope="col">I have</th><th scope="col">Still to gather</th></tr></thead>
 		<tbody>
 			{#each settings.data.materials as material, position (material.name)}
-				{#if build.needed[position]}
+				{#if construction.needed[position]}
 					<tr>
 						<th scope="row">{material.addName}</th>
-						<td class="carry__now">{numberText(build.carry[position])}</td>
-						<td><input class="field field--number" type="number" min="0" inputmode="numeric" value={build.inHand[position]} onchange={(event) => setInHand(position, event)} aria-label="How much {material.addName.toLowerCase()} I have" /></td>
-						<td class={['carry__left', !build.left[position] && 'is-safe']}>{build.left[position] ? numberText(build.left[position]) : 'enough'}</td>
+						<td class="carry__now">{numberText(construction.carry[position])}</td>
+						<td><input class="field field--number" type="number" min="0" inputmode="numeric" value={construction.inHand[position]} onchange={(event) => setInHand(position, event)} aria-label="How much {material.addName.toLowerCase()} I have" /></td>
+						<td class={['carry__left', !construction.left[position] && 'is-safe']}>{construction.left[position] ? numberText(construction.left[position]) : 'enough'}</td>
 					</tr>
 				{/if}
 			{/each}

@@ -1,14 +1,15 @@
-// What a tap, a drag and a key do on the plan of the Design screen.
+// What a tap, a drag and a key do on the plan of Build. The 3D view uses the same tools, see building.svelte.ts.
 import { clearLayer, copyLayerUp, cutPart, eraseBox, forEachPartCell, paint, putPart, rectBetween, rectPlaces, setMaterials } from '../engine/edit.ts';
 import type { Rect } from '../engine/edit.ts';
 import { indexOf, LAYERS } from '../engine/grid.ts';
-import type { Box, Grid } from '../engine/grid.ts';
+import type { Box, Grid, Spot } from '../engine/grid.ts';
 import type { Place } from '../map/map-camera.ts';
 import { wrapPillar } from '../engine/wrap.ts';
 import { store } from './designs.svelte.ts';
 import { pathing } from './pathing.svelte.ts';
 import { settings } from './settings.svelte.ts';
 import { workspace } from './workspace.svelte.ts';
+import { zombies } from './zombies.svelte.ts';
 
 /** A stroke of the mouse that is not finished: the base as it will be. */
 let draft = $state.raw<Grid | null>(null);
@@ -48,14 +49,21 @@ const ghost = $derived.by((): { cells: ReadonlyMap<number, number>; area?: Rect 
 /** While a piece moves, its old place is empty. */
 const lifted = $derived(workspace.placing?.from ? eraseBox(store.open.grid, workspace.placing.from) : null);
 
-function finishArea(end: Place) {
-	const rect = rectBetween(workspace.corner!, end);
+/** Ends the area that starts at the corner. A selection goes over all layers between the two. */
+function finishArea(end: Spot) {
+	const corner = workspace.corner!;
+	const rect = rectBetween(corner, end);
 	workspace.corner = null;
 	if (workspace.tool === 'select') {
-		workspace.selection = { ...rect, z0: workspace.layer, z1: workspace.layer };
+		workspace.selection = { ...rect, z0: Math.min(corner.z, end.z), z1: Math.max(corner.z, end.z) };
 		return;
 	}
-	store.edit(paint(store.open.grid, rectPlaces(rect, workspace.tool === 'walls'), workspace.layer, workspace.brush));
+	store.edit(paint(store.open.grid, rectPlaces(rect, workspace.tool === 'walls'), corner.z, workspace.brush));
+}
+
+function startArea(corner: Spot) {
+	workspace.selection = null;
+	workspace.corner = corner;
 }
 
 /** Every cell between two points, so a fast mouse leaves no gaps. */
@@ -74,21 +82,20 @@ function wrap(index: number) {
 function tap(place: Place) {
 	const { tool, layer } = workspace;
 	cursor = null;
-	if (workspace.placing) workspace.centerPlacing(place.x, place.y);
+	if (zombies.placesSpot) zombies.placeSpot(indexOf(store.open.grid.size, place.x, place.y, layer));
+	else if (workspace.placing) workspace.centerPlacing(place.x, place.y);
 	else if (tool === 'path') pathing.tap(place);
 	else if (tool === 'wrap') wrap(indexOf(store.open.grid.size, place.x, place.y, layer));
 	else if (tool === 'pick') workspace.pickUp(store.open.grid.cells[indexOf(store.open.grid.size, place.x, place.y, layer)]);
 	else if (usesArea()) {
-		if (workspace.corner) finishArea(place);
-		else {
-			workspace.selection = null;
-			workspace.corner = place;
-		}
+		const spot = { ...place, z: layer };
+		if (workspace.corner) finishArea(spot);
+		else startArea(spot);
 	} else store.edit(paint(store.open.grid, [place], layer, workspace.brush, tool === 'erase'));
 }
 
 /** These tools do one thing for a press and release, with no drag. */
-const isTapTool = (): boolean => Boolean(workspace.placing) || workspace.tool === 'pick' || workspace.tool === 'wrap' || workspace.tool === 'path';
+const isTapTool = (): boolean => zombies.placesSpot || Boolean(workspace.placing) || workspace.tool === 'pick' || workspace.tool === 'wrap' || workspace.tool === 'path';
 
 export const drawing = {
 	get grid(): Grid {
@@ -110,6 +117,9 @@ export const drawing = {
 
 	tap,
 	wrap,
+	usesArea,
+	startArea,
+	finishArea,
 	hover: (place: Place | null) => (hover = place),
 
 	press(place: Place, erase: boolean) {
@@ -120,8 +130,7 @@ export const drawing = {
 		if (usesArea() && !erase) {
 			// The second click of a click and click. Without a corner, this press starts the area.
 			if (!workspace.corner) {
-				workspace.selection = null;
-				workspace.corner = place;
+				startArea({ ...place, z: workspace.layer });
 				hover = place;
 			}
 			return;
@@ -155,7 +164,7 @@ export const drawing = {
 		}
 		const { corner } = workspace;
 		// A press and release on one cell only sets the corner. The next click ends the area.
-		if (corner && (corner.x !== end.x || corner.y !== end.y)) finishArea(end);
+		if (corner && (corner.x !== end.x || corner.y !== end.y)) finishArea({ ...end, z: workspace.layer });
 	},
 
 	moveCursor(dx: number, dy: number) {

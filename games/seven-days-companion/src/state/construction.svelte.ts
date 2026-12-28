@@ -44,7 +44,40 @@ const needed = $derived.by(() => {
 	return addUp(first, upgrades);
 });
 
-export const build = {
+/** One level of the base, with all steps that work on it. */
+export interface Level {
+	z: number;
+	/** How much of it is done, from 0 to 1. */
+	progress: number;
+	/** The step to open for this level: the first one that is not done, or the first one. */
+	stepAt: number;
+}
+
+const doneIn = (step: Step): number => step.cells.filter(({ index }) => store.open.marks.has(markOf(step.kind, index))).length;
+
+/** From the lowest level to the highest one. */
+const levels = $derived.by((): Level[] => {
+	const known = new Map<number, { all: number; done: number; first: number; open: number | null }>();
+	steps.forEach((step, position) => {
+		const level = known.get(step.z) ?? { all: 0, done: 0, first: position, open: null };
+		level.all += step.cells.length;
+		level.done += doneIn(step);
+		if (level.open === null && !isDone(step)) level.open = position;
+		known.set(step.z, level);
+	});
+	return [...known].sort(([a], [b]) => a - b).map(([z, { all, done, first, open }]) => ({ z, progress: done / all, stepAt: open ?? first }));
+});
+
+export const construction = {
+	get levels(): Level[] {
+		return levels;
+	},
+	/** True when the guide was on a higher level already, and now goes back down for blocks that had to wait. */
+	get isComingBack(): boolean {
+		const { step } = this;
+		if (step?.kind !== 'hang' && step?.kind !== 'upgrade') return false;
+		return steps.slice(0, at).some((earlier) => earlier.z > step.z);
+	},
 	get steps(): Step[] {
 		return steps;
 	},
@@ -57,7 +90,7 @@ export const build = {
 	/** The part of the build that is done, from 0 to 1. */
 	get progress(): number {
 		const all = steps.reduce((sum, step) => sum + step.cells.length, 0);
-		const done = steps.reduce((sum, step) => sum + step.cells.filter(({ index }) => store.open.marks.has(markOf(step.kind, index))).length, 0);
+		const done = steps.reduce((sum, step) => sum + doneIn(step), 0);
 		return all ? done / all : 0;
 	},
 	get isFinished(): boolean {

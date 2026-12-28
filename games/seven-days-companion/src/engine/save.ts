@@ -27,6 +27,8 @@ export interface Design {
 	/** The day of the blood moon that it is for. */
 	day: number;
 	name: string;
+	/** The design that this one is a fork of. Null for a first base. */
+	forkOf: string | null;
 	/** What this day adds. */
 	note: string;
 	/** True when the build guide must not count on the base of the day before. */
@@ -72,7 +74,7 @@ export const standOf = (design: Pick<Design, 'spots' | 'spotAt'>): number | null
 export const newSettings = (): Settings => ({ theme: 'system', data: structuredClone(DEFAULT_DATA), tripSize: 40, designIds: [], openId: null, parts: [] });
 
 export function newDesign(id: string, name: string, grid: Grid = newGrid(31)): Design {
-	return { id, line: id, day: 7, name, note: '', startsEmpty: false, grid, spots: [], spotAt: 0, sides: [2], corner: 0, facing: 0, gathered: [0, 0, 0, 0], marks: new Set(), changedAt: 0 };
+	return { id, line: id, day: 7, name, forkOf: null, note: '', startsEmpty: false, grid, spots: [], spotAt: 0, sides: [2], corner: 0, facing: 0, gathered: [0, 0, 0, 0], marks: new Set(), changedAt: 0 };
 }
 
 export function writeDesign(design: Design): string {
@@ -110,6 +112,7 @@ export function readDesign(text: string | null): Design | null {
 		...start,
 		line: typeof saved.line === 'string' ? saved.line : start.line,
 		day: Math.max(1, wholeOr(saved.day, MAX_DAY + 1, start.day)),
+		forkOf: typeof saved.forkOf === 'string' ? saved.forkOf : null,
 		note: typeof saved.note === 'string' ? saved.note.slice(0, MAX_NOTE) : '',
 		startsEmpty: saved.startsEmpty === true,
 		spots,

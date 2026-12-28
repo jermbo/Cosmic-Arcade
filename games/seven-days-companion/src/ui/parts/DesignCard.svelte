@@ -1,13 +1,13 @@
 <script lang="ts">
 	// One saved base with the picture and the numbers of its last day.
-	import { addUp } from '../../engine/cost.ts';
 	import { standOf } from '../../engine/save.ts';
 	import type { Design } from '../../engine/save.ts';
+	import { parentOf } from '../../engine/versions.ts';
+	import type { Line } from '../../engine/versions.ts';
 	import { store } from '../../state/designs.svelte.ts';
-	import type { Line } from '../../state/designs.svelte.ts';
 	import { settings } from '../../state/settings.svelte.ts';
 	import type { Summary } from '../../worker/jobs.ts';
-	import { count, numberText } from '../words.ts';
+	import { factsOf } from '../summary-text.ts';
 	import DesignPicture from './DesignPicture.svelte';
 
 	interface Props {
@@ -19,48 +19,34 @@
 	}
 	const { line, summary, isOpen, open }: Props = $props();
 	const last = $derived(line.days.at(-1)!);
+	const parent = $derived(parentOf(store.lines, line));
 	let isDeleting = $state(false);
 
 	function remove() {
 		if (isDeleting) store.removeLine(line);
 		else isDeleting = true;
 	}
-
-	function standsText({ cost, falls, close }: Summary): string {
-		if (!cost.blocks) return 'empty';
-		if (falls) return `${numberText(falls)} fall`;
-		return close ? 'yes, close' : 'yes';
-	}
-
-	function routeText({ route }: Summary): string {
-		if (!route) return 'not set';
-		if (!route.arrives) return 'no way in';
-		return route.breaks ? `breaks ${route.breaks}` : count(route.steps, 'step');
-	}
 </script>
 
 <li class={['card', isOpen && 'card--open']}>
 	<button class="card__picture" onclick={() => open(last)} aria-label="Open {line.name}, day {last.day}"><DesignPicture grid={last.grid} stand={standOf(last)} /></button>
 	<div class="card__body">
-		<h3>{line.name}</h3>
+		<div>
+			<h3>{line.name}</h3>
+			{#if parent}<p class="mute">Fork of {parent.name}</p>{/if}
+		</div>
 		<div class="row">
 			{#each line.days as design (design.id)}<button class="btn" aria-pressed={design.id === store.open.id} onclick={() => open(design)}>Day {design.day}</button>{/each}
 		</div>
 		{#if summary}
 			<dl>
-				<div><dt>Stands</dt><dd class={summary.falls ? 'is-danger' : summary.close ? 'is-warn' : 'is-safe'}>{standsText(summary)}</dd></div>
-				<div><dt>Zombie route</dt><dd>{routeText(summary)}</dd></div>
-				<div><dt>Longest fall</dt><dd>{summary.route?.drop ? count(summary.route.drop, 'block') : 'none'}</dd></div>
-				<div><dt>Blocks</dt><dd>{numberText(summary.cost.blocks)}</dd></div>
-				{#each addUp(summary.cost.first, summary.cost.upgrades) as amount, material (material)}
-					<div><dt>{settings.data.materials[material].addName}</dt><dd>{numberText(amount)}</dd></div>
-				{/each}
+				{#each factsOf(summary, settings.data) as { name, text, look } (name)}<div><dt>{name}</dt><dd class={look}>{text}</dd></div>{/each}
 			</dl>
 		{:else}
 			<p class="mute">Checking…</p>
 		{/if}
 		<div class="row">
-			<button class="btn" onclick={() => store.duplicate(line)}>Duplicate</button>
+			<button class="btn" onclick={() => store.fork(line)}>Fork</button>
 			<button class="btn" onclick={remove}>{isDeleting ? 'Yes, delete' : 'Delete'}</button>
 		</div>
 	</div>

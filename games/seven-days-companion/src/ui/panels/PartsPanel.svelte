@@ -3,7 +3,6 @@
 	import type { Part } from '../../engine/edit.ts';
 	import { readyParts } from '../../engine/parts.ts';
 	import { store } from '../../state/designs.svelte.ts';
-	import { look } from '../../state/look.svelte.ts';
 	import { router } from '../../state/router.svelte.ts';
 	import { settings } from '../../state/settings.svelte.ts';
 	import { workspace } from '../../state/workspace.svelte.ts';
@@ -14,14 +13,12 @@
 	function take(part: Part) {
 		const middle = store.open.grid.size >> 1;
 		if (router.sheet) router.closeSheet();
-		if (!look.isWide) workspace.view = 'map';
 		workspace.startPlacing(part, { x: middle - (part.width >> 1), y: middle - (part.depth >> 1), z: workspace.layer });
 	}
 	const sizeOf = (part: Part) => `${part.width} × ${part.depth}, ${part.height} high`;
 </script>
 
 <section class="stack">
-	<h2>Parts</h2>
 	{#if settings.parts.length}
 		<h3>Yours</h3>
 		<ul class="parts">

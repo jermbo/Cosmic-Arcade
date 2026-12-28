@@ -133,6 +133,8 @@ This page holds only what the owner decided. The open questions are in the [spec
 
 **Options:** Only full blocks, a full list of block shapes, or one new shape: a plate.
 
+**Added to by:** [D21](#d21-more-shapes-and-blocks-that-turn-every-way)
+
 **Choice:** One new shape. A plate looks thin, but has the mass and the hit points of a full block. The planner tells how many blocks must break before something falls.
 
 **Reason:** The owner puts plates around pillars in the game. The base looks the same, but it is much harder to break. The owner's builds are blocky, so a full list of shapes can come later.
@@ -194,3 +196,69 @@ This page holds only what the owner decided. The open questions are in the [spec
 | The Sinkhole | Down, then up | Digging costs time and no materials |
 
 **Reason:** The owner wants inspiration, and wants to see what it takes to get from one blood moon to the next.
+
+## D17. A build mode and a construction mode
+
+**Date:** 2026-12-28
+
+**Question:** How is the work in the planner split?
+
+**Options:** The tabs Design, Zombies, Build and Bases of version 0.2.0, or two modes: one to build freely, and one to follow step by step.
+
+**Choice:** Two modes. **Build** is free play, and only about the building. **Construction** is the step-by-step guide. The [modes page](modes.md) tells what each one holds. "Test the horde" is a part of Build.
+
+**Reason:** In 0.2.0 the player left the base to learn something about it. The information must come to the base.
+
+## D18. Information is a toggle
+
+**Date:** 2026-12-28
+
+**Question:** What does Build show next to the blocks?
+
+**Choice:** Nothing at the start. The player turns on what they want to see, such as enemy paths and load bearing.
+
+**Reason:** The only focus of this mode is the building.
+
+## D19. Build in 3D
+
+**Date:** 2026-12-28
+
+**Question:** Where does the player place blocks?
+
+**Options:** On the flat plan, with the 3D view to look at it, or in the 3D view.
+
+**Choice:** In the 3D view. The planner makes the plans of the build from it. The flat plan stays as a second view.
+
+**Reason:** The owner wants to build in 3D, and then get the blueprints of how it is done.
+
+## D20. Fork a base
+
+**Date:** 2026-12-28
+
+**Question:** How does the player try different versions of one base?
+
+**Choice:** A fork is a copy that knows where it comes from. The player can compare it with the other versions. A later change to the first base does not go into its forks.
+
+**Reason:** The owner wants one solid base, and to test different versions of it.
+
+## D21. More shapes, and blocks that turn every way
+
+**Date:** 2026-12-28
+
+**Question:** Which block shapes does the planner have?
+
+**Options:** The 6 shapes of version 0.2.0, about 20 more, or all shapes of the game.
+
+**Choice:** About 20 more. Each block can also lie on its side or upside down.
+
+**Reason:** The owner wants to get out of the blocks. The game has many more: [one article](https://www.sportskeeda.com/esports/7-days-die-how-change-block-shapes) says that a single update added 162. Each shape needs a rule for the zombies. With the turns, a small set makes many forms.
+
+## D22. Construction goes level by level
+
+**Date:** 2026-12-28
+
+**Question:** How does the player follow the build?
+
+**Choice:** One level at a time, from the bottom up, with the layout of that level.
+
+**Reason:** This is how the owner wants to read the plan while building in the game. When a level cannot be done in one go, the guide says when to come back.

@@ -5,23 +5,24 @@
 	import type { IconName } from '../parts/icons.ts';
 
 	const TABS: { screen: Screen; name: string; icon: IconName }[] = [
-		{ screen: 'design', name: 'Design', icon: 'design' },
-		{ screen: 'zombies', name: 'Zombies', icon: 'zombies' },
 		{ screen: 'build', name: 'Build', icon: 'build' },
+		{ screen: 'construction', name: 'Construction', icon: 'design' },
 		{ screen: 'bases', name: 'Bases', icon: 'bases' },
 	];
+	/** A test is a part of Build. */
+	const openTab = $derived(router.screen === 'test' ? 'build' : router.screen);
 </script>
 
 <nav class="tabs" aria-label="Screens">
 	{#each TABS as { screen, name, icon } (screen)}
-		<button class="tabs__tab" aria-current={router.screen === screen ? 'page' : undefined} onclick={() => router.go(screen)}><Icon name={icon} />{name}</button>
+		<button class="tabs__tab" aria-current={openTab === screen ? 'page' : undefined} onclick={() => router.go(screen)}><Icon name={icon} />{name}</button>
 	{/each}
 </nav>
 
 <style>
 	.tabs {
 		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
+		grid-template-columns: repeat(3, minmax(0, 1fr));
 		padding-bottom: env(safe-area-inset-bottom);
 	}
 

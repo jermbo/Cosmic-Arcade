@@ -1,20 +1,22 @@
 <script lang="ts">
 	// One step of the build guide: what to do, how many, and the big buttons.
 	import { SHAPES } from '../../config/blocks.ts';
+	import { tiltName } from '../../engine/orient.ts';
 	import { firstMaterial, isBlock, lastMaterial, shapeOf } from '../../engine/cell.ts';
 	import { costOf } from '../../engine/cost.ts';
 	import { layerName } from '../../engine/grid.ts';
 	import type { Step, StepKind } from '../../engine/guide.ts';
 	import { analysis } from '../../state/analysis.svelte.ts';
-	import { build } from '../../state/build.svelte.ts';
+	import { construction } from '../../state/construction.svelte.ts';
 	import { store } from '../../state/designs.svelte.ts';
 	import { settings } from '../../state/settings.svelte.ts';
 	import Icon from '../parts/Icon.svelte';
+	import LevelRow from './LevelRow.svelte';
 	import { count, fittingsText } from '../words.ts';
 
 	const NAMES: Record<StepKind, string> = { dig: 'dig', support: 'walls and pillars', span: 'floor or roof', hang: 'hanging blocks', fitting: 'fittings', upgrade: 'upgrade', 'take-out': 'take out' };
-	const step = $derived(build.step);
-	const isDone = $derived(step ? build.isDone(step) : false);
+	const step = $derived(construction.step);
+	const isDone = $derived(step ? construction.isDone(step) : false);
 
 	function listOf(open: Step): string {
 		const { grid } = store.open;
@@ -27,37 +29,36 @@
 			if (!isBlock(cell)) continue;
 			const material = settings.data.materials[open.kind === 'upgrade' ? lastMaterial(cell) : firstMaterial(cell)].name.toLowerCase();
 			const shape = SHAPES[shapeOf(cell)];
-			const key = `${material} ${shape.name}`;
-			const known = amounts.get(key) ?? { amount: 0, one: `${material} ${shape.name.toLowerCase()}`, many: `${material} ${shape.plural}` };
+			const lies = tiltName(cell) && ` (${tiltName(cell)})`;
+			const key = `${material} ${shape.name}${lies}`;
+			const known = amounts.get(key) ?? { amount: 0, one: `${material} ${shape.name.toLowerCase()}${lies}`, many: `${material} ${shape.plural}${lies}` };
 			known.amount++;
 			amounts.set(key, known);
 		}
 		return [...amounts.values()].map(({ amount, one, many }) => count(amount, one, many)).join(', ');
 	}
 
-	const HELP: Record<StepKind, string> = {
-		dig: 'Any order is fine.',
-		support: 'Any order is fine.',
+	/** Only for the steps where the order matters. */
+	const HELP: Partial<Record<StepKind, string>> = {
 		span: 'Start with the 1s. Upgrade each block before you go further out.',
 		hang: 'They hang from the blocks above. Start with the 1s.',
-		fitting: 'Any order is fine.',
-		upgrade: 'The blocks are there already. Any order is fine.',
+		upgrade: 'The blocks are there already. Make them stronger.',
 		'take-out': 'These are not in the new base. Take them out last.',
 	};
 </script>
 
 <section class="step" aria-live="polite">
-	<div class="step__bar" role="progressbar" aria-label="Part of the build that is done" aria-valuenow={Math.round(build.progress * 100)} aria-valuemin="0" aria-valuemax="100"><i style:transform="scaleX({build.progress})"></i></div>
+	<LevelRow />
 	{#if !step}
 		<h2>{analysis.guide ? 'Nothing to build yet' : 'Planning the steps…'}</h2>
-		{#if analysis.guide}<p>{analysis.guideStart ? `Day ${store.open.day} is the same as day ${store.dayBefore?.day}. Change it in Design first.` : 'Draw a base in Design first.'}</p>{/if}
+		{#if analysis.guide}<p>{analysis.guideStart ? `Day ${store.open.day} is the same as day ${store.dayBefore?.day}. Change it in Build first.` : 'Make a base in Build first.'}</p>{/if}
 	{:else}
 		<div>
-			<p class="step__count">Step {build.at + 1} of {build.steps.length}{#if build.isFinished}{'. '}All done!{/if}</p>
-			<h2>Layer {layerName(step.z)}, {NAMES[step.kind]}{#if step.trips > 1}{' '}<span class="step__trip">trip {step.trip} of {step.trips}</span>{/if}</h2>
+			<p class="step__count">Step {construction.at + 1} of {construction.steps.length}, {construction.isFinished ? 'all done!' : `${Math.floor(construction.progress * 100)}% built`}</p>
+			<h2>{construction.isComingBack ? 'Come back to level' : 'Level'} {layerName(step.z)}, {NAMES[step.kind]}{#if step.trips > 1}{' '}<span class="step__trip">trip {step.trip} of {step.trips}</span>{/if}</h2>
 		</div>
 		<p class="step__list">{listOf(step)}</p>
-		<p>{HELP[step.kind]}</p>
+		{#if HELP[step.kind]}<p>{HELP[step.kind]}</p>{/if}
 		{#if step.falls}
 			<p class="step__warning">Put a temporary pillar under this step. {count(step.falls, 'block falls', 'blocks fall')} until later steps are done.</p>
 		{/if}
@@ -65,9 +66,9 @@
 			<p class="step__warning">{count(analysis.guide.floating.length, 'block touches', 'blocks touch')} nothing, so the guide leaves them out.</p>
 		{/if}
 		<div class="step__buttons">
-			<button class="btn btn--icon" disabled={build.at === 0} onclick={() => build.goTo(build.at - 1)} aria-label="Step before"><Icon name="left" /></button>
-			<button class="btn btn--go step__done" onclick={() => build.finishStep()}><Icon name="check" />{isDone ? 'Not done yet' : 'Done, next step'}</button>
-			<button class="btn btn--icon" disabled={build.at >= build.steps.length - 1} onclick={() => build.goTo(build.at + 1)} aria-label="Next step"><Icon name="right" /></button>
+			<button class="btn btn--icon" disabled={construction.at === 0} onclick={() => construction.goTo(construction.at - 1)} aria-label="Step before"><Icon name="left" /></button>
+			<button class="btn btn--go step__done" onclick={() => construction.finishStep()}><Icon name="check" />{isDone ? 'Not done yet' : 'Done, next step'}</button>
+			<button class="btn btn--icon" disabled={construction.at >= construction.steps.length - 1} onclick={() => construction.goTo(construction.at + 1)} aria-label="Next step"><Icon name="right" /></button>
 		</div>
 	{/if}
 </section>
@@ -76,22 +77,6 @@
 	.step {
 		display: grid;
 		gap: 0.55rem;
-	}
-
-	.step__bar {
-		height: 10px;
-		border: var(--edge);
-		border-radius: 3px;
-		background: var(--soft);
-		overflow: hidden;
-	}
-
-	.step__bar i {
-		display: block;
-		height: 100%;
-		background: #4fb36e;
-		transform-origin: left;
-		transition: transform 200ms ease-out;
 	}
 
 	.step__count {

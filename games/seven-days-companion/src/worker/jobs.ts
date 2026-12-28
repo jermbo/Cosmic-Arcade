@@ -29,7 +29,7 @@ export interface Summary {
 	cost: Cost;
 	falls: number;
 	close: number;
-	route: { steps: number; breaks: number; arrives: boolean; drop: number } | null;
+	route: { steps: number; breaks: number; arrives: boolean; drop: number; spare: number | null } | null;
 }
 
 export const jobs = {
@@ -65,7 +65,7 @@ export const jobs = {
 			cost: costOf(grid.cells, data),
 			falls,
 			close,
-			route: main ? { steps: main.cells.length - 1, breaks: main.breaks.length, arrives: main.arrives, drop: report.falls[0]?.drop ?? 0 } : null,
+			route: main ? { steps: main.cells.length - 1, breaks: main.breaks.length, arrives: main.arrives, drop: report.falls[0]?.drop ?? 0, spare: report.shortcut?.spare ?? null } : null,
 		};
 	},
 };

@@ -59,7 +59,7 @@
 
 	function start() {
 		workspace.reset();
-		router.go('design');
+		router.go('build');
 	}
 </script>
 

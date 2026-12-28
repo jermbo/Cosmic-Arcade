@@ -9,11 +9,12 @@
 	import DaysPanel from './panels/DaysPanel.svelte';
 	import NamePanel from './panels/NamePanel.svelte';
 	import SettingsPanel from './panels/SettingsPanel.svelte';
+	import VersionsPanel from './panels/VersionsPanel.svelte';
 	import Sheet from './parts/Sheet.svelte';
 	import BasesScreen from './screens/BasesScreen.svelte';
 	import BuildScreen from './screens/BuildScreen.svelte';
-	import DesignScreen from './screens/DesignScreen.svelte';
-	import ZombiesScreen from './screens/ZombiesScreen.svelte';
+	import ConstructionScreen from './screens/ConstructionScreen.svelte';
+	import TestScreen from './screens/TestScreen.svelte';
 	import TabBar from './shell/TabBar.svelte';
 	import TopBar from './shell/TopBar.svelte';
 
@@ -36,14 +37,14 @@
 		{/if}
 		<main class="app__main">
 			{#if width}
-				{#if router.screen === 'zombies'}
-					<ZombiesScreen />
-				{:else if router.screen === 'build'}
-					<BuildScreen />
+				{#if router.screen === 'test'}
+					<TestScreen />
+				{:else if router.screen === 'construction'}
+					<ConstructionScreen />
 				{:else if router.screen === 'bases'}
 					<BasesScreen />
 				{:else}
-					<DesignScreen />
+					<BuildScreen />
 				{/if}
 			{/if}
 		</main>
@@ -57,6 +58,8 @@
 	<Sheet title="This base"><NamePanel /></Sheet>
 {:else if router.sheet === 'days'}
 	<Sheet title="{store.open.name}, over time"><DaysPanel /></Sheet>
+{:else if router.sheet === 'versions'}
+	<Sheet title="Versions of this base"><VersionsPanel /></Sheet>
 {/if}
 
 <style>

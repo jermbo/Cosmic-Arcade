@@ -1,15 +1,20 @@
 // What the player holds and looks at: the tool, the brush, the layer, the selection. None of it is saved.
 import { MapCamera } from '../map/map-camera.ts';
-import { block, fitting, isBlock, isFitting, firstMaterial, fittingOf, lastMaterial, shapeOf, turnOf } from '../engine/cell.ts';
+import { block, fitting, isBlock, isFitting, firstMaterial, fittingOf, lastMaterial, shapeOf, tiltOf, turnOf } from '../engine/cell.ts';
 import type { Stage } from '../engine/cell.ts';
 import { turnPart } from '../engine/edit.ts';
 import type { Brush, Part } from '../engine/edit.ts';
 import { boundsOf, GROUND, LAYERS } from '../engine/grid.ts';
 import type { Box, Spot } from '../engine/grid.ts';
+import { tiltsOf } from '../engine/orient.ts';
 import { store } from './designs.svelte.ts';
+import { look } from './look.svelte.ts';
+import { router } from './router.svelte.ts';
+import type { Screen } from './router.svelte.ts';
 
 export type Tool = 'draw' | 'fill' | 'walls' | 'erase' | 'pick' | 'select' | 'path' | 'wrap';
-export type View = 'map' | 'model';
+/** `both` needs a wide screen, and `sides` is only in Construction. */
+export type View = 'map' | 'model' | 'both' | 'sides';
 
 /** What the brush draws: a shape in a material, or a fitting, or earth. */
 export type BrushKind = { type: 'block'; shape: number } | { type: 'fitting'; fitting: number } | { type: 'earth' };
@@ -22,7 +27,8 @@ export interface Placing {
 	from: Box | null;
 }
 
-const MAX_HEIGHT = 16;
+export const MAX_HEIGHT = 16;
+const MAX_RECENT = 6;
 
 let tool = $state<Tool>('draw');
 let kind = $state.raw<BrushKind>({ type: 'block', shape: 0 });
@@ -30,11 +36,18 @@ let material = $state(2);
 /** The material for later. Null when no upgrade is planned. */
 let upgradeTo = $state<number | null>(null);
 let turn = $state(0);
+/** Which side of the block is up. */
+let tilt = $state(0);
 let height = $state(1);
 let mirrorX = $state(false);
 let mirrorY = $state(false);
 let layer = $state(GROUND);
-let view = $state<View>('map');
+/** Every tap in 3D lands on the open layer, also in the air. */
+let holdsLevel = $state(false);
+/** Each screen keeps the view that the player chose. */
+let views = $state.raw<Partial<Record<Screen, View>>>({});
+/** What the brush had before, the last one first. */
+let recent = $state.raw<BrushKind[]>([{ type: 'block', shape: 0 }]);
 let stage = $state<Stage>('last');
 let showsStability = $state(false);
 let isCut = $state(false);
@@ -42,14 +55,24 @@ let isCut = $state(false);
 let showsRoute = $state(false);
 /** Marks what is new since the last horde. */
 let showsGrowth = $state(false);
+/** Shows the reach of the traps. */
+let showsRanges = $state(false);
 let selection = $state.raw<Box | null>(null);
-let corner = $state.raw<{ x: number; y: number } | null>(null);
+let corner = $state.raw<Spot | null>(null);
 let placing = $state.raw<Placing | null>(null);
 
 const cell = $derived.by(() => {
 	if (kind.type === 'fitting') return fitting(kind.fitting, turn);
 	if (kind.type === 'earth') return 0;
-	return block(material, kind.shape, turn, Math.max(material, upgradeTo ?? material));
+	return block(material, kind.shape, turn, Math.max(material, upgradeTo ?? material), tilt);
+});
+
+/** Build opens in 3D and the guide on the plan. On a wide screen, both fit, except in Build: there the 3D view gets all the room. */
+const viewNow = $derived.by((): View => {
+	const chosen = views[router.screen];
+	if (chosen && (chosen !== 'both' || look.isWide)) return chosen;
+	if (router.screen !== 'build' && look.isWide) return 'both';
+	return router.screen === 'construction' ? 'map' : 'model';
 });
 
 const clampLayer = (z: number): number => Math.max(0, Math.min(LAYERS - 1, z));
@@ -60,7 +83,9 @@ function dropHeld() {
 	selection = null;
 }
 
-/** Design and Zombies look at the same place of the plan. */
+const isSameKind = (a: BrushKind, b: BrushKind): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/** Build and Test look at the same place of the plan. */
 export const planCamera = new MapCamera();
 
 export const workspace = {
@@ -75,7 +100,9 @@ export const workspace = {
 		return kind;
 	},
 	set kind(next: BrushKind) {
+		if (!isSameKind(kind, next)) tilt = 0;
 		kind = next;
+		recent = [next, ...recent.filter((other) => !isSameKind(other, next))].slice(0, MAX_RECENT);
 		if (tool !== 'draw' && tool !== 'fill' && tool !== 'walls') this.tool = 'draw';
 	},
 	get material(): number {
@@ -97,6 +124,21 @@ export const workspace = {
 	turnRight() {
 		if (placing) placing = { ...placing, part: turnPart(placing.part) };
 		else turn = (turn + 1) % 4;
+	},
+	get tilt(): number {
+		return tilt;
+	},
+	/** Lays the block on its next side. It skips the ways that look the same. */
+	tip() {
+		if (kind.type !== 'block') return;
+		const ways: number[] = tiltsOf(kind.shape);
+		tilt = ways[(ways.indexOf(tilt) + 1) % ways.length];
+	},
+	get canTip(): boolean {
+		return kind.type === 'block' && tiltsOf(kind.shape).length > 1;
+	},
+	get recent(): BrushKind[] {
+		return recent;
 	},
 	get height(): number {
 		return height;
@@ -128,10 +170,20 @@ export const workspace = {
 		layer = z;
 	},
 	get view(): View {
-		return view;
+		return viewNow;
 	},
 	set view(next: View) {
-		view = next;
+		views = { ...views, [router.screen]: next };
+	},
+	/** For what makes sense only in 3D. */
+	showModel() {
+		if (viewNow !== 'both') this.view = 'model';
+	},
+	get holdsLevel(): boolean {
+		return holdsLevel;
+	},
+	set holdsLevel(next: boolean) {
+		holdsLevel = next;
 	},
 	get stage(): Stage {
 		return stage;
@@ -159,6 +211,12 @@ export const workspace = {
 	set showsRoute(next: boolean) {
 		showsRoute = next;
 	},
+	get showsRanges(): boolean {
+		return showsRanges;
+	},
+	set showsRanges(next: boolean) {
+		showsRanges = next;
+	},
 	get showsGrowth(): boolean {
 		return showsGrowth;
 	},
@@ -170,7 +228,7 @@ export const workspace = {
 	get corner() {
 		return corner;
 	},
-	set corner(next: { x: number; y: number } | null) {
+	set corner(next: Spot | null) {
 		corner = next;
 	},
 	get selection(): Box | null {
@@ -206,12 +264,13 @@ export const workspace = {
 	/** Takes the brush from a block that is there. */
 	pickUp(picked: number) {
 		if (!isBlock(picked) && !isFitting(picked)) return;
-		turn = turnOf(picked);
 		if (isBlock(picked)) {
 			material = firstMaterial(picked);
 			upgradeTo = lastMaterial(picked) > material ? lastMaterial(picked) : null;
-			kind = { type: 'block', shape: shapeOf(picked) };
-		} else kind = { type: 'fitting', fitting: fittingOf(picked) };
+			this.kind = { type: 'block', shape: shapeOf(picked) };
+		} else this.kind = { type: 'fitting', fitting: fittingOf(picked) };
+		turn = turnOf(picked);
+		tilt = tiltOf(picked);
 		this.tool = 'draw';
 	},
 	/** For a new design: the old layer and selection mean nothing there. */

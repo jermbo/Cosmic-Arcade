@@ -16,7 +16,7 @@
 
 	function open() {
 		workspace.reset();
-		router.go('design');
+		router.go('build');
 	}
 
 	async function make() {

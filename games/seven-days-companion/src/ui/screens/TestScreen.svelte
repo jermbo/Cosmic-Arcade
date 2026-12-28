@@ -1,10 +1,13 @@
 <script lang="ts">
+	// The horde night: what the zombies do to the base. Nothing here changes the base, until the player keeps a change.
+	import { hitOf } from '../../engine/aim.ts';
+	import type { Ray } from '../../engine/aim.ts';
 	import { isThing } from '../../engine/cell.ts';
-	import { GROUND, indexOf, spotOf } from '../../engine/grid.ts';
+	import { indexOf, layerName, spotOf } from '../../engine/grid.ts';
 	import { bestLook, distanceBetween } from '../../engine/sight.ts';
 	import type { Place } from '../../map/map-camera.ts';
 	import type { MapPicture, RouteLine } from '../../map/map-painter.ts';
-	import type { ModelPicture, Picked } from '../../scene/base-scene.ts';
+	import type { ModelPicture } from '../../scene/base-scene.ts';
 	import { store } from '../../state/designs.svelte.ts';
 	import { look } from '../../state/look.svelte.ts';
 	import { router } from '../../state/router.svelte.ts';
@@ -43,7 +46,6 @@
 
 	const report = $derived(zombies.report);
 	const mode = $derived(zombies.mode);
-	const placesSpot = $derived(zombies.tool === 'new-spot' || zombies.tool === 'move-spot');
 	const spotReport = $derived(zombies.spotReports[store.open.spotAt] ?? null);
 
 	const routes = $derived.by((): RouteLine[] => {
@@ -122,7 +124,7 @@
 		const isThere = isThing(zombies.grid.cells[index]);
 		if (mode === 'damage') {
 			if (isThere) void zombies.breakBlock(index);
-		} else if (placesSpot) {
+		} else if (zombies.placesSpot) {
 			zombies.placeSpot(index);
 			workspace.layer = spotOf(store.open.grid.size, index).z;
 		} else if (zombies.changes.has(index) || (zombies.tool === 'take-out' && isThere) || (zombies.tool === 'add' && !isThere)) zombies.tryChange(index);
@@ -143,12 +145,13 @@
 		else standOn(index);
 	}
 
-	/** In 3D, a spot and a new block go on top of the block that was tapped. */
-	function pick({ index, isTop }: Picked) {
-		const above = index + store.open.grid.size ** 2;
-		const goesOnTop = isTop && (placesSpot || zombies.tool === 'add') && above < store.open.grid.cells.length;
-		if (zombies.tool !== 'look' || mode === 'damage') use(goesOnTop ? above : index);
-		else workspace.layer = spotOf(store.open.grid.size, index).z;
+	/** In 3D, a spot and a new block go against the side that was tapped. */
+	function tapModel(ray: Ray) {
+		const hit = hitOf(zombies.grid, ray);
+		if (!hit) return;
+		const isNewThing = mode !== 'damage' && (zombies.placesSpot || (zombies.tool === 'add' && !zombies.changes.has(hit.index)));
+		if (zombies.tool !== 'look' || mode === 'damage') use(isNewThing ? (hit.next ?? hit.index) : hit.index);
+		else workspace.layer = spotOf(store.open.grid.size, hit.index).z;
 	}
 
 	const more = $derived.by(() => {
@@ -179,23 +182,27 @@
 {#snippet spotTools()}
 	<div class="tools" role="group" aria-label="Tools for the spots">
 		{#each store.open.spots as spot, at (at)}<button class="btn" aria-pressed={at === store.open.spotAt} onclick={() => zombies.standAt(at)}><Icon name="person" /><span class="tools__name">{spot.name}</span></button>{/each}
-		{#if zombies.isLooking}{@render watchButton()}{:else if spotReport}<button class="btn" onclick={() => { workspace.view = 'model'; zombies.isLooking = true; }}><Icon name="eye" />Look from here</button>{/if}
+		{#if zombies.isLooking}{@render watchButton()}{:else if spotReport}<button class="btn" onclick={() => { workspace.showModel(); zombies.isLooking = true; }}><Icon name="eye" />Look from here</button>{/if}
 		<button class="btn" aria-pressed={zombies.tool === 'new-spot'} onclick={() => (zombies.tool = 'new-spot')}><Icon name="plus" />Add</button>
 	</div>
 {/snippet}
 
 {#snippet mapView()}
-	<MapView picture={map} roomOnTop={look.isWide ? 0 : 54} camera={planCamera} label="Plan with the routes of the zombies, layer {workspace.layer - GROUND + 1}" tap={tapPlan}><LayerControl /></MapView>
+	<MapView picture={map} roomOnTop={54} camera={planCamera} label="Plan with the routes of the zombies, level {layerName(workspace.layer)}" tap={tapPlan}><LayerControl /></MapView>
 {/snippet}
 {#snippet modelView()}
-	<ModelView picture={model} frameKey={store.open.id} {pick} {eyes} {walkAt}>
+	<ModelView picture={model} frameKey={store.open.id} tap={tapModel} {eyes} {walkAt}>
 		{#if eyes}
 			<div class="eyes"><button class="btn btn--go" onclick={() => (zombies.isLooking = false)}><Icon name="close" />Step out</button><span>Drag to look around</span></div>
 		{/if}
 	</ModelView>
 {/snippet}
 
-<Bench map={mapView} model={modelView}>
+{#snippet corner()}
+	<button class="btn" onclick={() => router.go('build')}><Icon name="left" />Back to building</button>
+{/snippet}
+
+<Bench map={mapView} model={modelView} {corner}>
 	{#snippet panel()}
 		<div class="panel">
 			{@render modes()}
@@ -223,8 +230,8 @@
 					{#if zombies.broken.length}<button class="btn" onclick={() => zombies.repair()}>Repair</button>{/if}
 				</div>
 			{:else}
-				{#if mode === 'routes' || placesSpot || store.stand === null}<NextStep />{/if}
-				{#if mode === 'routes'}{@render routeTools()}{:else if !placesSpot && store.stand !== null}{@render spotTools()}{/if}
+				{#if mode === 'routes' || zombies.placesSpot || store.stand === null}<NextStep />{/if}
+				{#if mode === 'routes'}{@render routeTools()}{:else if !zombies.placesSpot && store.stand !== null}{@render spotTools()}{/if}
 			{/if}
 		</div>
 	{/snippet}

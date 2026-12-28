@@ -1,13 +1,14 @@
 // How a zombie can move on the grid, and the cheapest way from one place to another.
 // A place is the cell of the zombie's feet. Its head is in the cell above.
 // Every number here is an estimate. See docs/initiatives/seven-days-companion/v1/pathing.md.
-import { FITTINGS, SHAPES } from '../config/blocks.ts';
+import { FITTINGS } from '../config/blocks.ts';
 import type { GameData } from '../config/blocks.ts';
-import { fittingOf, isBlock, isFitting, materialOf, shapeOf } from './cell.ts';
+import { fittingOf, isBlock, isFitting, materialOf } from './cell.ts';
 import type { Stage } from './cell.ts';
 import { isEarth } from './grid.ts';
 import type { Grid } from './grid.ts';
 import { MinHeap } from './min-heap.ts';
+import { isLow } from './orient.ts';
 
 const BODY = { open: 0, low: 1, climb: 2, closed: 3, earth: 4 } as const;
 
@@ -67,7 +68,7 @@ export class WalkMap {
 		this.breakCosts = new Float32Array(grid.cells.length);
 		grid.cells.forEach((cell, index) => {
 			if (isEarth(grid, index)) this.setBody(index, BODY.earth, Infinity);
-			else if (isBlock(cell)) this.setBody(index, SHAPES[shapeOf(cell)].walk === 'low' ? BODY.low : BODY.closed, data.materials[materialOf(cell, stage)].breakCost);
+			else if (isBlock(cell)) this.setBody(index, isLow(cell) ? BODY.low : BODY.closed, data.materials[materialOf(cell, stage)].breakCost);
 			else if (isFitting(cell)) this.setBody(index, BODY[FITTINGS[fittingOf(cell)].path], data.fittingBreakCost);
 		});
 	}

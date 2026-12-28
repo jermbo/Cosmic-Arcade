@@ -9,6 +9,8 @@ import { buildSample, SAMPLES } from '../engine/samples.ts';
 import type { SampleDay } from '../engine/samples.ts';
 import { MAX_NAME, newDesign, standOf } from '../engine/save.ts';
 import type { Design } from '../engine/save.ts';
+import { familyOf, forkName } from '../engine/versions.ts';
+import type { Line } from '../engine/versions.ts';
 import { changeSettings, settings } from './settings.svelte.ts';
 import { keepStorage, loadDesign, removeDesign, saveDesign } from './storage.ts';
 
@@ -23,19 +25,15 @@ let future = $state.raw<Grid[]>([]);
 const open = $derived(designs.find((design) => design.id === openId)!);
 const openGrid = $derived(open.grid);
 
-export interface Line {
-	id: string;
-	name: string;
-	/** The first horde first. */
-	days: Design[];
-}
-
 const lines = $derived.by((): Line[] => {
 	const byId = new Map<string, Design[]>();
 	for (const design of designs) byId.set(design.line, [...(byId.get(design.line) ?? []), design]);
 	return [...byId].map(([id, days]) => ({ id, name: days[0].name, days: days.toSorted((a, b) => a.day - b.day) }));
 });
-const days = $derived(lines.find((line) => line.id === open.line)!.days);
+const openLine = $derived(lines.find((line) => line.id === open.line)!);
+const days = $derived(openLine.days);
+/** The first base and all its forks, with the open one in it. */
+const family = $derived(familyOf(lines, openLine));
 const dayBefore = $derived(days[days.indexOf(open) - 1] ?? null);
 const gridBefore = $derived(dayBefore?.grid ?? null);
 /** The finished base of the day before, on a plot of the size of the open one. */
@@ -94,14 +92,14 @@ function addIdea(idea: Idea) {
 	add({ ...newDesign(newId(), idea.name, idea.grid), spots: [{ name: 'Spot 1', index: idea.spot }] });
 }
 
-/** Adds all days of a base, and opens the first one. */
-function addLine(added: Omit<Design, 'id' | 'line'>[]) {
+/** Adds all days of a base, and opens one of them. */
+function addLine(added: Omit<Design, 'id' | 'line'>[], openAt = 0) {
 	const line = newId();
 	const made = added.map((design) => ({ ...design, id: newId(), line, changedAt: Date.now() }));
 	designs = [...made, ...designs];
 	// A full browser shows its message for the whole line, not only for the last day.
 	settings.reportFull(!made.map(saveDesign).every(Boolean));
-	show(made[0].id);
+	show(made[openAt].id);
 	saveList();
 }
 
@@ -149,6 +147,10 @@ export const store = {
 	/** The horde days of the open base, the first one first. */
 	get days(): Design[] {
 		return days;
+	},
+	/** The versions of the open base, the first one first. It has only the open one when there is no fork. */
+	get family(): Line[] {
+		return family;
 	},
 	get dayBefore(): Design | null {
 		return dayBefore;
@@ -211,7 +213,7 @@ export const store = {
 	/** The next horde starts with a copy of the last day, with its upgrades done. */
 	addDay() {
 		const last = days.at(-1)!;
-		add({ ...last, id: newId(), day: last.day + settings.data.hordeEvery, grid: finished(last.grid), note: '', startsEmpty: false, marks: new Set(), gathered: last.gathered.map(() => 0) });
+		add({ ...last, id: newId(), forkOf: null, day: last.day + settings.data.hordeEvery, grid: finished(last.grid), note: '', startsEmpty: false, marks: new Set(), gathered: last.gathered.map(() => 0) });
 	},
 	/** All days have the same name. */
 	rename(name: string) {
@@ -226,9 +228,15 @@ export const store = {
 		change({ day });
 		return true;
 	},
-	duplicate(line: Line) {
-		addLine(line.days.map((design) => ({ ...design, name: `${line.name} copy`.slice(0, MAX_NAME), marks: new Set(design.marks) })));
+	/** Copies a base with all its days, and opens the same day in the copy. The copy knows where it comes from. */
+	fork(line: Line, name = forkName(lines, line)) {
+		const openAt = Math.max(0, line.days.findIndex((design) => design.id === openId));
+		saveNow();
+		addLine(line.days.map((design) => ({ ...design, name: name.slice(0, MAX_NAME), forkOf: design.id, marks: new Set(design.marks) })), openAt);
+		void keepStorage();
 	},
+	/** The name that a fork gets when the player gives none. */
+	forkNameOf: (line: Line): string => forkName(lines, line),
 	removeLine: (line: Line) => removeAll(line.days),
 	removeDay: (design: Design) => removeAll([design]),
 };

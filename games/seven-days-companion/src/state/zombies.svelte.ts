@@ -1,5 +1,5 @@
 // What the zombies do: the route, the places to fight from, "what if" changes, and horde damage.
-// The Design screen shows the route too, while the player draws a path.
+// Build shows the route too, when the player turns it on or draws a path.
 import { airAt, copyGrid } from '../engine/grid.ts';
 import type { Grid } from '../engine/grid.ts';
 import { block } from '../engine/cell.ts';
@@ -44,8 +44,8 @@ let horde = $state.raw<HordeReport | null>(null);
 let hitCount = $state(0);
 
 /** The base that the route is for: with the path that is not built yet, or as it is. */
-const routeGrid = $derived(router.screen === 'design' ? (pathing.preview ?? store.grid) : store.grid);
-const isRouteShown = $derived(router.screen === 'zombies' || (router.screen === 'design' && workspace.showsRoute));
+const routeGrid = $derived(router.screen === 'build' ? (pathing.preview ?? store.grid) : store.grid);
+const isRouteShown = $derived(router.screen === 'test' || (router.screen === 'build' && workspace.showsRoute));
 
 const changedGrid = $derived.by(() => {
 	if (!changes.size) return store.grid;
@@ -112,7 +112,7 @@ export function watchZombies() {
 		});
 	});
 	$effect(() => {
-		if (router.screen !== 'zombies' || mode !== 'spots') return;
+		if (router.screen !== 'test' || mode !== 'spots') return;
 		const { spots, sides } = store.open;
 		const { grid } = store;
 		if (!spots.length) {
@@ -130,7 +130,10 @@ export function watchZombies() {
 		walker.stop();
 	});
 	$effect(() => {
-		if (router.screen !== 'zombies') isLooking = false;
+		// What a tap does belongs to one screen.
+		void router.screen;
+		isLooking = false;
+		tool = 'look';
 	});
 }
 
@@ -167,6 +170,10 @@ export const zombies = {
 	set tool(next: ZombieTool) {
 		tool = next;
 		isLooking = false;
+	},
+	/** True when the next tap on the base puts a spot down. */
+	get placesSpot(): boolean {
+		return tool === 'new-spot' || tool === 'move-spot';
 	},
 	get report(): RouteReport | null {
 		return report;
@@ -217,9 +224,9 @@ export const zombies = {
 		return hitCount;
 	},
 
-	/** Starts to choose a place: the next tap on the base is a new spot. */
+	/** Starts to choose a place: the next tap on the base is a new spot. In Build, the player stays there. */
 	askForSpot() {
-		this.mode = 'spots';
+		if (router.screen === 'test') this.mode = 'spots';
 		tool = 'new-spot';
 	},
 	/** Puts a new spot here, or moves the open one. */

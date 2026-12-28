@@ -9,7 +9,8 @@ import type { Box, Grid } from '../engine/grid.ts';
 import { HOLD } from '../engine/stability.ts';
 import type { MapCamera } from './map-camera.ts';
 import type { Palette } from './palette.ts';
-import { drawSymbol } from './symbols.ts';
+import { drawFromAbove } from './from-above.ts';
+import { drawSymbol, hasSymbol } from './symbols.ts';
 
 export interface RouteLine {
 	cells: number[];
@@ -150,13 +151,27 @@ class Painter {
 		const { palette, holds, showsStability } = this.picture;
 		const hold = holds?.[index] ?? HOLD.none;
 		const color = showsStability && isBlock(cell) && hold ? this.holdColor(hold) : this.colorOf(cell);
-		if (isBlock(cell) && shapeOf(cell) === PLATE) this.paintPlate(cell, x, y, color);
+		if (isBlock(cell) && !hasSymbol(cell)) this.paintForm(cell, x, y, color);
 		else {
-			this.fill(x, y, color, 0.5);
-			this.outline(x, y);
+			if (isBlock(cell) && shapeOf(cell) === PLATE) this.paintPlate(cell, x, y, color);
+			else {
+				this.fill(x, y, color, 0.5);
+				this.outline(x, y);
+			}
+			drawSymbol(this.context, cell, x, y, this.camera.cell, this.camera.turn);
 		}
-		drawSymbol(this.context, cell, x, y, this.camera.cell, this.camera.turn);
 		if (!showsStability && hold >= HOLD.close) this.frame(x, y, hold === HOLD.falls ? palette.falls : palette.close);
+	}
+
+	private paintForm(cell: number, x: number, y: number, color: string) {
+		const { context } = this;
+		const { cell: size, turn } = this.camera;
+		context.save();
+		context.translate(x + size / 2, y + size / 2);
+		context.rotate((turn * Math.PI) / 2);
+		context.translate(-size / 2, -size / 2);
+		drawFromAbove(context, cell, size, color);
+		context.restore();
 	}
 
 	/** A thin bar at the side that the plate stands against, so a pillar with plates still looks slim. */

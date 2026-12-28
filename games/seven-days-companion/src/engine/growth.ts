@@ -1,5 +1,5 @@
 // How a base grows from one horde to the next: what is new, what gets stronger and what goes away.
-import { DUG, firstMaterial, isBlock, isFitting, isThing, fittingOf, lastMaterial, shapeOf, turnOf, withMaterials } from './cell.ts';
+import { DUG, firstMaterial, isBlock, isFitting, isThing, fittingOf, lastMaterial, shapeOf, tiltOf, turnOf, withMaterials } from './cell.ts';
 import { copyGrid } from './grid.ts';
 import type { Grid } from './grid.ts';
 
@@ -23,7 +23,7 @@ export function finished(grid: Grid): Grid {
 /** True when the thing that stands there can stay. A block can get stronger in its place, but not weaker. */
 export function isSameKind(before: number, now: number): boolean {
 	if (isFitting(now)) return isFitting(before) && fittingOf(before) === fittingOf(now) && turnOf(before) === turnOf(now);
-	return isBlock(now) && isBlock(before) && shapeOf(before) === shapeOf(now) && turnOf(before) === turnOf(now) && lastMaterial(before) <= lastMaterial(now);
+	return isBlock(now) && isBlock(before) && shapeOf(before) === shapeOf(now) && turnOf(before) === turnOf(now) && tiltOf(before) === tiltOf(now) && lastMaterial(before) <= lastMaterial(now);
 }
 
 export function growthOf(before: Grid, now: Grid): Growth {

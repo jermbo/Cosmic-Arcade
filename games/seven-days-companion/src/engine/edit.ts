@@ -3,6 +3,7 @@ import { FITTINGS } from '../config/blocks.ts';
 import { DUG, EMPTY, firstMaterial, isBlock, isFitting, isThing, fittingOf, turnOf, withMaterials, withTurn } from './cell.ts';
 import { airAt, copyGrid, GROUND, indexOf, isInside, LAYERS } from './grid.ts';
 import type { Box, Grid } from './grid.ts';
+import { mirrorCell } from './orient.ts';
 
 export interface Brush {
 	cell: number;
@@ -25,39 +26,43 @@ export const rectBetween = (a: { x: number; y: number }, b: { x: number; y: numb
 interface Place {
 	x: number;
 	y: number;
-	turn: number;
 }
 
 /** The place itself and its mirror images. A ramp that faces left faces right on the other side. */
-function mirrored(size: number, x: number, y: number, brush: Brush): Place[] {
-	const places: Place[] = [{ x, y, turn: turnOf(brush.cell) }];
-	const isSideways = (turn: number) => turn % 2 === 1;
-	if (brush.mirrorX) places.push({ x: size - 1 - x, y, turn: isSideways(places[0].turn) ? (places[0].turn + 2) % 4 : places[0].turn });
-	if (brush.mirrorY) {
-		for (const place of [...places]) places.push({ x: place.x, y: size - 1 - place.y, turn: isSideways(place.turn) ? place.turn : (place.turn + 2) % 4 });
-	}
+function mirrored(size: number, { x, y }: Place, brush: Brush): (Place & { cell: number })[] {
+	const places = [{ x, y, cell: brush.cell }];
+	if (brush.mirrorX) places.push({ x: size - 1 - x, y, cell: mirrorCell(brush.cell, 'x') });
+	if (brush.mirrorY) for (const place of [...places]) places.push({ x: place.x, y: size - 1 - place.y, cell: mirrorCell(place.cell, 'y') });
 	return places;
 }
 
-/** The cells one stroke of the brush covers. */
-function stackHeight(brush: Brush): number {
-	return isFitting(brush.cell) ? Math.max(brush.height, FITTINGS[fittingOf(brush.cell)].tall) : brush.height;
+/** A door is two blocks high, so its brush is too. */
+function stackHeight(brush: Brush, isErasing: boolean): number {
+	return !isErasing && isFitting(brush.cell) ? Math.max(brush.height, FITTINGS[fittingOf(brush.cell)].tall) : brush.height;
 }
 
-export function paint(grid: Grid, places: { x: number; y: number }[], z: number, brush: Brush, isErasing = false): Grid {
-	const next = copyGrid(grid);
-	const { size } = grid;
-	const height = isErasing ? brush.height : stackHeight(brush);
-	for (const { x, y } of places) {
-		for (const place of mirrored(size, x, y, brush)) {
-			for (let layer = z; layer < Math.min(LAYERS, z + height); layer++) {
-				const index = indexOf(size, place.x, place.y, layer);
-				next.cells[index] = isErasing ? airAt(size, index) : isThing(brush.cell) ? withTurn(brush.cell, place.turn) : EMPTY;
+/** What one stroke of the brush puts in each cell that it covers. */
+export function strokeCells(size: number, places: Place[], z: number, brush: Brush, isErasing = false): Map<number, number> {
+	const cells = new Map<number, number>();
+	const top = Math.min(LAYERS, z + stackHeight(brush, isErasing));
+	for (const start of places) {
+		for (const { x, y, cell } of mirrored(size, start, brush)) {
+			for (let layer = z; layer < top; layer++) {
+				const index = indexOf(size, x, y, layer);
+				cells.set(index, isErasing ? airAt(size, index) : isThing(cell) ? cell : EMPTY);
 			}
 		}
 	}
+	return cells;
+}
+
+export function putCells(grid: Grid, cells: ReadonlyMap<number, number>): Grid {
+	const next = copyGrid(grid);
+	for (const [index, cell] of cells) next.cells[index] = cell;
 	return next;
 }
+
+export const paint = (grid: Grid, places: Place[], z: number, brush: Brush, isErasing = false): Grid => putCells(grid, strokeCells(grid.size, places, z, brush, isErasing));
 
 export function rectPlaces(rect: Rect, onlyWalls = false): { x: number; y: number }[] {
 	const places: { x: number; y: number }[] = [];

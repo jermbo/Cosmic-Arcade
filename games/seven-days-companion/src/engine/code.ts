@@ -30,7 +30,7 @@ export function readCode(code: string): Grid | null {
 	const groundCells = GROUND * size * size;
 	let at = 0;
 	for (const run of match[2].split('_')) {
-		const parts = /^([0-9a-z]{1,4})(?:-([0-9a-z]{1,4}))?$/.exec(run);
+		const parts = /^([0-9a-z]{1,5})(?:-([0-9a-z]{1,4}))?$/.exec(run);
 		if (!parts) return null;
 		const cell = parseInt(parts[1], 36);
 		const count = parts[2] ? parseInt(parts[2], 36) : 1;

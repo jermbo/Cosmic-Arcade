@@ -12,7 +12,9 @@ tags:
 
 Seven Days Companion (`games/seven-days-companion`) is a base planner for the game 7 Days to Die. It has two jobs: to try possible layouts, and to be something to look at while the player builds in the game. Version 1 must show if this is a good idea. Parts that do not help with that come later.
 
-The first version, 0.1.0, had all parts for one play-test of the owner ([D9](decision-log.md#d9-build-all-parts-for-one-test)). Version 0.2.0 adds what the owner missed in that test: a maze tool, combat spots, plates, a base that grows over time, and eight samples. After that came five bases that each grow over five hordes ([D16](decision-log.md#d16-five-bases-over-five-hordes)). The [spec](spec.md) holds the full scope. The [pathing page](pathing.md) tells how the zombie routes work. The [decision log](decision-log.md) records what the owner decided.
+The first version, 0.1.0, had all parts for one play-test of the owner ([D9](decision-log.md#d9-build-all-parts-for-one-test)). Version 0.2.0 adds what the owner missed in that test: a maze tool, combat spots, plates, a base that grows over time, and eight samples. After that came five bases that each grow over five hordes ([D16](decision-log.md#d16-five-bases-over-five-hordes)). Version 0.3.0 splits the work into a free Build mode and a step-by-step Construction mode, and adds building in 3D, forks and more shapes ([D17](decision-log.md#d17-a-build-mode-and-a-construction-mode)).
+
+The [spec](spec.md) holds the full scope. The [modes page](modes.md) tells what each mode is for. The [pathing page](pathing.md) tells how the zombie routes work. The [decision log](decision-log.md) records what the owner decided.
 
 ## Goals
 
@@ -28,14 +30,16 @@ The first plan had one release for each part. The owner chose to test them all t
 
 | Part | What the player gets |
 | ---- | -------------------- |
-| Design | A large plot, below ground, draw tools, select and copy, saved parts, build stages |
+| Build | A large plot in 3D and as a plan, below ground, draw tools, select and copy, saved parts, build stages, toggles for what to see |
+| Shapes | 26 shapes that turn every way |
+| Forks | Versions of one base, side by side |
 | Maze | Tap a path from point to point, with ramps, sides and pillars, and see the route at once |
 | Check | Stability, pillars, how much must break before something falls, plates, cost |
-| Zombies | Routes, falls, breaks, the shortcut through a wall, and a comparison when a block changes |
-| Spots | More than one place to fight from, side by side, and a look from each one |
+| Test: route | Routes, falls, breaks, the shortcut through a wall, and a comparison when a block changes |
+| Test: spots | More than one place to fight from, side by side, and a look from each one |
 | Over time | One design for each horde day, with only the new work and the new cost |
-| Damage | Break blocks and watch what falls, repair cost, traps and power |
-| Build | The guide, the start corner, trips, stock |
+| Test: damage | Break blocks and watch what falls, repair cost, traps and power |
+| Construction | The guide level by level, the sides of the base, the start corner, trips, stock |
 | Bases | 13 samples, the idea generator, and all designs side by side |
 | Offline | Install, and use with no network |
 
@@ -44,7 +48,7 @@ The first plan had one release for each part. The owner chose to test them all t
 - Sharing: a design as a link, a QR code or a file, to move it to another device or give it to a friend ([D7](decision-log.md#d7-sharing-comes-later)).
 - Existing buildings of the game, such as a house that the player makes stronger.
 - Special zombies: spiders that climb and jump, cops that spit, demolishers, vultures.
-- A full list of block shapes.
+- All block shapes of the game.
 - Values for mods.
 - Automatic sync between devices, and accounts.
 

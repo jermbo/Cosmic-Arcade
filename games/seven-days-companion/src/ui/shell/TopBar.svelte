@@ -9,11 +9,8 @@
 		<span>{store.open.name}</span><small>{store.open.grid.size} × {store.open.grid.size}</small>
 	</button>
 	<div class="top__buttons">
+		<button class="btn top__fork" onclick={() => router.openSheet('versions')} aria-label="Forks. This base has {store.family.length} {store.family.length === 1 ? 'version' : 'versions'}."><Icon name="fork" />{store.family.length > 1 ? store.family.length : 'Fork'}</button>
 		<button class="btn" onclick={() => router.openSheet('days')} aria-label="Day {store.open.day}. Show the base over time."><Icon name="day" />Day {store.open.day}</button>
-		{#if router.screen === 'design'}
-			<button class="btn btn--icon" disabled={!store.canUndo} onclick={() => store.undo()} aria-label="Undo"><Icon name="undo" /></button>
-			<button class="btn btn--icon" disabled={!store.canRedo} onclick={() => store.redo()} aria-label="Redo"><Icon name="redo" /></button>
-		{/if}
 		<button class="btn btn--icon" onclick={() => router.openSheet('settings')} aria-label="Settings"><Icon name="settings" /></button>
 	</div>
 </header>

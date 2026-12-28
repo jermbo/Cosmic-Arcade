@@ -10,7 +10,7 @@ export type PlotSize = (typeof PLOT_SIZES)[number];
 
 export interface Grid {
 	size: number;
-	cells: Uint16Array;
+	cells: Uint32Array;
 }
 
 export interface Spot {
@@ -28,7 +28,7 @@ export interface Box {
 	z1: number;
 }
 
-export const newGrid = (size: number): Grid => ({ size, cells: new Uint16Array(size * size * LAYERS) });
+export const newGrid = (size: number): Grid => ({ size, cells: new Uint32Array(size * size * LAYERS) });
 export const copyGrid = (grid: Grid): Grid => ({ size: grid.size, cells: grid.cells.slice() });
 
 export const indexOf = (size: number, x: number, y: number, z: number): number => (z * size + y) * size + x;

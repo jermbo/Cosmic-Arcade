@@ -56,6 +56,21 @@
 	--sky: radial-gradient(circle at 80% 15%, #ffc2a6 0 2.6rem, #ff7a55 2.75rem 2.9rem, transparent 3rem), radial-gradient(circle at 80% 15%, #ff5a3c88, transparent 16rem), linear-gradient(#3a0912, #97342a 72%, #6a2420);
 }
 
+:root[data-mood='blueprint'] {
+	color-scheme: dark;
+	--page: #1d4e78;
+	--panel: #153a5b;
+	--soft: #24557f;
+	--ink: #eef6ff;
+	--mute: #b4d0ea;
+	--stroke: #061a2b;
+	--danger: #ffb0a0;
+	--warn: #ffd75e;
+	--safe: #a0f0b4;
+	--select: #ffd84a;
+	--sky: linear-gradient(#ffffff0f 1px, transparent 1px) 0 0 / 100% 28px, linear-gradient(90deg, #ffffff0f 1px, transparent 1px) 0 0 / 28px 100%, #1d4e78;
+}
+
 *,
 *::before,
 *::after {

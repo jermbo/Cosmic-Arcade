@@ -45,7 +45,7 @@
 	<section class="stack">
 		<h3>Look</h3>
 		<Segments label="Look" value={settings.theme} options={THEMES} choose={settings.setTheme} />
-		<p class="mute">The Zombies screen is always horde night.</p>
+		<p class="mute">A test is always horde night, and Construction is always a blueprint.</p>
 	</section>
 
 	<section class="stack">
@@ -71,7 +71,7 @@
 			{/each}
 		</fieldset>
 		<fieldset>
-			<legend>Range of traps <span class="mute">In blocks. With a number, the plan shows a circle</span></legend>
+			<legend>Range of traps <span class="mute">In blocks. With a number, Build can show a circle</span></legend>
 			{#each FITTINGS.filter((fitting) => fitting.hasRange) as fitting (fitting.id)}
 				<label class="settings__line"><span>{fitting.name}</span><input class="field field--number" type="number" inputmode="numeric" placeholder="?" value={settings.data.ranges[fitting.id] || ''} onchange={(event) => settings.setRange(fitting.id, Math.max(0, Math.min(60, Number(event.currentTarget.value) || 0)))} /></label>
 			{/each}

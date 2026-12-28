@@ -2,7 +2,6 @@
 	// One line that says how the maze is now, and one button for what makes sense next.
 	import { GROUND, spotOf } from '../../engine/grid.ts';
 	import { store } from '../../state/designs.svelte.ts';
-	import { look } from '../../state/look.svelte.ts';
 	import { router } from '../../state/router.svelte.ts';
 	import { workspace } from '../../state/workspace.svelte.ts';
 	import { zombies } from '../../state/zombies.svelte.ts';
@@ -19,8 +18,7 @@
 	function drawPath(fromGround = true) {
 		if (fromGround) workspace.layer = GROUND;
 		workspace.tool = 'path';
-		if (!look.isWide) workspace.view = 'map';
-		router.go('design');
+		router.go('build');
 	}
 
 	function showWall() {
