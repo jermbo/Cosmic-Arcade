@@ -12,34 +12,23 @@ status: draft
 
 # Build, Test and Construction
 
-The planner has two modes and one test. Each one answers one question ([D17](decision-log.md#d17-a-build-mode-and-a-construction-mode)).
+The planner has three tabs. Each one answers one question ([D17](decision-log.md#d17-a-build-mode-and-a-construction-mode)).
 
 | Where | The question | Can the base change? | The look |
 | ----- | ------------ | -------------------- | -------- |
 | **Build** | What if I put a block here? | Yes | Day or dark |
-| **Test**, inside Build | What does a horde do to it? | No. A test change stays a test until the player keeps it | Red horde night |
+| **Test** | What does a horde do to it? | No. A test change stays a test until the player keeps it | Red horde night |
 | **Construction** | What do I place next? | No | Blueprint |
 
-The tabs are Build, Construction and Bases. Zombies was a tab before version 0.3.0. Its three parts are now in Test.
+The tabs are Build, Test and Construction. The list of bases opens with a button at the top.
 
 ## Build
 
 The 3D view opens first and fills the screen ([D19](decision-log.md#d19-build-in-3d)). The flat plan is a second view of the same blocks. A wide screen can show both.
 
-### Tools in 3D
+### Tools
 
-| Input | What it does |
-| ----- | ------------ |
-| Tap or click a face | Puts the block of the brush against that face |
-| Hold a finger still, or move the mouse | Shows where the block goes, before it is there |
-| Drag with one finger or the left button | Turns the view. It never builds |
-| Two fingers, or the wheel | Zooms and moves the view |
-| Right click | Takes the block out |
-| Fill or Walls, then two taps | The first tap sets the level. The second one stays on that level |
-| Select, then two taps | Takes the box between two blocks, over many levels |
-
-- **Hold the level.** With this on, each tap lands on the open level, also in the air. Without it, a tap needs a block or the ground.
-- **A thin shape turns by itself.** A plate, a pole at the side, bars, a railing or a ladder turns to the block that the player tapped the side of.
+Select, Build and Erase. The [controls page](controls.md) tells how they work, and which handle does what.
 
 ### Show
 
@@ -51,13 +40,12 @@ One button, "Show", holds what the player can see on top of the base. All of it 
 | Load bearing | How well each block holds, in four colors. The words "Stands" or "3 fall" |
 | What is new | New and stronger blocks, and what is gone. It compares with the last horde, or with another version |
 | Trap reach | A ring for each trap whose reach the player gave |
-| Hide what is above | Only the levels up to the open one |
 
-Each toggle works while the player builds.
+Each toggle works while the player builds. The level switch on the view shows all levels, or one level and what is below it.
 
 ## Test
 
-"Test" in Build opens the horde night. It has the parts Route, Spots and Damage. The [pathing page](pathing.md) tells how the routes work. The way back to Build is one tap, or the back button of the phone.
+Test is the horde night. It has the parts Route, Spots and Damage. The [pathing page](pathing.md) tells how the routes work. The back button of the phone goes back to Build.
 
 ## Construction
 

@@ -50,13 +50,11 @@
 	}
 
 	function fork() {
-		workspace.cancel();
 		store.fork(versions.openLine);
 		versions.compareWith(null);
 	}
 
 	function open(line: Line) {
-		workspace.cancel();
 		store.show(sameDayOf(line, day).id);
 	}
 

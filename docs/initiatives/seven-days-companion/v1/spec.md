@@ -27,12 +27,12 @@ Example: a player plans a platform 14 blocks up, with a ramp and a gap. The chec
 ## In scope
 
 1. **The grid** (D3)
-   - a. Plots of 21, 31, 41 and 51 blocks, and 40 layers. 8 layers are below ground and 32 are above. This gives a fall of 14 blocks, a base on top of it, and room to spare
+   - a. Plots of 27, 41, 53 and 67 blocks (D25), and 40 layers. 8 layers are below ground and 32 are above. This gives a fall of 14 blocks, a base on top of it, and room to spare
    - b. Each cell holds a material now, a material for later, a shape, a turn and how the block lies, in 32 bits. The lower 16 bits are the cell of version 0.2.0, so older saved bases still open
    - c. Below ground is full of earth. The player digs it out for a basement or a pit
-   - d. The 2D grid and the 3D view can zoom and pan. With a finger, a drag pans and a tap builds. An area takes two taps. With a mouse, a drag draws
+   - d. The 2D grid and the 3D view can zoom and pan. With a finger, a drag moves the view and a tap builds. With a mouse, a drag builds and the right button moves the view
 2. **Design tools**
-   - a. Draw, fill, walls, erase, pick up, turn, height, mirror, copy layer up, undo and redo
+   - a. Parts that make their own blocks, painted ramps and walls, single blocks, erase, turn, mirror, undo and redo (D24). The [controls page](controls.md) tells how they work
    - b. Select a part of the base over many layers, then move, copy, turn or delete it
    - c. Move the whole base on the plot, or up and down
    - d. A line that shows the height above the ground, for the length of a fall
@@ -72,7 +72,7 @@ Example: a player plans a platform 14 blocks up, with a ramp and a gap. The chec
 11. **Saving**: the player keeps many designs, and can name, open, duplicate and delete them. Designs and progress stay in localStorage, with a schema version. What does not fit is dropped. Each design is stored as a design code, which counts equal cells in a row, and the code is checked when it is read. A name is text, never HTML
 12. **Offline**: the planner installs and works with no network after the first visit
 13. **The maze** (D12)
-    - a. The player taps points. The planner makes the floor, the ramps and the pillars between them
+    - a. The player paints a ramp, by a drag or by points. The planner makes the slopes, the landings and the pillars (D24)
     - b. The path is 1, 2 or 3 blocks wide. Its sides are open, bars or walls
     - c. The route of the zombies shows in Build, also before the path is built
     - d. The planner tells how many steps the route can grow before a way through a wall is cheaper
@@ -169,11 +169,20 @@ Measured on 2026-12-25 with the logic of the prototype, on test bases of up to 8
 
 The 3D view uses Three.js (D8). It draws equal blocks as one group (instancing), and draws only when something changes. With 8,000 blocks on the owner's Mac, an edit takes about 3 ms and a picture about 13 ms. It was not measured on a phone.
 
+The same engine on the largest plot of version 0.4.0, measured on 2026-12-28 in the Docker container:
+
+| Subject | Result |
+| ------- | ------ |
+| Stability check, 67 × 67 × 40 | 9 ms for a tower of 3,270 blocks, 8 ms for a flat deck of 4,499 blocks on one pillar |
+| Build guide, 67 × 67 × 40 | 220 ms for that tower |
+
+The 3D view was not measured again on this plot.
+
 ## Open questions
 
 1. **The numbers of the shortcut.** Do zombies go through the wall at the point where the planner says so? This needs a test in the game.
 2. **Plates.** Does a plate of the game have the same hit points and mass as a full block of its material?
-3. **Grid size.** Are plots up to 51 blocks and 32 layers above ground enough?
+3. **Grid size.** The owner needed more than 51 blocks, so the largest plot is now 67. Is that enough, with 32 layers above ground?
 4. **Stages.** Does the owner build all in wood first, upgrade each part at once, or mix the two?
 5. **The stack.** The first plan asks for SvelteKit, Tailwind, Vitest and Playwright. The app uses Svelte, Vite, plain CSS and the test runner of Node, as the other games do. Is that right?
 6. **The cost of wood.** Is it 8 or 10 wood in the owner's version of the game?

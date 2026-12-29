@@ -198,11 +198,7 @@
 	</ModelView>
 {/snippet}
 
-{#snippet corner()}
-	<button class="btn" onclick={() => router.go('build')}><Icon name="left" />Back to building</button>
-{/snippet}
-
-<Bench map={mapView} model={modelView} {corner}>
+<Bench map={mapView} model={modelView}>
 	{#snippet panel()}
 		<div class="panel">
 			{@render modes()}

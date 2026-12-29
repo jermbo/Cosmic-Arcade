@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DEFAULT_DATA as data, PLATE, POLE } from '../src/config/blocks.ts';
-import { block, isBlock, shapeOf } from '../src/engine/cell.ts';
+import { block, isBlock, shapeOf, withMaterials } from '../src/engine/cell.ts';
 import { costOfGrowth } from '../src/engine/cost.ts';
-import { rectPlaces, setMaterials } from '../src/engine/edit.ts';
+import { rectPlaces } from '../src/engine/edit.ts';
 import { finished, growthOf } from '../src/engine/growth.ts';
 import { copyGrid, GROUND, indexOf, newGrid, spotOf } from '../src/engine/grid.ts';
 import type { Grid, Spot } from '../src/engine/grid.ts';
@@ -160,7 +160,9 @@ test('the player sees through bars and over a half block, but not through a wall
 
 test('the next horde pays only for what is new, and its guide ends at the new base', () => {
 	const old = mushroom();
-	const now = wrapPillar(setMaterials(old, { x0: 14, y0: 14, z0: GROUND, x1: 16, y1: 16, z1: GROUND + 7 }, 3, 3), at(15, 15, 0), 2).grid;
+	const stronger = copyGrid(old);
+	for (let z = 0; z < 8; z++) for (const { x, y } of rectPlaces({ x0: 14, y0: 14, x1: 16, y1: 16 })) if (isBlock(old.cells[at(x, y, z)])) stronger.cells[at(x, y, z)] = withMaterials(old.cells[at(x, y, z)], 3, 3);
+	const now = wrapPillar(stronger, at(15, 15, 0), 2).grid;
 	now.cells[at(14, 14, 8)] = 0;
 	const before = finished(old);
 	const growth = growthOf(before, now);

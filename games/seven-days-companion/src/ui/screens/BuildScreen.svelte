@@ -1,72 +1,56 @@
 <script lang="ts">
-	// Free building: the base in 3D or on the plan, the tools, and what the player asked to see on top of it.
-	import { indexOf, layerName } from '../../engine/grid.ts';
-	import { tiltName } from '../../engine/orient.ts';
-	import type { MapPicture } from '../../map/map-painter.ts';
-	import type { ModelPicture } from '../../scene/base-scene.ts';
+	// Free building. One bright thing on the screen: the tool in the hand.
+	// Wide: the tools at the left and a panel at the right. Narrow: all of it is under the thumb.
+	import { heldName, isSameHeld } from '../../engine/build/hand.ts';
+	import type { Held } from '../../engine/build/hand.ts';
+	import { layerName } from '../../engine/grid.ts';
 	import { analysis } from '../../state/analysis.svelte.ts';
-	import { building } from '../../state/building.svelte.ts';
+	import { actions } from '../../state/build/actions.svelte.ts';
+	import { hand } from '../../state/build/hand.svelte.ts';
+	import { lines } from '../../state/build/lines.svelte.ts';
+	import { hands } from '../../state/build/live.svelte.ts';
+	import { watchPillars } from '../../state/build/pillars.svelte.ts';
+	import { plan } from '../../state/build/plan.svelte.ts';
 	import { store } from '../../state/designs.svelte.ts';
-	import { drawing } from '../../state/drawing.svelte.ts';
 	import { look } from '../../state/look.svelte.ts';
-	import { pathing } from '../../state/pathing.svelte.ts';
 	import { router } from '../../state/router.svelte.ts';
-	import { settings } from '../../state/settings.svelte.ts';
-	import { versions } from '../../state/versions.svelte.ts';
 	import { planCamera, workspace } from '../../state/workspace.svelte.ts';
-	import type { Tool } from '../../state/workspace.svelte.ts';
+	import type { View } from '../../state/workspace.svelte.ts';
 	import { zombies } from '../../state/zombies.svelte.ts';
-	import BrushPanel from '../panels/BrushPanel.svelte';
+	import { actionOf, TOOLS } from '../build/build-keys.ts';
+	import BuildPanel from '../build/BuildPanel.svelte';
+	import BuildView from '../build/BuildView.svelte';
+	import Choice from '../build/Choice.svelte';
+	import HandleLegend from '../build/HandleLegend.svelte';
+	import { hintFor } from '../build/hint.ts';
+	import LevelSwitch from '../build/LevelSwitch.svelte';
+	import Library from '../build/Library.svelte';
+	import LiveTools from '../build/LiveTools.svelte';
+	import Options from '../build/Options.svelte';
+	import { options, SLOPES, WIDTHS } from '../build/options.ts';
+	import PartIcon from '../build/PartIcon.svelte';
+	import { difference, mapPicture, modelPicture, routeReport } from '../build/pictures.ts';
 	import CheckPanel from '../panels/CheckPanel.svelte';
 	import CostPanel from '../panels/CostPanel.svelte';
-	import HandBar from '../panels/HandBar.svelte';
-	import LayerControl from '../panels/LayerControl.svelte';
-	import PathActions from '../panels/PathActions.svelte';
 	import ShowMenu from '../panels/ShowMenu.svelte';
-	import Bench from '../parts/Bench.svelte';
 	import Icon from '../parts/Icon.svelte';
-	import type { IconName } from '../parts/icons.ts';
 	import MapView from '../parts/MapView.svelte';
-	import ModelView from '../parts/ModelView.svelte';
-	import ShapeIcon from '../parts/ShapeIcon.svelte';
+	import Segments from '../parts/Segments.svelte';
 	import Sheet from '../parts/Sheet.svelte';
-	import { mainLine } from '../route-lines.ts';
-	import { rangesOf } from '../ranges.ts';
 	import { verdictOf } from '../verdict.ts';
-	import { kindName } from '../words.ts';
 
-	const TOOLS: { tool: Tool; name: string; icon: IconName }[] = [
-		{ tool: 'draw', name: 'Draw', icon: 'draw' },
-		{ tool: 'fill', name: 'Fill', icon: 'fill' },
-		{ tool: 'walls', name: 'Walls', icon: 'walls' },
-		{ tool: 'erase', name: 'Erase', icon: 'erase' },
-		{ tool: 'pick', name: 'Pick', icon: 'pick' },
-		{ tool: 'select', name: 'Select', icon: 'select' },
-		{ tool: 'path', name: 'Path', icon: 'path' },
-		{ tool: 'wrap', name: 'Plates', icon: 'wrap' },
-	];
+	let view = $state<ReturnType<typeof BuildView> | null>(null);
+	let holdsSpace = $state(false);
+	let isFromAbove = $state(false);
 
 	const verdict = $derived(verdictOf(analysis.stability));
-	const brushName = $derived.by(() => {
-		const { kind, material, brush } = workspace;
-		if (kind.type !== 'block') return kindName(kind);
-		const lies = tiltName(brush.cell);
-		return `${settings.data.materials[material].name} ${kindName(kind).toLowerCase()}${lies && `, ${lies}`}`;
-	});
-	/** The text for the second corner is on the view, so the base does not move between the two taps. */
-	const asksForCorner = $derived(workspace.corner !== null && workspace.tool !== 'select');
-	const hasHandBar = $derived(Boolean(workspace.placing || workspace.selection || workspace.tool === 'select' || workspace.tool === 'path' || workspace.tool === 'wrap'));
-	/** While a part is in the hand, its own buttons take the place of the tools. */
-	const isHolding = $derived(Boolean(workspace.placing || workspace.selection));
-	const report = $derived(workspace.showsRoute ? zombies.report : null);
-	const difference = $derived(workspace.showsGrowth ? versions.difference : null);
-	/** What the player asked to see: what is new, and the blocks that must break. */
-	const frames = $derived([
-		...(difference ? [...difference.added.map((index) => ({ index, color: look.palette.newRoute })), ...difference.upgraded.map((index) => ({ index, color: look.palette.safe }))] : []),
-		...(report?.shortcut?.breaks.map((index) => ({ index, color: look.palette.close })) ?? []),
-		...(analysis.shownSupport?.breaks.map((index) => ({ index, color: look.palette.falls })) ?? []),
-	]);
+	const map = $derived(mapPicture());
+	const model = $derived(modelPicture());
+	const hint = $derived(hintFor(look.isWide));
+	const views = $derived<{ value: View; label: string }[]>([{ value: 'model', label: '3D' }, { value: 'map', label: 'Plan' }, ...(look.isWide ? [{ value: 'both' as const, label: 'Both' }] : [])]);
 	const routeText = $derived.by(() => {
+		if (!workspace.showsRoute) return '';
+		const report = routeReport();
 		const main = report?.routes[0];
 		if (!main) return zombies.isSearching ? 'Looking…' : 'No route';
 		if (!main.arrives) return 'No way in';
@@ -74,179 +58,153 @@
 		return report?.shortcut ? `${Math.max(0, Math.floor(report.shortcut.spare))} to spare` : `${main.cells.length - 1} steps`;
 	});
 	const growthText = $derived.by(() => {
-		if (!difference) return '';
-		const { added, upgraded, removed } = difference;
-		const parts = [added.length && `${added.length} new`, upgraded.length && `${upgraded.length} stronger`, removed.length && `${removed.length} gone`].filter(Boolean);
-		return parts.join(', ') || 'No change';
+		const changes = difference();
+		if (!changes) return '';
+		const { added, upgraded, removed } = changes;
+		return [added.length && `${added.length} new`, upgraded.length && `${upgraded.length} stronger`, removed.length && `${removed.length} gone`].filter(Boolean).join(', ') || 'No change';
 	});
-	const ranges = $derived(workspace.showsRanges ? rangesOf(drawing.grid, settings.data) : []);
-	const holds = $derived(workspace.showsStability ? analysis.stability?.holds : null);
+	const isHeld = (held: Held) => hand.tool === 'build' && isSameHeld(held, hand.held);
 
-	const map = $derived<MapPicture>({
-		grid: drawing.grid,
-		layer: workspace.layer,
-		stage: workspace.stage,
-		materials: settings.data.materials,
-		palette: look.palette,
-		holds,
-		showsStability: workspace.showsStability,
-		area: drawing.area,
-		ghost: drawing.ghost,
-		mirrorX: workspace.mirrorX,
-		mirrorY: workspace.mirrorY,
-		frames,
-		routes: mainLine(report),
-		player: report?.goal ?? null,
-		pathPoints: workspace.tool === 'path' ? pathing.points.map(({ x, y, z }) => indexOf(store.open.grid.size, x, y, z)) : [],
-		pathWay: workspace.tool === 'path' ? pathing.plan?.way : [],
-		ranges,
-	});
-	const model = $derived<ModelPicture>({
-		grid: drawing.grid,
-		stage: workspace.stage,
-		materials: settings.data.materials,
-		palette: look.palette,
-		top: workspace.isCut ? workspace.layer : undefined,
-		layer: workspace.layer,
-		showsLayerGrid: workspace.holdsLevel,
-		holds,
-		showsStability: workspace.showsStability,
-		paint: new Map(frames.map(({ index, color }) => [index, color])),
-		routes: mainLine(report),
-		player: report?.goal ?? null,
-		walk: report?.routes[0].cells,
-		ghosts: [
-			...(difference?.removed.map((index) => ({ index, color: look.palette.falls })) ?? []),
-			// Without a second point there is no path yet, so the first point gets a mark.
-			...(workspace.tool === 'path' && !pathing.plan ? pathing.points.map(({ x, y, z }) => ({ index: indexOf(store.open.grid.size, x, y, z), color: look.palette.select })) : []),
-		],
-		planned: drawing.ghost?.cells,
-		ranges,
-	});
+	$effect(watchPillars);
+
+	function turnView() {
+		isFromAbove = !isFromAbove;
+		view?.lookAt(isFromAbove);
+	}
+
+	function showAll() {
+		isFromAbove = false;
+		view?.fit();
+	}
 
 	function stopAsking() {
 		zombies.tool = 'look';
 		workspace.showsRoute = false;
 	}
 
-	const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+	function openLibrary() {
+		hands.letGo();
+		router.openSheet('library');
+	}
 
 	function useKey(event: KeyboardEvent) {
-		if (router.sheet || (event.target as HTMLElement).closest('input, select, textarea')) return;
-		const key = event.key.toLowerCase();
-		const isCommand = event.ctrlKey || event.metaKey;
-		if (isCommand && key === 'z') {
-			event.preventDefault();
-			if (event.shiftKey) store.redo();
-			else store.undo();
-			return;
-		}
-		if (isCommand && key === 'y') {
-			event.preventDefault();
-			store.redo();
-			return;
-		}
-		if (isCommand || event.altKey) return;
-		const arrow = ARROWS[event.key];
-		const isOnButton = (event.target as HTMLElement).closest('button, a');
-		if (arrow) {
-			event.preventDefault();
-			drawing.moveCursor(...arrow);
-		} else if (event.key === 'Enter' && !isOnButton) drawing.useCursor();
-		else if (event.key === 'Delete' || event.key === 'Backspace') drawing.eraseCursor();
-		else if (event.key === 'Escape') {
-			workspace.cancel();
-			pathing.clear();
-			zombies.tool = 'look';
-		} else if (key === 'r') workspace.turnRight();
-		else if (key === 't') workspace.tip();
-		else if (key === '[') workspace.layer -= 1;
-		else if (key === ']') workspace.layer += 1;
-		else if (/^[1-8]$/.test(key)) workspace.tool = TOOLS[Number(key) - 1].tool;
+		const target = event.target as HTMLElement;
+		if (router.sheet || target.closest('input, select, textarea')) return;
+		// Enter and Space press the button that has the focus.
+		if (target.closest('button, a, summary') && (event.key === 'Enter' || event.key === ' ')) return;
+		if (event.key === ' ') holdsSpace = true;
+		const action = actionOf(event);
+		if (!action && event.key !== ' ') return;
+		event.preventDefault();
+		action?.();
 	}
 </script>
 
-<svelte:window onkeydown={useKey} />
+<svelte:window onkeydown={useKey} onkeyup={(event) => event.key === ' ' && (holdsSpace = false)} onblur={() => (holdsSpace = false)} />
 
-{#snippet tools()}
-	<div class="tools" role="group" aria-label="Tool">
-		{#each TOOLS as { tool, name, icon } (tool)}
-			<button class="tools__button" aria-pressed={workspace.tool === tool} onclick={() => (workspace.tool = tool)}><Icon name={icon} />{name}</button>
-		{/each}
-	</div>
+{#snippet undoRedo()}
+	<button class="tool" disabled={!store.canUndo} onclick={hands.undo} aria-label="Undo" title="Undo (Ctrl or ⌘ Z)"><Icon name="undo" /></button>
+	<button class="tool" disabled={!store.canRedo} onclick={hands.redo} aria-label="Redo" title="Redo (Ctrl or ⌘ Shift Z)"><Icon name="redo" /></button>
 {/snippet}
 
-{#snippet ways()}
-	<button class="btn btn--icon" onclick={() => workspace.turnRight()} aria-label="Turn" title="Turn (R)"><Icon name="turn" /></button>
-	<button class="btn btn--icon" disabled={!workspace.canTip} onclick={() => workspace.tip()} aria-label="Tip it over" title="Tip it over (T)"><Icon name="tip" /></button>
-	<button class="btn btn--icon" disabled={!store.canUndo} onclick={() => store.undo()} aria-label="Undo"><Icon name="undo" /></button>
-	<button class="btn btn--icon" disabled={!store.canRedo} onclick={() => store.redo()} aria-label="Redo"><Icon name="redo" /></button>
+{#snippet slope()}
+	<Choice label="The next piece" options={SLOPES} value={hand.slope} choose={(next) => (hand.slope = next)} />
 {/snippet}
 
-{#snippet corner()}
-	<div class="corner">
-		<div class="corner__line">
-			<ShowMenu />
-			<button class="btn" onclick={() => router.go('test')}><Icon name="zombies" />Test</button>
-		</div>
-		{#if zombies.placesSpot}
-			<div class="ask" role="status"><p>Tap the floor where you stand on horde night.</p><button class="btn" onclick={stopAsking}>Cancel</button></div>
-		{:else if asksForCorner}
-			<div class="ask" role="status"><p>Now tap the other corner.</p><button class="btn" onclick={() => (workspace.corner = null)}>Cancel</button></div>
-		{:else}
-			<div class="facts" aria-live="polite">
-				{#if workspace.showsStability}<button class="fact verdict--{verdict.look}" onclick={() => router.openSheet('check')}>{verdict.short}</button>{/if}
-				{#if workspace.showsRoute}<button class="fact" onclick={() => router.go('test')}>{routeText}</button>{/if}
-				{#if difference}<span class="fact">{growthText}</span>{/if}
-			</div>
-		{/if}
-	</div>
+{#snippet otherPart()}
+	<button class="slot slot--first" onclick={openLibrary} aria-label="Take another part"><PartIcon held={hand.held} size={42} /></button>
 {/snippet}
 
-{#snippet mapView()}
-	<MapView picture={map} roomOnTop={54} camera={planCamera} label="Plan of level {layerName(workspace.layer)}. Arrow keys move, Enter places, Delete erases." tap={drawing.tap} hover={drawing.hover} draw={{ press: drawing.press, drag: drawing.drag, release: () => drawing.release() }}>
-		<LayerControl />
-	</MapView>
+{#snippet liveChoices()}
+	{#if options.styles}<Choice isStrip label="Style" options={options.styles} value={actions.style} choose={actions.setStyle} />{/if}
+	{#if options.isRamp}<Choice isStrip label="Width" options={WIDTHS} value={actions.rampWidth} choose={actions.setRampWidth} />{/if}
+	<Choice isStrip label="Material" options={options.materials} value={actions.material} choose={(material) => actions.useMaterials(material, actions.later)} />
 {/snippet}
 
 {#snippet modelView()}
-	<ModelView picture={model} frameKey={store.open.id} tap={building.tap} erase={building.erase} point={building.point} aim={building.aim}>
-		<button class="btn hold" aria-pressed={workspace.holdsLevel} onclick={() => (workspace.holdsLevel = !workspace.holdsLevel)}><Icon name="level" />Hold level</button>
-		{#if workspace.view !== 'both'}<LayerControl />{/if}
-	</ModelView>
+	<BuildView bind:this={view} picture={model} frameKey={store.open.id} isLooking={holdsSpace} />
+	<div class="camera">
+		<button class="btn btn--icon" onclick={showAll} aria-label="Show the whole base" title="Show the whole base"><Icon name="fit" /></button>
+		<button class="btn" onclick={turnView}>{isFromAbove ? 'From the side' : 'From above'}</button>
+	</div>
 {/snippet}
 
-<Bench map={mapView} model={modelView} {corner}>
-	{#snippet strip()}
-		<div class="strip">
-			<span class="strip__brush"><ShapeIcon cell={workspace.brush.cell} size={40} />{brushName}</span>
-			{@render tools()}
-			<div class="row">{@render ways()}</div>
-		</div>
-	{/snippet}
-	{#snippet panel()}
-		<div class="panel">
-			{#if hasHandBar}<div class="panel__hand"><HandBar /></div>{/if}
-			<BrushPanel />
-		</div>
-	{/snippet}
-	{#snippet dock()}
-		{#if hasHandBar}<HandBar />{/if}
-		<div class="dock" hidden={isHolding}>
-			<div class="dock__brush">
-				<button class="btn dock__chip" onclick={() => router.openSheet('brush')} aria-label="{brushName}. Choose another one."><ShapeIcon cell={workspace.brush.cell} size={36} /><span>{brushName}</span></button>
-				{@render ways()}
-			</div>
-			{#if workspace.tool === 'path' && pathing.points.length}<PathActions />{:else}{@render tools()}{/if}
-		</div>
-	{/snippet}
-</Bench>
+<div class={['build', look.isWide && 'build--wide']}>
+	<div class="build__views">
+		{#if workspace.view !== 'model'}
+			<div class="build__view"><MapView picture={map} roomOnTop={54} camera={planCamera} label="Plan of level {layerName(workspace.layer)}. Arrow keys move, Enter places, Delete erases." tap={plan.tap} hover={plan.hover} draw={plan.draw} /></div>
+		{/if}
+		{#if workspace.view !== 'map'}<div class="build__view">{@render modelView()}</div>{/if}
 
-{#if router.sheet === 'brush' && !look.isWide}
-	<Sheet title="Blocks"><BrushPanel done={router.closeSheet} /></Sheet>
+		<div class="over">
+			<div class="over__line">
+				<ShowMenu />
+				{#if zombies.placesSpot}
+					<div class="ask" role="status"><p>{look.isWide ? 'Click' : 'Tap'} the floor where you stand on horde night.</p><button class="btn" onclick={stopAsking}>Cancel</button></div>
+				{:else}
+					{#if analysis.stability?.blocks}<button class="fact verdict--{verdict.look}" onclick={() => router.openSheet('check')} aria-live="polite">{verdict.short}</button>{/if}
+					{#if routeText}<button class="fact" onclick={() => router.go('test')}>{routeText}</button>{/if}
+					{#if growthText}<span class="fact">{growthText}</span>{/if}
+				{/if}
+			</div>
+			<Segments label="View" value={workspace.view} options={views} choose={(next) => (workspace.view = next)} />
+		</div>
+		<LevelSwitch />
+		{#if look.isWide && hands.live && !hands.isDrawing}
+			<div class="live-bar">
+				{#if options.hasSlope}<div class="live-bar__slope">{@render slope()}</div>{/if}
+				<LiveTools isFloating />
+			</div>
+		{/if}
+	</div>
+
+	{#if look.isWide}
+		<div class="rail" role="group" aria-label="Tool">
+			{#each TOOLS as { tool, name, icon, key } (tool)}
+				<button class="tool" aria-pressed={hand.tool === tool} onclick={() => actions.useTool(tool)}><Icon name={icon} size={26} />{name}<kbd>{key}</kbd></button>
+			{/each}
+			<div class="rail__undo">{@render undoRedo()}</div>
+		</div>
+		<aside class="panel"><BuildPanel /></aside>
+		<footer class="foot">
+			<p aria-live="polite">{hint}</p>
+			<HandleLegend />
+			{#if hands.live}<strong>{actions.size}</strong>{:else}<p class="foot__mouse"><kbd>Right drag</kbd> turn the view <kbd>Wheel</kbd> zoom <kbd>Right click</kbd> remove</p>{/if}
+		</footer>
+	{:else}
+		<div class="tray">
+			<p class="tray__hint" aria-live="polite">{hint}</p>
+			{#if hands.live}<div class="tray__facts"><HandleLegend /><strong>{actions.size}</strong></div>{/if}
+			{#if lines.isAdding && options.hasSlope}{@render slope()}{/if}
+			{#if hands.live}
+				<LiveTools first={otherPart} after={liveChoices} />
+			{:else if hand.tool === 'build'}
+				<div class="belt">
+					<button class="belt__all" onclick={openLibrary}><PartIcon held={hand.held} size={44} /><span>{heldName(hand.held)}<small>All parts and choices</small></span></button>
+					<button class="btn btn--icon" onclick={actions.turn} aria-label="Turn"><Icon name="turn" /></button>
+					{#if hand.canTip}<button class="btn btn--icon" onclick={actions.tip} aria-label="Tip it over"><Icon name="tip" /></button>{/if}
+				</div>
+				<div class="slots" role="group" aria-label="Used last">
+					{#each hand.belt as held (JSON.stringify(held))}<button class="slot" aria-pressed={isHeld(held)} aria-label={heldName(held)} onclick={() => actions.take(held)}><PartIcon {held} size={42} /></button>{/each}
+				</div>
+			{:else if hand.tool === 'select'}
+				<div class="tray__pair"><button class="btn" onclick={actions.selectAll}>Select everything</button><button class="btn" onclick={actions.selectLevel}>Select level {layerName(workspace.layer)}</button></div>
+			{/if}
+			<div class="tray__tools">
+				{#each TOOLS.filter(({ onPhone }) => onPhone) as { tool, name, icon } (tool)}
+					<button class="tool" aria-pressed={hand.tool === tool} onclick={() => actions.useTool(tool)}><Icon name={icon} />{name}</button>
+				{/each}
+				{@render undoRedo()}
+			</div>
+		</div>
+	{/if}
+</div>
+
+{#if router.sheet === 'library' && !look.isWide}
+	<Sheet title="Parts and blocks"><div class="sheet"><Library done={router.closeSheet} /><Options /></div></Sheet>
 {:else if router.sheet === 'check'}
 	<Sheet title="Check and cost">
-		<div class="panel">
+		<div class="sheet">
 			<CheckPanel />
 			<CostPanel />
 		</div>
@@ -254,121 +212,82 @@
 {/if}
 
 <style>
-	.panel {
+	.build {
 		display: grid;
-		gap: 1.6rem;
+		grid-template: 'views' minmax(0, 1fr) 'tray' auto / minmax(0, 1fr);
+		height: 100%;
+		background: var(--panel);
 	}
 
-	/* One row, so the base stays large. It scrolls when the screen is too narrow for all tools. */
-	.tools {
+	.build--wide {
+		grid-template: 'rail views panel' minmax(0, 1fr) 'foot foot foot' auto / 5.25rem minmax(0, 1fr) 20.5rem;
+	}
+
+	.build__views {
+		grid-area: views;
+		position: relative;
+		container-type: inline-size;
 		display: grid;
 		grid-auto-flow: column;
-		grid-auto-columns: minmax(44px, 1fr);
-		gap: 2px;
-		overflow-x: auto;
-		scrollbar-width: none;
-	}
-
-	.tools__button {
-		display: grid;
-		justify-items: center;
-		align-content: center;
-		gap: 0.1rem;
-		min-height: 50px;
-		min-width: 0;
-		padding: 0.25rem 0.1rem;
-		border: 2px solid transparent;
-		border-radius: var(--corner);
-		background: var(--soft);
-		font: 600 0.9375rem/1 var(--head);
-		cursor: pointer;
-	}
-
-	.tools__button[aria-pressed='true'] {
-		border-color: var(--stroke);
-		background: var(--hi);
-		color: var(--hi-ink);
-	}
-
-	.strip {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem 1.2rem;
-	}
-
-	.strip .tools {
-		grid-auto-columns: 3.6rem;
-		gap: 0.3rem;
-	}
-
-	.strip__brush {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		width: 14rem;
-		font: 600 1.1rem/1.1 var(--head);
-	}
-
-	/* Stays in sight while the panel scrolls. */
-	.panel__hand {
-		position: sticky;
-		top: -1rem;
-		z-index: 1;
-		margin: -1rem -0.9rem 0;
-		padding: 0.9rem;
-		border-bottom: var(--edge);
-		background: var(--soft);
-	}
-
-	.dock {
-		display: grid;
-		gap: 0.5rem;
-	}
-
-	:global(.hand) + .dock {
-		margin-top: 0.5rem;
-	}
-
-	.dock__brush {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) repeat(4, auto);
-		gap: 0.4rem;
-	}
-
-	.dock__chip {
-		justify-content: flex-start;
-		padding: 0 0.4rem 0 0.2rem;
-		text-align: left;
-	}
-
-	.dock__chip span {
+		grid-auto-columns: minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr);
 		overflow: hidden;
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
 	}
 
-	.corner {
+	.build__view {
+		position: relative;
+	}
+
+	.build__view + .build__view {
+		border-left: var(--edge);
+	}
+
+	kbd {
+		padding: 0 0.3rem;
+		border: 1px solid var(--mute);
+		border-radius: 3px;
+		color: var(--mute);
+		font: 600 0.8rem/1.4 var(--head);
+	}
+
+	small {
+		display: block;
+		font: 400 0.875rem/1.2 var(--body);
+		color: var(--mute);
+	}
+
+	.sheet {
 		display: grid;
-		gap: 0.4rem;
-		justify-items: start;
+		gap: 1.2rem;
 	}
 
-	.corner__line,
-	.facts {
+	/* On the view. The room between the buttons belongs to the view behind it. */
+	.over {
+		position: absolute;
+		inset: 0.6rem 0.6rem auto;
+		z-index: 2;
+		display: flex;
+		align-items: start;
+		justify-content: space-between;
+		gap: 0.5rem;
+		pointer-events: none;
+	}
+
+	.over__line {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: center;
 		gap: 0.4rem;
 	}
 
-	.corner__line :global(.btn) {
-		min-height: 44px;
-		padding-inline: 0.6rem;
+	.over > :global(.segments),
+	.over__line > :global(*) {
+		flex: none;
+		pointer-events: auto;
 	}
 
 	.fact {
-		min-height: 32px;
+		min-height: 36px;
 		padding: 0.3rem 0.55rem;
 		border: var(--edge);
 		border-radius: var(--corner);
@@ -379,19 +298,6 @@
 
 	button.fact {
 		cursor: pointer;
-	}
-
-	.ask {
-		display: grid;
-		grid-template-columns: minmax(0, 13rem) auto;
-		align-items: center;
-		gap: 0.6rem;
-		padding: 0.45rem 0.45rem 0.45rem 0.65rem;
-		border: var(--edge);
-		border-radius: var(--corner);
-		background: var(--hi);
-		color: var(--hi-ink);
-		font: 600 1.1rem/1.15 var(--head);
 	}
 
 	.verdict--danger {
@@ -409,10 +315,228 @@
 		color: #fff;
 	}
 
-	.hold {
+	.ask {
+		display: grid;
+		grid-template-columns: minmax(0, 13rem) auto;
+		align-items: center;
+		gap: 0.6rem;
+		padding: 0.45rem 0.45rem 0.45rem 0.65rem;
+		border: var(--edge);
+		border-radius: var(--corner);
+		background: var(--hi);
+		color: var(--hi-ink);
+		font: 600 1.1rem/1.15 var(--head);
+	}
+
+	.camera {
 		position: absolute;
-		left: 3.9rem;
+		left: 0.6rem;
 		bottom: 0.6rem;
-		padding-inline: 0.6rem;
+		display: flex;
+		gap: 0.4rem;
+	}
+
+	/* Always in the same place, so it never jumps with the part. */
+	.live-bar {
+		position: absolute;
+		bottom: 4.2rem;
+		left: 50%;
+		z-index: 1;
+		display: grid;
+		justify-items: center;
+		gap: 0.35rem;
+		width: max-content;
+		max-width: calc(100% - 11rem);
+		transform: translateX(-50%);
+	}
+
+	.live-bar__slope {
+		width: 17rem;
+	}
+
+	@container (width >= 1250px) {
+		.live-bar {
+			bottom: 0.6rem;
+			max-width: calc(100% - 24rem);
+		}
+	}
+
+	/* Tools */
+	.tool {
+		display: grid;
+		justify-items: center;
+		align-content: center;
+		gap: 0.2rem;
+		min-height: 48px;
+		border: 0;
+		border-radius: var(--corner);
+		background: none;
+		font: 600 1.05rem/1 var(--head);
+		cursor: pointer;
+	}
+
+	.tool:hover:not(:disabled) {
+		background: var(--soft);
+	}
+
+	.tool:disabled {
+		opacity: 0.35;
+		cursor: default;
+	}
+
+	.tool[aria-pressed='true'] {
+		background: var(--hi);
+		color: var(--hi-ink);
+	}
+
+	.tool[aria-pressed='true'] kbd {
+		border-color: currentColor;
+		color: inherit;
+	}
+
+	.rail {
+		grid-area: rail;
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+		padding: 0.5rem;
+		border-right: var(--edge);
+		overflow-y: auto;
+	}
+
+	.rail > .tool {
+		flex: none;
+		min-height: 78px;
+	}
+
+	.rail__undo {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		margin-top: auto;
+	}
+
+	.panel {
+		grid-area: panel;
+		display: grid;
+		align-content: start;
+		gap: 1.15rem;
+		padding: 0.9rem;
+		border-left: var(--edge);
+		overflow-y: auto;
+		scrollbar-gutter: stable;
+	}
+
+	.foot {
+		grid-area: foot;
+		display: flex;
+		align-items: center;
+		gap: 0.3rem 1.2rem;
+		height: 44px;
+		padding: 0 0.9rem;
+		border-top: var(--edge);
+		white-space: nowrap;
+		overflow: hidden;
+	}
+
+	.foot__mouse {
+		margin-left: auto;
+		color: var(--mute);
+		font-size: 0.9rem;
+	}
+
+	.foot__mouse kbd {
+		margin-left: 0.6rem;
+	}
+
+	/* Phone */
+	.tray {
+		grid-area: tray;
+		display: grid;
+		align-content: space-between;
+		gap: 0.45rem;
+		/* As high as its largest state, so the view does not move between two taps. */
+		min-height: 15rem;
+		padding: 0.5rem 0.6rem;
+		border-top: var(--edge);
+	}
+
+	.tray__hint {
+		font-size: 0.9375rem;
+	}
+
+	.tray__facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 0.9rem;
+		font: 600 1rem/1.4 var(--head);
+	}
+
+	.tray__pair {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.4rem;
+	}
+
+	.tray__tools {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr)) 46px 46px;
+		gap: 0.35rem;
+	}
+
+	.tray__tools .tool {
+		grid-auto-flow: column;
+		justify-content: center;
+		align-items: center;
+		gap: 0.4rem;
+		background: var(--soft);
+	}
+
+	.tray__tools .tool[aria-pressed='true'] {
+		background: var(--hi);
+	}
+
+	.belt {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto auto;
+		gap: 0.4rem;
+	}
+
+	.belt__all {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		padding: 0.1rem 0.6rem;
+		border: var(--edge);
+		border-radius: var(--corner);
+		background: var(--soft);
+		font: 600 1.1rem/1.1 var(--head);
+		text-align: left;
+		cursor: pointer;
+	}
+
+	.slots {
+		display: grid;
+		grid-template-columns: repeat(6, 1fr);
+		gap: 0.35rem;
+	}
+
+	.slot {
+		display: grid;
+		place-items: center;
+		min-height: 46px;
+		padding: 0;
+		border: 2px solid transparent;
+		border-radius: var(--corner);
+		background: var(--soft);
+		cursor: pointer;
+	}
+
+	.slot--first {
+		flex: none;
+		width: 56px;
+	}
+
+	.slot[aria-pressed='true'] {
+		border-color: var(--ink);
 	}
 </style>

@@ -1,6 +1,5 @@
 <script lang="ts">
 	// What the player can see on top of the base while building. All of it is off at the start.
-	import { layerName } from '../../engine/grid.ts';
 	import { router } from '../../state/router.svelte.ts';
 	import { settings } from '../../state/settings.svelte.ts';
 	import { store } from '../../state/designs.svelte.ts';
@@ -23,11 +22,10 @@
 
 	const hasRanges = $derived(rangesOf(store.grid, settings.data).length > 0);
 	const toggles = $derived<Toggle[]>([
-		{ name: 'Enemy paths', help: 'Where the zombies walk', isOn: workspace.showsRoute, canUse: workspace.tool !== 'path', flip: flipRoute },
+		{ name: 'Enemy paths', help: 'Where the zombies walk', isOn: workspace.showsRoute, canUse: true, flip: flipRoute },
 		{ name: 'Load bearing', help: 'How well each block holds', isOn: workspace.showsStability, canUse: true, flip: () => (workspace.showsStability = !workspace.showsStability) },
 		{ name: 'What is new', help: versions.other ? `Next to ${versions.otherName}` : 'Needs a second day or a fork', isOn: workspace.showsGrowth, canUse: versions.other !== null, flip: () => (workspace.showsGrowth = !workspace.showsGrowth) },
 		{ name: 'Trap reach', help: hasRanges ? 'A ring for each trap' : 'Put a trap down, and its range in Settings', isOn: workspace.showsRanges, canUse: hasRanges, flip: () => (workspace.showsRanges = !workspace.showsRanges) },
-		{ name: 'Hide what is above', help: `Only up to level ${layerName(workspace.layer)}`, isOn: workspace.isCut, canUse: true, flip: () => (workspace.isCut = !workspace.isCut) },
 	]);
 	const amountOn = $derived(toggles.filter((toggle) => toggle.isOn && toggle.canUse).length);
 

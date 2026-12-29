@@ -2,7 +2,7 @@
 	// Makes a new base from a few choices. The open one stays as it is.
 	import { FALLS, IDEA_CHOICES, randomOptions } from '../../engine/ideas.ts';
 	import type { IdeaOptions } from '../../engine/ideas.ts';
-	import { PLOT_SIZES } from '../../engine/grid.ts';
+	import { PLOT_SIZES, START_SIZE } from '../../engine/grid.ts';
 	import { store } from '../../state/designs.svelte.ts';
 	import { router } from '../../state/router.svelte.ts';
 	import { settings } from '../../state/settings.svelte.ts';
@@ -11,7 +11,7 @@
 	import Icon from '../parts/Icon.svelte';
 
 	let options = $state<IdeaOptions>({ type: 'horde', plan: 'square', storeys: 2, roof: 'flat', way: 'ramp', fall: 14, material: 2 });
-	let plotSize = $state<number>(31);
+	let plotSize = $state<number>(START_SIZE);
 	let isBusy = $state(false);
 
 	function open() {

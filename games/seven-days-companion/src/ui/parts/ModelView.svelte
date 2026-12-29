@@ -9,7 +9,7 @@
 	import type { Snippet } from 'svelte';
 	import { BaseScene } from '../../scene/base-scene.ts';
 	import type { Ray } from '../../engine/aim.ts';
-	import type { Aim, ModelPicture, View } from '../../scene/base-scene.ts';
+	import type { ModelPicture, View } from '../../scene/base-scene.ts';
 	import Icon from './Icon.svelte';
 
 	interface Props {
@@ -17,19 +17,13 @@
 		/** The id of the base. Another base gets its own camera. */
 		frameKey: string;
 		tap?: (ray: Ray) => void;
-		/** The right button of the mouse. */
-		erase?: (ray: Ray) => void;
-		/** What the finger or the mouse points at. */
-		point?: (ray: Ray | null) => void;
-		/** What the next tap does. */
-		aim?: Aim | null;
 		/** Looks from one cell to another, with the eyes of the player. */
 		eyes?: { from: number; to: number } | null;
 		/** Where the zombie is on its walk. */
 		walkAt?: number | null;
 		children?: Snippet;
 	}
-	const { picture, frameKey, tap, erase, point, aim = null, eyes = null, walkAt = null, children }: Props = $props();
+	const { picture, frameKey, tap, eyes = null, walkAt = null, children }: Props = $props();
 
 	let canvas = $state<HTMLCanvasElement | null>(null);
 	let width = $state(0);
@@ -41,7 +35,7 @@
 	$effect(() => {
 		if (!canvas) return;
 		try {
-			const made = new BaseScene(canvas, { tap: (ray) => tap?.(ray), erase: (ray) => erase?.(ray), aim: (ray) => point?.(ray) });
+			const made = new BaseScene(canvas, (ray) => tap?.(ray));
 			scene = made;
 			return () => {
 				if (shownKey) lastViews.set(shownKey, made.view);
@@ -69,7 +63,6 @@
 		shownKey = key;
 	});
 	$effect(() => scene?.lookFrom(eyes));
-	$effect(() => scene?.showAim(aim));
 	$effect(() => {
 		void picture;
 		scene?.walkTo(walkAt ?? 0);
@@ -77,7 +70,7 @@
 </script>
 
 <div class="model" bind:clientWidth={width} bind:clientHeight={height}>
-	<canvas class={['model__canvas', point && 'model__canvas--builds']} bind:this={canvas} aria-label="3D view of the base. Drag to turn it.{point ? ' Tap to build. The plan works with the keyboard.' : ''}"></canvas>
+	<canvas class="model__canvas" bind:this={canvas} aria-label="3D view of the base. Drag to turn it."></canvas>
 	{#if hasProblem}
 		<p class="model__problem">This browser cannot show 3D. The plan still works.</p>
 	{/if}
@@ -104,10 +97,6 @@
 		height: 100%;
 		touch-action: none;
 		cursor: grab;
-	}
-
-	.model__canvas--builds {
-		cursor: crosshair;
 	}
 
 	.model__problem {

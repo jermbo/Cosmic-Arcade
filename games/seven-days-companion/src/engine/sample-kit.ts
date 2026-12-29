@@ -24,6 +24,7 @@ export interface Sample {
 	about: string;
 	/** An idea for a fork of it. */
 	riff: string;
+	/** The plot that it is made on. It gets more room at the end, see `roomierSize`. */
 	size: number;
 	/** The sides that the horde comes from. The front when it is not given. */
 	sides?: Side[];

@@ -1,4 +1,5 @@
 <script lang="ts">
+	// The three steps of a base. The list of all bases is a button in the top bar.
 	import { router } from '../../state/router.svelte.ts';
 	import type { Screen } from '../../state/router.svelte.ts';
 	import Icon from '../parts/Icon.svelte';
@@ -6,16 +7,14 @@
 
 	const TABS: { screen: Screen; name: string; icon: IconName }[] = [
 		{ screen: 'build', name: 'Build', icon: 'build' },
+		{ screen: 'test', name: 'Test', icon: 'zombies' },
 		{ screen: 'construction', name: 'Construction', icon: 'design' },
-		{ screen: 'bases', name: 'Bases', icon: 'bases' },
 	];
-	/** A test is a part of Build. */
-	const openTab = $derived(router.screen === 'test' ? 'build' : router.screen);
 </script>
 
 <nav class="tabs" aria-label="Screens">
 	{#each TABS as { screen, name, icon } (screen)}
-		<button class="tabs__tab" aria-current={openTab === screen ? 'page' : undefined} onclick={() => router.go(screen)}><Icon name={icon} />{name}</button>
+		<button class="tabs__tab" aria-current={router.screen === screen ? 'page' : undefined} onclick={() => router.go(screen)}><Icon name={icon} />{name}</button>
 	{/each}
 </nav>
 

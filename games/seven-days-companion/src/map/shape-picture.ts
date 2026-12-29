@@ -14,6 +14,9 @@ const CELL_SIZE = 0.62;
 const distanceOf = ({ points }: Side): number => points.reduce((sum, point) => sum + dot(point, TO_EYE), 0) / points.length;
 const lightOn = ({ normal }: Side): number => 0.66 + 0.4 * Math.max(0, normal[2]) + 0.16 * Math.max(0, normal[1]);
 
+/** For earth, which has no material. */
+export const EARTH_COLOR = '#a98658';
+
 export function drawShape(context: CanvasRenderingContext2D, cell: number, size: number, color: string) {
 	const scale = size * CELL_SIZE;
 	const place = (point: Point): readonly [number, number] => {

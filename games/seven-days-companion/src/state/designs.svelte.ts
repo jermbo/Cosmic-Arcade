@@ -1,5 +1,7 @@
 // The saved designs, and the one that is open. Every change to a base goes through here.
 // A design is one horde day. The days of one base have the same `line`.
+import { finishedWorld, resizedWorld, withGrid } from '../engine/build/world.ts';
+import type { World } from '../engine/build/world.ts';
 import type { Grid } from '../engine/grid.ts';
 import { newGrid, resizeGrid } from '../engine/grid.ts';
 import { finished } from '../engine/growth.ts';
@@ -19,11 +21,13 @@ const SAVE_AFTER_MS = 300;
 
 let designs = $state.raw<Design[]>(settings.all.designIds.map(loadDesign).filter((design) => design !== null));
 let openId = $state<string>('');
-let past = $state.raw<Grid[]>([]);
-let future = $state.raw<Grid[]>([]);
+let past = $state.raw<World[]>([]);
+let future = $state.raw<World[]>([]);
 
 const open = $derived(designs.find((design) => design.id === openId)!);
 const openGrid = $derived(open.grid);
+const openParts = $derived(open.parts);
+const openWorld = $derived<World>({ grid: openGrid, ...openParts });
 
 const lines = $derived.by((): Line[] => {
 	const byId = new Map<string, Design[]>();
@@ -112,7 +116,7 @@ function removeAll(gone: Design[]) {
 	for (const design of gone) removeDesign(design.id);
 	const next = days.findLast((day) => !gone.includes(day)) ?? null;
 	designs = designs.filter((design) => !gone.some((other) => other.id === design.id));
-	if (!designs.length) add(newDesign(newId(), 'New base', newGrid(31)));
+	if (!designs.length) add(newDesign(newId(), 'New base'));
 	else if (!designs.some((design) => design.id === openId)) show((next ?? designs[0]).id);
 	saveList();
 }
@@ -124,9 +128,17 @@ function openFirst() {
 	else addSample(SAMPLES[0].name, buildSample(SAMPLES[0].id, settings.data));
 }
 
-function putGrid(grid: Grid) {
+function putWorld({ grid, owner, built }: World) {
 	const isMoved = grid.size !== open.grid.size;
-	change({ grid, marks: keepMarks(open.marks, open.grid, grid), ...(isMoved && { spots: [], spotAt: 0 }) });
+	change({ grid, parts: { owner, built }, marks: keepMarks(open.marks, open.grid, grid), ...(isMoved && { spots: [], spotAt: 0 }) });
+}
+
+/** Changes the base. The old one goes on the undo list. */
+function build(world: World) {
+	if (world.grid === open.grid) return;
+	past = [...past, openWorld].slice(-MAX_UNDO);
+	future = [];
+	putWorld(world);
 }
 
 export const store = {
@@ -136,6 +148,10 @@ export const store = {
 	/** The blocks of the open base. It stays the same when only the name, the marks or the place of the player change. */
 	get grid(): Grid {
 		return openGrid;
+	},
+	/** The blocks of the open base, and the parts that made them. */
+	get world(): World {
+		return openWorld;
 	},
 	get open(): Design {
 		return open;
@@ -170,26 +186,29 @@ export const store = {
 		return future.length > 0;
 	},
 
-	/** Changes the base. The old one goes on the undo list. */
+	build,
+	/** For tools that only know blocks. A part that they change falls apart into its blocks. */
 	edit(grid: Grid) {
-		if (grid === open.grid) return;
-		past = [...past, open.grid].slice(-MAX_UNDO);
-		future = [];
-		putGrid(grid);
+		if (grid !== open.grid) build(withGrid(openWorld, grid));
+	},
+	/** Adds what belongs to the last change, such as its pillars. It is not a step of its own for undo. */
+	complete: putWorld,
+	resize(size: number) {
+		if (size !== open.grid.size) build(resizedWorld(openWorld, size));
 	},
 	undo() {
-		const grid = past.at(-1);
-		if (!grid) return;
-		future = [...future, open.grid];
+		const world = past.at(-1);
+		if (!world) return;
+		future = [...future, openWorld];
 		past = past.slice(0, -1);
-		putGrid(grid);
+		putWorld(world);
 	},
 	redo() {
-		const grid = future.at(-1);
-		if (!grid) return;
-		past = [...past, open.grid];
+		const world = future.at(-1);
+		if (!world) return;
+		past = [...past, openWorld];
 		future = future.slice(0, -1);
-		putGrid(grid);
+		putWorld(world);
 	},
 	/** Everything about a design that is not a block: its name, the player's place, the check marks. */
 	change,
@@ -213,7 +232,8 @@ export const store = {
 	/** The next horde starts with a copy of the last day, with its upgrades done. */
 	addDay() {
 		const last = days.at(-1)!;
-		add({ ...last, id: newId(), forkOf: null, day: last.day + settings.data.hordeEvery, grid: finished(last.grid), note: '', startsEmpty: false, marks: new Set(), gathered: last.gathered.map(() => 0) });
+		const { grid, ...parts } = finishedWorld({ grid: last.grid, ...last.parts });
+		add({ ...last, id: newId(), forkOf: null, day: last.day + settings.data.hordeEvery, grid, parts, note: '', startsEmpty: false, marks: new Set(), gathered: last.gathered.map(() => 0) });
 	},
 	/** All days have the same name. */
 	rename(name: string) {

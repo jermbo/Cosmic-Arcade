@@ -52,7 +52,7 @@ import type { RouteLine } from '../map/map-painter.ts';
 import type { Palette } from '../map/palette.ts';
 import { figureGeometry, geometryOf, rotationOf, shapeKey } from './geometry.ts';
 import { groundGeometry } from './ground.ts';
-import { listenToScene } from './scene-input.ts';
+import { listenToTaps } from './scene-input.ts';
 import type { ScreenPoint } from './scene-input.ts';
 
 export interface ModelPicture {
@@ -74,8 +74,6 @@ export interface ModelPicture {
 	paint?: ReadonlyMap<number, string>;
 	/** See-through boxes: what is gone, or what changes. */
 	ghosts?: { index: number; color: string }[];
-	/** See-through blocks in their own shape: a part or a path that is not put down yet. */
-	planned?: ReadonlyMap<number, number>;
 	routes?: RouteLine[];
 	falls?: { from: number; to: number }[];
 	player?: number | null;
@@ -92,13 +90,6 @@ export interface Aim {
 	look: 'build' | 'erase' | 'select';
 }
 
-/** What the player does on the 3D view. Each one gets the line from the eye through the finger. */
-export interface SceneEvents {
-	aim?: (ray: Ray | null) => void;
-	tap?: (ray: Ray) => void;
-	erase?: (ray: Ray) => void;
-}
-
 /** Where the camera is and what it looks at. */
 export interface View {
 	position: Vector3;
@@ -110,6 +101,9 @@ const FAR_VIEW = { fov: 38, near: 0.5, rotateSpeed: 1, maxPolarAngle: Math.PI * 
 /** The camera turns around a point right in front of it. The other way of turning feels like looking around. */
 const EYE_VIEW = { fov: 72, near: 0.05, rotateSpeed: -0.4, maxPolarAngle: Math.PI * 0.95, minDistance: 0.01 };
 const EYE_DISTANCE = 0.05;
+/** The largest plot must fit on a narrow phone. */
+const MAX_DISTANCE = 280;
+const FARTHEST = 560;
 
 const MAX_PIXEL_RATIO = 2;
 const UP = new Vector3(0, 1, 0);
@@ -144,9 +138,10 @@ function toonSteps(): DataTexture {
 
 export class BaseScene {
 	private readonly renderer: WebGLRenderer;
-	private readonly scene = new Scene();
-	private readonly camera = new PerspectiveCamera(FAR_VIEW.fov, 1, FAR_VIEW.near, 400);
-	private readonly controls: OrbitControls;
+	/** The Build view puts its handles in here, and moves the camera. */
+	readonly scene = new Scene();
+	readonly camera = new PerspectiveCamera(FAR_VIEW.fov, 1, FAR_VIEW.near, FARTHEST);
+	readonly controls: OrbitControls;
 	private readonly sun = new DirectionalLight('#ffffff', 2.3);
 	private readonly blockMaterial = new MeshToonMaterial({ vertexColors: true, map: edgeTexture(0.62), gradientMap: toonSteps() });
 	private readonly groundMaterial = new MeshLambertMaterial({ vertexColors: true, map: edgeTexture(0.16) });
@@ -156,7 +151,7 @@ export class BaseScene {
 	private readonly aimed = new Group();
 	private readonly ground: Mesh;
 	private frame = 0;
-	private plotSize = 0;
+	plotSize = 0;
 	/** What the last ground was made from, so an edit above the ground does not make it again. */
 	private groundKey = '';
 	private walk: number[] = [];
@@ -166,7 +161,8 @@ export class BaseScene {
 	private picture: ModelPicture | null = null;
 	private stopInput = () => {};
 
-	constructor(canvas: HTMLCanvasElement, events?: SceneEvents) {
+	/** `tap` gets the line from the eye through the finger. The Build view listens to the pointer itself. */
+	constructor(canvas: HTMLCanvasElement, tap?: (ray: Ray) => void) {
 		this.renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
 		this.renderer.shadowMap.enabled = true;
 		this.renderer.shadowMap.type = PCFShadowMap;
@@ -177,14 +173,9 @@ export class BaseScene {
 		this.controls = new OrbitControls(this.camera, canvas);
 		this.controls.maxPolarAngle = FAR_VIEW.maxPolarAngle;
 		this.controls.minDistance = FAR_VIEW.minDistance;
-		this.controls.maxDistance = 160;
+		this.controls.maxDistance = MAX_DISTANCE;
 		this.controls.addEventListener('change', () => this.draw());
-		if (!events) return;
-		this.stopInput = listenToScene(canvas, {
-			aim: (point) => events.aim?.(point && this.rayOf(point)),
-			tap: (point) => events.tap?.(this.rayOf(point)),
-			erase: (point) => events.erase?.(this.rayOf(point)),
-		});
+		if (tap) this.stopInput = listenToTaps(canvas, (point) => tap(this.rayOf(point)));
 	}
 
 	setSize(width: number, height: number) {
@@ -376,7 +367,7 @@ export class BaseScene {
 			const cell = things.get(index)!;
 			return color.set(isBlock(cell) ? materials[materialOf(cell, stage)].color : FITTINGS[fittingOf(cell)].color);
 		};
-		group.add(...this.meshesOf(things, this.plannedMaterial, PLANNED_SIZE, colorAt));
+		for (const mesh of this.meshesOf(things, this.plannedMaterial, PLANNED_SIZE, colorAt)) group.add(mesh);
 		const empties = [...cells.keys()].filter((index) => !things.has(index));
 		if (empties.length) this.addGhosts(group, empties.map((index) => ({ index, color: palette.soil[1] })));
 	}
@@ -396,7 +387,7 @@ export class BaseScene {
 
 	private showExtras(picture: ModelPicture) {
 		empty(this.extras);
-		const { palette, layer, player, otherSpots = [], walk = [], routes = [], falls = [], ranges = [], ghosts = [], planned } = picture;
+		const { palette, layer, player, otherSpots = [], walk = [], routes = [], falls = [], ranges = [], ghosts = [] } = picture;
 		if (layer !== null && layer !== undefined) this.extras.add(this.layerFrame(layer, palette.select, picture.showsLayerGrid));
 		for (const route of routes) this.addRoute(route, palette);
 		if (falls.length) this.extras.add(this.fallLines(falls, palette.landing));
@@ -407,7 +398,6 @@ export class BaseScene {
 		this.zombie = walk.length ? this.addFigure(walk[0], '#8fae72', true) : null;
 		this.walkTo(0);
 		if (ghosts.length) this.addGhosts(this.extras, ghosts);
-		if (planned?.size) this.addPlanned(this.extras, planned, picture);
 	}
 
 	private layerFrame(layer: number, color: string, hasGrid = false): Object3D {
@@ -494,7 +484,7 @@ export class BaseScene {
 	}
 
 	/** The line from the eye through a point of the screen, in blocks as on the plan. */
-	private rayOf({ x, y }: ScreenPoint): Ray {
+	rayOf({ x, y }: ScreenPoint): Ray {
 		const caster = new Raycaster();
 		caster.setFromCamera(new Vector2(x, y), this.camera);
 		const { origin, direction } = caster.ray;

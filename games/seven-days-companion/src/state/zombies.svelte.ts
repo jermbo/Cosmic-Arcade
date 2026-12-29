@@ -1,5 +1,5 @@
 // What the zombies do: the route, the places to fight from, "what if" changes, and horde damage.
-// Build shows the route too, when the player turns it on or draws a path.
+// Build shows the route too, when the player turns it on.
 import { airAt, copyGrid } from '../engine/grid.ts';
 import type { Grid } from '../engine/grid.ts';
 import { block } from '../engine/cell.ts';
@@ -10,7 +10,6 @@ import type { CombatSpot } from '../engine/save.ts';
 import type { SpotReport } from '../engine/spots.ts';
 import { ask } from '../worker/client.ts';
 import { store } from './designs.svelte.ts';
-import { pathing } from './pathing.svelte.ts';
 import { router } from './router.svelte.ts';
 import { settings } from './settings.svelte.ts';
 import { walker } from './walker.svelte.ts';
@@ -43,8 +42,6 @@ let horde = $state.raw<HordeReport | null>(null);
 /** How many hits of the horde run are shown. */
 let hitCount = $state(0);
 
-/** The base that the route is for: with the path that is not built yet, or as it is. */
-const routeGrid = $derived(router.screen === 'build' ? (pathing.preview ?? store.grid) : store.grid);
 const isRouteShown = $derived(router.screen === 'test' || (router.screen === 'build' && workspace.showsRoute));
 
 const changedGrid = $derived.by(() => {
@@ -76,7 +73,6 @@ export function watchZombies() {
 	});
 	$effect(() => {
 		void openId;
-		pathing.clear();
 		report = null;
 		isLooking = false;
 		showsShortcut = false;
@@ -85,7 +81,7 @@ export function watchZombies() {
 		if (!isRouteShown) return;
 		const { sides } = store.open;
 		const { stand } = store;
-		const grid = routeGrid;
+		const { grid } = store;
 		if (stand === null) {
 			report = null;
 			return;

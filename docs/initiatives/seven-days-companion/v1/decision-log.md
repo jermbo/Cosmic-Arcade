@@ -292,3 +292,48 @@ This page holds only what the owner decided. The open questions are in the [spec
 **Reason:** The owner asked for 15 more samples, to see ideas and to change them. The new shapes (D21) make forms that the first samples could not have.
 
 **Note:** The ideas are based on the rules of the planner. Nobody has tried these bases in the game.
+
+## D24. Build with parts and painted lines
+
+**Date:** 2026-12-28
+
+**Question:** How does the player build?
+
+**Options:** The eight block tools of version 0.3.0, or parts that make their own blocks: rooms, roofs, and ramps that follow a painted line.
+
+**Choice:** Parts and painted lines. Three tools: Select, Build and Erase. The eight old tools go away. The [controls page](controls.md) tells how it works.
+
+**Reason:** The owner tried three prototypes. The first one had better tools for blocks, the second one had parts, and the third one had painted lines. About the third one, the owner said: "This is going in the right direction. Lets lock it in and build."
+
+**Note:** The owner wants to play with it before saying if it is right.
+
+- **Path** is gone as a tool. A painted ramp does the same, and it now has bars or walls at its sides.
+- **Plates** is a part in the list.
+- **Digging** is a part too: a pit, with an arrow for its depth.
+
+## D25. Plots are 30% wider
+
+**Date:** 2026-12-28
+
+**Question:** How large can a plot be?
+
+**Choice:** 27, 41, 53 and 67 blocks, in place of 21, 31, 41 and 51. A saved base from before gets the larger plot by itself, and stays in the middle.
+
+**Reason:** The owner has ideas that do not fit: "I need more space to build." Each size is an odd number, so a plot has a middle block.
+
+## D26. White changes, green adds
+
+**Date:** 2026-12-28
+
+**Question:** How does the player know what a handle does?
+
+**Choice:** Two kinds, with another color, another form and another place.
+
+| Handle | Look | What it does |
+| ------ | ---- | ------------ |
+| Change | White and round, with arrows on it. It sits on a bend | Moves what is there. It never adds a piece |
+| Add | Green and square, with a plus. It floats in front of the end | Adds the next piece |
+
+A click on the ground adds a piece only while the player is adding. That starts with the first click of a new line, or with the plus. The bar says so, and "Done" stops it. After that, a click on the ground only lets go.
+
+**Reason:** In the prototype, both were white balls, and the larger one added. The owner: "It took me a minute to tell the difference and I kept building the ramp."

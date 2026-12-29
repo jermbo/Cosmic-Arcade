@@ -3,11 +3,17 @@
 // A mouse draws with a drag when the screen allows it. The wheel zooms, and the middle button moves the plan.
 import type { MapCamera, Place } from './map-camera.ts';
 
+/** The keys that are down while the mouse draws. */
+export interface Keys {
+	isShift: boolean;
+	isAlt: boolean;
+}
+
 export interface MapHandlers {
 	/** True when a drag of the mouse draws. */
 	canDraw: () => boolean;
-	press: (place: Place, isErasing: boolean) => void;
-	drag: (place: Place) => void;
+	press: (place: Place, isErasing: boolean, keys: Keys) => void;
+	drag: (place: Place, keys: Keys) => void;
 	release: () => void;
 	tap: (place: Place) => void;
 	hover: (place: Place | null) => void;
@@ -16,6 +22,7 @@ export interface MapHandlers {
 }
 
 const TAP_ROOM = 9;
+const keysOf = ({ shiftKey, altKey }: PointerEvent): Keys => ({ isShift: shiftKey, isAlt: altKey });
 
 export function listenToMap(canvas: HTMLCanvasElement, camera: MapCamera, handlers: MapHandlers): () => void {
 	const fingers = new Map<number, Place>();
@@ -43,7 +50,7 @@ export function listenToMap(canvas: HTMLCanvasElement, camera: MapCamera, handle
 		const place = camera.toPlan(point.x, point.y);
 		if (!place) return;
 		isDrawing = true;
-		handlers.press(place, event.button === 2);
+		handlers.press(place, event.button === 2, keysOf(event));
 	}
 
 	function move(event: PointerEvent) {
@@ -55,7 +62,7 @@ export function listenToMap(canvas: HTMLCanvasElement, camera: MapCamera, handle
 		}
 		if (isDrawing) {
 			const place = camera.toPlan(point.x, point.y);
-			if (place) handlers.drag(place);
+			if (place) handlers.drag(place, keysOf(event));
 			return;
 		}
 		if (fingers.size === 2) pinch(event.pointerId, before, point);

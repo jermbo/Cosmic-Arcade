@@ -5,8 +5,13 @@ import { DUG, EMPTY, isBlock, isThing } from './cell.ts';
 export const LAYERS = 40;
 /** The first layer above the ground. The layers under it start as earth. */
 export const GROUND = 8;
-export const PLOT_SIZES = [21, 31, 41, 51] as const;
-export type PlotSize = (typeof PLOT_SIZES)[number];
+export const PLOT_SIZES = [27, 41, 53, 67] as const;
+/** For an empty base. */
+export const START_SIZE = PLOT_SIZES[1];
+/** The sizes of before version 0.4.0. The samples and the ideas are still made on these, and get their extra room at the end. */
+export const OLD_PLOT_SIZES = [21, 31, 41, 51] as const;
+/** The plot of today for a plot of before: 30% wider. */
+export const roomierSize = (oldSize: number): number => PLOT_SIZES[OLD_PLOT_SIZES.findIndex((size) => size >= oldSize)] ?? PLOT_SIZES[3];
 
 export interface Grid {
 	size: number;
@@ -61,15 +66,21 @@ export function boundsOf(grid: Grid): Box | null {
 	return box.x1 < 0 ? null : box;
 }
 
+/** Where a cell goes when its plot gets another size. The middle stays the middle. Null when it falls off. */
+export function moveIndex(index: number, from: number, to: number): number | null {
+	const { x, y, z } = spotOf(from, index);
+	const shift = (to - from) >> 1;
+	return isInside(to, x + shift, y + shift) ? indexOf(to, x + shift, y + shift, z) : null;
+}
+
 /** Puts a grid in the middle of a plot of another size. `lost` counts what does not fit. */
 export function resizeGrid(grid: Grid, size: number): { grid: Grid; lost: number } {
 	const next = newGrid(size);
-	const shift = (size - grid.size) >> 1;
 	let lost = 0;
 	grid.cells.forEach((cell, index) => {
 		if (cell === EMPTY) return;
-		const { x, y, z } = spotOf(grid.size, index);
-		if (isInside(size, x + shift, y + shift)) next.cells[indexOf(size, x + shift, y + shift, z)] = cell;
+		const place = moveIndex(index, grid.size, size);
+		if (place !== null) next.cells[place] = cell;
 		else if (isThing(cell)) lost++;
 	});
 	return { grid: next, lost };

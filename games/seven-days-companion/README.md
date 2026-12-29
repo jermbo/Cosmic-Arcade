@@ -1,8 +1,8 @@
 # Seven Days Companion
 
-A base planner to use next to 7 Days to Die: draw a base in layers, see if it stands, see where zombies walk, then build it step by step. For a phone and a computer. Svelte 5, TypeScript, Three.js, plain CSS. No backend. It works offline after the first visit.
+A base planner to use next to 7 Days to Die: build a base in 3D from parts, see if it stands, see where zombies walk, then build it step by step. For a phone and a computer. Svelte 5, TypeScript, Three.js, plain CSS. No backend. It works offline after the first visit.
 
-The plan, the open questions and the decisions are in `docs/initiatives/seven-days-companion/v1/`.
+The plan, the controls, the open questions and the decisions are in `docs/initiatives/seven-days-companion/v1/`.
 
 ## Run it
 
@@ -21,21 +21,25 @@ Everything runs in Docker, from the root of the repo.
 | Folder | What is in it |
 | ------ | ------------- |
 | `src/config/blocks.ts` | All game numbers: materials, shapes, fittings, and what is not confirmed. Change them here. |
-| `src/engine/` | The rules: stability, supports, plates, cost, build guide, routes, paths, spots, horde, growth, samples, ideas, parts and the save. No screen code. |
+| `src/engine/` | The rules: stability, supports, plates, cost, build guide, routes, paths, spots, horde, growth, samples, ideas and the save. No screen code. |
+| `src/engine/build/` | How a part makes its blocks: boxes, painted lines, roofs, connections, pillars, and the change to the base. |
 | `src/worker/` | Runs the heavy parts of the engine, so the screen never freezes. |
-| `src/state/` | The saved bases, the brush, and the answers of the engine. |
+| `src/state/` | The saved bases, and the answers of the engine. |
+| `src/state/build/` | What the player builds now: the hand, the live part, its handles, the selection and the suggestions. |
 | `src/map/` | The 2D plan: colors, symbols, drawing, fingers and mouse. |
 | `src/scene/` | The 3D view: block shapes, ground, routes and the small pictures. |
-| `src/ui/` | The screens (`screens`), the bars (`shell`), the panels (`panels`) and shared parts (`parts`). |
+| `src/ui/` | The screens (`screens`), the bars (`shell`), the panels (`panels`), shared parts (`parts`), and all of Build (`build`). |
 | `references/` | The first prototype. |
 
 ## The grid
 
-A plot is 21, 31, 41 or 51 blocks wide and 40 layers high. The lowest 8 layers are under the ground. `y = 0` is the back and `z` goes up. Each cell is one 16-bit number, described in `src/engine/cell.ts`.
+A plot is 27, 41, 53 or 67 blocks wide and 40 layers high. The lowest 8 layers are under the ground. `y = 0` is the back and `z` goes up. Each cell is one 32-bit number, described in `src/engine/cell.ts`.
+
+The samples and the ideas are made on the smaller plots of before version 0.4.0, and get their extra room at the end. A saved base of before grows in the same way.
 
 ## The save
 
-localStorage has one key for the settings, `seven-days-companion`, and one for each horde day of each base. The days of one base share a `line` id. What does not fit the current shape is dropped, not changed.
+localStorage has one key for the settings, `seven-days-companion`, and one for each horde day of each base. The days of one base share a `line` id. Next to its blocks, a base keeps its parts, so a room or a ramp can still change after a reload. What does not fit the current shape is dropped, not changed.
 
 ## The samples
 

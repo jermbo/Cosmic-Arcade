@@ -1,8 +1,7 @@
 // Which screen and which sheet is open. Both are in the browser history, so the back button of a phone
 // closes a sheet or goes to the last screen, and does not leave the app.
-/** Test is a part of Build, so it has no tab. */
 export type Screen = 'build' | 'test' | 'construction' | 'bases';
-export type Sheet = 'brush' | 'check' | 'cost' | 'parts' | 'routes' | 'damage' | 'carry' | 'settings' | 'name' | 'idea' | 'days' | 'spots' | 'versions';
+export type Sheet = 'library' | 'check' | 'cost' | 'routes' | 'damage' | 'carry' | 'settings' | 'name' | 'idea' | 'days' | 'spots' | 'versions';
 
 const SCREENS: Screen[] = ['build', 'test', 'construction', 'bases'];
 

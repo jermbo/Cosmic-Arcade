@@ -22,6 +22,7 @@ import { castle } from './journeys/castle.ts';
 import { corkscrew } from './journeys/corkscrew.ts';
 import { rings } from './journeys/rings.ts';
 import { sinkhole } from './journeys/sinkhole.ts';
+import { moveIndex, resizeGrid, roomierSize } from './grid.ts';
 import { barWindow, COBBLESTONE, CONCRETE, LEGS, lowWall, platform, STEEL, WOOD } from './sample-kit.ts';
 import type { Sample, SampleDay } from './sample-kit.ts';
 import { Site } from './site.ts';
@@ -389,6 +390,7 @@ export function buildSample(id: string, data: GameData): SampleDay[] {
 	return sample.days.map(({ day, note, build, spots }) => {
 		build(site);
 		const grid = site.finishDay(data, spots.map(({ at }) => at));
-		return { day, note, grid, spots: spots.map(({ name, at }) => ({ name, index: site.at(at) })), sides: sample.sides ?? [2] };
+		const size = roomierSize(sample.size);
+		return { day, note, grid: resizeGrid(grid, size).grid, spots: spots.map(({ name, at }) => ({ name, index: moveIndex(site.at(at), sample.size, size)! })), sides: sample.sides ?? [2] };
 	});
 }

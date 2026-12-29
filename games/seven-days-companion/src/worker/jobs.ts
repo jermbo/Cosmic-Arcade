@@ -3,15 +3,14 @@ import type { GameData } from '../config/blocks.ts';
 import type { Stage } from '../engine/cell.ts';
 import { costOf } from '../engine/cost.ts';
 import type { Cost } from '../engine/cost.ts';
-import type { Grid, Spot } from '../engine/grid.ts';
+import type { Grid } from '../engine/grid.ts';
 import { planGuide } from '../engine/guide.ts';
 import type { Guide } from '../engine/guide.ts';
 import { runHorde } from '../engine/horde.ts';
 import type { HordeReport } from '../engine/horde.ts';
 import { makeIdea } from '../engine/ideas.ts';
 import type { Idea, IdeaOptions } from '../engine/ideas.ts';
-import { cellsOfWay, isProblem, planPath, putPath } from '../engine/path.ts';
-import type { PathStyle } from '../engine/path.ts';
+import { cellsOfWay } from '../engine/path.ts';
 import { addPillars } from '../engine/pillars.ts';
 import type { PillarResult } from '../engine/pillars.ts';
 import { findRoutes } from '../engine/routes.ts';
@@ -39,12 +38,6 @@ export const jobs = {
 	supports: (grid: Grid, stage: Stage, data: GameData): Support[] => findSupports(grid, stage, data),
 	/** `way` are the places that zombies walk now. No pillar goes there. */
 	pillars: (grid: Grid, material: number, stage: Stage, data: GameData, way: number[]): PillarResult => addPillars(grid, material, stage, data, cellsOfWay(grid.size, way)),
-	/** Builds a path, and the pillars that it needs. */
-	path(grid: Grid, points: Spot[], style: PathStyle, stage: Stage, data: GameData, way: number[]): PillarResult | null {
-		const plan = planPath(grid, points, style);
-		if (isProblem(plan)) return null;
-		return addPillars(putPath(grid, plan), style.material, stage, data, new Set([...plan.free, ...cellsOfWay(grid.size, way)]));
-	},
 	spots(grid: Grid, stage: Stage, data: GameData, spots: number[], sides: Side[]): (SpotReport | null)[] {
 		const supports = findSupports(grid, stage, data);
 		return spots.map((spot) => reportSpot(grid, stage, data, spot, sides, supports));

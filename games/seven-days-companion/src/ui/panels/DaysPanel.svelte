@@ -39,12 +39,10 @@
 	}
 
 	function open(design: Design) {
-		workspace.cancel();
 		store.show(design.id);
 	}
 
 	function plan() {
-		workspace.cancel();
 		store.addDay();
 		versions.compareWith(null);
 		workspace.showsGrowth = true;

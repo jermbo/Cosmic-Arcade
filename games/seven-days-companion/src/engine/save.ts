@@ -1,11 +1,14 @@
 // What is saved, and how a saved text is checked when it is read.
 import { DEFAULT_DATA, FITTINGS, SHAPES } from '../config/blocks.ts';
 import type { GameData, NumberKey } from '../config/blocks.ts';
+import { readParts, writeParts } from './build/save-parts.ts';
+import { noParts } from './build/world.ts';
+import type { PartMap } from './build/world.ts';
 import { isKnownCell } from './cell.ts';
 import { readCode, writeCode } from './code.ts';
 import type { Part } from './edit.ts';
-import { LAYERS, newGrid } from './grid.ts';
-import { MARK_COUNT } from './guide.ts';
+import { LAYERS, moveIndex, newGrid, PLOT_SIZES, resizeGrid, roomierSize, START_SIZE } from './grid.ts';
+import { cellOfMark, MARK_COUNT } from './guide.ts';
 import type { Grid } from './grid.ts';
 import type { Side } from './routes.ts';
 
@@ -34,6 +37,8 @@ export interface Design {
 	/** True when the build guide must not count on the base of the day before. */
 	startsEmpty: boolean;
 	grid: Grid;
+	/** The parts that made the blocks. A base from before version 0.4.0 has none. */
+	parts: PartMap;
 	spots: CombatSpot[];
 	/** The place in `spots` where the player stands, so the zombies come here. */
 	spotAt: number;
@@ -73,13 +78,13 @@ export const standOf = (design: Pick<Design, 'spots' | 'spotAt'>): number | null
 
 export const newSettings = (): Settings => ({ theme: 'system', data: structuredClone(DEFAULT_DATA), tripSize: 40, designIds: [], openId: null, parts: [] });
 
-export function newDesign(id: string, name: string, grid: Grid = newGrid(31)): Design {
-	return { id, line: id, day: 7, name, forkOf: null, note: '', startsEmpty: false, grid, spots: [], spotAt: 0, sides: [2], corner: 0, facing: 0, gathered: [0, 0, 0, 0], marks: new Set(), changedAt: 0 };
+export function newDesign(id: string, name: string, grid: Grid = newGrid(START_SIZE)): Design {
+	return { id, line: id, day: 7, name, forkOf: null, note: '', startsEmpty: false, grid, parts: noParts(grid), spots: [], spotAt: 0, sides: [2], corner: 0, facing: 0, gathered: [0, 0, 0, 0], marks: new Set(), changedAt: 0 };
 }
 
 export function writeDesign(design: Design): string {
-	const { grid, marks, ...plain } = design;
-	return JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...plain, code: writeCode(grid), marks: [...marks] });
+	const { grid, parts, marks, ...plain } = design;
+	return JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...plain, code: writeCode(grid), parts: writeParts(parts), marks: [...marks] });
 }
 
 type Loose = Record<string, unknown>;
@@ -103,13 +108,18 @@ const cleanName = (value: unknown, other: string): string => (typeof value === '
 export function readDesign(text: string | null): Design | null {
 	const saved = parse(text);
 	if (!saved || typeof saved.id !== 'string' || typeof saved.code !== 'string') return null;
-	const grid = readCode(saved.code);
-	if (!grid) return null;
+	const savedGrid = readCode(saved.code);
+	if (!savedGrid) return null;
+	const isOld = saved.code.startsWith('1.');
+	const grid = isOld ? resizeGrid(savedGrid, roomierSize(savedGrid.size)).grid : savedGrid;
+	const place = (index: number): number => (isOld ? moveIndex(index, savedGrid.size, grid.size)! : index);
 	const start = newDesign(saved.id, cleanName(saved.name, 'Untitled base'), grid);
 	const sides = listOf(saved.sides).filter((side): side is Side => isWhole(side, 4));
-	const spots = readSpots(saved, grid.cells.length);
+	const spots = readSpots(saved, savedGrid.cells.length).map((spot) => ({ ...spot, index: place(spot.index) }));
+	const marks = listOf(saved.marks).filter((mark): mark is number => isWhole(mark, MARK_COUNT) && cellOfMark(mark) < savedGrid.cells.length);
 	return {
 		...start,
+		parts: readParts(saved.parts, grid),
 		line: typeof saved.line === 'string' ? saved.line : start.line,
 		day: Math.max(1, wholeOr(saved.day, MAX_DAY + 1, start.day)),
 		forkOf: typeof saved.forkOf === 'string' ? saved.forkOf : null,
@@ -121,7 +131,7 @@ export function readDesign(text: string | null): Design | null {
 		corner: wholeOr(saved.corner, 4, 0),
 		facing: wholeOr(saved.facing, 4, 0),
 		gathered: start.gathered.map((_, material) => wholeOr(listOf(saved.gathered)[material], 1e9, 0)),
-		marks: new Set(listOf(saved.marks).filter((mark): mark is number => isWhole(mark, MARK_COUNT))),
+		marks: new Set(marks.map((mark) => mark - cellOfMark(mark) + place(cellOfMark(mark)))),
 		changedAt: wholeOr(saved.changedAt, Number.MAX_SAFE_INTEGER, 0),
 	};
 }
@@ -170,7 +180,7 @@ function readData(value: unknown): GameData {
 	return data;
 }
 
-const MAX_PART_SIZE = 51;
+const MAX_PART_SIZE = PLOT_SIZES[3];
 
 function isPart(value: unknown): value is Part {
 	const part = value as Part | null;
