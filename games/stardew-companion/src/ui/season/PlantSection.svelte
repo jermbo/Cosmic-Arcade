@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { DAYS_IN_SEASON, plantsIn } from '../../core/seasons.ts';
 	import type { Plant } from '../../core/seasons.ts';
+	import type { Item } from '../../core/types.ts';
 	import { store } from '../../state/save.svelte.ts';
 	import Fold from '../parts/Fold.svelte';
 	import ItemRow from '../parts/ItemRow.svelte';
 	import RowList from '../parts/RowList.svelte';
+	import { growthText } from '../growth-text.ts';
 	import WildFood from './WildFood.svelte';
 
 	const season = $derived(store.season);
@@ -16,8 +18,7 @@
 		return `Plant by day ${lastDay}`;
 	}
 
-	/** The wiki has some words here that are not a number, such as "Varies". */
-	const growthOf = ({ item, days }: Plant) => (days === null ? 'Growing time varies' : `${item.growth!.toLowerCase()} to grow`);
+	const growthOf = ({ growth }: Item) => (growth?.days ? `${growthText(growth)} to grow` : 'Growing time varies');
 </script>
 
 <Fold id="seeds" title="Seeds to plant" count={crops.length}>
@@ -27,7 +28,7 @@
 			<ItemRow item={plant.item} detail={plant.item.source ?? undefined}>
 				<span class="wrap tags">
 					<span class={['tag', typeof plant.lastDay === 'number' && plant.lastDay < DAYS_IN_SEASON && 'tag--need', plant.lastDay === null && 'tag--special']}>{limitOf(plant)}</span>
-					<span class="tag">{growthOf(plant)}</span>
+					<span class="tag">{growthOf(plant.item)}</span>
 				</span>
 			</ItemRow>
 		{/snippet}
@@ -40,7 +41,7 @@
 	<Fold id="trees" title="Trees with fruit in {season}" count={trees.length}>
 		<RowList entries={trees} key={(item) => item.id}>
 			{#snippet row(item)}
-				<ItemRow {item} detail={item.source ?? undefined}><span class="wrap tags"><span class="tag">{item.growth} to grow</span></span></ItemRow>
+				<ItemRow {item} detail={item.source ?? undefined}><span class="wrap tags"><span class="tag">{growthOf(item)}</span></span></ItemRow>
 			{/snippet}
 		</RowList>
 	</Fold>

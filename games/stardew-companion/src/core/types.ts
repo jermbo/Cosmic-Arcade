@@ -12,6 +12,12 @@ export type Quality = 'silver' | 'gold' | 'iridium';
 
 export type ItemCount = { item: ItemId; count: number };
 
+/** How long a plant grows. `days` is null when it varies. */
+export type Growth = { days: number | null; irrigatedDays?: number };
+
+/** What one plant gives. `max` is there when the number varies, and `extraChance` (0 to 1) is the chance of one more, again and again. A plant with no `regrowDays` gives one harvest. */
+export type Harvest = { min: number; max?: number; extraChance?: number; regrowDays?: number };
+
 export type Item = {
 	id: ItemId;
 	name: string;
@@ -36,8 +42,10 @@ export type Item = {
 	/** How you learn the recipe. */
 	recipe?: string;
 	/** For the calculators to come: the crop, its seed, and the machine. */
-	growth?: string;
+	growth?: Growth;
 	seed?: ItemId;
+	harvest?: Harvest;
+	/** What a shop asks for this seed, in gold. Without it, no shop has a fixed price in gold. */
 	seedPrice?: number;
 	machine?: ItemId;
 	machineTime?: string;

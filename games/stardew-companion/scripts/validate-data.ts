@@ -1,7 +1,7 @@
 // Checks the game data in src/data. Run: npm run validate -w stardew-companion
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Bundle, BundleData, Festival, Item, ItemId, JojaData, UniversalGifts, Villager } from '../src/core/types.ts';
+import type { Bundle, BundleData, Festival, Harvest, Item, ItemId, JojaData, UniversalGifts, Villager } from '../src/core/types.ts';
 import { SEASONS } from '../src/core/types.ts';
 
 const GIFTABLE_VILLAGERS = 34;
@@ -41,6 +41,11 @@ checkRemixedSlots();
 
 for (const item of items) {
 	checkItems(`the recipe of ${item.name}`, (item.ingredients ?? []).map((ingredient) => ingredient.item));
+	if (item.seed) checkItems(`the seed of ${item.name}`, [item.seed]);
+	check(!item.growth || item.growth.days === null || item.growth.days > 0, `${item.name} has a growing time that is not a number of days.`);
+	check(!item.seed === !item.harvest, `${item.name} needs both a seed and a harvest, or neither.`);
+	if (item.harvest) checkHarvest(item.name, item.harvest);
+	check(item.kind !== 'Crafted' || !item.seasons, `${item.name} is made by hand, so it has no season.`);
 	check(!item.seasons || item.seasons.every((season) => SEASONS.includes(season)), `${item.name} has a season that does not exist.`);
 }
 for (const festival of festivals) {
@@ -90,4 +95,9 @@ function checkRemixedSlots() {
 	const total = bundles.remixed.slots.reduce((sum, slot) => sum + slot.count, 0);
 	check(total === BUNDLES, `A remixed farm gets ${BUNDLES} bundles, but the places give ${total}.`);
 	for (const bundle of bundles.remixed.bundles) check(inSlots.includes(bundle.id), `The remixed ${bundle.name} bundle has no place in a room.`);
+}
+
+function checkHarvest(name: string, { min, max = min, extraChance = 0, regrowDays = 1 }: Harvest) {
+	const isPlausible = min >= 1 && max >= min && extraChance >= 0 && extraChance < 1 && regrowDays >= 1;
+	check(isPlausible, `${name} has a harvest that cannot be right.`);
 }

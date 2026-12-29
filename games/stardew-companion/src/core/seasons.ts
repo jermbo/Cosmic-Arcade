@@ -77,7 +77,7 @@ export function plantsIn(season: Season): { crops: Plant[]; trees: Item[] } {
 }
 
 function plantingTime(item: Item, season: Season): Omit<Plant, 'item'> {
-	const days = Number(item.growth?.match(/^\d+/)?.[0]) || null;
+	const days = item.growth?.days ?? null;
 	if (days === null) return { days, lastDay: 'any' };
 	const last = seasonsLeft(item, season) * DAYS_IN_SEASON - days;
 	return { days, lastDay: last < 1 ? null : last >= DAYS_IN_SEASON ? 'any' : last };

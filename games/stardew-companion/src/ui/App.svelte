@@ -7,23 +7,13 @@
 	import { view } from '../state/view.svelte.ts';
 	import { setInstrument, setMood } from '../sound/player.ts';
 	import SearchField from './parts/SearchField.svelte';
-	import BundlesScreen from './screens/BundlesScreen.svelte';
-	import CalendarScreen from './screens/CalendarScreen.svelte';
-	import FarmEditScreen from './screens/FarmEditScreen.svelte';
-	import FarmNewScreen from './screens/FarmNewScreen.svelte';
-	import FarmsScreen from './screens/FarmsScreen.svelte';
-	import ItemScreen from './screens/ItemScreen.svelte';
-	import RemixScreen from './screens/RemixScreen.svelte';
-	import SearchScreen from './screens/SearchScreen.svelte';
-	import SettingsScreen from './screens/SettingsScreen.svelte';
-	import VillagerScreen from './screens/VillagerScreen.svelte';
-	import VillagersScreen from './screens/VillagersScreen.svelte';
+	import { screenFor } from './screens.ts';
 	import Notices from './shell/Notices.svelte';
 	import TabBar from './shell/TabBar.svelte';
 	import TopBar from './shell/TopBar.svelte';
 
 	const route = $derived(router.route);
-	const farm = $derived(route.id ? store.getFarm(route.id) : null);
+	const open = $derived(screenFor(route));
 	let page = $state<HTMLElement | null>(null);
 
 	$effect(applyTheme);
@@ -49,29 +39,7 @@
 			<div class="app__page">
 				<Notices />
 				{#key `${route.screen}/${route.id}`}
-					{#if route.screen === 'item' && route.id}
-						<ItemScreen id={route.id} />
-					{:else if route.screen === 'villager' && route.id}
-						<VillagerScreen id={route.id} />
-					{:else if route.screen === 'calendar'}
-						<CalendarScreen />
-					{:else if route.screen === 'villagers'}
-						<VillagersScreen />
-					{:else if route.screen === 'bundles'}
-						<BundlesScreen openId={route.id} />
-					{:else if route.screen === 'farms'}
-						<FarmsScreen />
-					{:else if route.screen === 'farm-new'}
-						<FarmNewScreen />
-					{:else if route.screen === 'farm-edit' && farm}
-						<FarmEditScreen {farm} />
-					{:else if route.screen === 'farm-setup' && farm}
-						<RemixScreen {farm} />
-					{:else if route.screen === 'settings'}
-						<SettingsScreen />
-					{:else}
-						<SearchScreen />
-					{/if}
+					<open.Part {...open.props} />
 				{/key}
 			</div>
 		</main>

@@ -78,7 +78,9 @@ export const store = {
 	setTheme: (theme: Theme) => change({ settings: { ...save.settings, theme } }),
 
 	exportText: (): string => JSON.stringify(save, null, '\t'),
+	/** A backup also ends a damaged save, or the added farms would never be kept. */
 	addFrom(added: Save) {
+		damaged = null;
 		change(mergeFarms(save, added));
 		keepStorage();
 	},

@@ -1,5 +1,6 @@
 // Small things in the air: petals, warm dust, leaves and snow with a new season, fireflies at night, and paper when a bundle is done.
 // Here each piece gets its own size, speed and place. particles.css moves them, so the phone keeps them smooth while the page is busy.
+import { batterySaver } from '@arcade/app-life';
 import type { Season } from '../core/types.ts';
 import { wantsLessMotion } from './less-motion.ts';
 import { sky } from './sky.ts';
@@ -41,8 +42,9 @@ function release(className: string, pieces: Record<string, string | number>[], l
 
 let current: HTMLElement | null = null;
 
+/** Decoration only, so Battery saver leaves it out. */
 export function weather(kind: Weather) {
-	if (wantsLessMotion() || document.hidden) return;
+	if (batterySaver() || wantsLessMotion() || document.hidden) return;
 	const { count, size, time, beat, sway, colors } = WEATHER[kind];
 	current?.classList.add('air--gone');
 	const pieces = Array.from({ length: count }, (_, at) => {

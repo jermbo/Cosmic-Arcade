@@ -10,7 +10,7 @@ Everything runs in Docker, from the root of the repo.
 | ---------- | --- |
 | Start it at `http://localhost:4000` | `GAME=stardew-companion docker compose up --build -d` |
 | Check the game data | `docker compose exec -T arcade npm run validate -w stardew-companion` |
-| Test the rules | `docker compose exec -T arcade npm test -w stardew-companion` |
+| Test the rules, the save and the screens | `docker compose exec -T arcade npm test -w stardew-companion` |
 | Check the types | `docker compose exec -T arcade npm run check -w stardew-companion` |
 
 `npm run build` runs all of these checks first, so bad data stops the build.
@@ -29,6 +29,10 @@ Everything runs in Docker, from the root of the repo.
 | `src/motion/` | The moves between screens (View Transitions API), the check-offs and the weather. |
 | `scripts/` | The data scripts, the checks and the icon maker. |
 
+## Add a screen
+
+Add one line to `src/ui/screens.ts`: the name in the address, the screen, and what it needs (nothing, an ID or a farm). Then add it to the list in `scripts/test-screens.ts`, which draws every screen with no browser. A tab goes in `TABS` in `src/state/route.svelte.ts` and gets its icon in `src/ui/shell/TabBar.svelte`.
+
 ## Update the game data
 
 The data comes from the [Stardew Valley Wiki](https://stardewvalleywiki.com). The script reads all the pages it needs through the wiki's API, slowly, and takes about two minutes.
@@ -38,6 +42,8 @@ The data comes from the [Stardew Valley Wiki](https://stardewvalleywiki.com). Th
 3. `docker compose cp arcade:/arcade/games/stardew-companion/DATA_GAPS.md games/stardew-companion/DATA_GAPS.md`
 4. Read `DATA_GAPS.md`. It lists what the wiki does not say. Those values are `null`; nothing is guessed.
 5. Look at the changes with `git diff` before you commit.
+
+The numbers of a crop (growing time, harvest, seed price) are read in `scripts/wiki/crops.ts`.
 
 ## The save
 

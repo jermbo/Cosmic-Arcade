@@ -1,10 +1,9 @@
 <script lang="ts">
 	import type { IconName } from '../../art/icons.ts';
-	import { link, router } from '../../state/route.svelte.ts';
+	import { link, router, TABS } from '../../state/route.svelte.ts';
 	import type { Tab } from '../../state/route.svelte.ts';
 	import { store } from '../../state/save.svelte.ts';
 	import { view } from '../../state/view.svelte.ts';
-	import { TABS } from '../../state/route.svelte.ts';
 	import { cue } from '../../sound/cues.ts';
 	import PixelIcon from '../parts/PixelIcon.svelte';
 
@@ -26,7 +25,7 @@
 </script>
 
 <nav class="tab-bar" aria-label="Main" data-sound="none">
-	<div class="tab-bar__keys" style:--place={TABS.indexOf(router.tab)}>
+	<div class="tab-bar__keys" style:--count={TABS.length} style:--place={TABS.indexOf(router.tab)}>
 	<span class="tab-bar__page" aria-hidden="true"></span>
 	{#each tabs as { tab, icon, label } (tab)}
 		<a class="tab-bar__tab tab-bar__tab--{tab}" href={link(tab)} aria-current={router.tab === tab ? 'page' : undefined} onclick={() => press(tab)}>
@@ -51,7 +50,7 @@
 	.tab-bar__keys {
 		position: relative;
 		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
+		grid-template-columns: repeat(var(--count), minmax(0, 1fr));
 		width: min(100%, 44rem);
 	}
 
@@ -80,7 +79,7 @@
 	.tab-bar__page {
 		position: absolute;
 		inset: 0 auto 0 0;
-		width: 25%;
+		width: calc(100% / var(--count));
 		transform: translateX(calc(var(--place) * 100%));
 		background: var(--panel);
 		box-shadow:

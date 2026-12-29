@@ -5,18 +5,20 @@ import type { Origin } from '../motion/origin.ts';
 import { move } from '../motion/transitions.ts';
 import type { Move } from '../motion/transitions.ts';
 import { playPage } from '../sound/page-cue.ts';
+import { link, readAddress } from './address.ts';
+import type { Route } from './address.ts';
+
+export { link };
 
 export const TABS = ['search', 'calendar', 'villagers', 'bundles'] as const;
 export type Tab = (typeof TABS)[number];
-export type Route = { screen: string; id: string | null };
 
-const first = parse();
+const first = readAddress(location.hash);
 let route = $state<Route>(first);
 let lastTab = $state<Tab>(isTab(first.screen) ? first.screen : 'search');
 
 /** The place of this screen in the history of the app. Each one keeps its scroll position. */
 let place: number = history.state?.place ?? 0;
-let newest = place;
 const scrolls = new Map<number, number>();
 /** The row that each place was opened from, so that it can become that row again. */
 const origins = new Map<number, Origin>();
@@ -36,8 +38,7 @@ window.addEventListener('hashchange', () => {
 	scrolls.set(place, (part ?? page)?.scrollTop ?? 0);
 	const known: number | undefined = history.state?.place;
 	if (known === undefined) {
-		newest = place + 1;
-		place = newest;
+		place += 1;
 		scrolls.delete(place);
 		origins.delete(place);
 		if (tapped) origins.set(place, originOf(tapped));
@@ -45,7 +46,7 @@ window.addEventListener('hashchange', () => {
 	} else {
 		place = known;
 	}
-	const next = parse();
+	const next = readAddress(location.hash);
 	const origin = origins.get(from.place);
 	const kind = moveBetween(from.route, next, place < from.place, Boolean(tapped?.closest('.tab-bar')));
 	// A screen that opens at one part of itself, such as a bundle, sets its own scroll.
@@ -87,11 +88,6 @@ function moveBetween(from: Route, to: Route, isBack: boolean, isTabTap: boolean)
 	return isBack ? 'back' : 'open';
 }
 
-function parse(): Route {
-	const [screen = '', id = null] = location.hash.replace(/^#\/?/, '').split('/');
-	return { screen: screen || 'search', id: id && decodeURIComponent(id) };
-}
-
 function isTab(screen: string): screen is Tab {
 	return (TABS as readonly string[]).includes(screen);
 }
@@ -122,10 +118,6 @@ export const router = {
 	/** Opens a screen in place of this one, so that back does not return to a form. */
 	swap(screen: string, id?: string) {
 		history.replaceState({ place }, '', link(screen, id));
-		show(parse(), { kind: 'open', top: 0 });
+		show(readAddress(location.hash), { kind: 'open', top: 0 });
 	},
 };
-
-export function link(screen: string, id?: string): string {
-	return `#/${screen}${id ? `/${encodeURIComponent(id)}` : ''}`;
-}

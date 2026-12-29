@@ -1,6 +1,7 @@
 // Turns each item page of the wiki into an Item.
 import type { Item, ItemCount, Season } from '../../src/core/types.ts';
 import { SEASONS } from '../../src/core/types.ts';
+import { cropNotes, readGrowth, readHarvest, readSeedPrice, seedOf } from './crops.ts';
 import type { Gaps } from './gaps.ts';
 import { addCommas, balanced, capital, findTables, findTemplates, plain, readInfobox, readTable, slug, toNumber } from './wikitext.ts';
 import type { Fields } from './wikitext.ts';
@@ -74,6 +75,7 @@ export function readItems(pages: Pages, gaps: Gaps): Item[] {
 		const kind = box && itemKind(box.type, page);
 		if (!box || !kind) continue;
 		const item = readItem(title, kind, box.fields);
+		if (item.seed) item.harvest = readHarvest(page, cropNotes(pages.Crops, title));
 		item.source ??= kind === 'Dish' ? 'Cooking' : readSourceSentence(page);
 		add(item);
 		for (const name of SAME_PAGE[title] ?? []) add({ ...item, id: slug(name), name, page: title });
@@ -113,12 +115,16 @@ function readItem(title: string, kind: string, fields: Fields): Item {
 	const isHat = kind === 'Hat';
 	const sellPrice = isHat ? null : readPrice(priceText);
 	const sellNote = sellPrice === null && !isHat ? plain(priceText) : null;
-	const season = readSeasons(fields.season);
+	// The season of a thing that you make, such as a Scarecrow, only says when it is useful. You can make it all year.
+	const season = kind === 'Crafted' ? { seasons: null } : readSeasons(fields.season);
+	const id = slug(name);
+	const source = readSource(kind, fields);
+	const seed = seedOf(id, fields.seed ? itemCounts(fields.seed)[0]?.item : undefined);
 	return dropEmpty({
-		id: slug(name),
+		id,
 		name,
 		kind,
-		source: readSource(kind, fields),
+		source,
 		seasons: season.seasons,
 		seasonNote: season.note,
 		sellPrice,
@@ -126,9 +132,9 @@ function readItem(title: string, kind: string, fields: Fields): Item {
 		catch: kind === 'Fish' ? { place: plain(fields.location), time: plain(fields.time), weather: plain(fields.weather) } : undefined,
 		...readIngredients(fields.ingredients),
 		recipe: plain(fields.recipe) ?? undefined,
-		growth: plain(fields.growth) ?? undefined,
-		seed: fields.seed ? itemCounts(fields.seed)[0]?.item : undefined,
-		seedPrice: kind === 'Seed' ? (readPrice(fields.gPrice) ?? readPrice(fields.oPrice) ?? undefined) : undefined,
+		growth: readGrowth(plain(fields.growth), seed),
+		seed,
+		seedPrice: kind === 'Seed' ? readSeedPrice(source) : undefined,
 		machine: fields.craftingstation ? itemCounts(fields.craftingstation)[0]?.item : undefined,
 		machineTime: plain(fields.crafttime) ?? undefined,
 		page: title === name ? undefined : title,

@@ -6,6 +6,7 @@ import itemJson from '../data/items.json' with { type: 'json' };
 import jojaJson from '../data/joja.json' with { type: 'json' };
 import universalJson from '../data/universal-gifts.json' with { type: 'json' };
 import villagerJson from '../data/villagers.json' with { type: 'json' };
+import { push } from './groups.ts';
 import type { BundleData, Festival, Item, ItemId, JojaData, Season, UniversalGifts, Villager, VillagerId } from './types.ts';
 
 export const DATA_READ_ON = about.readOn;
@@ -78,10 +79,4 @@ function groupVillagers(idsOf: (villager: Villager) => ItemId[]): Map<ItemId, Vi
 	const groups = new Map<VillagerId, Villager[]>();
 	for (const villager of villagers) for (const id of idsOf(villager)) push(groups, id, villager);
 	return groups;
-}
-
-function push<Key, Value>(groups: Map<Key, Value[]>, key: Key, value: Value) {
-	const group = groups.get(key);
-	if (group) group.push(value);
-	else groups.set(key, [value]);
 }

@@ -1,8 +1,7 @@
 // Finds items, villagers and bundles by name. Small typing mistakes are fine.
-import { fansOf, items, villagers } from './data.ts';
+import { bundleData, fansOf, items, villagers } from './data.ts';
 import { farmBundles, needsFor } from './farm.ts';
 import type { Farm } from './farm.ts';
-import { bundleData } from './data.ts';
 import type { Bundle, Item, Villager } from './types.ts';
 
 export type Result = { type: 'item'; item: Item } | { type: 'villager'; villager: Villager } | { type: 'bundle'; bundle: Bundle };
@@ -11,7 +10,8 @@ const MAX_RESULTS = 40;
 /** A typing mistake is allowed from this many letters. */
 const FUZZY_FROM = 4;
 
-type Entry = { name: string; words: string[]; result: Result };
+/** `weight` puts useful results first. Lower is better. */
+type Entry = { name: string; words: string[]; weight: number; result: Result };
 
 const itemEntries = items.map((item) => entry(item.name, { type: 'item', item }));
 const villagerEntries = villagers.map((villager) => entry(villager.name, { type: 'villager', villager }));
@@ -39,7 +39,7 @@ export function simplify(text: string): string {
 
 function entry(name: string, result: Result): Entry {
 	const simple = simplify(name);
-	return { name: simple, words: simple.split(' '), result };
+	return { name: simple, words: simple.split(' '), weight: weightOf(result), result };
 }
 
 /** Lower is better. null: no match. */
@@ -47,7 +47,7 @@ function rank(entries: Entry[], score: (candidate: Entry) => number | null): Res
 	return entries
 		.flatMap((candidate) => {
 			const points = score(candidate);
-			return points === null ? [] : [{ candidate, points: points + weight(candidate.result) }];
+			return points === null ? [] : [{ candidate, points: points + candidate.weight }];
 		})
 		.sort((a, b) => a.points - b.points || a.candidate.name.length - b.candidate.name.length || a.candidate.name.localeCompare(b.candidate.name))
 		.slice(0, MAX_RESULTS)
@@ -71,7 +71,7 @@ function scoreFuzzy({ name, words }: Entry, wanted: string): number | null {
 }
 
 /** Items that answer a question come first. A chair that nobody asks about comes last. */
-function weight(result: Result): number {
+function weightOf(result: Result): number {
 	if (result.type !== 'item') return -2;
 	const fans = fansOf(result.item.id);
 	const isUseful = fans.universal || fans.loves.length > 0 || needsFor(null, result.item.id).length > 0;

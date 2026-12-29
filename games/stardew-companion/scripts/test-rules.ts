@@ -12,8 +12,10 @@ import { mergeFarms, newSave, readSave, SCHEMA_VERSION } from '../src/core/save.
 import { search } from '../src/core/search.ts';
 import { SEASON_NOTES } from '../src/core/season-notes.ts';
 import { fishIn, giftsIn, isRodFish, leavingAfter, plantsIn, skyFor, specialIn, wantedIn, wildIn, yearOf } from '../src/core/seasons.ts';
+import { link, readAddress } from '../src/state/address.ts';
 import { SEASONS } from '../src/core/types.ts';
 import type { Item } from '../src/core/types.ts';
+import { cropNotes, readGrowth, readHarvest, readSeedPrice, seedOf } from './wiki/crops.ts';
 
 const standard = (id: string) => bundleData.standard.find((bundle) => bundle.id === id)!;
 const remixed = (id: string) => bundleData.remixed.bundles.find((bundle) => bundle.id === id)!;
@@ -107,6 +109,24 @@ test('picked items hide the others, and a choice keeps one item', () => {
 	assert.deepEqual(farm.remix.items[bundle.id], ['beet']);
 	for (const key of ['amaranth', 'starfruit', 'cactus-fruit', 'blueberry', 'iridium-bar']) farm = toggleRemixItem(farm, bundle, key);
 	assert.equal(farmTasks(farm, bundle).length, 6);
+});
+
+test('only the items that a remixed farm shows count', () => {
+	const bundle = remixed('remix-dye-bundle');
+	const swap = (farm: Farm, key: string) => toggleRemixItem(farm, bundle, key);
+	let farm = toggleTask(newFarm('Test', 'community', 'remixed'), bundle.id, 'red-mushroom');
+	assert.equal(bundleProgress(farm, bundle).done, 1);
+	farm = ['beet', 'amaranth', 'starfruit', 'cactus-fruit', 'blueberry', 'iridium-bar'].reduce(swap, farm);
+	assert.equal(bundleProgress(farm, bundle).done, 0, 'Beet took the place of Red Mushroom');
+	assert.equal(bundleProgress(swap(farm, 'red-mushroom'), bundle).done, 1, 'the check is there again after a swap back');
+});
+
+test('a farm that changes gets new needs, and the old farm keeps its own', () => {
+	const before = newFarm('Test', 'community', 'standard');
+	const yamOf = (farm: Farm) => needsFor(farm, 'yam').find((need) => need.bundle.id === 'fall-crops-bundle')!;
+	assert.equal(yamOf(before).isDone, false);
+	assert.equal(yamOf(toggleTask(before, 'fall-crops-bundle', 'yam')).isDone, true);
+	assert.equal(yamOf(before).isDone, false);
 });
 
 test('a Joja farm needs no bundles and counts the gold that is left', () => {
@@ -260,4 +280,49 @@ test('a birthday shows the loved gifts that you can get now', () => {
 	const abigail = giftsIn('fall').find(({ villager }) => villager.id === 'abigail')!;
 	assert.ok(idsOf(abigail.now).includes('pumpkin') && !idsOf(abigail.now).includes('pufferfish'));
 	assert.ok(idsOf(abigail.anytime).includes('amethyst'));
+});
+
+test('an address survives the way there and back, and a broken one does not stop the app', () => {
+	assert.deepEqual(readAddress(link('item', 'parsnip')), { screen: 'item', id: 'parsnip' });
+	assert.deepEqual(readAddress(link('farm-edit', 'a/b %')), { screen: 'farm-edit', id: 'a/b %' });
+	assert.deepEqual(readAddress(''), { screen: 'search', id: null });
+	assert.deepEqual(readAddress('#/item/%'), { screen: 'item', id: null });
+});
+
+test('the growing time of a crop is read as numbers', () => {
+	assert.deepEqual(readGrowth('10 Days', undefined), { days: 10 });
+	assert.deepEqual(readGrowth('8 days (6 when irrigated)', 'rice-shoot'), { days: 8, irrigatedDays: 6 });
+	assert.deepEqual(readGrowth('7 days (Summer Seeds), 10 days (Grape Starter)', 'grape-starter'), { days: 10 });
+	assert.deepEqual(readGrowth('Variable', undefined), { days: null });
+	assert.equal(readGrowth(null, undefined), undefined);
+	assert.equal(seedOf('grape', 'summer-seeds'), 'grape-starter');
+});
+
+test('the price of a seed is what a shop asks in gold', () => {
+	assert.equal(readSeedPrice("Pierre's General Store (20g) • JojaMart (25g)"), 20);
+	assert.equal(readSeedPrice("Pierre's General Store: 100g (Year 2+) • Traveling Cart"), 100);
+	assert.equal(readSeedPrice("Pierre's General Store (4,000g)"), 4000);
+	assert.equal(readSeedPrice('Island Trader (Magma Cap ×1)'), undefined);
+	assert.equal(item('strawberry-seeds').seedPrice, 100);
+});
+
+test('the harvest of a crop is read from the words of the wiki', () => {
+	assert.deepEqual(readHarvest('', ''), { min: 1 });
+	assert.deepEqual(readHarvest('|Regrowth: 4 Days', 'Each plant produces 3 blueberries at harvest, with a 2% chance for more blueberries.'), { min: 3, extraChance: 0.02, regrowDays: 4 });
+	assert.deepEqual(readHarvest('', 'Produces 4-7 [[Fiber]] when harvested, with a 1% chance for even more Fiber.'), { min: 4, max: 7, extraChance: 0.01 });
+	assert.deepEqual(readHarvest('', 'Yields at least 1 Potato at harvest, with a chance to produce, on average, 0.25 extra potatoes.'), { min: 1, extraChance: 0.2 });
+	assert.deepEqual(readHarvest('When harvested, each has a 50/50 chance of giving either one or two Unmilled Rice, plus an additional 10% chance of one or more extra rice.', ''), { min: 1, max: 2, extraChance: 0.1 });
+	assert.deepEqual(readHarvest('', 'Harvesting a sunflower will also produce 0-2 Sunflower Seeds.'), { min: 1 }, 'the seeds are not the crop');
+	assert.equal(cropNotes('===[[File:Corn.png]] [[Corn]]===\nTall.\n{|table|}\n===[[File:Hops.png]] [[Hops]]===\nClimbs.\n{|', 'Hops').trim(), 'Climbs.');
+});
+
+test('the crops in the data have their harvest', () => {
+	assert.deepEqual(item('coffee-bean').harvest, { min: 4, extraChance: 0.02, regrowDays: 2 });
+	assert.deepEqual(item('parsnip').harvest, { min: 1 });
+	assert.equal(items.filter((one) => one.harvest?.regrowDays).length, 17);
+});
+
+test('a thing that you make by hand has no season', () => {
+	assert.equal(item('scarecrow').seasons, null);
+	assert.ok(isInSeason(item('lightning-rod'), 'winter'));
 });

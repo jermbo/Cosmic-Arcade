@@ -18,6 +18,7 @@
 	import VillagerChip from '../parts/VillagerChip.svelte';
 	import YearStrip from '../season/YearStrip.svelte';
 	import { checkTask } from '../check-off.ts';
+	import { growthText } from '../growth-text.ts';
 	import { taskAmount } from '../task-text.ts';
 
 	let { id }: { id: string } = $props();
@@ -40,7 +41,7 @@
 			['Place', shown.catch?.place],
 			['Time', shown.catch?.time],
 			['Weather', shown.catch?.weather],
-			['Grows in', shown.growth],
+			['Grows in', shown.growth && growthText(shown.growth)],
 			['Made in', shown.machine && itemById.get(shown.machine)?.name],
 			['Takes', shown.machineTime],
 			['Recipe from', shown.recipe],

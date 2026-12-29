@@ -1,6 +1,6 @@
 # Data gaps
 
-What the Stardew Valley Wiki did not say when the pages were read on 2026-12-25. The app shows these as unknown. `scripts/wiki/build-data.ts` writes this file, so do not edit it by hand.
+What the Stardew Valley Wiki did not say when the pages were read on 2026-12-28. The app shows these as unknown. `scripts/wiki/build-data.ts` writes this file, so do not edit it by hand.
 
 ## Items with no source (3)
 
