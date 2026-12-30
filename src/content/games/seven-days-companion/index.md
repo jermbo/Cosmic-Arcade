@@ -26,7 +26,7 @@ My bases stand high up, with a drop of 14 blocks or more under the path. What ha
 - **Furnish:** windows, torches, beds, workbenches and more. They stay with their room when you move it.
 - **Checklist:** what your base still needs before horde night, and a button to fix it.
 - **Free move:** drag to go anywhere, turn around whatever you point at, or fly with W A S D.
-- **Walk mode:** stand in your base and walk, run, jump and climb through it, with a mouse or with two thumbs.
+- **Walk mode:** stand in your base and walk, run, jump, duck and climb through it, with a mouse or with two thumbs.
 - **Shapes:** 26 of them, from ramps and stairs to bars, arches and arrow slits. Turn them, or tip them over.
 - **Forks:** copy a solid base, change it, and put the two side by side.
 - **Ramps:** paint the way they walk. It climbs, goes flat, turns back, climbs again and connects to your door. It also tells you how much longer the path can get before they go through a wall.

@@ -100,7 +100,9 @@
 		font: 600 1rem/1.2 var(--head);
 	}
 
+	/* Above the knob, so that the thumb does not hide it. */
 	.ring--run .run {
+		bottom: calc(100% + 2.4rem);
 		background: var(--hi);
 	}
 </style>

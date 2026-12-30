@@ -61,22 +61,33 @@ In Test and Construction there is nothing to build, so the left button always mo
 
 ## Walk mode
 
-**Walk** is at the bottom left of the 3D view in Build ([D30](decision-log.md#d30-the-player-can-walk-through-the-base)). The next click says where to stand. To start inside a room, open a lower level first, or walk in through the door.
+The player walks through the base in Build ([D30](decision-log.md#d30-the-player-can-walk-through-the-base), [D31](decision-log.md#d31-walk-mode-works-without-a-caught-mouse)).
+
+**In:** press G, and the player stands where the mouse is. Or press **Walk** at the bottom left and click a place: a person shows where that is. To start inside a room, open a lower level first, or walk in through the door.
+
+**Out:** press G again. The camera goes up and looks at the place where the player stood, so they can fix what they saw. "Same place" goes back to where the last walk ended.
 
 | To do this | Computer | Phone |
 | ---------- | -------- | ----- |
-| Look | The mouse. When the browser does not give the mouse to the view: drag | Drag with the right thumb |
-| Walk | W A S D, or the arrows | The stick at the left |
-| Run | Shift | "Run", on or off |
-| Jump | Space | "Jump" |
-| Open or close a door or a hatch | E. A door also opens when the player walks into it | The button that comes up |
+| Look | Move the mouse, with no button down | Drag |
+| Walk | W A S D | The stick at the left. Or tap a place, and the player walks there |
+| Run | Shift | Push the stick up to the word "Run" |
+| Jump | Space | "Jump". One block up goes by itself |
+| Duck, to fit through one block | Hold C | "Duck", on or off |
+| Open or close a door or a hatch | E, or a click. A door also opens when the player walks into it | Tap it |
 | Climb | Walk to a ladder. Forward goes up, back goes down | The same, with the stick |
-| Step out | Esc | "Step out", or back |
+| Turn without a mouse | The left and right arrows | |
+| Pause | Esc, or "Controls" | "Controls" |
+| Step out | G, or Esc two times | "Step out", or back |
 
+- **The mouse.** A browser can give the mouse to the view, as in a game. When it does not, the view follows the mouse all the same, and goes on turning while the mouse is near the side.
+- **The pause** has all controls and the speed of the look. The browser keeps that speed.
+- **The walk gets the whole screen.** On a phone, the tabs would be right under the thumbs.
 - **The body follows the exact form of each block.** Ramps, stairs, slabs and beds go without a jump. A full block needs a jump, and two blocks are too high.
-- **It fits through two blocks, and not through one.** So a low ceiling and a stair without room for the head are easy to find.
+- **It fits through two blocks, and through one when it ducks.** So a low ceiling and a stair without room for the head are easy to find.
+- **Jumps forgive.** A jump that comes a moment too late at an edge, or too early before the landing, still works.
 - **Nothing hurts.** After a fall of 3 blocks or more, a message says how far it was.
-- **Nothing changes the base.** The tools are off, and the view of before comes back at the end.
+- **Nothing changes the base.** The tools are off.
 
 ## Build with parts, not with blocks
 

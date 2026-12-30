@@ -396,3 +396,17 @@ A click on the ground adds a piece only while the player is adding. That starts 
 **Reason:** The owner: "is there a way for me to walk around this is a first person view?" And: "Walk, run, jump, climb and fall, on computer and phone. Zombies come later."
 
 **Note:** The size and the speed of the body are estimates. They are in `src/config/body.ts`, so they are easy to change after a look at the game. A test walks through a hallway with stairs. That showed that its top was one block too low, so new hallways are higher above the stairs. The owner still has to try walk mode.
+
+## D31. Walk mode works without a caught mouse
+
+**Date:** 2026-12-30
+
+**Question:** How do the controls of walk mode get better?
+
+**Options:** Change the numbers only, or build the controls again.
+
+**Choice:** Built again. The view follows the mouse without a button, also in a browser that never gives the mouse to a page. G goes in at the mouse and out again. The camera then stays near the place of the player. Esc is a pause. On a phone, a tap walks to a place, a push up on the stick runs, and one block up goes by itself. New is a duck, for gaps of one block.
+
+**Reason:** The owner: "Good start.. but I think you can do way better with the controls." A test showed that the browser in the Claude app refuses to give the mouse to a page. There, the player had to hold a button to look around.
+
+**Note:** That a player fits through one block with bent knees comes from a setting in the files of the game (`OneBlockCrouch`), seen on a forum. The owner can check it in the game. The owner still has to try all of this.

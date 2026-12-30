@@ -13,6 +13,7 @@
 	import PartIcon from './PartIcon.svelte';
 
 	const KEYS = [
+		{ key: 'G', text: 'walk there, where the mouse is' },
 		{ key: 'Alt + drag', text: 'drag out a copy' },
 		{ key: 'Shift + click', text: 'add another part' },
 		{ key: 'Arrow keys', text: 'move one block' },

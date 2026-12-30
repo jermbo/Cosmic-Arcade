@@ -25,7 +25,7 @@
 	{#if !look.isWide}
 		<button class="btn" aria-pressed={cameraChoice.fingerMoves} onclick={() => (cameraChoice.fingerMoves = !cameraChoice.fingerMoves)}><Icon name="hand" size={19} />Free move</button>
 	{/if}
-	{#if walk}<button class="btn" onclick={walk} title="Walk through the base (G)"><Icon name="walk" size={19} />Walk</button>{/if}
+	{#if walk}<button class="btn" onclick={walk} title="Walk through the base (G)"><Icon name="walk" size={19} />Walk{#if look.isWide}<kbd>G</kbd>{/if}</button>{/if}
 </div>
 
 <style>
@@ -44,6 +44,14 @@
 	.btn {
 		flex: none;
 		pointer-events: auto;
+	}
+
+	kbd {
+		padding: 0 0.3rem;
+		border: 1px solid var(--mute);
+		border-radius: 3px;
+		color: var(--mute);
+		font: 600 0.8rem/1.4 var(--head);
 	}
 
 	.btn:not(.btn--icon) {
