@@ -1,8 +1,9 @@
 // Turns each item page of the wiki into an Item.
 import type { Item, ItemCount, Season } from '../../src/core/types.ts';
 import { SEASONS } from '../../src/core/types.ts';
-import { cropNotes, readGrowth, readHarvest, readSeedPrice, seedOf } from './crops.ts';
+import { cropNotes, readGrowth, readHarvest, readSale, seedOf } from './crops.ts';
 import type { Gaps } from './gaps.ts';
+import { joinGoods, readTime, readYield } from './goods.ts';
 import { addCommas, balanced, capital, findTables, findTemplates, plain, readInfobox, readTable, slug, toNumber } from './wikitext.ts';
 import type { Fields } from './wikitext.ts';
 
@@ -93,6 +94,7 @@ export function readItems(pages: Pages, gaps: Gaps): Item[] {
 		}
 		if (!item.source) gaps.add('Items with no source', item.name);
 	}
+	joinGoods(all, pages);
 	return all;
 }
 
@@ -134,9 +136,10 @@ function readItem(title: string, kind: string, fields: Fields): Item {
 		recipe: plain(fields.recipe) ?? undefined,
 		growth: readGrowth(plain(fields.growth), seed),
 		seed,
-		seedPrice: kind === 'Seed' ? readSeedPrice(source) : undefined,
+		sale: kind === 'Seed' ? readSale(source) : undefined,
 		machine: fields.craftingstation ? itemCounts(fields.craftingstation)[0]?.item : undefined,
-		machineTime: plain(fields.crafttime) ?? undefined,
+		machineTime: readTime(plain(fields.crafttime)),
+		yields: readYield(fields.produces),
 		page: title === name ? undefined : title,
 	});
 }
@@ -278,7 +281,7 @@ function readPreserves(pages: Pages): Item[] {
 			sellNote: '2 × base price + 50',
 			ingredientsNote: from,
 			machine: 'preserves-jar',
-			machineTime: time,
+			machineTime: readTime(time ?? null),
 			page: title,
 		}),
 	);

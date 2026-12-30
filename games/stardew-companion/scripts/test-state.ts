@@ -71,6 +71,27 @@ test.describe('with a good save', () => {
 		assert.equal(store.farm?.name, 'Home');
 	});
 
+	test('each farm keeps its own plan, and a deleted farm takes its plan along', () => {
+		store.setPlan({ ...store.plan, gold: 700 });
+		const home = store.farm!.id;
+		store.addFarm(newFarm('Second', 'community', 'standard'));
+		assert.equal(store.plan.gold, 500);
+		store.setPlan({ ...store.plan, gold: 90 });
+		store.deleteFarm(store.farm!.id);
+		assert.equal(store.plan.gold, 700);
+		const read = readSave(disk.get(SAVE_KEY)!);
+		assert.deepEqual(read.ok && Object.keys(read.save.plans), [home]);
+	});
+
+	test('the first farm takes over the plan that was made without one', () => {
+		store.startAgain();
+		store.setPlan({ ...store.plan, gold: 250 });
+		store.addFarm(newFarm('First', 'community', 'standard'));
+		assert.equal(store.plan.gold, 250);
+		store.addFarm(newFarm('Second', 'community', 'standard'));
+		assert.equal(store.plan.gold, 500);
+	});
+
 	test('a full phone is told, and the next save that fits clears it', () => {
 		isDiskFull = true;
 		store.setSeason('fall');

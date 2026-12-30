@@ -35,9 +35,9 @@ const loversOf = groupVillagers((villager) => villager.loves);
 const likersOf = groupVillagers((villager) => villager.likes);
 const exceptionsOf = groupVillagers((villager) => villager.exceptions);
 
-/** The items that need this item in their recipe. */
+/** The items that need this item in their recipe, or that can be made from it. */
 const recipesWith = new Map<ItemId, Item[]>();
-for (const item of items) for (const { item: id } of item.ingredients ?? []) push(recipesWith, id, item);
+for (const item of items) for (const { item: id } of item.ingredients ?? item.oneOf ?? []) push(recipesWith, id, item);
 
 export function fansOf(id: ItemId): Fans {
 	const universal = universalLoves.has(id) ? 'loves' : universalLikes.has(id) ? 'likes' : null;

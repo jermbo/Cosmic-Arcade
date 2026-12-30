@@ -14,7 +14,7 @@ const BY_NAME: [RegExp, Material][] = [
 
 const BY_KIND: Record<string, Material> = {
 	'Animal product': 'round', 'Artisan good': 'bowl', Artifact: 'stone', Bait: 'seeds', Book: 'book', Clothing: 'cloth', Crafted: 'wood', Crop: 'leaf', Dish: 'bowl',
-	Fertilizer: 'seeds', Fish: 'water', Footwear: 'cloth', Forage: 'leaf', Fossil: 'stone', Fruit: 'round', Furniture: 'wood', Hat: 'cloth', Mineral: 'crystal',
+	Fertilizer: 'seeds', Fish: 'water', Flower: 'leaf', Footwear: 'cloth', Forage: 'leaf', Fossil: 'stone', Fruit: 'round', Furniture: 'wood', Hat: 'cloth', Mineral: 'crystal',
 	'Monster loot': 'round', Mushroom: 'round', Resource: 'stone', Ring: 'metal', Seed: 'seeds', 'Special item': 'crystal', Tackle: 'metal', Tool: 'metal',
 	Trash: 'metal', Trinket: 'crystal', Vegetable: 'round', Weapon: 'metal',
 };

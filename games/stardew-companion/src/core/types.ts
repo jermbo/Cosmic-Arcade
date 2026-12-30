@@ -12,11 +12,26 @@ export type Quality = 'silver' | 'gold' | 'iridium';
 
 export type ItemCount = { item: ItemId; count: number };
 
+export type SeedShop = 'pierre' | 'oasis' | 'egg-festival';
+export type SeedSale = { shop: SeedShop; price: number; fromYear?: number };
+
 /** How long a plant grows. `days` is null when it varies. */
 export type Growth = { days: number | null; irrigatedDays?: number };
 
 /** What one plant gives. `max` is there when the number varies, and `extraChance` (0 to 1) is the chance of one more, again and again. A plant with no `regrowDays` gives one harvest. */
 export type Harvest = { min: number; max?: number; extraChance?: number; regrowDays?: number };
+
+/** What the game counts a plant as. It decides what a machine makes from it. */
+export type PlantGroup = 'fruit' | 'vegetable' | 'flower';
+
+/** What a machine takes when any plant of a group will do, such as "any fruit" for Wine. */
+export type MadeFromAny = { group: PlantGroup; count: number; except?: ItemId[] };
+
+/** The price of such a good: `times` the price of the plant, and `plus` on top. */
+export type GoodPrice = { times: number; plus: number };
+
+/** A skill that raises the price of an item. The game calls it a profession. */
+export type Skill = 'tiller' | 'artisan';
 
 export type Item = {
 	id: ItemId;
@@ -39,15 +54,25 @@ export type Item = {
 	ingredients?: ItemCount[];
 	/** The ingredients in words, when they are not a plain list of items. */
 	ingredientsNote?: string;
+	/** For a good with a choice: one of these is enough, such as Corn or Sunflower for Oil. */
+	oneOf?: ItemCount[];
+	madeFromAny?: MadeFromAny;
+	pricing?: GoodPrice;
+	/** How many the recipe makes. Without it, one. */
+	yields?: number;
 	/** How you learn the recipe. */
 	recipe?: string;
-	/** For the calculators to come: the crop, its seed, and the machine. */
+	/** Only for a plant that a machine takes. */
+	group?: PlantGroup;
+	/** The skill that raises its price. */
+	bonus?: Skill;
 	growth?: Growth;
 	seed?: ItemId;
 	harvest?: Harvest;
-	/** What a shop asks for this seed, in gold. Without it, no shop has a fixed price in gold. */
-	seedPrice?: number;
+	/** Where a shop sells this seed for gold. Without it, no shop has a fixed price in gold. */
+	sale?: SeedSale;
 	machine?: ItemId;
+	/** In words, such as "about 4 days". */
 	machineTime?: string;
 	/** The title of the wiki page, when it is not the name. */
 	page?: string;

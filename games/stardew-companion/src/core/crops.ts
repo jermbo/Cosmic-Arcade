@@ -1,0 +1,33 @@
+// How a crop grows: its seed, its harvest days, and the gold that each harvest sells for. Normal quality, with no fertilizer.
+import { itemById, items } from './data.ts';
+import { DAYS_IN_SEASON, seasonsLeft } from './seasons.ts';
+import { priceWith } from './skills.ts';
+import type { Skills } from './skills.ts';
+import type { Harvest, Item, Season } from './types.ts';
+
+const cropOfSeed = new Map(items.flatMap((item) => (item.seed ? [[item.seed, item] as const] : [])));
+
+export const seedOf = (crop: Item): Item | undefined => (crop.seed ? itemById.get(crop.seed) : undefined);
+
+/** A seed and its crop share one page, the page of the crop. Any other item has its own. */
+export const pageItemOf = (item: Item): Item => cropOfSeed.get(item.id) ?? item;
+
+/** `days` count on after day 28, so 31 is day 3 of the next season. `gold` is for one harvest of one plant, on average. */
+export type Growing = { crop: Item; days: number[]; gold: number };
+
+/** What one seed gives when you plant it on this day. Null when it gives no crop to sell. No days: there is no time left. */
+export function growingOf(seed: Item, season: Season, day: number, skills: Skills): Growing | null {
+	const crop = cropOfSeed.get(seed.id);
+	const growsFor = seed.growth?.days;
+	if (!crop?.harvest || !crop.sellPrice || !growsFor) return null;
+
+	const lastDay = seasonsLeft(seed, season) * DAYS_IN_SEASON;
+	const days: number[] = [];
+	for (let harvest = day + growsFor; harvest <= lastDay; harvest += crop.harvest.regrowDays ?? Infinity) days.push(harvest);
+	return { crop, days, gold: averageHarvest(crop.harvest) * priceWith(crop.sellPrice, crop.bonus, skills) };
+}
+
+/** The chance of one more counts again for each one, so 20% gives 0.25 more on average. */
+export function averageHarvest({ min, max = min, extraChance = 0 }: Harvest): number {
+	return (min + max) / 2 + extraChance / (1 - extraChance);
+}

@@ -1,5 +1,8 @@
 // The save: what goes in localStorage and in an export file. It holds the player's farms and never the game data.
 import type { BundleSet, Farm, Route } from './farm.ts';
+import { MAX_GOLD, MAX_SEEDS, newPlan } from './plan.ts';
+import type { Plan } from './plan.ts';
+import { DAYS_IN_SEASON } from './seasons.ts';
 import { SEASONS } from './types.ts';
 import type { Season } from './types.ts';
 
@@ -17,8 +20,12 @@ export type Save = {
 	schemaVersion: typeof SCHEMA_VERSION;
 	activeFarm: string | null;
 	farms: Farm[];
+	/** The planting plan of each farm, by its ID. NO_FARM holds the one of a player with no farm yet. */
+	plans: Record<string, Plan>;
 	settings: { theme: Theme; season: Season; sound: Sound };
 };
+
+export const NO_FARM = 'none';
 
 export type Checked = { ok: true; save: Save } | { ok: false; problem: string };
 type Json = Record<string, unknown>;
@@ -27,7 +34,7 @@ type Json = Record<string, unknown>;
 const MIGRATIONS: Record<number, (save: Json) => Json> = {};
 
 export function newSave(): Save {
-	return { schemaVersion: SCHEMA_VERSION, activeFarm: null, farms: [], settings: { theme: 'system', season: 'spring', sound: 'keys' } };
+	return { schemaVersion: SCHEMA_VERSION, activeFarm: null, farms: [], plans: {}, settings: { theme: 'system', season: 'spring', sound: 'keys' } };
 }
 
 /** Reads the text of a save, brings it up to date and checks every part. */
@@ -72,6 +79,7 @@ function checkSave(raw: Json): Checked {
 			schemaVersion: SCHEMA_VERSION,
 			activeFarm: farms.some((farm) => farm.id === raw.activeFarm) ? (raw.activeFarm as string) : (farms[0]?.id ?? null),
 			farms,
+			plans: readPlans(raw.plans),
 			settings: {
 				theme: isOneOf(settings.theme, ['system', 'light', 'dark'] as const) ? settings.theme : fresh.settings.theme,
 				season: isOneOf(settings.season, SEASONS) ? settings.season : fresh.settings.season,
@@ -92,11 +100,36 @@ function readFarm(raw: unknown): Farm | null {
 	return { id, name, route, bundleSet, remix: { bundles, items }, done, jojaDone };
 }
 
+/** A plan is quick to make again, so a damaged part starts fresh and does not stop the save. */
+function readPlans(raw: unknown): Record<string, Plan> {
+	if (!isObject(raw)) return {};
+	return Object.fromEntries(Object.entries(raw).flatMap(([farmId, plan]) => (isObject(plan) ? [[farmId, readPlan(plan)]] : [])));
+}
+
+function readPlan({ day, gold, isLaterYear, hasDesert, hasTiller, hasArtisan, seeds }: Json): Plan {
+	const fresh = newPlan();
+	const seasons = isObject(seeds) ? seeds : {};
+	return {
+		day: isCount(day, DAYS_IN_SEASON) && day > 0 ? day : fresh.day,
+		gold: isCount(gold, MAX_GOLD) ? gold : fresh.gold,
+		isLaterYear: isLaterYear === true,
+		hasDesert: hasDesert === true,
+		hasTiller: hasTiller === true || hasArtisan === true,
+		hasArtisan: hasArtisan === true,
+		seeds: Object.fromEntries(SEASONS.map((season) => [season, readCounts(seasons[season])])),
+	};
+}
+
+function readCounts(raw: unknown): Record<string, number> {
+	if (!isObject(raw)) return {};
+	return Object.fromEntries(Object.entries(raw).filter((entry): entry is [string, number] => isCount(entry[1], MAX_SEEDS) && entry[1] > 0));
+}
+
 /** Adds the farms of a file. A farm that is already here gets the version from the file. */
 export function mergeFarms(current: Save, added: Save): Save {
 	const newIds = new Set(added.farms.map((farm) => farm.id));
 	const farms = [...current.farms.filter((farm) => !newIds.has(farm.id)), ...added.farms];
-	return { ...current, farms, activeFarm: current.activeFarm ?? added.activeFarm };
+	return { ...current, farms, plans: { ...current.plans, ...added.plans }, activeFarm: current.activeFarm ?? added.activeFarm };
 }
 
 function fail(problem: string): Checked {
@@ -105,6 +138,10 @@ function fail(problem: string): Checked {
 
 function isObject(value: unknown): value is Json {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isCount(value: unknown, most: number): value is number {
+	return Number.isInteger(value) && (value as number) >= 0 && (value as number) <= most;
 }
 
 function isTextList(value: unknown): value is string[] {

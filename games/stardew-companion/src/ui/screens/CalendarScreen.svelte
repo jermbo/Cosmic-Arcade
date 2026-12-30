@@ -12,7 +12,7 @@
 	import FestivalSection from '../season/FestivalSection.svelte';
 	import FishSection from '../season/FishSection.svelte';
 	import PeopleSection from '../season/PeopleSection.svelte';
-	import PlantSection from '../season/PlantSection.svelte';
+	import PlanSection from '../season/PlanSection.svelte';
 	import SeasonPicker from '../season/SeasonPicker.svelte';
 	import SeasonTabs from '../season/SeasonTabs.svelte';
 	import { tabsFor } from '../season/tabs.ts';
@@ -22,7 +22,7 @@
 		fish: FishSection,
 		people: PeopleSection,
 		festivals: FestivalSection,
-		plants: PlantSection,
+		plan: PlanSection,
 		bundles: BundleSection,
 	};
 	const tabs = $derived(tabsFor(store.farm));

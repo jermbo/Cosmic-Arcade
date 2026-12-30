@@ -2,14 +2,14 @@
 import type { IconName } from '../../art/icons.ts';
 import type { Farm } from '../../core/farm.ts';
 
-export const SEASON_TABS = ['fish', 'people', 'festivals', 'plants', 'bundles'] as const;
+export const SEASON_TABS = ['fish', 'people', 'festivals', 'plan', 'bundles'] as const;
 export type SeasonTab = (typeof SEASON_TABS)[number];
 
 export const TAB_LOOK: Record<SeasonTab, { icon: IconName; label: string }> = {
 	fish: { icon: 'fish', label: 'Fish' },
 	people: { icon: 'gift', label: 'People' },
 	festivals: { icon: 'flag', label: 'Festivals' },
-	plants: { icon: 'sprout', label: 'Plants' },
+	plan: { icon: 'sprout', label: 'Plan' },
 	bundles: { icon: 'bundle', label: 'Bundles' },
 };
 

@@ -1,5 +1,5 @@
 // Reads the numbers of a crop from the words of the wiki.
-import type { Growth, Harvest, ItemId } from '../../src/core/types.ts';
+import type { Growth, Harvest, ItemId, SeedSale, SeedShop } from '../../src/core/types.ts';
 import { slug } from './wikitext.ts';
 
 /** The wiki gives Grape the seed that it grows wild from. This is the one that you plant. */
@@ -18,10 +18,14 @@ export function readGrowth(text: string | null, seed: ItemId | undefined): Growt
 	return { days: days ? Number(days) : null, ...(irrigated ? { irrigatedDays: Number(irrigated) } : {}) };
 }
 
-/** What the seed costs in a shop that takes gold. JojaMart is dearer, and the Traveling Cart has another price each time. */
-export function readSeedPrice(source: string | null): number | undefined {
-	const price = /(?:Pierre's General Store|Oasis|Egg Festival)[: (]+([\d,]+)g/.exec(source ?? '')?.[1];
-	return price ? Number(price.replaceAll(',', '')) : undefined;
+const SHOPS: Record<string, SeedShop> = { "Pierre's General Store": 'pierre', Oasis: 'oasis', 'Egg Festival': 'egg-festival' };
+const SALE = /(Pierre's General Store|Oasis|Egg Festival)[: (]+([\d,]+)g(?: \(Year (\d)\+\))?/;
+
+/** The shop that sells the seed for gold. JojaMart is dearer, and the Traveling Cart has another price each time. */
+export function readSale(source: string | null): SeedSale | undefined {
+	const [, shop, price, year] = SALE.exec(source ?? '') ?? [];
+	if (!shop) return undefined;
+	return { shop: SHOPS[shop], price: Number(price.replaceAll(',', '')), ...(year ? { fromYear: Number(year) } : {}) };
 }
 
 const NUMBER_WORDS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4 };

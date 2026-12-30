@@ -84,7 +84,7 @@ function plantingTime(item: Item, season: Season): Omit<Plant, 'item'> {
 }
 
 /** How many seasons in a row the plant lives, from this one on. In winter the year ends. */
-function seasonsLeft(item: Item, season: Season): number {
+export function seasonsLeft(item: Item, season: Season): number {
 	const rest = SEASONS.slice(SEASONS.indexOf(season));
 	const end = rest.findIndex((other) => !isIn(item, other));
 	return end === -1 ? rest.length : end;

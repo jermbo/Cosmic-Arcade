@@ -1,4 +1,5 @@
 // Finds items, villagers and bundles by name. Small typing mistakes are fine.
+import { pageItemOf, seedOf } from './crops.ts';
 import { bundleData, fansOf, items, villagers } from './data.ts';
 import { farmBundles, needsFor } from './farm.ts';
 import type { Farm } from './farm.ts';
@@ -13,7 +14,12 @@ const FUZZY_FROM = 4;
 /** `weight` puts useful results first. Lower is better. */
 type Entry = { name: string; words: string[]; weight: number; result: Result };
 
-const itemEntries = items.map((item) => entry(item.name, { type: 'item', item }));
+/** A crop is found by the name of its seed too. The seed has no result of its own, because the two share one page. */
+const itemEntries = items.filter((item) => pageItemOf(item) === item).flatMap((item) => {
+	const seed = seedOf(item);
+	const names = seed && seed !== item ? [item.name, seed.name] : [item.name];
+	return names.map((name) => entry(name, { type: 'item', item }));
+});
 const villagerEntries = villagers.map((villager) => entry(villager.name, { type: 'villager', villager }));
 
 export function search(query: string, farm: Farm | null): Result[] {
@@ -42,16 +48,17 @@ function entry(name: string, result: Result): Entry {
 	return { name: simple, words: simple.split(' '), weight: weightOf(result), result };
 }
 
-/** Lower is better. null: no match. */
+/** Lower is better. null: no match. A crop that both of its names find is there once, at its best place. */
 function rank(entries: Entry[], score: (candidate: Entry) => number | null): Result[] {
-	return entries
+	const found = entries
 		.flatMap((candidate) => {
 			const points = score(candidate);
 			return points === null ? [] : [{ candidate, points: points + candidate.weight }];
 		})
 		.sort((a, b) => a.points - b.points || a.candidate.name.length - b.candidate.name.length || a.candidate.name.localeCompare(b.candidate.name))
-		.slice(0, MAX_RESULTS)
 		.map(({ candidate }) => candidate.result);
+	const isFirst = (result: Result, at: number) => result.type !== 'item' || found.findIndex((other) => other.type === 'item' && other.item === result.item) === at;
+	return found.filter(isFirst).slice(0, MAX_RESULTS);
 }
 
 function scoreText({ name, words }: Entry, wanted: string): number | null {

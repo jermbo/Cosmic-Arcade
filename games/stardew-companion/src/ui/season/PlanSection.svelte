@@ -1,0 +1,171 @@
+<script lang="ts">
+	import { outcomeOf, shopFor, withoutSeeds, withSeeds } from '../../core/plan.ts';
+	import type { NotToday, Offer } from '../../core/plan.ts';
+	import type { Item } from '../../core/types.ts';
+	import { store } from '../../state/save.svelte.ts';
+	import { growthText } from '../growth-text.ts';
+	import Fold from '../parts/Fold.svelte';
+	import ItemRow from '../parts/ItemRow.svelte';
+	import PixelIcon from '../parts/PixelIcon.svelte';
+	import RowList from '../parts/RowList.svelte';
+	import HarvestMonth from './HarvestMonth.svelte';
+	import { goldText, limitText, whyNotText } from './plan-text.ts';
+	import PlanSetup from './PlanSetup.svelte';
+	import SeedRow from './SeedRow.svelte';
+	import WildFood from './WildFood.svelte';
+
+	const season = $derived(store.season);
+	const plan = $derived(store.plan);
+	const { offers, notToday, trees } = $derived(shopFor(plan, season));
+	const { cost, left, sales, end, later, harvests } = $derived(outcomeOf(offers, plan));
+
+	let days = $state<HTMLElement | null>(null);
+
+	const setCount = (offer: Offer, count: number) => store.setPlan(withSeeds(plan, season, offer.item.id, count));
+	const growthOf = ({ growth }: Item) => (growth?.days ? `${growthText(growth)} to grow` : 'Growing time varies');
+</script>
+
+<div class="plan">
+	<div class="plan__choose stack">
+		<PlanSetup />
+		{#if offers.length > 0}
+			<Fold id="plan-seeds" title="Pick your seeds" count={offers.length}>
+				<p class="fold__note soft">What you can buy today. The best earner per day is at the top.</p>
+				<RowList entries={offers} key={(offer) => offer.item.id}>
+					{#snippet row(offer)}<SeedRow {offer} {season} {left} oncount={(count) => setCount(offer, count)} />{/snippet}
+				</RowList>
+			</Fold>
+		{:else}
+			<p class="panel panel--padded">No seed that you can buy on {season} {plan.day} has time to grow.</p>
+		{/if}
+	</div>
+
+	{#if offers.length > 0}
+		<div class="plan__result">
+			<!-- It stays in sight while you pick. -->
+			<div class="plan__money panel">
+				<div aria-live="polite" aria-atomic="true">
+					{#if cost === 0}
+						<p class="plan__end">Add seeds to see what you earn</p>
+					{:else if left < 0}
+						<p class="plan__end plan__end--short">You need {goldText(-left)} more</p>
+						<p class="soft small">These seeds cost {goldText(cost)}.</p>
+					{:else}
+						<p class="plan__end">You end {season} with about {goldText(end)}</p>
+						<p class="soft small">{goldText(left)} left to spend today</p>
+					{/if}
+				</div>
+				{#if cost > 0}<button class="button button--plain plan__jump" type="button" aria-label="Go to your harvest days" onclick={() => days?.scrollIntoView({ block: 'center' })}><PixelIcon name="calendar" size={24} /><span aria-hidden="true">↓</span></button>{/if}
+			</div>
+			{#if cost > 0}
+				<div class="stack" bind:this={days}>
+					<HarvestMonth {season} today={plan.day} {harvests} />
+					<div class="plan__sum">
+						<p>Seeds cost {goldText(cost)}. {harvests.length > 0 ? `Harvests in ${season} sell for about ${goldText(sales)}.` : `Nothing is ready in ${season}.`}{#if later > 0}{' '}After {season}, they earn about {goldText(later)} more.{/if}</p>
+						<p class="soft small">For crops of normal quality{plan.hasTiller ? ', with 10% more from Tiller' : ''}. Fertilizer is not counted.</p>
+						<button class="button button--plain" type="button" onclick={() => store.setPlan(withoutSeeds(plan, season))}>Clear my seeds</button>
+					</div>
+				</div>
+			{/if}
+		</div>
+	{/if}
+</div>
+
+{#if notToday.length > 0}
+	<Fold id="plan-not-today" title="Not on sale today" count={notToday.length} isOpen={false}>
+		<RowList entries={notToday} key={({ plant }) => plant.item.id}>
+			{#snippet row({ plant, why }: NotToday)}
+				<ItemRow item={plant.item} detail={plant.item.source ?? undefined}>
+					<span class="wrap tags">
+						<span class="tag tag--need">{whyNotText(why)}</span>
+						{#if why !== 'too-late'}<span class="tag">{limitText(plant, season)}</span>{/if}
+						<span class="tag">{growthOf(plant.item)}</span>
+					</span>
+				</ItemRow>
+			{/snippet}
+		</RowList>
+	</Fold>
+{/if}
+
+<WildFood />
+
+{#if trees.length > 0}
+	<Fold id="trees" title="Trees with fruit in {season}" count={trees.length}>
+		<RowList entries={trees} key={(item) => item.id}>
+			{#snippet row(item)}
+				<ItemRow {item} detail={item.source ?? undefined}><span class="wrap tags"><span class="tag">{growthOf(item)}</span></span></ItemRow>
+			{/snippet}
+		</RowList>
+	</Fold>
+{/if}
+
+<style>
+	.plan {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap);
+	}
+
+	/* Its parts are parts of the plan, so the money can stay in sight over the seeds. */
+	.plan__result {
+		display: contents;
+	}
+
+	.plan__money {
+		position: sticky;
+		z-index: 2;
+		bottom: var(--pixel);
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding: 0.5rem 1rem 0.6rem;
+	}
+
+	.plan__jump {
+		flex: none;
+		gap: 0.25rem;
+		padding-inline: 0.6rem;
+	}
+
+	.plan__end {
+		font-size: 1.125rem;
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.plan__end--short {
+		color: var(--heart);
+	}
+
+	.plan__sum {
+		display: grid;
+		justify-items: start;
+		gap: 0.5rem;
+	}
+
+	/* Side by side: the seeds, and what they bring in. */
+	@container page (width > 44rem) {
+		.plan {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			align-items: start;
+		}
+
+		.plan__result {
+			position: sticky;
+			top: 0.9rem;
+			display: grid;
+			gap: var(--gap);
+		}
+
+		.plan__money {
+			position: static;
+		}
+
+		/* The days are right below it. */
+		.plan__jump {
+			display: none;
+		}
+	}
+</style>

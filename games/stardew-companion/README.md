@@ -43,11 +43,11 @@ The data comes from the [Stardew Valley Wiki](https://stardewvalleywiki.com). Th
 4. Read `DATA_GAPS.md`. It lists what the wiki does not say. Those values are `null`; nothing is guessed.
 5. Look at the changes with `git diff` before you commit.
 
-The numbers of a crop (growing time, harvest, seed price) are read in `scripts/wiki/crops.ts`.
+The numbers of a crop (growing time, harvest, seed price) are read in `scripts/wiki/crops.ts`. What a machine makes from it, and at what price, is read in `scripts/wiki/goods.ts`.
 
 ## The save
 
-One key in localStorage, `stardew-companion`, with a `schemaVersion`. It holds farms and settings, and only the IDs of items. When the shape changes, raise `SCHEMA_VERSION` in `src/core/save.ts` and add a step to `migrate`.
+One key in localStorage, `stardew-companion`, with a `schemaVersion`. It holds farms, their planting plans (with the skills of the player) and settings, and only the IDs of items. When the shape changes, raise `SCHEMA_VERSION` in `src/core/save.ts` and add a step to `migrate`.
 
 ## Pictures
 
@@ -69,9 +69,15 @@ Everything is a real thing, and you hear what you see.
 
 Every link and button gets a tap sound by itself. Put `data-sound="none"` on a part that plays its own cue.
 
+## The page of a crop
+
+`src/ui/screens/ItemScreen.svelte` puts the page of an item together from the sections in `src/ui/item/`. A seed opens the page of its crop: `pageItemOf` in `src/core/crops.ts` decides that, and the search uses it too.
+
+`src/core/goods.ts` lists each way to sell a plant. A good is linked in the data and never by hand: `madeFromAny` takes any plant of a group, such as Pickles from any vegetable, and `ingredients` or `oneOf` names the items. `src/core/skills.ts` has the bonus of Tiller and Artisan. Show a price through `priceWith`, so that the skills count everywhere.
+
 ## The season guide
 
-The calendar shows one season, with a tab for each question: fish, people, festivals, plants and bundles. `src/ui/season/tabs.ts` lists the tabs, and each one is a `…Section.svelte` file next to it. The rules are in `src/core/seasons.ts`.
+The calendar shows one season, with a tab for each question: fish, people, festivals, plan and bundles. `src/ui/season/tabs.ts` lists the tabs, and each one is a `…Section.svelte` file next to it. The rules are in `src/core/seasons.ts`. The plan tab is the planting plan: `src/core/crops.ts` knows how a crop grows, and `src/core/plan.ts` adds up the gold.
 
 Some things are only partly in season, such as "Fall, Winter with Rain Totem". `src/core/season-notes.ts` says what each of those texts means. After new wiki data, a test fails when a text is new or changed: read it and add its meaning.
 

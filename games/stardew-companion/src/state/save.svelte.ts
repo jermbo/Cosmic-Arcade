@@ -1,6 +1,8 @@
 // The one save of the app. Every change goes through here and into localStorage.
 import type { Farm } from '../core/farm.ts';
-import { mergeFarms, newSave, readSave, SAVE_KEY } from '../core/save.ts';
+import { newPlan } from '../core/plan.ts';
+import type { Plan } from '../core/plan.ts';
+import { mergeFarms, newSave, NO_FARM, readSave, SAVE_KEY } from '../core/save.ts';
 import type { Save, Sound, Theme } from '../core/save.ts';
 import type { Season } from '../core/types.ts';
 
@@ -45,6 +47,10 @@ export const store = {
 	get farm(): Farm | null {
 		return save.farms.find((farm) => farm.id === save.activeFarm) ?? null;
 	},
+	/** The planting plan of the open farm. */
+	get plan(): Plan {
+		return save.plans[save.activeFarm ?? NO_FARM] ?? newPlan();
+	},
 	get season(): Season {
 		return save.settings.season;
 	},
@@ -65,14 +71,18 @@ export const store = {
 	getFarm: (id: string): Farm | null => save.farms.find((farm) => farm.id === id) ?? null,
 	openFarm: (id: string) => change({ activeFarm: id }),
 	addFarm(farm: Farm) {
-		change({ farms: [...save.farms, farm], activeFarm: farm.id });
+		// The first farm takes over the plan that you made without one.
+		const { [NO_FARM]: early, ...plans } = save.plans;
+		change({ farms: [...save.farms, farm], activeFarm: farm.id, plans: early ? { ...plans, [farm.id]: early } : plans });
 		keepStorage();
 	},
 	updateFarm: (farm: Farm) => change({ farms: save.farms.map((other) => (other.id === farm.id ? farm : other)) }),
 	deleteFarm(id: string) {
 		const farms = save.farms.filter((farm) => farm.id !== id);
-		change({ farms, activeFarm: save.activeFarm === id ? (farms[0]?.id ?? null) : save.activeFarm });
+		const { [id]: _, ...plans } = save.plans;
+		change({ farms, plans, activeFarm: save.activeFarm === id ? (farms[0]?.id ?? null) : save.activeFarm });
 	},
+	setPlan: (plan: Plan) => change({ plans: { ...save.plans, [save.activeFarm ?? NO_FARM]: plan } }),
 	setSeason: (season: Season) => change({ settings: { ...save.settings, season } }),
 	setSound: (sound: Sound) => change({ settings: { ...save.settings, sound } }),
 	setTheme: (theme: Theme) => change({ settings: { ...save.settings, theme } }),

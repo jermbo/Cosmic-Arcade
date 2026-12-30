@@ -1,0 +1,56 @@
+<script lang="ts">
+	import type { HarvestDay } from '../../core/plan.ts';
+	import type { Season } from '../../core/types.ts';
+	import ItemPicture from '../parts/ItemPicture.svelte';
+	import Month from './Month.svelte';
+	import { harvestDayText, shortGold } from './plan-text.ts';
+
+	/** The days when you harvest: what you pick, and what it sells for. */
+	let { season, today, harvests }: { season: Season; today: number; harvests: HarvestDay[] } = $props();
+
+	/** More pictures than this do not fit in a day. */
+	const MOST_PICTURES = 2;
+	const harvestOn = (day: number) => harvests.find((harvest) => harvest.day === day);
+</script>
+
+<Month {season} label="Your harvests in {season}">
+	{#snippet cell(day)}
+		{const harvest = $derived(harvestOn(day))}
+		<span class={['month__day', harvest && 'month__day--full', day === today && 'harvest--today']}>
+			<span class="month__number">{day}</span>
+			{#if harvest}
+				<span class="harvest" aria-hidden="true">
+					<span class="harvest__pictures">
+						{#each harvest.picked.slice(0, MOST_PICTURES) as { crop } (crop.id)}<ItemPicture item={crop} size="1.25rem" />{/each}
+					</span>
+					<span class="harvest__gold">{shortGold(harvest.gold)}</span>
+				</span>
+				<span class="visually-hidden">{harvestDayText(harvest)}</span>
+			{:else if day === today}
+				<span class="harvest__today">Today</span>
+			{/if}
+		</span>
+	{/snippet}
+</Month>
+
+<style>
+	.harvest--today {
+		box-shadow: inset 0 0 0 var(--pixel) var(--gold);
+	}
+
+	.harvest {
+		display: grid;
+		justify-items: center;
+	}
+
+	.harvest__pictures {
+		display: flex;
+	}
+
+	.harvest__gold,
+	.harvest__today {
+		font-size: 0.75rem;
+		font-weight: 700;
+		line-height: 1.2;
+	}
+</style>

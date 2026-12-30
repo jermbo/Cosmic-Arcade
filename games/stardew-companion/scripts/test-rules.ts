@@ -12,10 +12,17 @@ import { mergeFarms, newSave, readSave, SCHEMA_VERSION } from '../src/core/save.
 import { search } from '../src/core/search.ts';
 import { SEASON_NOTES } from '../src/core/season-notes.ts';
 import { fishIn, giftsIn, isRodFish, leavingAfter, plantsIn, skyFor, specialIn, wantedIn, wildIn, yearOf } from '../src/core/seasons.ts';
+import { averageHarvest, growingOf, pageItemOf } from '../src/core/crops.ts';
+import { honeyFrom, plantsFor, waysToSell } from '../src/core/goods.ts';
+import { NO_SKILLS, switchSkill } from '../src/core/skills.ts';
+import type { Skills } from '../src/core/skills.ts';
+import { mostOf, newPlan, outcomeOf, shopFor, withoutSeeds, withSeeds } from '../src/core/plan.ts';
+import type { Plan } from '../src/core/plan.ts';
 import { link, readAddress } from '../src/state/address.ts';
 import { SEASONS } from '../src/core/types.ts';
-import type { Item } from '../src/core/types.ts';
-import { cropNotes, readGrowth, readHarvest, readSeedPrice, seedOf } from './wiki/crops.ts';
+import type { Item, Season } from '../src/core/types.ts';
+import { cropNotes, readGrowth, readHarvest, readSale, seedOf } from './wiki/crops.ts';
+import { readAnyOf, readGoodPrice, readOneOf, readTime, readYield } from './wiki/goods.ts';
 
 const standard = (id: string) => bundleData.standard.find((bundle) => bundle.id === id)!;
 const remixed = (id: string) => bundleData.remixed.bundles.find((bundle) => bundle.id === id)!;
@@ -299,11 +306,11 @@ test('the growing time of a crop is read as numbers', () => {
 });
 
 test('the price of a seed is what a shop asks in gold', () => {
-	assert.equal(readSeedPrice("Pierre's General Store (20g) • JojaMart (25g)"), 20);
-	assert.equal(readSeedPrice("Pierre's General Store: 100g (Year 2+) • Traveling Cart"), 100);
-	assert.equal(readSeedPrice("Pierre's General Store (4,000g)"), 4000);
-	assert.equal(readSeedPrice('Island Trader (Magma Cap ×1)'), undefined);
-	assert.equal(item('strawberry-seeds').seedPrice, 100);
+	assert.deepEqual(readSale("Pierre's General Store (20g) • JojaMart (25g)"), { shop: 'pierre', price: 20 });
+	assert.deepEqual(readSale("Pierre's General Store: 100g (Year 2+) • Traveling Cart"), { shop: 'pierre', price: 100, fromYear: 2 });
+	assert.deepEqual(readSale('Oasis (4,000g)'), { shop: 'oasis', price: 4000 });
+	assert.equal(readSale('Island Trader (Magma Cap ×1)'), undefined);
+	assert.deepEqual(item('strawberry-seeds').sale, { shop: 'egg-festival', price: 100 });
 });
 
 test('the harvest of a crop is read from the words of the wiki', () => {
@@ -320,6 +327,192 @@ test('the crops in the data have their harvest', () => {
 	assert.deepEqual(item('coffee-bean').harvest, { min: 4, extraChance: 0.02, regrowDays: 2 });
 	assert.deepEqual(item('parsnip').harvest, { min: 1 });
 	assert.equal(items.filter((one) => one.harvest?.regrowDays).length, 17);
+});
+
+test('a crop brings in the same gold a day as on the wiki', () => {
+	// From the page "Crops", for a seed that is planted on day 1. The wiki leaves out small chances of more.
+	const WIKI = { 'blueberry-seeds': ['summer', 20.8], 'potato-seeds': ['spring', 8.33], 'cauliflower-seeds': ['spring', 7.92], 'parsnip-seeds': ['spring', 3.75], 'pumpkin-seeds': ['fall', 16.92], 'corn-seeds': ['summer', 7.41] } as const;
+	for (const [id, [season, perDay]] of Object.entries(WIKI)) {
+		const { days, gold } = growingOf(item(id), season, 1, NO_SKILLS)!;
+		const mine = (days.length * gold - item(id).sale!.price) / (days.at(-1)! - 1);
+		assert.ok(Math.abs(mine - perDay) < 0.2, `${id}: ${mine} and not ${perDay}`);
+	}
+});
+
+test('a crop is harvested up to day 28, and on into the next season when it can', () => {
+	const daysOf = (id: string, season: Season, day: number) => growingOf(item(id), season, day, NO_SKILLS)?.days;
+	assert.deepEqual(daysOf('blueberry-seeds', 'summer', 1), [14, 18, 22, 26]);
+	assert.deepEqual(daysOf('parsnip-seeds', 'spring', 24), [28]);
+	assert.deepEqual(daysOf('parsnip-seeds', 'spring', 25), []);
+	assert.equal(daysOf('corn-seeds', 'summer', 20)?.[0], 34);
+	assert.equal(growingOf(item('mixed-seeds'), 'spring', 1, NO_SKILLS), null);
+});
+
+test('the average harvest counts the chance of more', () => {
+	assert.equal(averageHarvest({ min: 1 }), 1);
+	assert.equal(averageHarvest({ min: 1, extraChance: 0.2 }), 1.25);
+	assert.equal(averageHarvest({ min: 1, max: 2, extraChance: 0.1 }).toFixed(2), '1.61');
+});
+
+const planOf = (change: Partial<Plan>): Plan => ({ ...newPlan(), ...change });
+const onSale = (plan: Plan, season: Season) => shopFor(plan, season).offers.map((offer) => offer.item.id);
+const whyNot = (plan: Plan, season: Season, id: string) => shopFor(plan, season).notToday.find(({ plant }) => plant.item.id === id)?.why;
+
+test('each seed of a season is on sale, or it says why not', () => {
+	for (const season of SEASONS) {
+		const all = plantsIn(season).crops.map((plant) => plant.item.id).sort();
+		for (const day of [1, 13, 28]) {
+			const { offers, notToday } = shopFor(planOf({ day }), season);
+			assert.deepEqual([...offers.map((offer) => offer.item.id), ...notToday.map(({ plant }) => plant.item.id)].sort(), all, `${season} ${day}`);
+		}
+	}
+});
+
+test('the shop only offers what you can buy that day', () => {
+	assert.ok(!onSale(planOf({ day: 12 }), 'spring').includes('strawberry-seeds'));
+	assert.ok(onSale(planOf({ day: 13 }), 'spring').includes('strawberry-seeds'));
+	assert.equal(whyNot(planOf({ day: 14 }), 'spring', 'strawberry-seeds'), 'festival');
+	assert.equal(whyNot(planOf({}), 'spring', 'garlic-seeds'), 'later-year');
+	assert.ok(onSale(planOf({ isLaterYear: true }), 'spring').includes('garlic-seeds'));
+	assert.equal(whyNot(planOf({}), 'spring', 'rhubarb-seeds'), 'desert');
+	assert.ok(onSale(planOf({ hasDesert: true }), 'spring').includes('rhubarb-seeds'));
+	assert.equal(whyNot(planOf({ day: 25 }), 'spring', 'parsnip-seeds'), 'too-late');
+	assert.equal(whyNot(planOf({}), 'spring', 'carrot-seeds'), 'no-shop');
+	assert.equal(whyNot(planOf({}), 'spring', 'grass-starter'), 'no-crop');
+	assert.deepEqual(onSale(newPlan(), 'winter'), []);
+	assert.equal(onSale(newPlan(), 'summer')[0], 'blueberry-seeds', 'the best earner per day comes first');
+});
+
+const outcome = (plan: Plan, season: Season) => outcomeOf(shopFor(plan, season).offers, plan);
+
+test('a plan adds up what you pay and what you get', () => {
+	let plan = withSeeds(newPlan(), 'spring', 'parsnip-seeds', 10);
+	plan = withSeeds(plan, 'spring', 'potato-seeds', 6);
+	const { cost, left, sales, end, later, harvests } = outcome(plan, 'spring');
+	assert.deepEqual({ cost, left, sales, end, later }, { cost: 500, left: 0, sales: 950, end: 950, later: 0 });
+	assert.deepEqual(harvests.map(({ day, gold }) => [day, gold]), [[5, 350], [7, 600]]);
+	assert.equal(outcome(withoutSeeds(plan, 'spring'), 'spring').end, 500);
+	assert.equal(outcome({ ...plan, gold: 450 }, 'spring').left, -50);
+});
+
+test('the example of 20 Blueberry seeds', () => {
+	const plan = withSeeds(planOf({ gold: 1600 }), 'summer', 'blueberry-seeds', 20);
+	const { harvests, sales } = outcome(plan, 'summer');
+	assert.deepEqual(harvests.map(({ day }) => day), [14, 18, 22, 26]);
+	assert.equal(sales, 12082);
+	assert.equal(harvests[0].picked[0].pieces, 60);
+});
+
+test('what comes in after the season is counted apart', () => {
+	const plan = withSeeds(planOf({ gold: 150 }), 'summer', 'corn-seeds', 1);
+	const { sales, later } = outcome(plan, 'summer');
+	assert.deepEqual([sales, later], [200, 350]);
+});
+
+test('a day too late hides a seed from the plan, and going back brings it back', () => {
+	const plan = withSeeds(newPlan(), 'spring', 'parsnip-seeds', 5);
+	assert.equal(outcome({ ...plan, day: 26 }, 'spring').cost, 0);
+	assert.equal(outcome({ ...plan, day: 3 }, 'spring').cost, 100);
+	assert.equal(outcome(plan, 'summer').cost, 0, 'each season has its own seeds');
+});
+
+test('Max buys what the gold allows, and never takes seeds away', () => {
+	const mostParsnip = (plan: Plan) => mostOf(shopFor(plan, 'spring').offers.find((offer) => offer.item.id === 'parsnip-seeds')!, outcome(plan, 'spring').left);
+	assert.equal(mostParsnip(newPlan()), 25);
+	assert.equal(mostParsnip(withSeeds(newPlan(), 'spring', 'potato-seeds', 9)), 2);
+	assert.equal(mostParsnip(withSeeds(planOf({ gold: 40 }), 'spring', 'parsnip-seeds', 5)), 5);
+});
+
+test('a plan is saved, and a damaged part of it starts fresh', () => {
+	const plansOf = (plans: unknown) => {
+		const read = readSave(JSON.stringify({ ...newSave(), plans }));
+		return read.ok ? read.save.plans : read.problem;
+	};
+	const plan = withSeeds(planOf({ day: 9, gold: 1234, hasDesert: true }), 'fall', 'yam-seeds', 3);
+	assert.deepEqual(plansOf({ moss: plan }), { moss: { ...plan, seeds: { spring: {}, summer: {}, fall: { 'yam-seeds': 3 }, winter: {} } } });
+	assert.deepEqual(plansOf(undefined), {}, 'a save from before the plan');
+	const damaged = plansOf({ moss: { day: 40, gold: -1, seeds: { fall: { 'yam-seeds': 'many', 'beet-seeds': 0 } } }, other: 3 });
+	assert.deepEqual(damaged, { moss: { ...newPlan(), seeds: { spring: {}, summer: {}, fall: {}, winter: {} } } });
+});
+
+const ARTISAN: Skills = { hasTiller: true, hasArtisan: true };
+const ways = (id: string, skills = NO_SKILLS) => Object.fromEntries(waysToSell(item(id), skills).map((way) => [way.item.id, way.each]));
+
+test('a crop is worth more when you make something from it', () => {
+	assert.deepEqual(Object.entries(ways('potato')), [['pickles', 210], ['juice', 180], ['potato', 80]], 'the most gold first');
+	assert.deepEqual(ways('potato', ARTISAN), { pickles: 294, juice: 252, potato: 88 });
+	assert.deepEqual(ways('blueberry'), { jelly: 150, wine: 150, 'dried-fruit': 80, blueberry: 50 });
+	assert.deepEqual(waysToSell(item('blueberry'), ARTISAN).find((way) => way.item.id === 'dried-fruit'), { item: item('dried-fruit'), needs: 5, gold: 560, each: 112 });
+	assert.deepEqual(ways('beet'), { pickles: 250, juice: 225, sugar: 150, beet: 100 }, 'one beet makes 3 sugar');
+	assert.deepEqual(ways('apple'), { wine: 300, jelly: 250, 'dried-fruit': 155, apple: 100 }, 'the fruit of a tree too');
+});
+
+test('the wiki names the plants that a machine does not take', () => {
+	assert.deepEqual(ways('hops'), { 'pale-ale': 300, pickles: 100, hops: 25 });
+	assert.deepEqual(ways('grape'), { wine: 240, jelly: 210, raisins: 120, grape: 80 });
+	assert.deepEqual(ways('sweet-gem-berry', ARTISAN), { 'sweet-gem-berry': 3000 });
+	assert.deepEqual(ways('coffee-bean', ARTISAN), { coffee: 30, 'coffee-bean': 15 }, 'no skill raises Coffee or its bean');
+	assert.deepEqual(ways('sunflower', ARTISAN), { oil: 100, sunflower: 88 }, 'no skill raises Oil');
+	assert.deepEqual(waysToSell(item('milk'), NO_SKILLS), [], 'milk is not a plant');
+});
+
+test('a flower changes the honey, as in the table of the wiki', () => {
+	const WIKI = { tulip: [160, 224], 'blue-jazz': [200, 280], 'summer-spangle': [280, 392], poppy: [380, 532], sunflower: [260, 364] };
+	for (const [id, [plain, artisan]] of Object.entries(WIKI)) {
+		assert.equal(honeyFrom(item(id), NO_SKILLS)?.gold, plain, id);
+		assert.equal(honeyFrom(item(id), ARTISAN)?.gold, artisan, id);
+	}
+	assert.equal(honeyFrom(item('crocus'), NO_SKILLS), undefined);
+	assert.equal(honeyFrom(item('potato'), NO_SKILLS), undefined);
+});
+
+test('a good knows the plants behind it', () => {
+	const [best] = plantsFor(item('pickles'), NO_SKILLS);
+	assert.deepEqual([best.plant.id, best.way.gold], ['pumpkin', 690]);
+	assert.ok(!plantsFor(item('juice'), NO_SKILLS).some(({ plant }) => plant.id === 'hops'));
+	assert.deepEqual(plantsFor(item('beer'), NO_SKILLS), [], 'its recipe already names the wheat');
+});
+
+test('Artisan needs Tiller', () => {
+	assert.deepEqual(switchSkill(NO_SKILLS, 'artisan'), ARTISAN);
+	assert.deepEqual(switchSkill(ARTISAN, 'tiller'), NO_SKILLS);
+	assert.deepEqual(switchSkill(ARTISAN, 'artisan'), { hasTiller: true, hasArtisan: false });
+	assert.deepEqual(switchSkill(NO_SKILLS, 'tiller'), { hasTiller: true, hasArtisan: false });
+});
+
+test('the plan counts Tiller', () => {
+	const plan = withSeeds(withSeeds(newPlan(), 'spring', 'parsnip-seeds', 10), 'spring', 'potato-seeds', 6);
+	assert.equal(outcome({ ...plan, hasTiller: true }, 'spring').end, 1040);
+});
+
+test('a seed and its crop are one page and one search result', () => {
+	assert.equal(pageItemOf(item('potato-seeds')).id, 'potato');
+	assert.equal(pageItemOf(item('coffee-bean')).id, 'coffee-bean');
+	assert.equal(pageItemOf(item('spring-seeds')).id, 'spring-seeds');
+	assert.equal(names('potato').filter((name) => name.startsWith('Potato')).length, 1);
+	assert.equal(names('potato seeds')[0], 'Potato');
+	assert.equal(names('rare seed')[0], 'Sweet Gem Berry');
+	assert.equal(new Set(names('seeds')).size, names('seeds').length);
+});
+
+test('the goods are read from the words of the wiki', () => {
+	const find = (name: string) => ['grape', 'wheat', 'hops', 'tea-leaves', 'corn', 'sunflower', 'crocus'].find((id) => id === name.toLowerCase().replace(' ', '-') || `${id}s` === name.toLowerCase());
+	assert.deepEqual(readAnyOf('Any Fruit except Grapes (5)', '', find), { group: 'fruit', count: 5, except: ['grape'] });
+	assert.deepEqual(readAnyOf('Any vegetable (1) (other than Wheat, Hops, & Tea Leaves) or Any positive energy foraged item (1) (other than Mushrooms)', '', find), { group: 'vegetable', count: 1, except: ['wheat', 'hops', 'tea-leaves'] });
+	assert.deepEqual(readAnyOf('Various flowers', '[[Flowers]] not listed below (i.e., [[Crocus]]) do not influence the price', find), { group: 'flower', count: 1, except: ['crocus'] });
+	assert.equal(readAnyOf('Any Fish (1), Coal ×1', '', find), undefined);
+	assert.deepEqual(readGoodPrice('7.5 × Fruit Base Price + 25'), { times: 7.5, plus: 25 });
+	assert.deepEqual(readGoodPrice('2.25 × Base Vegetable / Forage Price'), { times: 2.25, plus: 0 });
+	assert.deepEqual(readOneOf('Corn ×1 or Sunflower ×1', find), [{ item: 'corn', count: 1 }, { item: 'sunflower', count: 1 }]);
+	assert.equal(readOneOf('Quartz ×1, Coal ×1 or Fire Quartz ×1, Coal ×1', find), undefined);
+	assert.equal(readYield('3 Sugar per Beet'), 3);
+	assert.deepEqual(['6000m (≈4d)', '4000 minutes or 2-3 days,', '120m (2h)', '9h 20m', '≤10m', '1750m (≈1d)', '9 or 4 days'].map(readTime), ['about 4 days', '2 to 3 days', '2 hours', '9 hours 20 minutes', '10 minutes or less', 'about 1 day', '9 or 4 days']);
+});
+
+test('a plan from before the skills has none', () => {
+	const { hasTiller: _, hasArtisan: __, ...old } = newPlan();
+	const read = readSave(JSON.stringify({ ...newSave(), plans: { moss: old } }));
+	assert.deepEqual(read.ok && [read.save.plans.moss.hasTiller, read.save.plans.moss.hasArtisan], [false, false]);
 });
 
 test('a thing that you make by hand has no season', () => {

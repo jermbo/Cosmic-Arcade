@@ -70,6 +70,60 @@ test('every tab of the tab bar has a screen of its own', () => {
 	assert.equal(new Set(drawn).size, TABS.length);
 });
 
+test('the Plan tab shows the seeds, the gold and the harvest days', async () => {
+	const { default: PlanSection } = await vite.ssrLoadModule('/src/ui/season/PlanSection.svelte');
+	const { store } = await vite.ssrLoadModule('/src/state/save.svelte.ts');
+	const { newPlan, withSeeds } = await vite.ssrLoadModule('/src/core/plan.ts');
+	const drawWith = (season: string, plan: object): string => {
+		store.setSeason(season);
+		store.setPlan({ ...newPlan(), ...plan });
+		return render(PlanSection).body.replace(/<!--.*?-->/g, '');
+	};
+	const has = (html: string, ...words: string[]) => words.forEach((word) => assert.ok(html.includes(word), word));
+
+	has(drawWith('spring', {}), 'Add seeds to see what you earn', '20g each, ready spring 5', '60g each, ready spring 11, then every 3 days', 'Sold on spring 13');
+	const picked = withSeeds(withSeeds(newPlan(), 'spring', 'parsnip-seeds', 10), 'spring', 'potato-seeds', 6);
+	has(drawWith('spring', picked), 'You end spring with about 950g', '0g left to spend today', '10 Parsnip, 350g', 'Seeds cost 500g');
+	has(drawWith('spring', { ...picked, gold: 400 }), 'You need 100g more');
+	has(drawWith('summer', withSeeds(newPlan(), 'summer', 'corn-seeds', 1)), 'After summer, they earn about 350g more');
+	has(drawWith('winter', {}), 'No seed that you can buy on winter 1 has time to grow');
+	for (const season of ['spring', 'summer', 'fall', 'winter']) for (let day = 1; day <= 28; day++) assert.ok(!/NaN|undefined|Infinity/.test(drawWith(season, { day, isLaterYear: true, hasDesert: true })), `${season} ${day}`);
+	drawWith('spring', {});
+});
+
+test('a seed and its crop are the same page, from the seed to the gift', () => {
+	const potato = draw('#/item/potato');
+	assert.equal(draw('#/item/potato-seeds'), potato);
+	for (const words of ['Potato Seeds', '50g at Pierre', '6 days', 'Plant by day 22', 'Gives 1', '20% chance of more', 'Add to my plan', '210g', 'Preserves Jar, 2 to 3 days', '180g', 'Most gold', 'Harvey', 'Spring Crops', 'Hashbrowns', 'Dish, sells for 120g']) assert.ok(potato.includes(words), words);
+});
+
+test('the page of a crop shows what is special about it', () => {
+	const has = (hash: string, ...words: string[]) => words.forEach((word) => assert.ok(draw(hash).includes(word), `${hash}: ${word}`));
+	has('#/item/blueberry', 'Every 4 days', 'Gives 3', '2% chance of more', '5 make one for 400g');
+	has('#/item/tea-leaves', 'last week of the season');
+	has('#/item/poppy', 'Next to a Bee House', '380g');
+	has('#/item/garlic', '40g at Pierre', 'from year 2', 'Open my plan');
+	has('#/item/grape', 'Get the crop:', 'Foraging, Farming');
+	has('#/item/pickles', 'Make it from', 'Sells for 690g');
+	has('#/item/cheese', 'Made from one of', 'Large Milk');
+	assert.ok(!draw('#/item/parsnip').includes('Every'), 'a parsnip gives one harvest');
+	assert.ok(!draw('#/item/sweet-gem-berry').includes('Most gold'), 'there is nothing to compare');
+});
+
+test('the prices of a page use the skills of the farm', async () => {
+	const { store } = await vite.ssrLoadModule('/src/state/save.svelte.ts');
+	const { newPlan } = await vite.ssrLoadModule('/src/core/plan.ts');
+	store.setPlan({ ...newPlan(), day: 25, hasTiller: true, hasArtisan: true });
+	for (const words of ['294g', '252g', '88g', 'Too late to plant on spring 25']) assert.ok(draw('#/item/potato').includes(words), words);
+	assert.ok(draw('#/item/cheese').includes('322g with Artisan'));
+	store.setPlan(newPlan());
+});
+
+test('every item has a page with no broken words', async () => {
+	const { items } = await vite.ssrLoadModule('/src/core/data.ts');
+	for (const { id } of items) assert.ok(!/undefined|NaN|\[object/.test(draw(`#/item/${id}`)), id);
+});
+
 test('a scarecrow is not out of season, and a parsnip shows its year', () => {
 	assert.ok(!draw('#/item/scarecrow').includes('out of season'));
 	assert.ok(draw('#/item/parsnip').includes('in season'));
