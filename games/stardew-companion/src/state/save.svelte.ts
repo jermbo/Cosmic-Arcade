@@ -76,6 +76,11 @@ export const store = {
 		change({ farms: [...save.farms, farm], activeFarm: farm.id, plans: early ? { ...plans, [farm.id]: early } : plans });
 		keepStorage();
 	},
+	/** For the example farm: it becomes yours when you check something off. */
+	keepFarm(farm: Farm) {
+		if (store.getFarm(farm.id)) store.updateFarm(farm);
+		else store.addFarm(farm);
+	},
 	updateFarm: (farm: Farm) => change({ farms: save.farms.map((other) => (other.id === farm.id ? farm : other)) }),
 	deleteFarm(id: string) {
 		const farms = save.farms.filter((farm) => farm.id !== id);

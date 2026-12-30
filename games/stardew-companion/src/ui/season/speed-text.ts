@@ -17,7 +17,7 @@ export function shortMore(choice: SpeedChoice, offer: Offer): string {
 export function speedText(offer: Offer): string {
 	const { speed, choices: [plain], crop } = offer;
 	if (!speed.speedGro) return 'Speed-Gro: what one plant earns more or less with it.';
-	const price = speed.sale ? `${goldText(speed.sale.price)} ${shopText(speed.sale)}, for each seed.` : `No shop has it today. ${beforeCost(moreWithSpeed(offer))}`;
+	const price = speed.sale ? `${goldText(speed.sale.price)} ${shopText(speed.sale)}, for each seed.` : `No shop has it on this day. ${beforeCost(moreWithSpeed(offer))}`;
 	if (plain.days.length === 0) return `Too late without it. ${price}`;
 	const sooner = plain.days[0] - speed.days[0];
 	const extra = speed.days.length - plain.days.length;
@@ -28,11 +28,11 @@ export function speedText(offer: Offer): string {
 
 const beforeCost = (more: number) => (more > 0 ? `One plant earns ${goldText(more)} more with it, before its cost.` : 'One plant earns no more with it.');
 
-/** "You need 10 Speed-Gro and 2 Hyper Speed-Gro. No shop has Hyper Speed-Gro today, so its cost is not counted." */
+/** "You need 10 Speed-Gro and 2 Hyper Speed-Gro. No shop has Hyper Speed-Gro on this day, so its cost is not counted." */
 export function needsText(needs: SpeedNeed[]): string {
 	const list = needs.map(({ speedGro, count, price }) => `${count} ${speedGro.name}${price ? ` (${goldText(price)} each)` : ''}`);
 	const uncounted = needs.filter(({ price }) => !price).map(({ speedGro }) => speedGro.name);
-	return `You need ${list.join(' and ')}.${uncounted.length > 0 ? ` No shop has ${uncounted.join(' or ')} today, so that cost is not counted.` : ''}`;
+	return `You need ${list.join(' and ')}.${uncounted.length > 0 ? ` No shop has ${uncounted.join(' or ')} on this day, so that cost is not counted.` : ''}`;
 }
 
 export function resultText({ moreWithSpeed: more }: Outcome): string {

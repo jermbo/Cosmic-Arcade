@@ -6,6 +6,7 @@
 	import CheckRow from './CheckRow.svelte';
 	import Count from './Count.svelte';
 	import Meter from './Meter.svelte';
+	import PageHead from './PageHead.svelte';
 	import RowList from './RowList.svelte';
 
 	let { farm }: { farm: Farm } = $props();
@@ -15,8 +16,8 @@
 </script>
 
 <div class="stack">
+	<PageHead title="Joja projects" />
 	<header class="joja__head">
-		<h1>Joja projects</h1>
 		<p><strong><Count value={progress.done} /></strong> of {progress.needed} paid</p>
 		<div class="joja__meter"><Meter done={progress.done} needed={progress.needed} label="Joja projects paid" /></div>
 		<p class="joja__left soft">{progress.isComplete ? 'All paid.' : `${progress.goldLeft.toLocaleString('en')}g to go`}</p>
@@ -36,9 +37,7 @@
 <style>
 	.joja__head {
 		display: grid;
-		grid-template-columns: 1fr auto;
-		align-items: baseline;
-		gap: 0.4rem 1rem;
+		gap: 0.4rem;
 	}
 
 	.joja__meter,

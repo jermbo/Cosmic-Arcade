@@ -14,7 +14,12 @@ import { search } from '../src/core/search.ts';
 import { bestBuy, compareSpeeds, saleToday, speedGros } from '../src/core/speed-gro.ts';
 import { daysToGrow } from '../src/core/growth-stages.ts';
 import { SEASON_NOTES } from '../src/core/season-notes.ts';
-import { fishIn, giftsIn, isRodFish, leavingAfter, plantsIn, skyFor, specialIn, wantedIn, wildIn, yearOf } from '../src/core/seasons.ts';
+import { whatToBuy } from '../src/core/buy.ts';
+import type { Answer, Goal } from '../src/core/buy.ts';
+import { hoursOf, whatBites } from '../src/core/fish.ts';
+import type { DayPart } from '../src/core/fish.ts';
+import { birthdayGifts } from '../src/core/gifts.ts';
+import { fishIn, isRodFish, leavingAfter, plantsIn, skyFor, specialIn, wantedIn, wildIn, yearOf } from '../src/core/seasons.ts';
 import { averageHarvest, growingOf, pageItemOf } from '../src/core/crops.ts';
 import { animalById, animals, animalsGiving, eggOf } from '../src/core/animals.ts';
 import { honeyFrom, onlySourceOf, roeFrom, sourcesOf, waysToSell } from '../src/core/goods.ts';
@@ -290,16 +295,61 @@ test('last chance knows what is gone, and what only gets harder', () => {
 	assert.ok(leaving.slice(firstFree).every((entry) => entry.needs.length === 0), 'what you need comes first');
 });
 
-test('a birthday shows the loved gifts that you can get now', () => {
-	const abigail = giftsIn('fall').find(({ villager }) => villager.id === 'abigail')!;
-	assert.ok(idsOf(abigail.now).includes('pumpkin') && !idsOf(abigail.now).includes('pufferfish'));
-	assert.ok(idsOf(abigail.anytime).includes('amethyst'));
+test('a birthday starts with the loved gift that is the least work', () => {
+	const of = (season: Season, id: string) => birthdayGifts(season, newPlan()).find(({ villager }) => villager.id === id)!;
+	const ways = (season: Season, id: string) => of(season, id).loved.map(({ item: { id: gift }, way }) => [gift, way]);
+	assert.deepEqual(ways('spring', 'shane')[0], ['beer', 'buy']);
+	assert.deepEqual(ways('fall', 'abigail')[0], ['amethyst', 'mine']);
+	assert.ok(ways('fall', 'abigail').some(([gift, way]) => gift === 'pumpkin' && way === 'too-slow'), 'a pumpkin of fall 1 is ready on fall 14');
+	const parsnip = of('spring', 'pam').loved.find((gift) => gift.item.id === 'parsnip')!;
+	assert.deepEqual([parsnip.way, parsnip.plantBy], ['grow', 14]);
+	assert.equal(of('spring', 'shane').liked, undefined, 'an easy loved gift needs no second choice');
+	assert.equal(of('spring', 'lewis').liked?.item.id, 'salad', 'every gift that Lewis loves is a lot of work');
+	assert.equal(of('summer', 'leo').liked?.way, 'pick-up', 'what costs nothing goes before what you buy');
+});
+
+test('what to buy depends on the gold, the room, the day and what you want', () => {
+	const ask = (change: Partial<Plan>, season: Season = 'spring', goal: Goal = 'most') => whatToBuy({ ...newPlan(), ...change }, season, goal);
+	const first = (answer: Answer) => {
+		const { offer, count, cost, earns, speed } = answer.advice[0];
+		return [offer.crop.id, count, cost, earns, speed.speedGro?.id ?? null];
+	};
+	assert.deepEqual(first(ask({})), ['green-bean', 8, 480, 1440, null]);
+	assert.deepEqual(first(ask({}, 'spring', 'fast')), ['parsnip', 25, 500, 375, null]);
+	assert.deepEqual(first(ask({ gold: 20000 }, 'summer')).slice(0, 2), ['blueberry', 50], 'never more than you have room for');
+	assert.equal(first(ask({ gold: 20000 }, 'summer'))[4], 'speed-gro', 'with a lot of gold, a Speed-Gro pays');
+	assert.equal(ask({ room: 3 }).advice[0].count, 3);
+	assert.deepEqual(ask({ gold: 10 }), { advice: [], cheapest: 20 });
+	assert.deepEqual(ask({ day: 28 }), { advice: [], cheapest: null });
+	assert.deepEqual(ask({}, 'winter'), { advice: [], cheapest: null });
+	for (const season of SEASONS) for (const gold of [0, 77, 5000]) for (const { cost, count, earns } of ask({ gold }, season).advice) assert.ok(cost <= gold && count > 0 && earns > 0);
+});
+
+test('the hours of a fish are read from the words of the wiki', () => {
+	assert.deepEqual(hoursOf(item('halibut')), [{ from: 6, to: 11 }, { from: 19, to: 26 }]);
+	assert.deepEqual(hoursOf(item('midnight-carp')), [{ from: 22, to: 26 }]);
+	assert.deepEqual(hoursOf(item('blobfish')), [{ from: 17, to: 26 }]);
+	assert.deepEqual(hoursOf(item('chub')), [{ from: 6, to: 26 }]);
+	for (const fish of items.filter(isRodFish)) for (const { from, to } of hoursOf(fish)) assert.ok(from >= 6 && to <= 26 && from < to, fish.name);
+});
+
+test('a fish bites at its own time, in its own weather', () => {
+	const bites = (season: Season, part: DayPart, isRaining: boolean) => whatBites(season, { part, isRaining });
+	const at = (answer: ReturnType<typeof whatBites>, water: string) => idsOf(answer.now.find((entry) => entry.water === water)?.fish ?? []);
+	assert.ok(at(bites('spring', 'morning', true), 'river').includes('catfish'));
+	assert.ok(!at(bites('spring', 'morning', false), 'river').includes('catfish'), 'only in the rain');
+	assert.ok(idsOf(bites('spring', 'morning', false).later).includes('catfish'));
+	assert.ok(at(bites('summer', 'afternoon', false), 'ocean').includes('pufferfish'));
+	assert.ok(!at(bites('summer', 'night', false), 'ocean').includes('tuna'), 'one hour of the evening is not worth it');
+	assert.ok(at(bites('spring', 'night', true), 'legend').includes('legend'));
+	const ocean = bites('winter', 'night', false).now.find(({ water }) => water === 'ocean')!.fish.map((fish) => fish.sellPrice ?? 0);
+	assert.deepEqual(ocean, [...ocean].sort((a, b) => b - a), 'the best price comes first');
 });
 
 test('an address survives the way there and back, and a broken one does not stop the app', () => {
 	assert.deepEqual(readAddress(link('item', 'parsnip')), { screen: 'item', id: 'parsnip' });
 	assert.deepEqual(readAddress(link('farm-edit', 'a/b %')), { screen: 'farm-edit', id: 'a/b %' });
-	assert.deepEqual(readAddress(''), { screen: 'search', id: null });
+	assert.deepEqual(readAddress(''), { screen: 'buy', id: null });
 	assert.deepEqual(readAddress('#/item/%'), { screen: 'item', id: null });
 });
 

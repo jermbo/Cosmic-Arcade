@@ -6,7 +6,7 @@
 	import { harvestDayText, shortGold } from './plan-text.ts';
 
 	/** The days when you harvest: what you pick, and what it sells for. */
-	let { season, today, harvests }: { season: Season; today: number; harvests: HarvestDay[] } = $props();
+	let { season, plantDay, harvests }: { season: Season; plantDay: number; harvests: HarvestDay[] } = $props();
 
 	/** More pictures than this do not fit in a day. */
 	const MOST_PICTURES = 2;
@@ -17,7 +17,7 @@
 <Month {season} label="Your harvests in {season}">
 	{#snippet cell(day)}
 		{const harvest = $derived(harvestOn(day))}
-		<span class={['month__day', harvest && 'month__day--full', day === today && 'harvest--today']}>
+		<span class={['month__day', harvest && 'month__day--full', day === plantDay && 'harvest--plant']}>
 			<span class="month__number">{day}</span>
 			{#if harvest}
 				{const speedGro = $derived(speedOn(harvest))}
@@ -29,15 +29,15 @@
 					<span class="harvest__gold">{shortGold(harvest.gold)}</span>
 				</span>
 				<span class="visually-hidden">{harvestDayText(harvest)}</span>
-			{:else if day === today}
-				<span class="harvest__today">Today</span>
+			{:else if day === plantDay}
+				<span class="harvest__plant">Plant</span>
 			{/if}
 		</span>
 	{/snippet}
 </Month>
 
 <style>
-	.harvest--today {
+	.harvest--plant {
 		box-shadow: inset 0 0 0 var(--pixel) var(--gold);
 	}
 
@@ -59,7 +59,7 @@
 	}
 
 	.harvest__gold,
-	.harvest__today {
+	.harvest__plant {
 		font-size: 0.75rem;
 		font-weight: 700;
 		line-height: 1.2;

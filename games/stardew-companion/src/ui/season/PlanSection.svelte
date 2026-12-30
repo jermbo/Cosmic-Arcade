@@ -14,11 +14,10 @@
 	import PlanSetup from './PlanSetup.svelte';
 	import SeedRow from './SeedRow.svelte';
 	import { needsText, resultText } from './speed-text.ts';
-	import WildFood from './WildFood.svelte';
 
 	const season = $derived(store.season);
 	const plan = $derived(store.plan);
-	const { offers, notToday, trees } = $derived(shopFor(plan, season));
+	const { offers, notToday } = $derived(shopFor(plan, season));
 	const outcome = $derived(outcomeOf(offers, plan));
 	const { cost, left, sales, end, later, harvests, speedNeeds } = $derived(outcome);
 	const hasSpeed = $derived(speedNeeds.length > 0);
@@ -34,7 +33,7 @@
 		<PlanSetup />
 		{#if offers.length > 0}
 			<Fold id="plan-seeds" title="Pick your seeds" count={offers.length}>
-				<p class="fold__note soft">What you can buy today. The best earner per day is at the top.</p>
+				<p class="fold__note soft">What you can buy on this day. The best earner per day is at the top.</p>
 				<RowList entries={offers} key={(offer) => offer.item.id}>
 					{#snippet row(offer)}<SeedRow {offer} {season} {left} oncount={(count) => setCount(offer, count)} onspeed={(speedGro) => store.setPlan(withSpeedGro(plan, season, offer.item.id, speedGro))} />{/snippet}
 				</RowList>
@@ -56,14 +55,14 @@
 						<p class="soft small">{hasSpeed ? 'These seeds and their Speed-Gro' : 'These seeds'} cost {goldText(cost)}.</p>
 					{:else}
 						<p class="plan__end">You end {season} with about {goldText(end)}</p>
-						<p class="soft small">{goldText(left)} left to spend today</p>
+						<p class="soft small">{goldText(left)} left to spend</p>
 					{/if}
 				</div>
 				{#if cost > 0}<button class="button button--plain plan__jump" type="button" aria-label="Go to your harvest days" onclick={() => days?.scrollIntoView({ block: 'center' })}><PixelIcon name="calendar" size={24} /><span aria-hidden="true">↓</span></button>{/if}
 			</div>
 			{#if cost > 0}
 				<div class="stack" bind:this={days}>
-					<HarvestMonth {season} today={plan.day} {harvests} />
+					<HarvestMonth {season} plantDay={plan.day} {harvests} />
 					<div class="plan__sum">
 						{#if hasSpeed}<p class="plan__speed"><ItemPicture item={speedNeeds[0].speedGro} size="1.25rem" /><span>{needsText(speedNeeds)} <strong>{resultText(outcome)}</strong></span></p>{/if}
 						<p>{hasSpeed ? 'Seeds and Speed-Gro' : 'Seeds'} cost {goldText(cost)}. {harvests.length > 0 ? `Harvests in ${season} sell for about ${goldText(sales)}.` : `Nothing is ready in ${season}.`}{#if later > 0}{' '}After {season}, they earn about {goldText(later)} more.{/if}</p>
@@ -77,7 +76,7 @@
 </div>
 
 {#if notToday.length > 0}
-	<Fold id="plan-not-today" title="Not on sale today" count={notToday.length} isOpen={false}>
+	<Fold id="plan-not-today" title="Not on sale on this day" count={notToday.length} isOpen={false}>
 		<RowList entries={notToday} key={({ plant }) => plant.item.id}>
 			{#snippet row({ plant, why }: NotToday)}
 				<ItemRow item={plant.item} detail={plant.item.source ?? undefined}>
@@ -87,18 +86,6 @@
 						<span class="tag">{growthOf(plant.item)}</span>
 					</span>
 				</ItemRow>
-			{/snippet}
-		</RowList>
-	</Fold>
-{/if}
-
-<WildFood />
-
-{#if trees.length > 0}
-	<Fold id="trees" title="Trees with fruit in {season}" count={trees.length}>
-		<RowList entries={trees} key={(item) => item.id}>
-			{#snippet row(item)}
-				<ItemRow {item} detail={item.source ?? undefined}><span class="wrap tags"><span class="tag">{growthOf(item)}</span></span></ItemRow>
 			{/snippet}
 		</RowList>
 	</Fold>

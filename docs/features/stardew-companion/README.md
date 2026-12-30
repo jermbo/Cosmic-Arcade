@@ -1,6 +1,6 @@
 ---
 name: Stardew Companion
-description: "What Stardew Companion does: search, the season guide, gifts, bundles, farms and what the app keeps."
+description: "What Stardew Companion does: what to buy, which fish bite, who gets which gift, how to look things up, and what the app keeps."
 altitude: overview
 tags:
   - stardew-companion
@@ -11,22 +11,58 @@ parent: ../../README.md
 
 # Stardew Companion
 
-Stardew Companion is a phone app to use next to Stardew Valley 1.6. The player types a name and sees who loves the item, which bundle needs it and where to get it. The app is a helper made by a fan, not a game.
+Stardew Companion is a phone app to use next to Stardew Valley 1.6. It answers three questions: what should I buy, what can I catch, and who gets which gift? For all other things, the player types a name. The app is a helper made by a fan, not a game.
+
+The game is the source of truth. The app never asks the player to keep it in step with the game: there is no "next day" and no list of what is planted. It remembers the season and the last numbers that the player typed.
 
 ## The parts
 
 | Part | What the player can do |
 | ---- | ---------------------- |
-| Search | Find an item, an animal, a villager or a bundle. Small typing mistakes are fine |
+| [Buy](#what-should-i-buy) | Type the gold, and see which seeds to buy and how many |
+| [Fish](#what-can-i-catch) | Pick the time of the day and the weather, and see what bites and where |
+| [Gifts](#who-gets-which-gift) | See the birthdays of the season, each with the loved gift that is the least work |
+| Look up | Find an item, an animal, a villager or a bundle. Small typing mistakes are fine. The pages below start here too |
 | Item | See where to get it, its seasons, what it is worth, who loves it, which bundles need it and what it makes. A [crop](#the-page-of-a-crop) and [other goods](#the-other-goods) start with where they come from |
 | Animal | See what a [farm animal](#the-page-of-an-animal) costs, what it gives and what that becomes |
-| Calendar | Pick a season, then see its fish, birthdays, festivals, open bundles and a planting plan |
-| Villagers | See the birthday, the home and the gifts of each villager |
-| Bundles | Check off items, and filter by season or by what is still needed |
+| Season calendar | See the festivals, the birthdays, what the bundles need and what is gone after the season |
+| [Planting plan](#the-planting-plan) | Mix seeds and see what each harvest day brings in |
+| Wild food and trees | See what grows outside, and which trees have fruit |
+| Villagers | See the birthday, the home and the gifts of each villager, the easiest loved gift first |
+| Bundles | See what each bundle needs, and filter by season or by what is still needed. Checking off is a choice, and the first check makes a farm by itself |
 | Farms | Keep more than one farm. Each has standard bundles, remixed bundles or Joja projects |
 | Settings | Pick the look and the sound, save a backup, and turn on Battery saver |
 
 A remixed farm first asks which bundles and items it has. Only the items that the farm shows count as done. For example, a player checks Red Mushroom and later picks Beet in its place. Then the check of Red Mushroom does not count.
+
+The four tabs at the bottom are Buy, Fish, Gifts and Look up. The app opens on Buy. The season stands above every page that needs it, and one tap changes it for all of them.
+
+## What should I buy?
+
+The story is [Buy](v0.9.0/buy.md). The player gives four things: the gold, the room for plants, the day of planting and the goal. The best buy stands at the top, and the others are below it.
+
+| Goal | What comes first | With 500g on spring 1 |
+| ---- | ---------------- | --------------------- |
+| Most gold | The most profit until the end of the season | 8 Green Bean, 1,440g profit |
+| Gold back fast | The first harvest that is ready | 25 Parsnip, ready on spring 5 |
+
+"Room for" stops the app from telling a rich player to buy 1,000 seeds. It is 50 until the player changes it. When there is more gold than room, the answer can add a Speed-Gro from a shop. For example, 20,000g on summer 1 gives 50 Blueberry with Speed-Gro.
+
+"About my game" holds what changes the answer and does not change often: year 2 or later, the bus to the desert, Tiller and Agriculturist. The planting plan uses the same numbers.
+
+## What can I catch?
+
+The story is [Fish](v0.9.0/fish.md). The day has three parts: morning (6am to 12pm), afternoon (12pm to 6pm) and night (6pm to 2am). A fish is on the list when it bites for two hours or more in that part, in that weather.
+
+The list goes by place: Ocean, River and Mountain Lake. The fish that sells for the most comes first. Two groups are closed at first: "Special places" for what is far away or needs something first, and "Legendary fish". What bites at another time or in other weather is at the end.
+
+## Who gets which gift?
+
+The story is [Gifts](v0.9.0/gifts.md). Each birthday starts with the loved gift that is the least work. The order of the work is: buy it, pick it up, grow it, catch it, use a crab pot, find it in the Mines, make it in a machine, cook it. What is not there in that season comes last.
+
+- A crop shows the last day to plant it for the birthday. For Pam on spring 18, that is Parsnip by day 14.
+- When every loved gift is a lot of work, the app adds one that the villager likes and that is easy to get.
+- Kent, Leo, Sandy, Krobus and the Dwarf have a note, because a new player cannot meet them yet.
 
 ## The page of a crop
 
@@ -62,7 +98,7 @@ How the app counts:
 - A plant that gives one harvest is planted again the same day, with a new seed. The Speed-Gro stays in the soil, so it is paid once.
 - For a plant that grows again, Speed-Gro only makes the first harvest faster.
 - No shop sells Hyper Speed-Gro. Its line shows the gold before the cost of crafting.
-- Deluxe Speed-Gro costs 150g at Pierre's from year 2. It costs 80g at the Oasis when "Desert" is on in the planting plan, or when the seed is from the Oasis too.
+- Deluxe Speed-Gro costs 150g at Pierre's from year 2. It costs 80g at the Oasis when "The bus runs" is on in "About my game", or when the seed is from the Oasis too.
 - The crop is sold as it is, with Tiller when the player has it.
 - A plant that grows all year, such as Cactus Fruit, shows only the days.
 
@@ -118,7 +154,7 @@ The app cuts off a part of 1g, as the game does. All prices are for normal quali
 
 ## The planting plan
 
-The Plan tab of the calendar answers one question: "I have this much gold today, so what do I plant?"
+The plan is for a player who wants more than one kind of seed. It opens from the answer in Buy, and an empty plan starts with that answer. A plan that the player made stays as it is.
 
 1. The player sets the day and the gold.
 2. The player picks seeds with + and −, types a number, or taps "Max" to buy as many as the gold allows.
@@ -128,14 +164,14 @@ For example, a player has 500g on spring 1 and picks 10 Parsnip and 6 Potato. Th
 
 On a phone, the result stays in sight at the bottom while the player picks. On a wide screen it stands next to the seeds. A day in the calendar shows two pictures at most, but its gold counts every crop.
 
-The list has only the seeds that the player can buy that day and that still have time to grow. The others are in "Not on sale today", with the reason:
+The list has only the seeds that the player can buy that day and that still have time to grow. The others are in "Not on sale on this day", with the reason:
 
 | Reason | Example |
 | ------ | ------- |
 | Too late to plant | Parsnip on spring 25 |
 | Sold on spring 13 | Strawberry, from the Egg Festival |
-| From year 2 | Garlic. The "Year 2+" button turns these on |
-| Sold in the desert | Rhubarb. The "Desert" button turns these on |
+| From year 2 | Garlic. "Year 2 or later" turns these on |
+| Sold in the desert | Rhubarb. "The bus runs" turns these on |
 | Not sold in a shop | Carrot |
 | Gives nothing to sell | Grass Starter |
 

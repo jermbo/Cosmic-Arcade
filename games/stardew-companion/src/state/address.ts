@@ -4,7 +4,7 @@ export type Route = { screen: string; id: string | null };
 
 export function readAddress(hash: string): Route {
 	const [screen, id] = hash.replace(/^#\/?/, '').split('/');
-	return { screen: screen || 'search', id: id ? decode(id) : null };
+	return { screen: screen || 'buy', id: id ? decode(id) : null };
 }
 
 export function link(screen: string, id?: string): string {

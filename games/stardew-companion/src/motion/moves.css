@@ -21,7 +21,6 @@
 :root:active-view-transition-type(glide, later, earlier) {
 	& .app__top { view-transition-name: top-bar; }
 	& .app__tabs { view-transition-name: tab-bar; }
-	& .calendar__head { view-transition-name: calendar-head; }
 }
 
 /* A filter or a search: each row that stays goes to its new place. The browser gives every row a name of its own. */
@@ -55,7 +54,6 @@
 ::view-transition-old(*):only-child { display: block; animation: 110ms ease-out both leave; }
 
 ::view-transition-group(search-bar) { z-index: 3; overflow: clip; }
-::view-transition-group(calendar-head) { z-index: 2; }
 ::view-transition-group(top-bar) { z-index: 3; }
 ::view-transition-group(tab-bar) { z-index: 4; }
 ::view-transition-group(sky) { z-index: 5; }
@@ -135,7 +133,7 @@
    changes its color below them, and the season buttons stay where they are. */
 :root:active-view-transition-type(later, earlier) {
 	--way: 1;
-	& .calendar__panel:not([inert]) { view-transition-name: season; }
+	& .app__sheet { view-transition-name: season; }
 
 	&::view-transition-old(page) { display: block; animation: 420ms ease-in-out both fade-out; mix-blend-mode: plus-lighter; }
 	&::view-transition-new(page) { animation: 420ms ease-in-out both fade-in; mix-blend-mode: plus-lighter; }

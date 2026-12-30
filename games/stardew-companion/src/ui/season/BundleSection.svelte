@@ -1,7 +1,7 @@
 <script lang="ts">
+	import type { Farm } from '../../core/farm.ts';
 	import { isRodFish, plantsIn, specialIn, wantedIn } from '../../core/seasons.ts';
 	import type { Item } from '../../core/types.ts';
-	import { link } from '../../state/route.svelte.ts';
 	import { store } from '../../state/save.svelte.ts';
 	import ItemRow from '../parts/ItemRow.svelte';
 	import RowList from '../parts/RowList.svelte';
@@ -9,8 +9,10 @@
 	import NeedTags from './NeedTags.svelte';
 	import SkyTag from './SkyTag.svelte';
 
+	/** What the bundles of a farm still need, of the things that change with the seasons. */
+	let { farm }: { farm: Farm } = $props();
 	const season = $derived(store.season);
-	const wanted = $derived(wantedIn(store.farm, season));
+	const wanted = $derived(wantedIn(farm, season));
 	const lastDays = $derived(new Map(plantsIn(season).crops.map(({ item, lastDay }) => [item.id, lastDay])));
 
 	/** A crop has to go in the ground in time. */
@@ -20,15 +22,9 @@
 	}
 </script>
 
-{#if !store.farm}
-	<div class="panel panel--padded stack">
-		<p>Add your farm to see what your bundles still need in {season}.</p>
-		<p><a class="button button--main" href={link('farm-new')}>Add my farm</a></p>
-	</div>
-{:else if wanted.length === 0}
-	<p class="panel panel--padded">Your bundles need nothing more that only {season} has.</p>
+{#if wanted.length === 0}
+	<p class="fold__note">Your bundles need nothing more that only {season} has.</p>
 {:else}
-	<p class="soft">What {store.farm.name} still needs, of the things that change with the seasons.</p>
 	<RowList entries={wanted} key={({ item }) => item.id}>
 		{#snippet row({ item })}
 			{const day = $derived(plantBy(item))}

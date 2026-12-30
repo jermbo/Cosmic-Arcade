@@ -1,6 +1,6 @@
 # Stardew Companion
 
-A phone app to use next to Stardew Valley 1.6: who loves which gift, birthdays, bundles and where to get every item. Svelte 5, TypeScript, plain CSS. No backend. It works offline after the first visit.
+A phone app to use next to Stardew Valley 1.6: what to buy, which fish bite, who gets which gift, and where to get every item. Svelte 5, TypeScript, plain CSS. No backend. It works offline after the first visit.
 
 ## Run it
 
@@ -77,9 +77,23 @@ A page starts with three steps when it knows them: `CropPath` (seed to harvest),
 
 `src/core/goods.ts` lists each way to sell a thing. A good is linked in the data and never by hand: `madeFromAny` takes anything of a group, such as Pickles from any vegetable, and `ingredients` or `oneOf` names the items. `src/core/skills.ts` has the nine skills, what each one raises and which ones do not go together. `src/core/speed-gro.ts` compares each Speed-Gro for a crop, and `src/core/growth-stages.ts` has the rule of the game for the days. `src/core/sources.ts` finds the names in "Where to get it" that have a page. Show a price through `priceWith`, so that the skills count everywhere.
 
-## The season guide
+## The three questions
 
-The calendar shows one season, with a tab for each question: fish, people, festivals, plan and bundles. `src/ui/season/tabs.ts` lists the tabs, and each one is a `…Section.svelte` file next to it. The rules are in `src/core/seasons.ts`. The plan tab is the planting plan: `src/core/crops.ts` knows how a crop grows, and `src/core/plan.ts` adds up the gold.
+Buy, Fish and Gifts each have one file with the rules, one screen and a folder for their rows and words.
+
+| Question | Rules | Screen | Rows and words |
+| -------- | ----- | ------ | -------------- |
+| What should I buy? | `src/core/buy.ts` | `BuyScreen.svelte` | `src/ui/buy/` |
+| What can I catch? | `src/core/fish.ts` | `FishScreen.svelte` | `src/ui/fish/` |
+| Who gets which gift? | `src/core/gifts.ts` | `GiftsScreen.svelte` | `src/ui/gifts/` |
+
+`GIFT_WAYS` in `gifts.ts` is the order of the work, from the least to the most. Move a word in that list to change which gift comes first.
+
+The app is a helper, not a copy of the game. Do not add a thing that the player has to keep up to date.
+
+## The season
+
+A screen with `withSeason` in `src/ui/screens.ts` gets the season buttons above it (`SeasonBar.svelte`). The rules of the seasons are in `src/core/seasons.ts`. For the planting plan, `src/core/crops.ts` knows how a crop grows, and `src/core/plan.ts` adds up the gold.
 
 Some things are only partly in season, such as "Fall, Winter with Rain Totem". `src/core/season-notes.ts` says what each of those texts means. After new wiki data, a test fails when a text is new or changed: read it and add its meaning.
 
@@ -96,7 +110,7 @@ Some things are only partly in season, such as "Fall, Winter with Rain Totem". `
 3. Old and new words are never on top of each other.
 4. Nothing slow runs during a move. Other work waits for `whenStill()`.
 
-The tabs of the calendar are pages next to each other in a track that scrolls and snaps, so a swipe follows the finger. The gold line is tied to that scroll in CSS.
+A new season moves only the page below the season buttons. That page is `.app__sheet`, and it scrolls by itself.
 
 `particles.ts` gives each petal, leaf, flake and piece of paper its own numbers, and `particles.css` moves them. A check-off is in `check-moves.ts`. With "reduce motion" on, everything changes at once.
 

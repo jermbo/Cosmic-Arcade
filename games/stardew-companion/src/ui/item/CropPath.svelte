@@ -4,7 +4,6 @@
 	import type { Item } from '../../core/types.ts';
 	import { router } from '../../state/route.svelte.ts';
 	import { store } from '../../state/save.svelte.ts';
-	import { view } from '../../state/view.svelte.ts';
 	import { chanceText, growthText, harvestText, regrowText } from '../growth-text.ts';
 	import SeasonTags from '../parts/SeasonTags.svelte';
 	import { limitText, saleText, whyNotText } from '../season/plan-text.ts';
@@ -30,8 +29,7 @@
 		if (!place) return;
 		store.setSeason(place.season);
 		if (!place.why && place.count === 0) store.setPlan(withSeeds(plan, place.season, seed.id, 1));
-		view.seasonTab = 'plan';
-		router.go('calendar');
+		router.go('plan');
 	}
 </script>
 

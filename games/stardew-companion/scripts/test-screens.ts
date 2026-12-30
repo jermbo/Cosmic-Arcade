@@ -36,8 +36,13 @@ function draw(hash: string): string {
 }
 
 const SCREENS: Record<string, string> = {
-	'#/search': 'Stardew Companion',
-	'#/calendar': 'Calendar: spring',
+	'#/buy': 'Buy <span data-part="name">8 Green Bean</span>',
+	'#/fish': 'What can I catch?',
+	'#/gifts': 'Buy it at the Saloon',
+	'#/search': 'Look up anything',
+	'#/plan': 'Add seeds to see what you earn',
+	'#/calendar': 'Egg Festival',
+	'#/wild': 'Wild Horseradish',
 	'#/villagers': 'Abigail',
 	'#/bundles': 'Crafts Room',
 	'#/item/parsnip': '4 days',
@@ -57,11 +62,11 @@ for (const [hash, words] of Object.entries(SCREENS)) {
 test('the whole app draws its bars around the screen', async () => {
 	const { default: App } = await vite.ssrLoadModule('/src/ui/App.svelte');
 	const { body } = render(App);
-	for (const words of ['Moss Farm', 'Villagers', 'Bundles', 'style="--count: 4; --place: 0;"']) assert.ok(body.includes(words), words);
+	for (const words of ['Moss Farm', 'Fish', 'Look up', 'Season</legend>', 'style="--count: 4; --place: 0;"']) assert.ok(body.includes(words), words);
 });
 
-test('an address that leads nowhere opens the search', () => {
-	for (const hash of ['', '#/nothing', '#/item', '#/item/%', '#/farm-edit/gone', '#/constructor']) assert.ok(draw(hash).includes('Stardew Companion'), hash);
+test('an address that leads nowhere opens the first tab', () => {
+	for (const hash of ['', '#/nothing', '#/item', '#/item/%', '#/farm-edit/gone', '#/constructor']) assert.ok(draw(hash).includes('What should I buy?'), hash);
 });
 
 test('an item that does not exist says so', () => assert.ok(draw('#/item/moon-cheese').includes('This item is not here')));
@@ -71,7 +76,7 @@ test('every tab of the tab bar has a screen of its own', () => {
 	assert.equal(new Set(drawn).size, TABS.length);
 });
 
-test('the Plan tab shows the seeds, the gold and the harvest days', async () => {
+test('the planting plan shows the seeds, the gold and the harvest days', async () => {
 	const { default: PlanSection } = await vite.ssrLoadModule('/src/ui/season/PlanSection.svelte');
 	const { store } = await vite.ssrLoadModule('/src/state/save.svelte.ts');
 	const { newPlan, withSeeds, withSpeedGro } = await vite.ssrLoadModule('/src/core/plan.ts');
@@ -84,16 +89,39 @@ test('the Plan tab shows the seeds, the gold and the harvest days', async () => 
 
 	has(drawWith('spring', {}), 'Add seeds to see what you earn', '20g each, ready spring 5', '60g each, ready spring 11, then every 3 days', 'Sold on spring 13');
 	const picked = withSeeds(withSeeds(newPlan(), 'spring', 'parsnip-seeds', 10), 'spring', 'potato-seeds', 6);
-	has(drawWith('spring', picked), 'You end spring with about 950g', '0g left to spend today', '10 Parsnip, 350g', 'Seeds cost 500g');
+	has(drawWith('spring', picked), 'You end spring with about 950g', '0g left to spend', '10 Parsnip, 350g', 'Seeds cost 500g');
 	has(drawWith('spring', { ...picked, gold: 400 }), 'You need 100g more');
 	has(drawWith('summer', withSeeds(newPlan(), 'summer', 'corn-seeds', 1)), 'After summer, they earn about 350g more');
 	const fast = withSpeedGro(withSeeds({ ...newPlan(), gold: 5000 }, 'summer', 'blueberry-seeds', 10), 'summer', 'blueberry-seeds', 'speed-gro');
 	has(drawWith('summer', fast), '80g each, ready summer 12', 'Ready 2 days sooner, 1 harvest more. 100g at Pierre', '+51g', 'You need 10 Speed-Gro (100g each)', 'It brings in 510g more than it costs', '30 Blueberry with Speed-Gro', 'Seeds and Speed-Gro cost 1,800g');
-	has(drawWith('summer', withSpeedGro(fast, 'summer', 'blueberry-seeds', 'hyper-speed-gro')), 'Not sold', 'No shop has it today. One plant earns 151g more with it, before its cost', 'No shop has Hyper Speed-Gro today');
+	has(drawWith('summer', withSpeedGro(fast, 'summer', 'blueberry-seeds', 'hyper-speed-gro')), 'Not sold', 'No shop has it on this day. One plant earns 151g more with it, before its cost', 'No shop has Hyper Speed-Gro on this day');
 	has(drawWith('summer', { day: 17 }), 'Only in time with Speed-Gro');
 	has(drawWith('winter', {}), 'No seed that you can buy on winter 1 has time to grow');
 	for (const season of ['spring', 'summer', 'fall', 'winter']) for (let day = 1; day <= 28; day++) assert.ok(!/NaN|undefined|Infinity/.test(drawWith(season, { day, isLaterYear: true, hasDesert: true })), `${season} ${day}`);
 	drawWith('spring', {});
+});
+
+test('Buy says why there is nothing to buy', async () => {
+	const { store } = await vite.ssrLoadModule('/src/state/save.svelte.ts');
+	const { newPlan } = await vite.ssrLoadModule('/src/core/plan.ts');
+	const drawWith = (season: string, plan: object): string => {
+		store.setSeason(season);
+		store.setPlan({ ...newPlan(), ...plan });
+		return draw('#/buy');
+	};
+	assert.ok(drawWith('spring', { gold: 10 }).includes('You need at least 20g'));
+	assert.ok(drawWith('spring', { day: 28 }).includes('It is too late to plant on spring 28'));
+	assert.ok(drawWith('winter', {}).includes('No seed from a shop grows outside in winter'));
+	assert.ok(drawWith('summer', { gold: 20000 }).includes('50 Blueberry with Speed-Gro'));
+	drawWith('spring', {});
+});
+
+test('no answer has a hole in it, in any season', async () => {
+	const { store } = await vite.ssrLoadModule('/src/state/save.svelte.ts');
+	for (const season of ['summer', 'fall', 'winter', 'spring']) {
+		store.setSeason(season);
+		for (const hash of ['#/buy', '#/fish', '#/gifts', '#/wild', '#/calendar']) assert.ok(!/NaN|undefined|Infinity|null/.test(draw(hash)), `${hash} in ${season}`);
+	}
 });
 
 test('a seed and its crop are the same page, from the seed to the gift', () => {

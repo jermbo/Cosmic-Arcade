@@ -25,13 +25,14 @@
 </script>
 
 <header class="top-bar">
-	<a class="top-bar__farm" href={farm ? link('farms') : link('farm-new')}>
+	<!-- A farm is only for checking off bundles. Without one, this is just the name of the app. -->
+	<svelte:element this={farm ? 'a' : 'div'} class="top-bar__farm" href={farm ? link('farms') : undefined}>
 		<PixelIcon name="barn" size={28} />
-		<span class="top-bar__name">{farm?.name ?? 'Add your farm'}</span>
+		<span class="top-bar__name">{farm?.name ?? 'Stardew Companion'}</span>
 		{#if progress}<span class="top-bar__count"><span class="visually-hidden">Done:</span> <Count value={progress.done} />/{progress.needed}</span>{/if}
-	</a>
+	</svelte:element>
 	<button class="top-bar__button" type="button" data-sound="none" onclick={flipLight} aria-label={theme.isDark ? 'Use light mode' : 'Use dark mode'}>
-		{#key theme.isDark}<span class="top-bar__light"><PixelIcon name={theme.isDark ? 'moon' : 'sun'} size={28} /></span>{/key}
+		{#key theme.isDark}<span class="top-bar__light"><PixelIcon name={theme.isDark ? 'lantern-lit' : 'lantern'} size={28} /></span>{/key}
 	</button>
 	<a class="top-bar__button" href={link('settings')} aria-label="Settings"><PixelIcon name="gear" size={28} /></a>
 </header>

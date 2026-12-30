@@ -3,6 +3,7 @@
 	import { farmBundles, bundleProgress } from '../../core/farm.ts';
 	import { search, simplify } from '../../core/search.ts';
 	import type { Result } from '../../core/search.ts';
+	import type { IconName } from '../../art/icons.ts';
 	import { cue } from '../../sound/cues.ts';
 	import { link } from '../../state/route.svelte.ts';
 	import { store } from '../../state/save.svelte.ts';
@@ -47,6 +48,17 @@
 			.slice(0, 4);
 	});
 
+	/** Everything that is not one of the three questions. */
+	const pages = $derived<{ screen: string; icon: IconName; name: string; note: string }[]>([
+		{ screen: 'villagers', icon: 'heart', name: 'Villagers', note: 'What everybody loves and likes' },
+		store.farm?.route === 'joja'
+			? { screen: 'bundles', icon: 'bundle', name: 'Joja projects', note: 'What each project costs' }
+			: { screen: 'bundles', icon: 'bundle', name: 'Bundles', note: 'What the Community Center asks for' },
+		{ screen: 'calendar', icon: 'calendar', name: 'Season calendar', note: 'Festivals, birthdays and last chances' },
+		{ screen: 'plan', icon: 'sprout', name: 'Planting plan', note: 'Mix seeds and see each harvest day' },
+		{ screen: 'wild', icon: 'berries', name: 'Wild food and trees', note: 'What you can pick up outside' },
+	]);
+
 	const keyOf = (result: Result) => `${result.type} ${targetOf(result).id}`;
 </script>
 
@@ -81,17 +93,22 @@
 		<header class="hero panel">
 			<div class="hero__scene"><Scene /></div>
 			<div class="hero__sign">
-				<h1>Stardew Companion</h1>
-				<p>Who loves it, which bundle needs it, where to get it.</p>
+				<h1>Look up anything</h1>
+				<p>Type a name below. You see where to get it, who loves it and which bundle needs it.</p>
 			</div>
 		</header>
 
-		{#if !store.farm}
-			<section class="panel panel--padded welcome">
-				<p>Search works right away. Add your farm to check off bundles too.</p>
-				<a class="button button--main" href={link('farm-new')}>Add your farm</a>
-			</section>
-		{/if}
+		<nav aria-label="More pages">
+			<RowList entries={pages} key={({ screen }) => screen}>
+				{#snippet row({ screen, icon, name, note })}
+					<a class="page-link" href={link(screen)} onclick={() => (view.villagerQuery = '')}>
+						<PixelIcon name={icon} size={28} />
+						<span><strong>{name}</strong><br /><span class="soft small">{note}</span></span>
+						<span class="page-link__arrow" aria-hidden="true">→</span>
+					</a>
+				{/snippet}
+			</RowList>
+		</nav>
 
 		<div class="grid">
 			{#if almost.length > 0}
@@ -128,12 +145,7 @@
 		border-top: var(--pixel) solid var(--stroke);
 	}
 
-	.welcome {
-		display: grid;
-		gap: 0.75rem;
-		justify-items: start;
-	}
-
+	.page-link,
 	.bundle-link {
 		display: flex;
 		align-items: center;
@@ -144,6 +156,11 @@
 		text-decoration: none;
 	}
 
+	.page-link {
+		line-height: 1.35;
+	}
+
+	.page-link__arrow,
 	.bundle-link__left {
 		margin-inline-start: auto;
 	}

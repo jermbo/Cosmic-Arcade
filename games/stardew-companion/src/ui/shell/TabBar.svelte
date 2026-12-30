@@ -2,24 +2,23 @@
 	import type { IconName } from '../../art/icons.ts';
 	import { link, router, TABS } from '../../state/route.svelte.ts';
 	import type { Tab } from '../../state/route.svelte.ts';
-	import { store } from '../../state/save.svelte.ts';
 	import { view } from '../../state/view.svelte.ts';
 	import { cue } from '../../sound/cues.ts';
 	import PixelIcon from '../parts/PixelIcon.svelte';
 
-	const tabs = $derived<{ tab: Tab; icon: IconName; label: string }[]>([
-		{ tab: 'search', icon: 'search', label: 'Search' },
-		{ tab: 'calendar', icon: 'calendar', label: 'Calendar' },
-		{ tab: 'villagers', icon: 'heart', label: 'Villagers' },
-		{ tab: 'bundles', icon: 'bundle', label: store.farm?.route === 'joja' ? 'Joja' : 'Bundles' },
-	]);
+	/** Three questions, and a place for everything else. */
+	const tabs: { tab: Tab; icon: IconName; label: string }[] = [
+		{ tab: 'buy', icon: 'coin', label: 'Buy' },
+		{ tab: 'fish', icon: 'fish', label: 'Fish' },
+		{ tab: 'gifts', icon: 'gift', label: 'Gifts' },
+		{ tab: 'search', icon: 'search', label: 'Look up' },
+	];
 
 	/** A tap on the screen that is already open starts it fresh: no search words, and at the top. */
 	function press(tab: Tab) {
 		cue.tab(TABS.indexOf(tab));
 		if (router.route.screen !== tab) return;
 		if (tab === 'search') view.query = '';
-		if (tab === 'villagers') view.villagerQuery = '';
 		router.toTop();
 	}
 </script>

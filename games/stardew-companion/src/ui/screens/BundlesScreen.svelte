@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { bundleData } from '../../core/data.ts';
-	import { bundleProgress, farmBundles, farmProgress, unpickedCount } from '../../core/farm.ts';
+	import { bundleProgress, farmBundles, farmProgress, newFarm, unpickedCount } from '../../core/farm.ts';
 	import type { TaskFilter } from '../../core/farm.ts';
 	import { SEASONS } from '../../core/types.ts';
 	import type { Bundle } from '../../core/types.ts';
@@ -12,22 +12,23 @@
 	import { view } from '../../state/view.svelte.ts';
 	import BundleCard from '../parts/BundleCard.svelte';
 	import Count from '../parts/Count.svelte';
-	import FarmForm from '../parts/FarmForm.svelte';
 	import Fold from '../parts/Fold.svelte';
 	import JojaList from '../parts/JojaList.svelte';
 	import Meter from '../parts/Meter.svelte';
+	import PageHead from '../parts/PageHead.svelte';
 	import PixelIcon from '../parts/PixelIcon.svelte';
 	import { hasTasksFor } from '../bundle-filter.ts';
 
 	/** The bundle to open first, when a link points at one. */
 	let { openId }: { openId: string | null } = $props();
 
-	const farm = $derived(store.farm);
-	const progress = $derived(farm && farmProgress(farm));
+	/** Shows the standard bundles when you have no farm. The first check keeps it, so you never have to fill in a form. */
+	const example = newFarm('My farm', 'community', 'standard');
+	const farm = $derived(store.farm ?? example);
+	const progress = $derived(farmProgress(farm));
 	const filter = $derived({ stillNeeded: view.stillNeeded, season: view.bundleSeason });
 	const isFiltered = $derived(filter.stillNeeded || filter.season !== null);
 	const rooms = $derived.by(() => {
-		if (!farm) return [];
 		const bundles = farmBundles(farm);
 		return bundleData.rooms.map((room) => {
 			const all = bundles.filter((bundle) => bundle.room === room.id);
@@ -64,21 +65,19 @@
 	const missing: Bundle = bundleData.missing;
 </script>
 
-{#if !farm || !progress}
-	<div class="stack">
-		<h1>Add your farm</h1>
-		<p>Then you can check off bundles here. You can add more farms later.</p>
-		<FarmForm />
-	</div>
-{:else if farm.route === 'joja'}
+{#if farm.route === 'joja'}
 	<JojaList {farm} />
 {:else}
 	<div class="stack">
-		<header class="bundles__head">
-			<h1>Bundles</h1>
-			<p class="bundles__count"><strong><Count value={progress.done} /></strong> of {progress.needed} done</p>
-			<div class="bundles__meter"><Meter done={progress.done} needed={progress.needed} label="Bundles done" /></div>
-		</header>
+		<PageHead title="Bundles" />
+		{#if store.farm}
+			<div class="bundles__done">
+				<p><strong><Count value={progress.done} /></strong> of {progress.needed} done</p>
+				<Meter done={progress.done} needed={progress.needed} label="Bundles done" />
+			</div>
+		{:else}
+			<p class="soft">What the Community Center asks for. You can check things off, but you do not have to. <a href={link('farm-new')}>I have remixed bundles, or Joja</a></p>
+		{/if}
 
 		<div class="bundles__filters" data-sound="none" role="group" aria-label="Filter">
 			<button class="chip" type="button" aria-pressed={view.stillNeeded} onclick={() => pick({ stillNeeded: !view.stillNeeded, season: view.bundleSeason })}>Still needed</button>
@@ -123,15 +122,9 @@
 {/if}
 
 <style>
-	.bundles__head {
+	.bundles__done {
 		display: grid;
-		grid-template-columns: 1fr auto;
-		align-items: baseline;
-		gap: 0.4rem 1rem;
-	}
-
-	.bundles__meter {
-		grid-column: 1 / -1;
+		gap: 0.4rem;
 	}
 
 	/* One row that scrolls sideways, so the filters never take half of the screen. */

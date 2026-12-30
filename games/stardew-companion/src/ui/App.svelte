@@ -9,17 +9,21 @@
 	import SearchField from './parts/SearchField.svelte';
 	import { screenFor } from './screens.ts';
 	import Notices from './shell/Notices.svelte';
+	import SeasonBar from './shell/SeasonBar.svelte';
 	import TabBar from './shell/TabBar.svelte';
 	import TopBar from './shell/TopBar.svelte';
 
 	const route = $derived(router.route);
 	const open = $derived(screenFor(route));
 	let page = $state<HTMLElement | null>(null);
+	/** The page below the season buttons scrolls by itself, so a new season moves only that part. */
+	let sheet = $state<HTMLElement | null>(null);
 
 	$effect(applyTheme);
 	$effect(() => setInstrument(store.sound === 'off' ? null : store.sound));
 	$effect(() => setMood({ season: store.season, isNight: theme.isDark }));
 	$effect(() => router.setPage(page));
+	$effect(() => router.setPart(sheet));
 
 	// The words in the box change at once. The list follows them, and its rows move to their new place.
 	$effect(() => {
@@ -34,14 +38,24 @@
 
 <div class="app">
 	<div class="app__shell">
-		<div class="app__top"><TopBar /></div>
-		<main class="app__main" bind:this={page}>
+		<div class="app__top">
+			<TopBar />
+			{#if open.hasSeason}<SeasonBar />{/if}
+		</div>
+		{#snippet screen()}
 			<div class="app__page">
 				<Notices />
 				{#key `${route.screen}/${route.id}`}
 					<open.Part {...open.props} />
 				{/key}
 			</div>
+		{/snippet}
+		<main class="app__main" bind:this={page}>
+			{#if open.hasSeason}
+				<div class="app__sheet" bind:this={sheet}>{@render screen()}</div>
+			{:else}
+				{@render screen()}
+			{/if}
 		</main>
 		{#if route.screen === 'search'}
 			<div class="app__search"><SearchField bind:value={view.query} label="Item, animal, villager, bundle" /></div>
@@ -81,13 +95,10 @@
 		padding: 1rem max(0.75rem, env(safe-area-inset-right)) 2rem max(0.75rem, env(safe-area-inset-left));
 	}
 
-	/* The calendar has its own pages, and each of them scrolls by itself. */
-	.app__page:has(:global(.calendar)) {
-		display: flex;
-		flex-direction: column;
-		width: 100%;
+	.app__sheet {
 		height: 100%;
-		padding: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
 	}
 
 	.app__top {

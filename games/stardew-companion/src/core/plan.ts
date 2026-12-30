@@ -1,4 +1,4 @@
-// The planting plan: what you can buy today, and what it brings in.
+// The planting plan: what you can buy on a day, and what it brings in.
 import { averageHarvest, growingOf } from './crops.ts';
 import type { Growing } from './crops.ts';
 import { festivals } from './data.ts';
@@ -13,6 +13,8 @@ export type Plan = {
 	skills: Skill[];
 	day: number;
 	gold: number;
+	/** How many plants you have the room and the time for. */
+	room: number;
 	isLaterYear: boolean;
 	hasDesert: boolean;
 	/** How many of each seed, for each season. A seed that is not on sale any more stays in here, in case the day goes back. */
@@ -22,26 +24,26 @@ export type Plan = {
 };
 
 /** What a new farm in the game starts with. */
-export const newPlan = (): Plan => ({ day: 1, gold: 500, isLaterYear: false, hasDesert: false, skills: [], seeds: {}, speedGros: {} });
+export const newPlan = (): Plan => ({ day: 1, gold: 500, room: 50, isLaterYear: false, hasDesert: false, skills: [], seeds: {}, speedGros: {} });
 
 export const MAX_GOLD = 99_999_999;
 export const MAX_SEEDS = 9_999;
 
-/** A way to grow one seed: with no Speed-Gro, or with one kind. Without a `sale`, no shop has that kind today, and its cost does not count. */
+/** A way to grow one seed: with no Speed-Gro, or with one kind. Without a `sale`, no shop has that kind on the day of the plan, and its cost does not count. */
 export type SpeedChoice = Growing & { speedGro?: Item; sale?: SeedSale; price: number; profit: number };
 
-/** A seed that you can buy today, with the Speed-Gro that you picked. `price` and `profit` are for one seed with its Speed-Gro, over all its harvests. `choices` starts with no Speed-Gro. */
+/** A seed that you can buy that day, with the Speed-Gro that you picked. `price` and `profit` are for one seed with its Speed-Gro, over all its harvests. `choices` starts with no Speed-Gro. */
 export type Offer = Growing & { item: Item; sale: SeedSale; count: number; speed: SpeedChoice; choices: SpeedChoice[]; price: number; profit: number };
 
 export type WhyNot = 'no-shop' | 'no-crop' | 'too-late' | 'later-year' | 'desert' | 'festival';
 export type NotToday = { plant: Plant; why: WhyNot };
 
-export type Shop = { offers: Offer[]; notToday: NotToday[]; trees: Item[] };
+export type Shop = { offers: Offer[]; notToday: NotToday[] };
 
-/** Every seed of the season: what you can buy today, the best earner per day first, and why you cannot buy the others. */
+/** Every seed of the season: what you can buy that day, the best earner per day first, and why you cannot buy the others. */
 export function shopFor(plan: Plan, season: Season): Shop {
-	const { crops, trees } = plantsIn(season);
-	const shop: Shop = { offers: [], notToday: [], trees };
+	const { crops } = plantsIn(season);
+	const shop: Shop = { offers: [], notToday: [] };
 	for (const plant of crops) {
 		const { item } = plant;
 		const choices = speedChoices(item, season, plan);
@@ -72,7 +74,7 @@ function speedChoices(seed: Item, season: Season, plan: Plan): SpeedChoice[] {
 	});
 }
 
-/** What the player picked, when that is ready in time. Otherwise no Speed-Gro. When it is too late for that, the slowest kind that a shop has today and that pays for itself. */
+/** What the player picked, when that is ready in time. Otherwise no Speed-Gro. When it is too late for that, the slowest kind that a shop has that day and that pays for itself. */
 function pickSpeed(choices: SpeedChoice[], picked: ItemId | undefined): SpeedChoice | undefined {
 	const inTime = choices.filter(({ days }) => days.length > 0);
 	return inTime.find(({ speedGro }) => speedGro && speedGro.id === picked) ?? inTime.find(({ speedGro, sale, profit }) => !speedGro || (sale && profit > 0));
@@ -111,7 +113,7 @@ export const eggFestivalDay = festivals.find((festival) => festival.id === 'egg-
 /** `pieces` is how many crops you pick that day, on average. `speedGro` is what they grew with. */
 export type HarvestDay = { day: number; gold: number; picked: { crop: Item; pieces: number; speedGro?: Item }[] };
 
-/** How many you need of one kind. Without a `price`, no shop has it today, so it is not in the cost. */
+/** How many you need of one kind. Without a `price`, no shop has it that day, so it is not in the cost. */
 export type SpeedNeed = { speedGro: Item; count: number; price?: number };
 
 /** `left` is below zero when the seeds cost more than you have. `later` comes in after this season, such as corn in fall. `moreWithSpeed` is what all the Speed-Gro brings in after its cost, also after this season. */

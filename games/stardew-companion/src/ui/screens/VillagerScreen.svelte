@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { getItems, universalGiftsFor, villagerById, wikiUrl } from '../../core/data.ts';
+	import { easiestFirst, MEET_LATER } from '../../core/gifts.ts';
 	import type { Item } from '../../core/types.ts';
+	import { store } from '../../state/save.svelte.ts';
+	import { giftText } from '../gifts/gift-text.ts';
 	import Avatar from '../parts/Avatar.svelte';
 	import Fold from '../parts/Fold.svelte';
 	import ItemRow from '../parts/ItemRow.svelte';
@@ -11,7 +14,8 @@
 	let { id }: { id: string } = $props();
 
 	const villager = $derived(villagerById.get(id));
-	const loves = $derived(getItems(villager?.loves ?? []));
+	/** The one that you can get with the least work comes first. */
+	const loves = $derived(easiestFirst(getItems(villager?.loves ?? []), { season: store.season, plan: store.plan }));
 	const likes = $derived(getItems(villager?.likes ?? []));
 	const universal = $derived(villager ? universalGiftsFor(villager) : { loves: [], likes: [] });
 	const keyOf = (item: Item) => item.id;
@@ -27,13 +31,15 @@
 				<p class="villager__birthday"><PixelIcon name={villager.birthday.season} size={20} /> <span>Birthday: <strong>{villager.birthday.season} {villager.birthday.day}</strong></span></p>
 			{/if}
 			<p class="soft">{villager.home ?? 'Home unknown'}{villager.canMarry ? ' • Can marry' : ''}</p>
+			{#if MEET_LATER[id]}<p><span class="tag tag--special">{MEET_LATER[id]}</span></p>{/if}
 		</PageHead>
 
 		{#snippet row(item: Item)}<ItemRow {item} />{/snippet}
 		<div class="grid">
 			<Fold id="loves" title="Loves" count={loves.length}>
 				{#snippet extra()}<span class="villager__heart" aria-hidden="true">♥</span>{/snippet}
-				<RowList entries={loves} key={keyOf} {row} />
+				<p class="fold__note soft">The easiest one to get in {store.season} comes first.</p>
+				<RowList entries={loves} key={({ item }) => item.id}>{#snippet row(gift)}<ItemRow item={gift.item} detail={giftText(gift)} />{/snippet}</RowList>
 			</Fold>
 			{#if likes.length > 0}
 				<Fold id="likes" title="Likes" count={likes.length}><RowList entries={likes} key={keyOf} {row} /></Fold>

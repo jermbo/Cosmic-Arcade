@@ -134,7 +134,7 @@
 						<RowList entries={needs} key={needKey}>
 							{#snippet row(need)}
 								{#snippet bundleLink()}
-									<a class="item__bundle" href={link('bundles', farm ? need.bundle.id : undefined)}>
+									<a class="item__bundle" href={link('bundles', need.bundle.id)}>
 										<span><strong class="task__name">{need.bundle.name}</strong> <span class="soft">{taskAmount(need.task)}</span></span>
 										{#if need.isComplete}<span class="tag tag--done">Bundle done</span>{/if}
 									</a>

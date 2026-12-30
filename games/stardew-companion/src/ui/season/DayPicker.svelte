@@ -3,7 +3,7 @@
 	import type { Season } from '../../core/types.ts';
 
 	/** Drag for a big step, or tap the buttons for one day. */
-	let { season, day, label = 'Today is', onday }: { season: Season; day: number; label?: string; onday: (day: number) => void } = $props();
+	let { season, day, label = 'Planting on', onday }: { season: Season; day: number; label?: string; onday: (day: number) => void } = $props();
 	const id = $props.id();
 </script>
 
@@ -45,7 +45,6 @@
 		font-size: 1.5rem;
 	}
 
-	/* The calendar behind it moves sideways too. This keeps a drag on the slider. */
 	.day-picker__slide {
 		--thumb: 1.75rem;
 		appearance: none;

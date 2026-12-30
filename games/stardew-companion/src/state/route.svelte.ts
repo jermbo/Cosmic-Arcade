@@ -10,12 +10,12 @@ import type { Route } from './address.ts';
 
 export { link };
 
-export const TABS = ['search', 'calendar', 'villagers', 'bundles'] as const;
+export const TABS = ['buy', 'fish', 'gifts', 'search'] as const;
 export type Tab = (typeof TABS)[number];
 
 const first = readAddress(location.hash);
 let route = $state<Route>(first);
-let lastTab = $state<Tab>(isTab(first.screen) ? first.screen : 'search');
+let lastTab = $state<Tab>(isTab(first.screen) ? first.screen : 'buy');
 
 /** The place of this screen in the history of the app. Each one keeps its scroll position. */
 let place: number = history.state?.place ?? 0;
@@ -23,7 +23,7 @@ const scrolls = new Map<number, number>();
 /** The row that each place was opened from, so that it can become that row again. */
 const origins = new Map<number, Origin>();
 let page: HTMLElement | null = null;
-/** A part of the page that scrolls in place of the page, such as the open tab of the calendar. */
+/** A part of the page that scrolls in place of the page, such as the page below the season. */
 let part: HTMLElement | null = null;
 
 history.replaceState({ place }, '');
@@ -50,7 +50,7 @@ window.addEventListener('hashchange', () => {
 	const origin = origins.get(from.place);
 	const kind = moveBetween(from.route, next, place < from.place, Boolean(tapped?.closest('.tab-bar')));
 	// A screen that opens at one part of itself, such as a bundle, sets its own scroll.
-	const setsOwnTop = next.id && isTab(next.screen) && known === undefined;
+	const setsOwnTop = next.screen === 'bundles' && next.id && known === undefined;
 	show(next, {
 		kind,
 		top: setsOwnTop ? null : (scrolls.get(place) ?? 0),

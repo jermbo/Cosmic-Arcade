@@ -1,10 +1,10 @@
 // What you can get in a season, and what is gone after it.
-import { birthdaysIn, getItems, itemById, items } from './data.ts';
+import { itemById, items } from './data.ts';
 import { farmBundles, farmTasks, isOpen, needsFor } from './farm.ts';
 import type { Farm, Need } from './farm.ts';
 import { SEASON_NOTES } from './season-notes.ts';
 import { SEASONS } from './types.ts';
-import type { Item, Season, Villager } from './types.ts';
+import type { Item, Season } from './types.ts';
 
 export const DAYS_IN_SEASON = 28;
 
@@ -128,14 +128,4 @@ export function leavingAfter(farm: Farm | null, season: Season): Leaving[] {
 /** The next season when the item is there in the normal way. */
 export function backAfter(item: Item, season: Season): Season {
 	return [1, 2, 3].map((steps) => nextOf(season, steps)).find((other) => isIn(item, other) && !specialIn(item, other)) ?? season;
-}
-
-/** `now` are the loved gifts of this season. `anytime` are the ones with no season. */
-export type Birthday = { villager: Villager; day: number; now: Item[]; anytime: Item[] };
-
-export function giftsIn(season: Season): Birthday[] {
-	return birthdaysIn(season).map(({ villager, day }) => {
-		const loved = getItems(villager.loves);
-		return { villager, day, now: loved.filter((item) => hasSeasons(item) && isIn(item, season)), anytime: loved.filter((item) => !hasSeasons(item)) };
-	});
 }

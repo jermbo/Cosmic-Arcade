@@ -1,7 +1,7 @@
 // Tests the save store: what stays on the phone after a change, an import and a damaged save. Run: npm test -w stardew-companion
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { newFarm } from '../src/core/farm.ts';
+import { newFarm, toggleTask } from '../src/core/farm.ts';
 import { newSave, readSave, SAVE_KEY } from '../src/core/save.ts';
 import type { Save } from '../src/core/save.ts';
 
@@ -90,6 +90,16 @@ test.describe('with a good save', () => {
 		assert.equal(store.plan.gold, 250);
 		store.addFarm(newFarm('Second', 'community', 'standard'));
 		assert.equal(store.plan.gold, 500);
+	});
+
+	test('the first check makes the example farm yours, and the next one adds no second farm', () => {
+		store.startAgain();
+		const example = newFarm('My farm', 'community', 'standard');
+		const one = toggleTask(example, 'spring-foraging', 'leek');
+		store.keepFarm(one);
+		store.keepFarm(toggleTask(one, 'spring-foraging', 'daffodil'));
+		assert.deepEqual(namesOnDisk(), ['My farm']);
+		assert.deepEqual(store.farm?.done, { 'spring-foraging': ['leek', 'daffodil'] });
 	});
 
 	test('a full phone is told, and the next save that fits clears it', () => {
