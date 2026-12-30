@@ -337,3 +337,62 @@ This page holds only what the owner decided. The open questions are in the [spec
 A click on the ground adds a piece only while the player is adding. That starts with the first click of a new line, or with the plus. The bar says so, and "Done" stops it. After that, a click on the ground only lets go.
 
 **Reason:** In the prototype, both were white balls, and the larger one added. The owner: "It took me a minute to tell the difference and I kept building the ramp."
+
+## D27. Build knows the jobs of a base
+
+**Date:** 2026-12-28
+
+**Question:** The builder makes shapes. How does it help to plan a base for horde night?
+
+**Choice:** Parts and choices for the jobs that a base has, and a checklist that looks at the base.
+
+| The owner asked | The answer |
+| --------------- | ---------- |
+| "I have the base room, but I want it on stilts" | A room has "Stands on": the ground, or stilts of 3, 5 or 8 high. The legs, the door, the ramp and the ladder go along |
+| "I want to decorate with windows, doors, torches" | Windows and torches for the whole room in one tap. "Furnish" has single things, and each one stays with its room |
+| "I want to combine two rooms, like connect via a hallway" | A hallway: click the first room, then the second one. It finds its own way, also up stairs and around a corner |
+| "I want melee areas along the building and the ramp" | A fighting spot: click a ramp or the side of a building |
+
+**Reason:** The owner: "Take a step back and think about what this game is about and help me build a solid base designer that can help me plan and execute in the game with all relevant information I need."
+
+**Note:** The owner still has to play with it. The checklist works with the same estimates as Test.
+
+## D28. A fighting spot next to a ramp has an opening
+
+**Date:** 2026-12-28
+
+**Question:** Does a fighting spot next to a ramp have a way in?
+
+**Options:** Bars along the whole side, or an opening at the upper end.
+
+**Choice:** An opening at the upper end.
+
+**Reason:** With bars all along, the player has no way in, and the zombies must break a block to get to the player. With the opening, they have an open way, and it goes past the bars first.
+
+## D29. The camera has no fixed middle
+
+**Date:** 2026-12-30
+
+**Question:** How does the player look at the base from all sides?
+
+**Options:** Keep the camera that turns around one middle point, or a camera that goes everywhere, like in other 3D builders.
+
+**Choice:** A camera that goes everywhere. It turns around what is under the mouse, zooms to what is under the mouse, and a drag takes hold of the base and moves it. The Look tool is now **Free move**. The keys W A S D, Q and E fly. The [controls page](controls.md#the-camera) has the full list.
+
+**Reason:** The owner: "Right now it feels like everything is locked to the center of the map. Everything rotates from there, its hard to move around and see things from different angles." And: "The controls are what is going to make or break this."
+
+**Note:** E was the key for Erase. It is now X, because E and Q go up and down in most 3D builders. The owner still has to try all of this.
+
+## D30. The player can walk through the base
+
+**Date:** 2026-12-30
+
+**Question:** How does the player see a base with their own eyes?
+
+**Options:** Only a still view from a fighting spot, as in Test, or walking through the whole base.
+
+**Choice:** Walk mode in Build. The player clicks a place, stands there, and walks, runs, jumps, climbs and falls. Walls stop them and doors open. Zombies come later.
+
+**Reason:** The owner: "is there a way for me to walk around this is a first person view?" And: "Walk, run, jump, climb and fall, on computer and phone. Zombies come later."
+
+**Note:** The size and the speed of the body are estimates. They are in `src/config/body.ts`, so they are easy to change after a look at the game. A test walks through a hallway with stairs. That showed that its top was one block too low, so new hallways are higher above the stairs. The owner still has to try walk mode.

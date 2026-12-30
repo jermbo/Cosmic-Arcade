@@ -7,6 +7,7 @@ import { actions } from '../../state/build/actions.svelte.ts';
 import { aiming } from '../../state/build/aim.svelte.ts';
 import { hands } from '../../state/build/live.svelte.ts';
 import { plan } from '../../state/build/plan.svelte.ts';
+import { walking } from '../../state/build/walk.svelte.ts';
 import { look } from '../../state/look.svelte.ts';
 import { settings } from '../../state/settings.svelte.ts';
 import { versions } from '../../state/versions.svelte.ts';
@@ -74,20 +75,22 @@ export function mapPicture(): MapPicture {
 
 export function modelPicture(): ModelPicture {
 	const report = routeReport();
+	/** On foot, the whole base is there: no open level, and no figures in the way. */
+	const isCut = workspace.isCut && !walking.start;
 	return {
 		grid: hands.grid,
 		stage: workspace.stage,
 		materials: settings.data.materials,
 		palette: look.palette,
-		top: workspace.isCut ? workspace.layer : undefined,
-		layer: workspace.layer,
-		showsLayerGrid: workspace.isCut,
+		top: isCut ? workspace.layer : undefined,
+		layer: walking.start ? null : workspace.layer,
+		showsLayerGrid: isCut,
 		holds: holds(),
 		showsStability: workspace.showsStability,
 		paint: new Map(shownFrames().map(({ index, color }) => [index, color])),
 		routes: mainLine(report),
-		player: report?.goal ?? null,
-		walk: report?.routes[0].cells,
+		player: walking.start ? null : (report?.goal ?? null),
+		walk: walking.start ? undefined : report?.routes[0].cells,
 		ghosts: difference()?.removed.map((index) => ({ index, color: look.palette.falls })) ?? [],
 		ranges: ranges(),
 	};

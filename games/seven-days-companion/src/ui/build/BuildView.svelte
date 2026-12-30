@@ -1,32 +1,37 @@
 <script module lang="ts">
-	import type { View } from '../../scene/base-scene.ts';
+	import type { View } from '../../scene/camera-rig.ts';
 
 	/** The last camera of each base, so the angle stays when the view comes back. */
 	const lastViews = new Map<string, View>();
 </script>
 
 <script lang="ts">
-	// The 3D view of Build: the base, the live part with its handles, and the size of what the player draws.
+	// The 3D view of Build: the base, the live part with its handles, the size of what the player draws, and walk mode.
 	import { untrack } from 'svelte';
 	import { BuildStage } from '../../scene/build-stage.ts';
 	import type { ModelPicture } from '../../scene/base-scene.ts';
 	import type { Grip } from '../../scene/live-marks.ts';
 	import { actions } from '../../state/build/actions.svelte.ts';
 	import { aiming } from '../../state/build/aim.svelte.ts';
+	import { cameraChoice } from '../../state/camera.svelte.ts';
 	import { hand } from '../../state/build/hand.svelte.ts';
 	import { holding } from '../../state/build/handles.svelte.ts';
 	import { lines } from '../../state/build/lines.svelte.ts';
 	import { hands } from '../../state/build/live.svelte.ts';
 	import { pointer } from '../../state/build/pointer.svelte.ts';
+	import { walking } from '../../state/build/walk.svelte.ts';
+	import WalkLayer from '../walk/WalkLayer.svelte';
+	import CameraButtons from '../parts/CameraButtons.svelte';
+	import { listenToFlyKeys } from '../parts/fly-keys.ts';
 
 	interface Props {
 		picture: ModelPicture;
 		/** The id of the base. Another base gets its own camera. */
 		frameKey: string;
-		/** Space is down, so a drag turns the view. */
-		isLooking: boolean;
+		/** Space is down, so a drag moves the view. */
+		isFree: boolean;
 	}
-	const { picture, frameKey, isLooking }: Props = $props();
+	const { picture, frameKey, isFree }: Props = $props();
 
 	const BUILD_COLOR = '#c8f03c';
 	const SELECT_COLOR = '#4db5ff';
@@ -38,6 +43,7 @@
 	let hasProblem = $state(false);
 	let mouse = $state({ x: 0, y: 0 });
 	let hovered = $state.raw<Grip | null>(null);
+	let isFromAbove = $state(false);
 	let shownKey = '';
 
 	const color = $derived(hand.tool === 'build' ? BUILD_COLOR : SELECT_COLOR);
@@ -50,8 +56,13 @@
 		return hovered.isAdding ? 'Add a copy' : 'Size';
 	});
 
-	export const fit = () => stage?.base.frameBase(hands.grid);
-	export const lookAt = (isFromAbove: boolean) => stage?.lookAt(isFromAbove);
+	const showAll = () => stage?.base.frameBase({ isFlying: true });
+
+	/** Goes to the part that is selected. Without one, to the whole base. */
+	function focus() {
+		if (hands.live) stage?.base.frameBox(hands.live.recipe.box);
+		else showAll();
+	}
 
 	$effect(() => {
 		if (!canvas) return;
@@ -63,7 +74,9 @@
 				drop: (grip, hasMoved) => (grip.kind === 'bend' ? lines.dropBend(hasMoved, grip.at) : lines.dropPlus(hasMoved)),
 				pull: (grip, by, isDone) => (grip.kind === 'face' ? actions.pull(grip.face, by, isDone) : lines.pullBend(by, isDone)),
 				hover: (grip) => (hovered = grip),
-				isLooking: () => isLooking || (hand.tool === 'look' && !lines.isAdding),
+				isFree: () => isFree || (hand.tool === 'look' && !lines.isAdding && !walking.isPlacing),
+				fingerMoves: () => cameraChoice.fingerMoves,
+				moved: () => (isFromAbove = made.base.rig.isFromAbove),
 			});
 			stage = made;
 			return () => {
@@ -87,11 +100,13 @@
 			if (shownKey) lastViews.set(shownKey, made.base.view);
 			const last = lastViews.get(key);
 			if (last) made.base.view = last;
-			else made.base.frameBase(picture.grid);
+			else made.base.frameBase();
 		});
 		shownKey = key;
 	});
+	$effect(() => (stage && !walking.start ? listenToFlyKeys(stage.base.rig, focus) : undefined));
 	$effect(() => stage?.base.showAim(aiming.picture));
+	$effect(() => stage?.base.showStand(walking.aimed));
 	$effect(() => stage?.mark(holding.handles, color));
 	$effect(() => stage?.showRibbon(holding.ribbon, color));
 	$effect(() => {
@@ -101,11 +116,13 @@
 	});
 </script>
 
-<div class={['view', `view--${isLooking ? 'look' : hand.tool}`]} bind:clientWidth={width} bind:clientHeight={height} onpointermove={(event) => (mouse = { x: event.offsetX, y: event.offsetY })} role="presentation">
+<div class={['view', `view--${isFree ? 'look' : hand.tool}`]} bind:clientWidth={width} bind:clientHeight={height} onpointermove={(event) => (mouse = { x: event.offsetX, y: event.offsetY })} role="presentation">
 	<canvas class="view__canvas" bind:this={canvas} aria-label="3D view of the base. The plan works with the keyboard."></canvas>
 	{#if hasProblem}<p class="view__problem">This browser cannot show 3D. The plan still works.</p>{/if}
 	{#if label}<p class={['view__label', !hands.isDrawing && (hovered?.kind === 'plus' || (hovered?.kind === 'face' && hovered.isAdding)) && 'view__label--add']} style:left="{mouse.x}px" style:top="{mouse.y}px">{label}</p>{/if}
+	{#if !walking.start}<CameraButtons rig={stage?.base.rig} {isFromAbove} {showAll} walk={walking.ask} />{/if}
 </div>
+{#if stage && walking.start}<WalkLayer scene={stage.base} grid={hands.grid} start={walking.start} stepOut={walking.stepOut} left={walking.leftAt} />{/if}
 
 <style>
 	.view {

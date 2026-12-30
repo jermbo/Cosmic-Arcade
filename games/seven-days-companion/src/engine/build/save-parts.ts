@@ -5,8 +5,9 @@ import { LAYERS } from '../grid.ts';
 import type { Box, Grid, Spot } from '../grid.ts';
 import { PATH_EDGES } from '../path.ts';
 import { TOP_LEVEL } from './lane.ts';
-import { KINDS } from './recipe.ts';
+import { isWay, KINDS, STYLES } from './recipe.ts';
 import type { Fit, Member, Recipe } from './recipe.ts';
+import type { Link } from './route.ts';
 import { noParts } from './world.ts';
 import type { Built, PartMap } from './world.ts';
 
@@ -16,13 +17,14 @@ interface SavedPart {
 	recipe: Loose;
 	host: number | null;
 	fit: Fit;
+	from?: number | null;
 }
 export interface SavedParts {
 	owner: string;
 	list: SavedPart[];
 }
 
-const FITS: Fit[] = ['top', 'way', 'side'];
+const FITS: Fit[] = ['top', 'way', 'side', 'in'];
 const MAX_LIST = 600;
 const MAX_WIDTH = 9;
 /** A group can be in a group's list only once, so nothing goes deeper than this. */
@@ -64,8 +66,8 @@ export function writeParts({ owner, built }: PartMap): SavedParts {
 	const numbers = new Map([...built.keys()].filter((id) => used.has(id)).map((id, at) => [id, at + 1]));
 	const numberOf = (id: number | null) => (id === null ? null : (numbers.get(id) ?? null));
 	const list = [...numbers].map(([id, number]) => {
-		const { recipe, host, fit } = built.get(id)!;
-		return { id: number, recipe: writeRecipe(recipe), host: numberOf(host), fit };
+		const { recipe, host, fit, from } = built.get(id)!;
+		return { id: number, recipe: writeRecipe(recipe), host: numberOf(host), fit, from: from ? numberOf(from) : undefined };
 	});
 	return { owner: writeRuns(owner.map((id) => numbers.get(id) ?? 0)), list };
 }
@@ -93,7 +95,7 @@ export function readParts(value: unknown, grid: Grid): PartMap {
 	const built = new Map<number, Built>();
 	for (const part of value.list) {
 		const member = readMember(part, grid.size, MAX_DEPTH);
-		if (member) built.set(member.id, { recipe: member.recipe, host: member.host, fit: member.fit });
+		if (member) built.set(member.id, { recipe: member.recipe, host: member.host, fit: member.fit, from: member.from });
 	}
 	return { owner: Uint16Array.from(owner, (id) => (built.has(id) ? id : 0)), built };
 }
@@ -102,28 +104,37 @@ function readMember(value: unknown, size: number, depth: number): Member | null 
 	if (!isLoose(value) || !isWhole(value.id, 1, 65535)) return null;
 	const recipe = readRecipe(value.recipe, size, depth);
 	const fit = FITS.find((one) => one === value.fit);
-	return recipe && fit ? { id: value.id, recipe, host: isWhole(value.host, 1, 65535) ? value.host : null, fit } : null;
+	return recipe && fit ? { id: value.id, recipe, host: isWhole(value.host, 1, 65535) ? value.host : null, fit, from: isWhole(value.from, 1, 65535) ? value.from : undefined } : null;
 }
 
 function readRecipe(value: unknown, size: number, depth: number): Recipe | null {
 	if (!isLoose(value) || depth === 0) return null;
 	const isSpot = (spot: unknown): spot is Spot => isLoose(spot) && isWhole(spot.x, 0, size - 1) && isWhole(spot.y, 0, size - 1) && isWhole(spot.z, 0, TOP_LEVEL + 1);
 	const isRect = (rect: unknown): rect is { x0: number; y0: number; x1: number; y1: number } => isLoose(rect) && isWhole(rect.x0, 0, size - 1) && isWhole(rect.y0, 0, size - 1) && isWhole(rect.x1, rect.x0, size - 1) && isWhole(rect.y1, rect.y0, size - 1);
+	const readLink = (value: unknown): Link | undefined => {
+		if (!isSpot(value)) return undefined;
+		const { turn: way, isDoor } = value as Spot & Loose;
+		return isWhole(way, 0, 3) ? { x: value.x, y: value.y, z: value.z, turn: way, isDoor: isDoor === true } : undefined;
+	};
 	const kind = KINDS.find((one) => one === value.kind);
 	const { box, cell, turn, style, axis, width, edge, areas, points, sketch, link, mirror } = value;
 	if (!kind || !isRect(box) || !isTall(box)) return null;
 	if (typeof cell !== 'number' || !isCell(cell) || !isWhole(turn, 0, 3) || typeof style !== 'string' || !isWhole(axis, 0, 2)) return null;
-	const isLine = kind === 'ramp' || kind === 'wall';
+	const isLine = isWay(kind) || kind === 'wall';
 	if (isLine !== (points !== undefined) || (points !== undefined && !isListOf(points, isSpot)) || (sketch !== undefined && !isListOf(sketch, isSpot)) || (areas !== undefined && !isListOf(areas, isRect))) return null;
 	const recipe: Recipe = { kind, box, cell, turn, style, axis: axis as Recipe['axis'], isHollow: value.isHollow === true, areas, points, sketch };
 	if (isWhole(width, 1, MAX_WIDTH)) recipe.width = width;
 	const sides = PATH_EDGES.find((one) => one.value === edge);
 	if (sides) recipe.edge = sides.value;
 	if (isLoose(mirror) && (mirror.x === true || mirror.y === true)) recipe.mirror = { x: mirror.x === true, y: mirror.y === true };
-	if (isSpot(link)) {
-		const { turn: way, isDoor } = link as Spot & Loose;
-		if (isWhole(way, 0, 3)) recipe.link = { x: link.x, y: link.y, z: link.z, turn: way, isDoor: isDoor === true };
-	}
+	recipe.link = readLink(link);
+	recipe.from = readLink(value.from);
+	if (kind === 'hall' && (!recipe.link !== !recipe.from)) return null;
+	if (value.hasLegs === true) recipe.hasLegs = true;
+	if (value.hasTorches === true) recipe.hasTorches = true;
+	recipe.windows = STYLES.window!.find((one) => one.value === value.windows)?.value;
+	if (isWhole(value.enter, 0, 3)) recipe.enter = value.enter;
+	if (value.foe === 'beside' || value.foe === 'around') recipe.foe = value.foe;
 	return kind === 'group' ? withContents(recipe, value, size, depth) : recipe;
 }
 

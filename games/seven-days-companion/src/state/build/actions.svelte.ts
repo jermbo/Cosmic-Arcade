@@ -1,16 +1,18 @@
 // What the buttons and the keys do: with the live part when there is one, or else with what is in the hand.
+import { FITTINGS } from '../../config/blocks.ts';
 import { sizeOf } from '../../engine/build/box.ts';
 import type { Face } from '../../engine/build/box.ts';
 import { pullPart, withMaterial } from '../../engine/build/change.ts';
 import type { Held } from '../../engine/build/hand.ts';
 import type { Rise } from '../../engine/build/lane.ts';
-import { moved, resized, turned } from '../../engine/build/live.ts';
+import { hallBetween } from '../../engine/build/hall.ts';
+import { moved, onStilts, resized, stiltsOf, turned } from '../../engine/build/live.ts';
 import { copied } from '../../engine/build/pick-up.ts';
 import { fitBox, nameOf, sizeText } from '../../engine/build/recipe.ts';
 import type { Kind, Recipe } from '../../engine/build/recipe.ts';
 import { isOnlyStart, NO_CELLS } from '../../engine/build/world.ts';
 import type { Live } from '../../engine/build/world.ts';
-import { EMPTY, firstMaterial, isBlock, isThing, lastMaterial } from '../../engine/cell.ts';
+import { EMPTY, firstMaterial, fittingOf, isBlock, isFitting, isThing, lastMaterial } from '../../engine/cell.ts';
 import { cutPart } from '../../engine/edit.ts';
 import { boundsOf, GROUND, LAYERS } from '../../engine/grid.ts';
 import type { PathEdge } from '../../engine/path.ts';
@@ -19,6 +21,7 @@ import { workspace } from '../workspace.svelte.ts';
 import { aiming } from './aim.svelte.ts';
 import { hand } from './hand.svelte.ts';
 import type { Tool } from './hand.svelte.ts';
+import { halls, NO_HALL } from './halls.svelte.ts';
 import { lifted, lines, withBends } from './lines.svelte.ts';
 import { hands } from './live.svelte.ts';
 
@@ -31,6 +34,15 @@ const subject = $derived<Kind | null>(liveKind ?? (['earth', 'plates', 'saved'].
 
 const editRecipe = (edit: (recipe: Recipe) => Recipe) => hands.change((live) => ({ ...live, recipe: edit(live.recipe) }));
 const editRamp = (edit: Partial<Recipe>) => liveKind === 'ramp' && hands.change((live) => withBends({ ...live, recipe: { ...live.recipe, ...edit } }, lines.bends));
+
+/** The same hallway in another width. It finds its way between the two rooms again. */
+function editHallWidth(width: number) {
+	const { live, now } = hands;
+	const [start, end] = [live?.from, live?.host].map((id) => (id ? now.world.built.get(id)?.recipe : undefined));
+	const next = live && start && end ? hallBetween(now.world.grid, start, end, { ...live.recipe, width }) : null;
+	if (next) editRecipe(() => next);
+	else hands.note = NO_HALL;
+}
 
 const pillarText = (supports: ReadonlyMap<number, number>, size: number): string => {
 	const pillars = new Set([...supports.keys()].map((index) => index % size ** 2)).size;
@@ -57,7 +69,7 @@ function useTool(next: Tool) {
 function take(held: Held) {
 	hands.letGo();
 	aiming.clear();
-	hands.note = '';
+	halls.startFrom(null);
 	hand.take(held);
 }
 
@@ -145,7 +157,7 @@ export const actions = {
 	},
 	/** Turns the live part with all that goes with it. With nothing live, it turns what is in the hand. */
 	turn() {
-		if (hands.live) hands.change((live) => turned(hands.grid.size, live));
+		if (hands.live) hands.change((live) => turned(hands.now.world.grid, live));
 		else hand.turnRight();
 	},
 	tip() {
@@ -181,7 +193,9 @@ export const actions = {
 	get name(): string {
 		const { live } = hands;
 		if (!live) return '';
-		return live.recipe.kind === 'block' && live.recipe.cell === EMPTY ? 'Earth' : nameOf(live.recipe.kind);
+		const { kind, cell } = live.recipe;
+		if (kind !== 'block') return nameOf(kind);
+		return isFitting(cell) ? FITTINGS[fittingOf(cell)].name : cell === EMPTY ? 'Earth' : nameOf(kind);
 	},
 	get size(): string {
 		return sizeNow;
@@ -210,15 +224,31 @@ export const actions = {
 	},
 	setRampWidth(width: number) {
 		hand.rampWidth = width;
-		editRamp({ width });
+		if (liveKind === 'hall') editHallWidth(width);
+		else editRamp({ width });
 	},
 	get edge(): PathEdge {
-		return liveKind === 'ramp' ? (hands.live!.recipe.edge ?? 'open') : hand.edge;
+		if (hands.live) return hands.live.recipe.edge ?? 'open';
+		return subject === 'hall' ? hand.hallEdge : hand.edge;
 	},
 	setEdge(edge: PathEdge) {
-		hand.edge = edge;
-		if (liveKind === 'ramp') editRecipe((recipe) => ({ ...recipe, edge }));
+		if (subject === 'hall') hand.hallEdge = edge;
+		else hand.edge = edge;
+		if (liveKind === 'ramp' || liveKind === 'hall') editRecipe((recipe) => ({ ...recipe, edge }));
 	},
+	/** How high the legs of the live part are. 0 on the ground. */
+	get stilts(): number {
+		return hands.live ? stiltsOf(hands.now.world.grid, hands.live) : 0;
+	},
+	setStilts: (height: number) => hands.change((live) => onStilts(hands.now.world.grid, live, height)),
+	get windows(): string {
+		return hands.live?.recipe.windows ?? '';
+	},
+	setWindows: (windows: string) => editRecipe((recipe) => ({ ...recipe, windows: windows || undefined })),
+	get hasTorches(): boolean {
+		return hands.live?.recipe.hasTorches ?? false;
+	},
+	setTorches: (hasTorches: boolean) => editRecipe((recipe) => ({ ...recipe, hasTorches: hasTorches || undefined })),
 	get slope(): Rise {
 		return hand.slope;
 	},

@@ -11,6 +11,7 @@
 	import { hands } from '../../state/build/live.svelte.ts';
 	import { watchPillars } from '../../state/build/pillars.svelte.ts';
 	import { plan } from '../../state/build/plan.svelte.ts';
+	import { walking } from '../../state/build/walk.svelte.ts';
 	import { store } from '../../state/designs.svelte.ts';
 	import { look } from '../../state/look.svelte.ts';
 	import { router } from '../../state/router.svelte.ts';
@@ -20,6 +21,7 @@
 	import { actionOf, TOOLS } from '../build/build-keys.ts';
 	import BuildPanel from '../build/BuildPanel.svelte';
 	import BuildView from '../build/BuildView.svelte';
+	import Checklist from '../build/Checklist.svelte';
 	import Choice from '../build/Choice.svelte';
 	import HandleLegend from '../build/HandleLegend.svelte';
 	import { hintFor } from '../build/hint.ts';
@@ -27,7 +29,7 @@
 	import Library from '../build/Library.svelte';
 	import LiveTools from '../build/LiveTools.svelte';
 	import Options from '../build/Options.svelte';
-	import { options, SLOPES, WIDTHS } from '../build/options.ts';
+	import { options, SLOPES, STILTS, TORCHES, WIDTHS, WINDOWS } from '../build/options.ts';
 	import PartIcon from '../build/PartIcon.svelte';
 	import { difference, mapPicture, modelPicture, routeReport } from '../build/pictures.ts';
 	import CheckPanel from '../panels/CheckPanel.svelte';
@@ -39,9 +41,7 @@
 	import Sheet from '../parts/Sheet.svelte';
 	import { verdictOf } from '../verdict.ts';
 
-	let view = $state<ReturnType<typeof BuildView> | null>(null);
 	let holdsSpace = $state(false);
-	let isFromAbove = $state(false);
 
 	const verdict = $derived(verdictOf(analysis.stability));
 	const map = $derived(mapPicture());
@@ -66,16 +66,11 @@
 	const isHeld = (held: Held) => hand.tool === 'build' && isSameHeld(held, hand.held);
 
 	$effect(watchPillars);
-
-	function turnView() {
-		isFromAbove = !isFromAbove;
-		view?.lookAt(isFromAbove);
-	}
-
-	function showAll() {
-		isFromAbove = false;
-		view?.fit();
-	}
+	// Another tool, or another screen: the next click is not for walk mode any more.
+	$effect(() => {
+		void [hand.tool, hand.held];
+		return walking.cancel;
+	});
 
 	function stopAsking() {
 		zombies.tool = 'look';
@@ -116,20 +111,18 @@
 {/snippet}
 
 {#snippet liveChoices()}
+	{#if options.canHaveLegs}<Choice isStrip label="Stands on" options={STILTS} value={actions.stilts} choose={actions.setStilts} />{/if}
+	{#if options.canHaveWindows}<Choice isStrip label="Windows" options={WINDOWS} value={actions.windows} choose={actions.setWindows} /><Choice isStrip label="Torches" options={TORCHES} value={actions.hasTorches} choose={actions.setTorches} />{/if}
 	{#if options.styles}<Choice isStrip label="Style" options={options.styles} value={actions.style} choose={actions.setStyle} />{/if}
-	{#if options.isRamp}<Choice isStrip label="Width" options={WIDTHS} value={actions.rampWidth} choose={actions.setRampWidth} />{/if}
-	<Choice isStrip label="Material" options={options.materials} value={actions.material} choose={(material) => actions.useMaterials(material, actions.later)} />
+	{#if options.isWay}<Choice isStrip label="Width" options={WIDTHS} value={actions.rampWidth} choose={actions.setRampWidth} />{/if}
+	{#if !options.isFitting}<Choice isStrip label="Material" options={options.materials} value={actions.material} choose={(material) => actions.useMaterials(material, actions.later)} />{/if}
 {/snippet}
 
 {#snippet modelView()}
-	<BuildView bind:this={view} picture={model} frameKey={store.open.id} isLooking={holdsSpace} />
-	<div class="camera">
-		<button class="btn btn--icon" onclick={showAll} aria-label="Show the whole base" title="Show the whole base"><Icon name="fit" /></button>
-		<button class="btn" onclick={turnView}>{isFromAbove ? 'From the side' : 'From above'}</button>
-	</div>
+	<BuildView picture={model} frameKey={store.open.id} isFree={holdsSpace} />
 {/snippet}
 
-<div class={['build', look.isWide && 'build--wide']}>
+<div class={['build', look.isWide && 'build--wide', walking.start && 'build--walk']}>
 	<div class="build__views">
 		{#if workspace.view !== 'model'}
 			<div class="build__view"><MapView picture={map} roomOnTop={54} camera={planCamera} label="Plan of level {layerName(workspace.layer)}. Arrow keys move, Enter places, Delete erases." tap={plan.tap} hover={plan.hover} draw={plan.draw} /></div>
@@ -139,7 +132,10 @@
 		<div class="over">
 			<div class="over__line">
 				<ShowMenu />
-				{#if zombies.placesSpot}
+				<button class="btn" onclick={() => router.openSheet('check')}><Icon name="check" />Checklist</button>
+				{#if walking.isPlacing}
+					<div class="ask" role="status"><p>{hands.note || `${look.isWide ? 'Click' : 'Tap'} where you want to stand.`}</p>{#if walking.canGoBack}<button class="btn" onclick={walking.goBack}>Same place</button>{/if}<button class="btn" onclick={walking.cancel}>Cancel</button></div>
+				{:else if zombies.placesSpot}
 					<div class="ask" role="status"><p>{look.isWide ? 'Click' : 'Tap'} the floor where you stand on horde night.</p><button class="btn" onclick={stopAsking}>Cancel</button></div>
 				{:else}
 					{#if analysis.stability?.blocks}<button class="fact verdict--{verdict.look}" onclick={() => router.openSheet('check')} aria-live="polite">{verdict.short}</button>{/if}
@@ -149,7 +145,7 @@
 			</div>
 			<Segments label="View" value={workspace.view} options={views} choose={(next) => (workspace.view = next)} />
 		</div>
-		<LevelSwitch />
+		{#if !walking.start}<LevelSwitch />{/if}
 		{#if look.isWide && hands.live && !hands.isDrawing}
 			<div class="live-bar">
 				{#if options.hasSlope}<div class="live-bar__slope">{@render slope()}</div>{/if}
@@ -169,7 +165,7 @@
 		<footer class="foot">
 			<p aria-live="polite">{hint}</p>
 			<HandleLegend />
-			{#if hands.live}<strong>{actions.size}</strong>{:else}<p class="foot__mouse"><kbd>Right drag</kbd> turn the view <kbd>Wheel</kbd> zoom <kbd>Right click</kbd> remove</p>{/if}
+			{#if hands.live}<strong>{actions.size}</strong>{:else}<p class="foot__mouse"><kbd>Space + drag</kbd> move <kbd>Right drag</kbd> turn <kbd>Wheel</kbd> zoom <kbd>W A S D</kbd> fly</p>{/if}
 		</footer>
 	{:else}
 		<div class="tray">
@@ -203,8 +199,9 @@
 {#if router.sheet === 'library' && !look.isWide}
 	<Sheet title="Parts and blocks"><div class="sheet"><Library done={router.closeSheet} /><Options /></div></Sheet>
 {:else if router.sheet === 'check'}
-	<Sheet title="Check and cost">
+	<Sheet title="Is it ready for horde night?">
 		<div class="sheet">
+			<Checklist />
 			<CheckPanel />
 			<CostPanel />
 		</div>
@@ -221,6 +218,17 @@
 
 	.build--wide {
 		grid-template: 'rail views panel' minmax(0, 1fr) 'foot foot foot' auto / 5.25rem minmax(0, 1fr) 20.5rem;
+	}
+
+	/* On foot, the view gets the whole screen. */
+	.build--walk {
+		grid-template: 'views' minmax(0, 1fr) / minmax(0, 1fr);
+	}
+
+	.build--walk > :not(.build__views),
+	.build--walk .over,
+	.build--walk .build__view:has(+ .build__view) {
+		display: none;
 	}
 
 	.build__views {
@@ -317,7 +325,8 @@
 
 	.ask {
 		display: grid;
-		grid-template-columns: minmax(0, 13rem) auto;
+		grid-template-columns: minmax(0, 13rem);
+		grid-auto-flow: column;
 		align-items: center;
 		gap: 0.6rem;
 		padding: 0.45rem 0.45rem 0.45rem 0.65rem;
@@ -326,14 +335,6 @@
 		background: var(--hi);
 		color: var(--hi-ink);
 		font: 600 1.1rem/1.15 var(--head);
-	}
-
-	.camera {
-		position: absolute;
-		left: 0.6rem;
-		bottom: 0.6rem;
-		display: flex;
-		gap: 0.4rem;
 	}
 
 	/* Always in the same place, so it never jumps with the part. */

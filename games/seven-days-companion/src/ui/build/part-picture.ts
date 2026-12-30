@@ -16,8 +16,9 @@ const box = (x0: number, y0: number, x1: number, y1: number, low = 0, high = 0):
 const line = (...points: [number, number, number][]): Bend[] => points.map(([x, y, z]) => ({ x, y, z: GROUND + z }));
 const WALL: Pick<Recipe, 'kind' | 'box' | 'points'> = { kind: 'wall', box: box(2, 4, 4, 4, 0, 2), points: line([2, 4, 0], [4, 4, 0]) };
 
+type Scene = Pick<Recipe, 'kind' | 'box'> & Partial<Recipe>;
 /** The size of each part in its picture. A door and a window need a wall around them. */
-const SCENES: Partial<Record<Kind, Pick<Recipe, 'kind' | 'box' | 'points'>[]>> = {
+const SCENES: Partial<Record<Kind, Scene[]>> = {
 	floor: [{ kind: 'floor', box: box(2, 2, 5, 5) }],
 	wall: [{ kind: 'wall', box: box(1, 2, 5, 5, 0, 1), points: line([5, 2, 0], [1, 2, 0], [1, 5, 0]) }],
 	room: [{ kind: 'room', box: box(2, 2, 5, 5, 0, 3) }],
@@ -27,6 +28,8 @@ const SCENES: Partial<Record<Kind, Pick<Recipe, 'kind' | 'box' | 'points'>[]>> =
 	fence: [{ kind: 'fence', box: box(1, 1, 4, 4) }],
 	door: [WALL, { kind: 'door', box: box(3, 4, 3, 4) }],
 	window: [WALL, { kind: 'window', box: box(3, 4, 3, 4, 1, 1) }],
+	hall: [{ kind: 'hall', box: box(1, 4, 6, 4), points: line([1, 4, 0], [6, 4, 0]), edge: 'walls', from: { x: 1, y: 4, z: GROUND, turn: 3, isDoor: true }, link: { x: 6, y: 4, z: GROUND, turn: 1, isDoor: true } }],
+	stand: [{ kind: 'stand', box: box(2, 2, 4, 4, 1, 2), foe: 'around' }],
 	ladder: [WALL, { kind: 'ladder', box: box(3, 5, 3, 5, 0, 2) }],
 };
 const TURNS: Partial<Record<Kind, number>> = { door: 2, window: 2 };
@@ -47,7 +50,7 @@ export function blocksOfKind(kind: Kind, style: string, material: number, materi
 	if (kind === 'pit') return rim();
 	const cells = new Map<number, number>();
 	for (const scene of SCENES[kind] ?? []) {
-		const recipe = fitBox({ ...scene, cell: block(material), turn: TURNS[scene.kind] ?? 0, style, axis: 2, isHollow: false });
+		const recipe = fitBox({ cell: block(material), turn: TURNS[scene.kind] ?? 0, style, axis: 2, isHollow: false, ...scene });
 		for (const [index, cell] of blocksOf(PLOT, recipe)) cells.set(index, cell);
 	}
 	return [...cells].map(([index, cell]) => ({ cell, color: colorOf(cell, materials), ...spotOf(PLOT, index) }));

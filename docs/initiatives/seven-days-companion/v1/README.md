@@ -12,7 +12,7 @@ tags:
 
 Seven Days Companion (`games/seven-days-companion`) is a base planner for the game 7 Days to Die. It has two jobs: to try possible layouts, and to be something to look at while the player builds in the game. Version 1 must show if this is a good idea. Parts that do not help with that come later.
 
-The first version, 0.1.0, had all parts for one play-test of the owner ([D9](decision-log.md#d9-build-all-parts-for-one-test)). Version 0.2.0 adds what the owner missed in that test: a maze tool, combat spots, plates, a base that grows over time, and eight samples. After that came five bases that each grow over five hordes ([D16](decision-log.md#d16-five-bases-over-five-hordes)). Version 0.3.0 splits the work into a free Build mode and a step-by-step Construction mode, and adds building in 3D, forks and more shapes ([D17](decision-log.md#d17-a-build-mode-and-a-construction-mode)). Version 0.4.0 builds with parts and painted ramps in place of blocks, on larger plots ([D24](decision-log.md#d24-build-with-parts-and-painted-lines)).
+The first version, 0.1.0, had all parts for one play-test of the owner ([D9](decision-log.md#d9-build-all-parts-for-one-test)). Version 0.2.0 adds what the owner missed in that test: a maze tool, combat spots, plates, a base that grows over time, and eight samples. After that came five bases that each grow over five hordes ([D16](decision-log.md#d16-five-bases-over-five-hordes)). Version 0.3.0 splits the work into a free Build mode and a step-by-step Construction mode, and adds building in 3D, forks and more shapes ([D17](decision-log.md#d17-a-build-mode-and-a-construction-mode)). Version 0.4.0 builds with parts and painted ramps in place of blocks, on larger plots ([D24](decision-log.md#d24-build-with-parts-and-painted-lines)). Version 0.5.0 adds the jobs of a base: stilts, windows and torches, hallways, fighting spots, furniture, and a checklist for horde night ([D27](decision-log.md#d27-build-knows-the-jobs-of-a-base)).
 
 The [spec](spec.md) holds the full scope. The [modes page](modes.md) tells what each mode is for. The [controls page](controls.md) tells how the player builds. The [pathing page](pathing.md) tells how the zombie routes work. The [decision log](decision-log.md) records what the owner decided.
 
@@ -33,6 +33,8 @@ The first plan had one release for each part. The owner chose to test them all t
 | Build | A large plot in 3D and as a plan, below ground, parts that make their own blocks, select and copy, saved parts, build stages, toggles for what to see |
 | Shapes | 26 shapes that turn every way |
 | Forks | Versions of one base, side by side |
+| Jobs of a base | Rooms on stilts, windows, torches, furniture, hallways between rooms, and fighting spots next to a ramp or on a building |
+| Checklist | What the base still needs for horde night, with a button for each next step |
 | Ramps | Paint a way that climbs, goes flat, turns and connects to a building, with sides and pillars, and see the route at once |
 | Check | Stability, pillars, how much must break before something falls, plates, cost |
 | Test: route | Routes, falls, breaks, the shortcut through a wall, and a comparison when a block changes |

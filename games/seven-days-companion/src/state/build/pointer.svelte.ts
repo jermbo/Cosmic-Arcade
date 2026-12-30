@@ -1,12 +1,13 @@
-// The mouse and the fingers. The left button works and the right button turns the view. A finger that drags turns the view too,
-// so a finger builds with a tap, or with a handle.
+// The mouse and the fingers on the base. The camera gets what `press` does not want: see `scene/camera-input.ts`.
+// A finger that drags moves the camera, so a finger builds with a tap, or with a handle.
 import { areasOf, fitBox, nameOf } from '../../engine/build/recipe.ts';
 import type { Fit, Recipe } from '../../engine/build/recipe.ts';
 import { isOverlapping, tidy } from '../../engine/build/area.ts';
 import { boxBetween, boxOf, cellOnSheet, thingsIn } from '../../engine/build/box.ts';
 import { clickRecipe, dragRecipe, recipeOf, TOP } from '../../engine/build/hand.ts';
-import type { Target } from '../../engine/build/hand.ts';
+import type { Held, Target } from '../../engine/build/hand.ts';
 import { moved, resized, restOf } from '../../engine/build/live.ts';
+import { isDecoration, roomAround } from '../../engine/build/decoration.ts';
 import { copied, reopen } from '../../engine/build/pick-up.ts';
 import { choicesAt, NO_CELLS, withoutCells } from '../../engine/build/world.ts';
 import type { Live } from '../../engine/build/world.ts';
@@ -22,9 +23,14 @@ import { zombies } from '../zombies.svelte.ts';
 import { aiming, selectable, targetOf } from './aim.svelte.ts';
 import type { BuildRay } from './aim.svelte.ts';
 import { hand } from './hand.svelte.ts';
+import { halls } from './halls.svelte.ts';
 import { lines } from './lines.svelte.ts';
 import { hands } from './live.svelte.ts';
+import { stands } from './stands.svelte.ts';
+import { walking } from './walk.svelte.ts';
 
+/** These need no size, so they never grow with a drag. */
+const ONE_CLICK = new Set<Held['kind']>(['plates', 'hall', 'stand']);
 /** On a phone, a tap next to a large part finishes it. It does not start another one. */
 const LARGE = new Set(['floor', 'room']);
 
@@ -114,8 +120,10 @@ function erase(cells: Iterable<number>) {
 
 // ---------- Build
 
-/** Lets a door in a wall go along with that wall. */
-function hostFor({ kind, box }: Recipe): { host: number | null; fit: Fit } {
+/** Lets a door in a wall go along with that wall, and a torch or a bed with its room. */
+function hostFor(recipe: Recipe): { host: number | null; fit: Fit } {
+	const { kind, box } = recipe;
+	if (isDecoration(recipe)) return { host: roomAround(hands.world, box), fit: 'in' };
 	if (kind !== 'door' && kind !== 'window') return { host: null, fit: 'top' };
 	const { owner, built, grid } = hands.world;
 	const id = owner[indexOf(grid.size, box.x0, box.y0, box.z0)];
@@ -152,7 +160,7 @@ function putPlates(index: number) {
 /** True when a drag from here does something. Then the view does not turn. */
 function press(ray: BuildRay, { isTouch, isShift, isAlt }: Press): boolean {
 	hands.note = '';
-	if (zombies.placesSpot) return false;
+	if (zombies.placesSpot || walking.isPlacing) return false;
 	const target = targetOf(ray);
 	if (!target) return false;
 	const { tool, held } = hand;
@@ -169,7 +177,7 @@ function press(ray: BuildRay, { isTouch, isShift, isAlt }: Press): boolean {
 		return true;
 	}
 	if (isTouch) return false;
-	if (tool === 'build' && held.kind === 'plates') return false;
+	if (tool === 'build' && ONE_CLICK.has(held.kind)) return false;
 	if (tool === 'build' && hand.line) {
 		lines.startPainting(ray);
 		return true;
@@ -219,6 +227,7 @@ function release(isShift = false) {
 function tap(ray: BuildRay) {
 	hands.note = '';
 	const target = targetOf(ray);
+	if (walking.isPlacing) return target ? walking.standAt(target) : undefined;
 	if (zombies.placesSpot) {
 		if (target) zombies.placeSpot(target.next ?? target.index);
 		return;
@@ -231,17 +240,27 @@ function tap(ray: BuildRay) {
 	if (tool === 'select') return taken === null ? hands.letGo() : select(taken, false);
 	if (tool === 'erase') return isAir(target.index) ? undefined : erase([target.index]);
 	if (held.kind === 'plates') return isAir(target.index) ? undefined : putPlates(target.index);
+	if (held.kind === 'hall') return halls.click(target.index);
+	if (held.kind === 'stand') return stands.click(target);
 	if (hand.line) return lines.click(ray, false);
 	if (hands.live && LARGE.has(held.kind)) return hands.letGo();
 	const recipe = clickRecipe(hands.grid, hand.now, target, true);
 	if (recipe) put(recipe);
 }
 
+/** What is under the mouse, for a key that needs a place. */
+let under: Target | null = null;
+
 /** The mouse is here, and no button is down. */
 function point(ray: BuildRay | null) {
 	const target = ray && targetOf(ray);
+	under = target;
 	aiming.unmark();
 	const { tool, held } = hand;
+	if (walking.isPlacing) {
+		aiming.setDraft(null);
+		return walking.aimAt(target);
+	}
 	if (!ray || !target || (tool === 'look' && !lines.isAdding)) return aiming.setDraft(null);
 	if (lines.isAdding || (tool === 'build' && hand.line)) return aiming.preview(lines.preview(ray));
 	if (zombies.placesSpot) {
@@ -249,6 +268,8 @@ function point(ray: BuildRay | null) {
 		aiming.mark([target.next ?? target.index], 'select');
 		return;
 	}
+	if (tool === 'build' && held.kind === 'hall') return halls.preview(target.index);
+	if (tool === 'build' && held.kind === 'stand') return stands.preview(target);
 	if (tool === 'build' && held.kind !== 'plates') {
 		const isFlatPart = held.kind === 'room' || held.kind === 'floor';
 		const start = isFlatPart && target.next !== null ? recipeOf(hand.now, 'floor', boxOf(spotOf(hands.grid.size, target.next))) : null;
@@ -263,6 +284,7 @@ function point(ray: BuildRay | null) {
 
 /** The right button without a drag: it stops the line, or takes one block out. */
 function remove(ray: BuildRay) {
+	if (walking.isPlacing) return walking.cancel();
 	if (lines.isAdding) return lines.stopAdding();
 	const target = targetOf(ray);
 	if (target && !isAir(target.index)) erase([target.index]);
@@ -277,5 +299,8 @@ function cancel() {
 	area = null;
 	aiming.clear();
 }
+
+/** Goes into the base on foot, at the mouse. */
+export const stepIn = () => walking.stepIn(under);
 
 export const pointer = { press, drag, release, tap, point, remove, cancel };

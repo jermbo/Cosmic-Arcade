@@ -112,20 +112,24 @@ export interface Fitting {
 	name: string;
 	plural: string;
 	color: string;
-	group: 'home' | 'trap' | 'power';
+	group: 'home' | 'work' | 'look' | 'trap' | 'power';
 	/** A zombie walks through it, climbs it, or must break it. */
 	path: 'open' | 'climb' | 'closed';
 	/** How many blocks high one of them is. */
 	tall: number;
 	/** It reaches further than its own block, so the player can give its range. */
 	hasRange?: boolean;
+	/** It hangs on a wall, and turns to it by itself. */
+	sticks?: boolean;
+	/** Small enough that a new part just takes its place. */
+	isSmall?: boolean;
 }
 
 /** The place in this list is saved in each design, so add new fittings at the end. */
 export const FITTINGS: Fitting[] = [
 	{ id: 'door', name: 'Door', plural: 'doors', color: '#8c4a2f', group: 'home', path: 'closed', tall: 2 },
 	{ id: 'hatch', name: 'Hatch', plural: 'hatches', color: '#9b6a3c', group: 'home', path: 'closed', tall: 1 },
-	{ id: 'ladder', name: 'Ladder', plural: 'ladders', color: '#d9a85c', group: 'home', path: 'climb', tall: 1 },
+	{ id: 'ladder', name: 'Ladder', plural: 'ladders', color: '#d9a85c', group: 'home', path: 'climb', tall: 1, sticks: true },
 	{ id: 'storage', name: 'Storage', plural: 'storage boxes', color: '#b5713a', group: 'home', path: 'closed', tall: 1 },
 	{ id: 'workstation', name: 'Workstation', plural: 'workstations', color: '#5e6b7a', group: 'home', path: 'closed', tall: 1 },
 	{ id: 'bed', name: 'Bed', plural: 'beds', color: '#4f7f8c', group: 'home', path: 'closed', tall: 1 },
@@ -138,8 +142,22 @@ export const FITTINGS: Fitting[] = [
 	{ id: 'battery', name: 'Battery bank', plural: 'battery banks', color: '#54616b', group: 'power', path: 'closed', tall: 1 },
 	{ id: 'relay', name: 'Wire relay', plural: 'wire relays', color: '#c2b04a', group: 'power', path: 'open', tall: 1 },
 	{ id: 'light', name: 'Light', plural: 'lights', color: '#e8d98a', group: 'power', path: 'open', tall: 1 },
+	{ id: 'torch', name: 'Torch', plural: 'torches', color: '#ffc53d', group: 'look', path: 'open', tall: 1, sticks: true, isSmall: true },
+	{ id: 'campfire', name: 'Campfire', plural: 'campfires', color: '#d9743a', group: 'work', path: 'closed', tall: 1 },
+	{ id: 'forge', name: 'Forge', plural: 'forges', color: '#6d5a52', group: 'work', path: 'closed', tall: 1 },
+	{ id: 'workbench', name: 'Workbench', plural: 'workbenches', color: '#a8733f', group: 'work', path: 'closed', tall: 1 },
+	{ id: 'chemistry', name: 'Chemistry station', plural: 'chemistry stations', color: '#7fa08f', group: 'work', path: 'closed', tall: 1 },
+	{ id: 'mixer', name: 'Cement mixer', plural: 'cement mixers', color: '#c9792f', group: 'work', path: 'closed', tall: 1 },
+	{ id: 'land-claim', name: 'Land claim', plural: 'land claims', color: '#c95a4a', group: 'home', path: 'closed', tall: 1 },
+	{ id: 'table', name: 'Table', plural: 'tables', color: '#b98a55', group: 'look', path: 'closed', tall: 1 },
+	{ id: 'chair', name: 'Chair', plural: 'chairs', color: '#c79a63', group: 'look', path: 'closed', tall: 1 },
+	{ id: 'picture', name: 'Picture', plural: 'pictures', color: '#6f8fae', group: 'look', path: 'open', tall: 1, sticks: true, isSmall: true },
+	{ id: 'flag', name: 'Flag', plural: 'flags', color: '#c4483f', group: 'look', path: 'open', tall: 1, sticks: true, isSmall: true },
+	{ id: 'planter', name: 'Planter', plural: 'planters', color: '#7f9a4c', group: 'look', path: 'closed', tall: 1 },
 ];
 
 export const SPIKES = FITTINGS.findIndex((fitting) => fitting.id === 'spikes');
 export const DOOR = FITTINGS.findIndex((fitting) => fitting.id === 'door');
+export const HATCH = FITTINGS.findIndex((fitting) => fitting.id === 'hatch');
 export const LADDER = FITTINGS.findIndex((fitting) => fitting.id === 'ladder');
+export const TORCH = FITTINGS.findIndex((fitting) => fitting.id === 'torch');

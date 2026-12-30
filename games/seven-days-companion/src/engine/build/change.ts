@@ -1,5 +1,6 @@
 // Changes a recipe: another size, another place, another direction, another material.
-import { firstMaterial, isBlock, isThing, lastMaterial, turnOf, withMaterials, withTurn } from '../cell.ts';
+import { FITTINGS } from '../../config/blocks.ts';
+import { firstMaterial, fittingOf, isBlock, isFitting, isThing, lastMaterial, turnOf, withMaterials, withTurn } from '../cell.ts';
 import { turnPart } from '../edit.ts';
 import type { Part as Cut } from '../edit.ts';
 import { GROUND, LAYERS } from '../grid.ts';
@@ -9,11 +10,18 @@ import { sizeOf } from './box.ts';
 import type { Axis, Face } from './box.ts';
 import { fitBox, isOneCopy } from './recipe.ts';
 import type { Recipe } from './recipe.ts';
+import type { Link } from './route.ts';
+
+/** The side of the box at each turn. */
+const SIDE_OF: Face[] = ['y0', 'x1', 'y1', 'x0'];
 
 /** The sides with an arrow. */
-export function facesOf({ kind, turn }: Recipe): Face[] {
+export function facesOf({ kind, turn, cell }: Recipe): Face[] {
+	// A bed or a torch is one thing. Only traps come in rows.
+	if (kind === 'block' && isFitting(cell) && FITTINGS[fittingOf(cell)].group !== 'trap') return [];
 	const flat: Face[] = ['x0', 'x1', 'y0', 'y1'];
-	if (kind === 'door' || kind === 'ramp') return [];
+	if (kind === 'door' || kind === 'ramp' || kind === 'hall') return [];
+	if (kind === 'stand') return flat.filter((face) => face !== SIDE_OF[turn]);
 	if (kind === 'wall') return ['z1'];
 	if (kind === 'pit') return [...flat, 'z0'];
 	if (kind === 'ladder') return ['z0', 'z1'];
@@ -59,6 +67,7 @@ export function shiftPart(recipe: Recipe, x: number, y: number, z: number): Reci
 		points: recipe.points?.map(shift),
 		sketch: recipe.sketch?.map(shift),
 		link: recipe.link && shift(recipe.link),
+		from: recipe.from && shift(recipe.from),
 		members: recipe.members && { ...recipe.members, parts: recipe.members.parts.map((part) => ({ ...part, recipe: shiftPart(part.recipe, x, y, z) })) },
 	};
 }
@@ -80,6 +89,7 @@ export function turnedPart(recipe: Recipe, center: { x: number; y: number }): Re
 	const box = { x0: left, y0: back, z0, x1: left + (y1 - y0), y1: back + (x1 - x0), z1 };
 	const cut = recipe.cut && tiled(recipe);
 	const place = <Kind extends { x: number; y: number }>(point: Kind): Kind => ({ ...point, x: left + (y1 - point.y), y: back + (point.x - x0) });
+	const turnLink = (link: Link): Link => ({ ...place(link), turn: (link.turn + 1) % 4 });
 	const members = recipe.members && isOneCopy(recipe) ? recipe.members : undefined;
 	return {
 		...recipe,
@@ -91,7 +101,9 @@ export function turnedPart(recipe: Recipe, center: { x: number; y: number }): Re
 		areas: recipe.areas?.map((area) => ({ x0: left + (y1 - area.y1), x1: left + (y1 - area.y0), y0: back + (area.x0 - x0), y1: back + (area.x1 - x0) })),
 		points: recipe.points?.map(place),
 		sketch: recipe.sketch?.map(place),
-		link: recipe.link && { ...place(recipe.link), turn: (recipe.link.turn + 1) % 4 },
+		link: recipe.link && turnLink(recipe.link),
+		from: recipe.from && turnLink(recipe.from),
+		enter: recipe.enter === undefined ? undefined : (recipe.enter + 1) % 4,
 		mirror: recipe.mirror && { x: recipe.mirror.y, y: recipe.mirror.x },
 		members: members && {
 			parts: members.parts.map((part) => ({ ...part, recipe: turnedPart(part.recipe, center) })),

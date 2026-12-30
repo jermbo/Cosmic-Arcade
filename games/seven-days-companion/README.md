@@ -22,12 +22,12 @@ Everything runs in Docker, from the root of the repo.
 | ------ | ------------- |
 | `src/config/blocks.ts` | All game numbers: materials, shapes, fittings, and what is not confirmed. Change them here. |
 | `src/engine/` | The rules: stability, supports, plates, cost, build guide, routes, paths, spots, horde, growth, samples, ideas and the save. No screen code. |
-| `src/engine/build/` | How a part makes its blocks: boxes, painted lines, roofs, connections, pillars, and the change to the base. |
+| `src/engine/build/` | How a part makes its blocks: boxes, painted lines, roofs, legs, hallways, fighting spots, connections, pillars, and the change to the base. |
 | `src/worker/` | Runs the heavy parts of the engine, so the screen never freezes. |
 | `src/state/` | The saved bases, and the answers of the engine. |
 | `src/state/build/` | What the player builds now: the hand, the live part, its handles, the selection and the suggestions. |
 | `src/map/` | The 2D plan: colors, symbols, drawing, fingers and mouse. |
-| `src/scene/` | The 3D view: block shapes, ground, routes and the small pictures. |
+| `src/scene/` | The 3D view: block shapes, ground, routes and the small pictures. `camera-rig.ts` moves the camera, and `camera-input.ts` listens to the mouse and the fingers. `walker.ts` is the player on foot, with the rules of `src/engine/body.ts` and the numbers of `src/config/body.ts`. |
 | `src/ui/` | The screens (`screens`), the bars (`shell`), the panels (`panels`), shared parts (`parts`), and all of Build (`build`). |
 | `references/` | The first prototype. |
 

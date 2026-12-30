@@ -13,6 +13,7 @@ import {
 	DirectionalLight,
 	DoubleSide,
 	Float32BufferAttribute,
+	FrontSide,
 	Group,
 	InstancedMesh,
 	LineBasicMaterial,
@@ -28,32 +29,35 @@ import {
 	Object3D,
 	PCFShadowMap,
 	PerspectiveCamera,
-	Raycaster,
 	RedFormat,
+	RingGeometry,
 	Scene,
+	SphereGeometry,
 	SRGBColorSpace,
 	TubeGeometry,
-	Vector2,
 	Vector3,
 	WebGLRenderer,
 } from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { FITTINGS } from '../config/blocks.ts';
 import type { Material } from '../config/blocks.ts';
+import { hitOf } from '../engine/aim.ts';
 import type { Ray } from '../engine/aim.ts';
 import { fittingOf, isBlock, isThing, materialOf, shapeOf } from '../engine/cell.ts';
 import type { Stage } from '../engine/cell.ts';
-import { boundsOf, GROUND, isEarth, LAYERS, spotOf } from '../engine/grid.ts';
-import type { Grid } from '../engine/grid.ts';
+import { boundsOf, GROUND, indexOf, isEarth, isInside, LAYERS, spotOf } from '../engine/grid.ts';
+import type { Box, Grid } from '../engine/grid.ts';
 import { HOLD } from '../engine/stability.ts';
 import { EYE_HEIGHT } from '../engine/sight.ts';
 import { OTHER_SPOT, ROUTE_COLORS } from '../map/map-painter.ts';
 import type { RouteLine } from '../map/map-painter.ts';
 import type { Palette } from '../map/palette.ts';
+import { CameraRig, CORNER, LONG_FLIGHT } from './camera-rig.ts';
+import type { Target, View } from './camera-rig.ts';
 import { figureGeometry, geometryOf, rotationOf, shapeKey } from './geometry.ts';
 import { groundGeometry } from './ground.ts';
 import { listenToTaps } from './scene-input.ts';
 import type { ScreenPoint } from './scene-input.ts';
+import { SwingDoor } from './swing-door.ts';
 
 export interface ModelPicture {
 	grid: Grid;
@@ -90,20 +94,16 @@ export interface Aim {
 	look: 'build' | 'erase' | 'select';
 }
 
-/** Where the camera is and what it looks at. */
-export interface View {
-	position: Vector3;
-	target: Vector3;
-}
-
 /** The camera for the whole base, and for the eyes of the player. */
-const FAR_VIEW = { fov: 38, near: 0.5, rotateSpeed: 1, maxPolarAngle: Math.PI * 0.62, minDistance: 4 };
-/** The camera turns around a point right in front of it. The other way of turning feels like looking around. */
-const EYE_VIEW = { fov: 72, near: 0.05, rotateSpeed: -0.4, maxPolarAngle: Math.PI * 0.95, minDistance: 0.01 };
-const EYE_DISTANCE = 0.05;
+const FAR_VIEW = { fov: 38, near: 0.2 };
+const EYE_VIEW = { fov: 72, near: 0.05 };
+/** After a walk, the camera looks down on the place where the player stood. */
+const OUTSIDE_PITCH = -0.55;
+/** On a narrow screen, the eyes see more up and down, so that they see enough to the sides. */
+const WIDEST_EYES = 88;
+const eyesFor = (aspect: number): number => (2 * Math.atan(0.46 / aspect) * 180) / Math.PI;
 /** The largest plot must fit on a narrow phone. */
-const MAX_DISTANCE = 280;
-const FARTHEST = 560;
+const FARTHEST = 700;
 
 const MAX_PIXEL_RATIO = 2;
 const UP = new Vector3(0, 1, 0);
@@ -136,21 +136,30 @@ function toonSteps(): DataTexture {
 	return texture;
 }
 
+type RayInScene = { origin: Vector3; direction: Vector3 };
+
 export class BaseScene {
 	private readonly renderer: WebGLRenderer;
 	/** The Build view puts its handles in here, and moves the camera. */
 	readonly scene = new Scene();
 	readonly camera = new PerspectiveCamera(FAR_VIEW.fov, 1, FAR_VIEW.near, FARTHEST);
-	readonly controls: OrbitControls;
+	readonly rig: CameraRig;
+	/** The camera moved. */
+	onMove = () => {};
 	private readonly sun = new DirectionalLight('#ffffff', 2.3);
-	private readonly blockMaterial = new MeshToonMaterial({ vertexColors: true, map: edgeTexture(0.62), gradientMap: toonSteps() });
+	/** The shadow comes from the side that the sun sees. So a ceiling has no stripes when the player stands under it. */
+	private readonly blockMaterial = new MeshToonMaterial({ vertexColors: true, map: edgeTexture(0.62), gradientMap: toonSteps(), shadowSide: FrontSide });
 	private readonly groundMaterial = new MeshLambertMaterial({ vertexColors: true, map: edgeTexture(0.16) });
 	private readonly plannedMaterial = new MeshToonMaterial({ vertexColors: true, map: this.blockMaterial.map, gradientMap: this.blockMaterial.gradientMap, transparent: true, opacity: 0.62, depthWrite: false });
 	private readonly blocks = new Group();
 	private readonly extras = new Group();
 	private readonly aimed = new Group();
 	private readonly ground: Mesh;
+	/** The point that the view turns around. */
+	private readonly pivot = pivotMark();
 	private frame = 0;
+	private glide = 0;
+	private isStopped = false;
 	plotSize = 0;
 	/** What the last ground was made from, so an edit above the ground does not make it again. */
 	private groundKey = '';
@@ -158,7 +167,15 @@ export class BaseScene {
 	private zombie: Mesh | null = null;
 	/** The view to go back to after the player looked through their own eyes. */
 	private viewBefore: View | null = null;
+	/** From 0, the lens for the whole base, to 1, the lens for the eyes. It goes to its goal in the time of a flight. */
+	private lens = { now: 0, goal: 0 };
+	/** The person who shows where the next click puts the player. */
+	private stand: Mesh | null = null;
+	/** The place that the player walks to by themselves. */
+	private readonly goalMark = goalRing();
 	private picture: ModelPicture | null = null;
+	/** The doors that swing now. They are not in the mesh of all doors. */
+	private readonly doorsOut = new Set<number>();
 	private stopInput = () => {};
 
 	/** `tap` gets the line from the eye through the finger. The Build view listens to the pointer itself. */
@@ -169,12 +186,14 @@ export class BaseScene {
 		this.renderer.shadowMap.autoUpdate = false;
 		this.ground = new Mesh(new BufferGeometry(), this.groundMaterial);
 		this.ground.receiveShadow = true;
-		this.scene.add(new AmbientLight('#dfe8ff', 1.25), this.sun, this.sun.target, this.ground, this.blocks, this.extras, this.aimed);
-		this.controls = new OrbitControls(this.camera, canvas);
-		this.controls.maxPolarAngle = FAR_VIEW.maxPolarAngle;
-		this.controls.minDistance = FAR_VIEW.minDistance;
-		this.controls.maxDistance = MAX_DISTANCE;
-		this.controls.addEventListener('change', () => this.draw());
+		this.scene.add(new AmbientLight('#dfe8ff', 1.25), this.sun, this.sun.target, this.ground, this.blocks, this.extras, this.aimed, this.pivot, this.goalMark);
+		this.rig = new CameraRig(this.camera, { hit: (ray) => this.hit(ray), middle: () => this.boxOfBase().getCenter(new Vector3()), groundAt: (x, z) => this.groundAt(x, z), farthest: () => this.plotSize * 4 + 40 });
+		this.rig.isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		this.rig.onMove = () => {
+			this.onMove();
+			this.draw();
+		};
+		this.rig.onStart = () => this.startGlide();
 		if (tap) this.stopInput = listenToTaps(canvas, (point) => tap(this.rayOf(point)));
 	}
 
@@ -183,7 +202,7 @@ export class BaseScene {
 		this.renderer.setPixelRatio(Math.min(MAX_PIXEL_RATIO, devicePixelRatio));
 		this.renderer.setSize(width, height, false);
 		this.camera.aspect = width / height;
-		this.camera.updateProjectionMatrix();
+		this.fitLens();
 		this.draw();
 	}
 
@@ -195,7 +214,7 @@ export class BaseScene {
 		this.showBlocks(picture);
 		this.showExtras(picture);
 		if (isNewPlot) this.placeSun();
-		if (isNewPlot) this.frameBase(picture.grid);
+		if (isNewPlot) this.frameBase();
 		this.renderer.shadowMap.needsUpdate = true;
 		this.draw();
 	}
@@ -211,40 +230,185 @@ export class BaseScene {
 		this.draw();
 	}
 
-	/** Moves the camera so the whole base is in sight. */
-	frameBase(grid: Grid, room = 1.02) {
-		const bounds = boundsOf(grid);
-		const half = grid.size / 2;
-		const box = bounds
-			? new Box3(new Vector3(bounds.x0 - half, Math.min(0, bounds.z0 - GROUND), bounds.y0 - half), new Vector3(bounds.x1 + 1 - half, bounds.z1 + 1 - GROUND, bounds.y1 + 1 - half))
-			: new Box3(new Vector3(-half, 0, -half), new Vector3(half, 4, half));
-		const middle = box.getCenter(new Vector3());
-		const radius = Math.max(6, box.getSize(new Vector3()).length() / 2);
-		const narrow = Math.min(1, this.camera.aspect);
-		const distance = (radius / Math.sin((this.camera.fov * Math.PI) / 360) / narrow) * room;
-		this.controls.target.copy(middle);
-		this.camera.position.copy(middle).add(new Vector3(0.62, 0.5, 0.86).normalize().multiplyScalar(distance));
-		this.controls.update();
+	// ---------- The camera
+
+	/** Shows the whole base from the front corner. */
+	frameBase({ room = 1.02, isFlying = false } = {}) {
+		const view = this.viewOf(this.boxOfBase(), CORNER.yaw, CORNER.pitch, room);
+		if (isFlying) this.rig.flyTo(view);
+		else this.rig.view = view;
+	}
+
+	/** Goes to one part, and keeps the angle. */
+	frameBox({ x0, y0, z0, x1, y1, z1 }: Box) {
+		const half = this.plotSize / 2;
+		const box = new Box3(new Vector3(x0 - half, z0 - GROUND, y0 - half), new Vector3(x1 + 1 - half, z1 + 1 - GROUND, y1 + 1 - half));
+		const { yaw, pitch } = this.rig.view;
+		this.rig.flyTo(this.viewOf(box, yaw, pitch, 1.5));
+	}
+
+	private boxOfBase(): Box3 {
+		const half = this.plotSize / 2;
+		const bounds = this.picture && boundsOf(this.picture.grid);
+		if (!bounds) return new Box3(new Vector3(-half, 0, -half), new Vector3(half, 4, half));
+		return new Box3(new Vector3(bounds.x0 - half, Math.min(0, bounds.z0 - GROUND), bounds.y0 - half), new Vector3(bounds.x1 + 1 - half, bounds.z1 + 1 - GROUND, bounds.y1 + 1 - half));
+	}
+
+	private viewOf(box: Box3, yaw: number, pitch: number, room: number): View {
+		const radius = Math.max(4, box.getSize(new Vector3()).length() / 2);
+		const distance = (radius / Math.sin((this.camera.fov * Math.PI) / 360) / Math.min(1, this.camera.aspect)) * room;
+		const back = new Vector3(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+		return { position: box.getCenter(new Vector3()).addScaledVector(back, distance), yaw, pitch };
+	}
+
+	/** The first block on a line, or the ground. */
+	private hit({ origin, direction }: RayInScene): Target | null {
+		if (!this.picture) return null;
+		const { grid, top } = this.picture;
+		const found = hitOf(grid, this.toBlocks(origin, direction), top);
+		if (!found) return null;
+		const away = this.positionOf(found.index, 0.5).sub(origin).dot(direction);
+		return away > 0 ? { point: origin.clone().addScaledVector(direction, away), isWall: found.side[2] === 0 } : null;
+	}
+
+	/** The height of the ground here. It is lower in a pit. */
+	private groundAt(x: number, z: number): number {
+		if (!this.picture) return 0;
+		const { grid, top = LAYERS } = this.picture;
+		const half = this.plotSize / 2;
+		const [column, row] = [Math.floor(x + half), Math.floor(z + half)];
+		if (!isInside(grid.size, column, row, 0)) return 0;
+		let level = Math.min(GROUND, top + 1);
+		while (level > 0 && !isEarth(grid, indexOf(grid.size, column, row, level - 1))) level--;
+		return level - GROUND;
+	}
+
+	/** Draws while the camera moves by itself. */
+	private startGlide() {
+		if (this.glide || this.isStopped) return;
+		let before = performance.now();
+		const step = (now: number) => {
+			const seconds = Math.max(0.004, Math.min(0.05, (now - before) / 1000));
+			before = now;
+			const isFlying = this.rig.step(seconds);
+			const isZooming = this.stepLens(seconds);
+			this.glide = isFlying || isZooming ? requestAnimationFrame(step) : 0;
+		};
+		this.glide = requestAnimationFrame(step);
+	}
+
+	/** Shows what the view turns around. Null hides it. */
+	showPivot(point: Vector3 | null) {
+		this.pivot.visible = point !== null;
+		if (point) {
+			this.pivot.position.copy(point);
+			this.pivot.scale.setScalar(this.camera.position.distanceTo(point) * 0.006);
+		}
 		this.draw();
 	}
 
 	/** Looks from the eyes of the player to another cell. Null goes back to the view of the whole base. */
 	lookFrom(eyes: { from: number; to: number } | null) {
-		if (!eyes && !this.viewBefore) return;
-		const { fov, near, rotateSpeed, maxPolarAngle, minDistance } = eyes ? EYE_VIEW : FAR_VIEW;
-		const before = this.viewBefore ?? this.view;
-		Object.assign(this.camera, { fov, near });
-		this.camera.updateProjectionMatrix();
-		Object.assign(this.controls, { rotateSpeed, maxPolarAngle, minDistance, enableZoom: !eyes, enablePan: !eyes });
-		this.viewBefore = null;
-		if (!eyes) {
-			this.view = before;
-			return;
-		}
+		if (!eyes) return this.closeEyes();
 		const position = this.positionOf(eyes.from, EYE_HEIGHT);
 		const way = this.positionOf(eyes.to, 1).sub(position).normalize();
-		this.view = { target: position, position: position.clone().addScaledVector(way, -EYE_DISTANCE) };
-		this.viewBefore = before;
+		this.openEyes({ position, yaw: Math.atan2(-way.x, -way.z), pitch: Math.asin(way.y) });
+	}
+
+	/** The camera goes to the eyes of the player. It keeps the view of the whole base for later. */
+	openEyes(view: View, isSlow = false) {
+		this.viewBefore = this.view;
+		this.rig.isStanding = true;
+		this.turnLens(1, isSlow);
+		this.rig.view = view;
+	}
+
+	/** Back to the view of before, or out to a place, so that it is in the middle of the screen. */
+	closeEyes(place?: Vector3) {
+		if (!this.viewBefore) return;
+		const before = this.viewBefore;
+		this.viewBefore = null;
+		this.rig.isStanding = false;
+		this.turnLens(0, place !== undefined);
+		if (place) this.rig.flyTo(this.viewOf(new Box3(place, place), this.rig.view.yaw, OUTSIDE_PITCH, 1.25), LONG_FLIGHT);
+		else this.rig.view = before;
+	}
+
+	private turnLens(goal: number, isSlow: boolean) {
+		this.lens.goal = goal;
+		if (isSlow && !this.rig.isCalm) this.startGlide();
+		else this.lens.now = goal;
+		this.fitLens();
+	}
+
+	/** True while it turns. */
+	private stepLens(seconds: number): boolean {
+		const { now, goal } = this.lens;
+		if (now === goal) return false;
+		const by = seconds / LONG_FLIGHT;
+		this.lens.now = goal > now ? Math.min(goal, now + by) : Math.max(goal, now - by);
+		this.fitLens();
+		this.draw();
+		return true;
+	}
+
+	private fitLens() {
+		const part = 1 - (1 - this.lens.now) ** 2;
+		const eyes = Math.min(WIDEST_EYES, Math.max(EYE_VIEW.fov, eyesFor(this.camera.aspect)));
+		this.camera.near = this.lens.now ? EYE_VIEW.near : FAR_VIEW.near;
+		this.camera.fov = FAR_VIEW.fov + (eyes - FAR_VIEW.fov) * part;
+		this.camera.updateProjectionMatrix();
+	}
+
+	// ---------- Marks for walk mode
+
+	/** Shows a person in a cell. Null hides it. */
+	showStand(index: number | null) {
+		if (index !== null && !this.stand) {
+			this.stand = this.figure(this.picture!.palette.player, false);
+			this.scene.add(this.stand);
+		}
+		if (!this.stand) return;
+		this.stand.visible = index !== null;
+		if (index !== null) this.stand.position.copy(this.positionOf(index));
+		this.draw();
+	}
+
+	/** A ring on the floor of a cell. Null hides it. */
+	showGoal(index: number | null) {
+		this.goalMark.visible = index !== null;
+		if (index !== null) this.goalMark.position.copy(this.positionOf(index, 0.04));
+		this.draw();
+	}
+
+	// ---------- Doors
+
+	/** Takes a door out of the wall, so that it can swing. `from` is where the player stands. */
+	takeDoorOut(cells: number[], from: Vector3): SwingDoor {
+		const picture = this.picture!;
+		const pieces = cells.map((index) => ({ cell: picture.grid.cells[index], place: this.positionOf(index, 0.5), color: this.colorOf(picture, index, new Color()).clone() }));
+		const door = new SwingDoor(pieces, this.blockMaterial, from);
+		for (const index of cells) this.doorsOut.add(index);
+		this.scene.add(door.group);
+		this.showBlocks(picture);
+		return door;
+	}
+
+	putDoorBack(cells: number[], door: SwingDoor) {
+		door.stop();
+		for (const index of cells) this.doorsOut.delete(index);
+		if (this.picture) this.showBlocks(this.picture);
+		this.renderer.shadowMap.needsUpdate = true;
+		this.draw();
+	}
+
+	/** The view of the whole base, also while the player looks through their own eyes. */
+	get view(): View {
+		return this.viewBefore ?? this.rig.goal;
+	}
+
+	set view(view: View) {
+		this.rig.view = view;
 	}
 
 	/** Puts the zombie on its way: 2.5 is halfway from the third cell to the fourth. */
@@ -257,19 +421,8 @@ export class BaseScene {
 		this.draw();
 	}
 
-	get view(): View {
-		return this.viewBefore ?? { position: this.camera.position.clone(), target: this.controls.target.clone() };
-	}
-
-	set view({ position, target }: View) {
-		this.camera.position.copy(position);
-		this.controls.target.copy(target);
-		this.controls.update();
-		this.draw();
-	}
-
 	draw() {
-		if (this.frame) return;
+		if (this.frame || this.isStopped) return;
 		this.frame = requestAnimationFrame(() => this.drawNow());
 	}
 
@@ -286,9 +439,10 @@ export class BaseScene {
 	}
 
 	stop() {
+		this.isStopped = true;
 		cancelAnimationFrame(this.frame);
+		cancelAnimationFrame(this.glide);
 		this.stopInput();
-		this.controls.dispose();
 		empty(this.blocks);
 		empty(this.extras);
 		empty(this.aimed);
@@ -329,7 +483,7 @@ export class BaseScene {
 		const end = Math.min(LAYERS, top + 1) * grid.size * grid.size;
 		for (let index = 0; index < end; index++) {
 			const cell = grid.cells[index];
-			if (isThing(cell) && !isBuriedIn(grid, index, end)) shown.set(index, cell);
+			if (isThing(cell) && !this.doorsOut.has(index) && !isBuriedIn(grid, index, end)) shown.set(index, cell);
 		}
 		for (const mesh of this.meshesOf(shown, this.blockMaterial, FULL_SIZE, (index, color) => this.colorOf(picture, index, color))) {
 			mesh.castShadow = true;
@@ -440,15 +594,19 @@ export class BaseScene {
 	}
 
 	private addFigure(index: number, color: string, isZombie: boolean): Mesh {
-		const figure = new Mesh(figureGeometry(isZombie), new MeshToonMaterial({ vertexColors: true, color, gradientMap: this.blockMaterial.gradientMap }));
+		const figure = this.figure(color, isZombie);
 		figure.position.copy(this.positionOf(index));
+		this.extras.add(figure);
+		return figure;
+	}
+
+	private figure(color: string, isZombie: boolean): Mesh {
+		const figure = new Mesh(figureGeometry(isZombie), new MeshToonMaterial({ vertexColors: true, color, gradientMap: this.blockMaterial.gradientMap }));
 		figure.castShadow = true;
 		const outline = new Mesh(figure.geometry, new MeshBasicMaterial({ color: '#14100f', side: BackSide }));
 		outline.scale.set(1.18, 1.05, 1.22);
 		outline.position.y = -0.03;
-		figure.add(outline);
-		this.extras.add(figure);
-		return figure;
+		return figure.add(outline);
 	}
 
 	/** One dashed line for each place where a zombie can fall. */
@@ -484,13 +642,34 @@ export class BaseScene {
 	}
 
 	/** The line from the eye through a point of the screen, in blocks as on the plan. */
-	rayOf({ x, y }: ScreenPoint): Ray {
-		const caster = new Raycaster();
-		caster.setFromCamera(new Vector2(x, y), this.camera);
-		const { origin, direction } = caster.ray;
+	rayOf(point: ScreenPoint): Ray {
+		const { origin, direction } = this.rig.rayAt(point);
+		return this.toBlocks(origin, direction);
+	}
+
+	private toBlocks(origin: Vector3, direction: Vector3): Ray {
 		const half = this.plotSize / 2;
 		return { from: [origin.x + half, origin.z + half, origin.y + GROUND], way: [direction.x, direction.z, direction.y] };
 	}
+}
+
+/** A small white ball with a dark edge. It shows through walls. */
+function pivotMark(): Mesh {
+	const ball = new SphereGeometry(1, 20, 14);
+	const mark = new Mesh(ball, new MeshBasicMaterial({ color: '#ffffff', depthTest: false, transparent: true }));
+	const edge = new Mesh(ball, new MeshBasicMaterial({ color: '#14180f', depthTest: false, transparent: true, side: BackSide }));
+	edge.scale.setScalar(1.45);
+	edge.renderOrder = 13;
+	mark.renderOrder = 14;
+	mark.visible = false;
+	return mark.add(edge);
+}
+
+function goalRing(): Mesh {
+	const ring = new Mesh(new RingGeometry(0.22, 0.36, 28).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: '#c8f03c', transparent: true, depthTest: false }));
+	ring.renderOrder = 12;
+	ring.visible = false;
+	return ring;
 }
 
 const lineGeometry = (points: [number, number, number][]): BufferGeometry => new BufferGeometry().setAttribute('position', new Float32BufferAttribute(points.flat(), 3));

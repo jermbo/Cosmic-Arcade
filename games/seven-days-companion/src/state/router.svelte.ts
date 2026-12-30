@@ -1,7 +1,7 @@
 // Which screen and which sheet is open. Both are in the browser history, so the back button of a phone
-// closes a sheet or goes to the last screen, and does not leave the app.
+// closes a sheet or goes to the last screen, and does not leave the app. Walk mode is a sheet too: back steps out.
 export type Screen = 'build' | 'test' | 'construction' | 'bases';
-export type Sheet = 'library' | 'check' | 'cost' | 'routes' | 'damage' | 'carry' | 'settings' | 'name' | 'idea' | 'days' | 'spots' | 'versions';
+export type Sheet = 'library' | 'check' | 'cost' | 'routes' | 'damage' | 'carry' | 'settings' | 'name' | 'idea' | 'days' | 'spots' | 'versions' | 'walk';
 
 const SCREENS: Screen[] = ['build', 'test', 'construction', 'bases'];
 

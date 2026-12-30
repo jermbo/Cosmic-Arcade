@@ -6,7 +6,7 @@
 	import { lines } from '../../state/build/lines.svelte.ts';
 	import Icon from '../parts/Icon.svelte';
 	import Choice from './Choice.svelte';
-	import { options, SLOPES, WIDTHS } from './options.ts';
+	import { options, SLOPES, STILTS, TORCHES, WIDTHS, WINDOWS } from './options.ts';
 
 	const materials = $derived(options.materials);
 	/** Open from the start when one of these is on, so nothing happens without the player seeing why. */
@@ -17,27 +17,33 @@
 {#if options.hasSlope && !lines.isAdding}
 	<section class="options__group"><h3>The next piece</h3><Choice label="The next piece" options={SLOPES} value={hand.slope} choose={(slope) => (hand.slope = slope)} /></section>
 {/if}
+{#if options.canHaveLegs}
+	<section class="options__group"><h3>Stands on</h3><Choice label="Stands on" options={STILTS} value={actions.stilts} choose={actions.setStilts} /></section>
+{/if}
 {#if options.styles}
 	<Choice label="Style" options={options.styles} value={actions.style} choose={actions.setStyle} />
 {/if}
-{#if options.isRamp}
+{#if options.canHaveWindows}
+	<section class="options__group"><h3>Windows and torches</h3><Choice label="Windows" options={WINDOWS} value={actions.windows} choose={actions.setWindows} /><Choice label="Torches" options={TORCHES} value={actions.hasTorches} choose={actions.setTorches} /></section>
+{/if}
+{#if options.isWay}
 	<Choice label="Width" options={WIDTHS} value={actions.rampWidth} choose={actions.setRampWidth} />
-	<section class="options__group"><h3>Sides</h3><Choice label="Sides of the ramp" options={PATH_EDGES} value={actions.edge} choose={actions.setEdge} /></section>
+	<section class="options__group"><h3>Sides</h3><Choice label="Sides" options={PATH_EDGES} value={actions.edge} choose={actions.setEdge} /></section>
 {/if}
 {#if options.isBlock}
 	<Choice label="What a drag makes" options={[{ value: false, label: 'Filled', icon: 'fill' }, { value: true, label: 'Only the edge', icon: 'walls' }]} value={actions.isHollow} choose={actions.setHollow} />
 {/if}
-<section class="options__group">
+{#if !options.isFitting}<section class="options__group">
 	<h3>Material</h3>
 	<Choice label="Material" options={materials} value={actions.material} choose={(material) => actions.useMaterials(material, actions.later)} />
-</section>
+</section>{/if}
 <button class="options__switch" role="switch" aria-checked={hand.hasAutoPillars} onclick={() => (hand.hasAutoPillars = !hand.hasAutoPillars)}>
 	<i>{#if hand.hasAutoPillars}<Icon name="check" size={16} />{/if}</i><span>Pillars where needed<small>So nothing falls</small></span>
 </button>
 <details class="options__more" open={hasMore}>
 	<summary>Upgrade and mirror</summary>
 	<div class="options__group">
-		{#if stronger.length}
+		{#if stronger.length && !options.isFitting}
 			<label class="options__later">
 				Upgrade later to
 				<select class="field" value={actions.later ?? ''} onchange={(event) => actions.useMaterials(actions.material, event.currentTarget.value === '' ? null : Number(event.currentTarget.value))}>

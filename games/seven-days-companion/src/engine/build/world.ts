@@ -1,27 +1,33 @@
 // The base as parts: what belongs to which part, and what the part in the hand changes in the blocks.
-import { FITTINGS, SHAPES } from '../../config/blocks.ts';
-import { DUG, EMPTY, firstMaterial, fittingOf, isBlock, isFitting, isThing, shapeOf } from '../cell.ts';
-import { airAt, copyGrid, indexOf, isInside, resizeGrid, moveIndex, spotOf } from '../grid.ts';
+import { DOOR, SHAPES } from '../../config/blocks.ts';
+import { block, DUG, EMPTY, firstMaterial, fittingOf, isBlock, isFitting, isThing, lastMaterial, shapeOf } from '../cell.ts';
+import { airAt, copyGrid, GROUND, indexOf, isInside, resizeGrid, moveIndex, spotOf } from '../grid.ts';
 import type { Grid } from '../grid.ts';
 import { finished } from '../growth.ts';
 import { blocksOf } from './blocks.ts';
 import { finishedPart, isOnPlot, shiftPart } from './change.ts';
 import { joinCorners } from './corners.ts';
-import { isOneCopy, replaces } from './recipe.ts';
+import { givesWay, isTrap, legsOf } from './legs.ts';
+import { isOneCopy, isWay, replaces } from './recipe.ts';
 import type { Fit, Recipe } from './recipe.ts';
-import { doorOf, openingsOf } from './walkway.ts';
+import { isInFront } from './stand.ts';
+import { doorsOf, openingsOf, walkwayOf } from './walkway.ts';
 
 /** A part that goes along with the live one. */
 export interface Rider {
 	id: number;
 	recipe: Recipe;
 	fit: Fit;
+	/** For a hallway: the room at its other end, and if it starts there. */
+	otherEnd?: { id: number; recipe: Recipe; isStart: boolean };
 }
 /** A part that is in the base. */
 export interface Built {
 	recipe: Recipe;
 	host: number | null;
 	fit: Fit;
+	/** For a hallway: the room where it starts. It ends at its host. */
+	from?: number | null;
 }
 export interface PartMap {
 	/** The part that each cell belongs to. 0 is none. */
@@ -39,6 +45,7 @@ export interface Live {
 	riders: Rider[];
 	host: number | null;
 	fit: Fit;
+	from?: number | null;
 	/** The pillars that hold it. */
 	supports: ReadonlyMap<number, number>;
 	/** The base as it was before the player picked this up. As long as nothing changes, it goes back to exactly this. */
@@ -59,7 +66,10 @@ export interface Overlay {
 	owned: Map<number, number>;
 }
 
-/** What the live part changes in the world: its blocks, the corners that it makes, the fence that it opens, and its pillars. */
+/** Doors, windows and groups take the place of what is there, and so does the front of a fighting spot. */
+const takesPlace = (size: number, recipe: Recipe, index: number): boolean => replaces(recipe.kind) || (recipe.kind === 'stand' && isInFront(recipe, spotOf(size, index)));
+
+/** What the live part changes in the world: its blocks, its legs, the corners that it makes, the fence that it opens, and its pillars. */
 export function overlayOf({ grid }: Pick<World, 'grid'>, live: Pick<Live, 'id' | 'recipe' | 'riders' | 'supports'>): Overlay {
 	const cells = new Map<number, number>();
 	const owned = new Map<number, number>();
@@ -67,19 +77,38 @@ export function overlayOf({ grid }: Pick<World, 'grid'>, live: Pick<Live, 'id' |
 	const all = [live, ...live.riders];
 	for (const { id, recipe } of all) {
 		for (const [index, cell] of blocksOf(grid.size, recipe)) {
-			// Walls go over spikes. Nothing else goes away.
-			if (isThing(at(index)) && !isTrap(at(index)) && !replaces(recipe.kind)) continue;
+			// Walls go over spikes and torches. Nothing else goes away.
+			if (isThing(at(index)) && !givesWay(at(index)) && !takesPlace(grid.size, recipe, index)) continue;
 			cells.set(index, cell);
 			owned.set(index, cell === EMPTY ? 0 : id);
 		}
 	}
-	// A ramp makes the door where it arrives, in a wall that has none yet.
+	// A leg goes down to the ground, or to the first thing under it. It never stands on a way.
+	const ways = new Set(all.flatMap(({ recipe }) => walkwayOf(grid.size, recipe)));
 	for (const { id, recipe } of all) {
-		const door = doorOf(grid.size, recipe);
-		if ([...door.keys()].some((index) => isFitting(at(index)))) continue;
-		for (const [index, cell] of door) {
-			cells.set(index, cell);
-			owned.set(index, id);
+		const material = blockOf(recipe);
+		for (const { x, y, top } of legsOf(recipe)) {
+			const leg: number[] = [];
+			for (let z = top; z >= GROUND; z--) {
+				const index = indexOf(grid.size, x, y, z);
+				if (isThing(at(index)) && !givesWay(at(index))) break;
+				leg.push(index);
+			}
+			if (leg.some((index) => ways.has(index))) continue;
+			for (const index of leg) {
+				cells.set(index, material);
+				owned.set(index, id);
+			}
+		}
+	}
+	// A ramp makes the door where it arrives, in a wall that has none yet. A hallway makes a hole at both ends.
+	for (const { id, recipe } of all) {
+		for (const door of doorsOf(grid.size, recipe)) {
+			if ([...door.keys()].some((index) => isFitting(at(index)) && fittingOf(at(index)) === DOOR)) continue;
+			for (const [index, cell] of door) {
+				cells.set(index, cell);
+				owned.set(index, cell === EMPTY ? 0 : id);
+			}
 		}
 	}
 	const after = withCells(grid, cells);
@@ -89,7 +118,7 @@ export function overlayOf({ grid }: Pick<World, 'grid'>, live: Pick<Live, 'id' |
 			owned.set(index, 0);
 		}
 	}
-	if (live.recipe.kind !== 'group' && live.recipe.kind !== 'ramp') for (const [index, cell] of joinCorners(after, owned.keys())) cells.set(index, cell);
+	if (live.recipe.kind !== 'group' && !isWay(live.recipe.kind)) for (const [index, cell] of joinCorners(after, owned.keys())) cells.set(index, cell);
 	for (const [index, cell] of live.supports) {
 		if (isThing(at(index))) continue;
 		cells.set(index, cell);
@@ -97,6 +126,9 @@ export function overlayOf({ grid }: Pick<World, 'grid'>, live: Pick<Live, 'id' |
 	}
 	return { cells, owned };
 }
+
+/** A full block of what a part is made of. */
+const blockOf = ({ cell }: Recipe): number => (isBlock(cell) ? block(firstMaterial(cell), 0, 0, lastMaterial(cell)) : block(0));
 
 export function withCells(grid: Grid, cells: ReadonlyMap<number, number>): Grid {
 	const next = copyGrid(grid);
@@ -118,10 +150,10 @@ export function settled({ world, live }: State): World {
 	const built = new Map(world.built);
 	const members = live.recipe.kind === 'group' && isOneCopy(live.recipe) && !live.recipe.mirror ? live.recipe.members : undefined;
 	if (members) {
-		for (const { id, recipe, host, fit } of members.parts) built.set(id, { recipe, host, fit });
+		for (const { id, recipe, host, fit, from } of members.parts) built.set(id, { recipe, host, fit, from });
 		for (const [index, id] of owned) if (id === live.id) owner[index] = memberAt(world.grid.size, live.recipe, index);
-	} else built.set(live.id, { recipe: live.recipe, host: live.host, fit: live.fit });
-	for (const { id, recipe, fit } of live.riders) built.set(id, { recipe, host: live.id, fit });
+	} else built.set(live.id, { recipe: live.recipe, host: live.host, fit: live.fit, from: live.from });
+	for (const { id, recipe, fit, otherEnd } of live.riders) built.set(id, { recipe, fit, host: otherEnd && !otherEnd.isStart ? otherEnd.id : live.id, from: otherEnd && (otherEnd.isStart ? otherEnd.id : live.id) });
 	return { grid: withCells(world.grid, cells), owner, built };
 }
 
@@ -149,7 +181,7 @@ export function without(world: World, isGone: (index: number, owner: number) => 
 export function withBroken(world: World, broken: ReadonlySet<number>): World {
 	if (![...broken].some((id) => world.built.has(id))) return world;
 	const built = new Map<number, Built>();
-	for (const [id, part] of world.built) if (!broken.has(id)) built.set(id, part.host !== null && broken.has(part.host) ? { ...part, host: null } : part);
+	for (const [id, part] of world.built) if (!broken.has(id)) built.set(id, { ...part, host: part.host !== null && broken.has(part.host) ? null : part.host, from: part.from && broken.has(part.from) ? null : part.from });
 	return { grid: world.grid, owner: world.owner.map((id) => (broken.has(id) ? 0 : id)), built };
 }
 
@@ -206,7 +238,6 @@ function reach(grid: Grid, start: number, belongs: (cell: number) => boolean): S
 	return found;
 }
 
-export const isTrap = (cell: number): boolean => isFitting(cell) && FITTINGS[fittingOf(cell)].group === 'trap';
 /** The same material and the same family of shapes, or the same fitting. */
 const familyOf = (cell: number) => (isBlock(cell) ? `${firstMaterial(cell)} ${SHAPES[shapeOf(cell)].group === 'basic' ? 'basic' : shapeOf(cell)}` : `fitting ${fittingOf(cell)}`);
 

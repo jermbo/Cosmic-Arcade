@@ -21,6 +21,12 @@ My bases stand high up, with a drop of 14 blocks or more under the path. What ha
 
 - **Samples:** 28 bases to start from, such as a treehouse, a windmill, a rocket and a skull. Each one has an idea for a change to try. Five of them grow from day 7 to day 35: a corkscrew tower, three rings in the sky, a ship on stilts, a castle and a sinkhole.
 - **Build:** drag out rooms, roofs and doors right in 3D, or on the flat plan. Pillars show up by themselves where something would fall. Turn on what you want to see: the way the zombies walk, how well each block holds, or what is new.
+- **Stilts and hallways:** put a room on legs with one tap, then click two rooms to join them. The hallway finds its own way, stairs and all.
+- **Fighting spots:** a floor behind bars, right next to the ramp. They walk past, you swing.
+- **Furnish:** windows, torches, beds, workbenches and more. They stay with their room when you move it.
+- **Checklist:** what your base still needs before horde night, and a button to fix it.
+- **Free move:** drag to go anywhere, turn around whatever you point at, or fly with W A S D.
+- **Walk mode:** stand in your base and walk, run, jump and climb through it, with a mouse or with two thumbs.
 - **Shapes:** 26 of them, from ramps and stairs to bars, arches and arrow slits. Turn them, or tip them over.
 - **Forks:** copy a solid base, change it, and put the two side by side.
 - **Ramps:** paint the way they walk. It climbs, goes flat, turns back, climbs again and connects to your door. It also tells you how much longer the path can get before they go through a wall.

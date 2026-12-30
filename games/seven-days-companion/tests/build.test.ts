@@ -25,7 +25,7 @@ import { newDesign, readDesign, writeDesign } from '../src/engine/save.ts';
 const SIZE = 41;
 const at = (x: number, y: number, z = 0) => indexOf(SIZE, x, y, GROUND + z);
 const bend = (x: number, y: number, z = 0): Bend => ({ x, y, z: GROUND + z });
-const hand: Hand = { held: { kind: 'room' }, cell: block(0), turn: 0, isHollow: false, edge: 'open', wallHeight: 3, rampWidth: 1, pitDepth: 3, styleOf: (kind: Kind) => STYLES[kind]?.[0].value ?? '' };
+const hand: Hand = { held: { kind: 'room' }, cell: block(0), turn: 0, isHollow: false, edge: 'open', hallEdge: 'walls', wallHeight: 3, rampWidth: 1, pitDepth: 3, styleOf: (kind: Kind) => STYLES[kind]?.[0].value ?? '' };
 
 const emptyWorld = (size = SIZE): World => {
 	const grid = newGrid(size);
@@ -89,7 +89,7 @@ test('a part comes back as the same part, and moves with what belongs to it', ()
 	assert.equal(countIn(next.grid), countIn(world.grid));
 	assert.equal(next.grid.cells[at(26, 18)], world.grid.cells[at(20, 18)], 'the door is still in the wall');
 	let around = state.live!;
-	for (let turn = 0; turn < 4; turn++) around = turned(SIZE, around);
+	for (let turn = 0; turn < 4; turn++) around = turned(state.world.grid, around);
 	assert.ok(isSameGrid(settled({ world: state.world, live: around }).grid, world.grid), 'four turns are no turn');
 	const larger = resized(state.world.grid, state.live!, pullPart(SIZE, state.live!.recipe, 'x1', 2));
 	assert.equal(larger.recipe.box.x1, 24);

@@ -1,6 +1,6 @@
 // How a block lies in its cell: which of its 6 sides is up, and then a quarter turn. That makes 24 ways.
-import { SHAPES } from '../config/blocks.ts';
-import { block, isBlock, shapeOf, TILT_COUNT, tiltOf, turnOf, withTilt, withTurn } from './cell.ts';
+import { FITTINGS, SHAPES } from '../config/blocks.ts';
+import { block, fittingOf, isBlock, isFitting, shapeOf, TILT_COUNT, tiltOf, turnOf, withTilt, withTurn } from './cell.ts';
 import type { Tilt, Turn } from './cell.ts';
 import { solidsOf } from './solids.ts';
 import type { Face, Point, Solid } from './solids.ts';
@@ -187,5 +187,5 @@ function heightAt(cell: number, x: number, y: number): number {
 	return isClosedBelow ? top / HEIGHTS : NaN;
 }
 
-/** The shapes that turn to the block that the player tapped the side of. */
-export const isSticky = (cell: number): boolean => isBlock(cell) && Boolean(SHAPES[shapeOf(cell)].sticks) && tiltOf(cell) === 0;
+/** What turns to the block that the player tapped the side of. */
+export const isSticky = (cell: number): boolean => (isFitting(cell) ? Boolean(FITTINGS[fittingOf(cell)].sticks) : isBlock(cell) && Boolean(SHAPES[shapeOf(cell)].sticks) && tiltOf(cell) === 0);

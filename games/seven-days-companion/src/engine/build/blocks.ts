@@ -1,16 +1,17 @@
 // From a recipe to blocks: what each kind of part is made of.
-import { DOOR, LADDER, POLE, RAMP } from '../../config/blocks.ts';
+import { DOOR, LADDER, POLE, RAMP, TORCH } from '../../config/blocks.ts';
 import { block, DUG, firstMaterial, fitting, isBlock, isThing, lastMaterial } from '../cell.ts';
 import { GROUND, indexOf, isInside } from '../grid.ts';
 import type { Box, Spot } from '../grid.ts';
 import { Plan } from './area.ts';
 import { sizeOf } from './box.ts';
-import { acrossOf, landingsOf, stepsOf } from './lane.ts';
+import { acrossOf, landingsOf, opposite, stepsOf, WAYS } from './lane.ts';
 import { withMirrored } from './mirror.ts';
 import { areasOf, isGable, laneOf, shapeId } from './recipe.ts';
 import type { Kind, Recipe } from './recipe.ts';
 import { makeGableRoof, makeHipRoof } from './roof.ts';
 import { addRampSides } from './ramp-sides.ts';
+import { makeStand } from './stand.ts';
 
 const STAIRS = shapeId('stairs');
 const GENTLE_LOW = shapeId('gentle-low');
@@ -69,6 +70,8 @@ const MAKERS: Record<Kind, (mold: Mold, recipe: Recipe) => void> = {
 	wall: (mold, recipe) => stepsOf(laneOf(recipe)).forEach(({ x, y }) => mold.fill({ ...recipe.box, x0: x, x1: x, y0: y, y1: y })),
 	room: makeRoom,
 	ramp: makeRamp,
+	hall: makeRamp,
+	stand: makeStand,
 	roof: (mold, recipe) => (isGable(recipe) ? makeGableRoof(mold, recipe.box) : makeHipRoof(mold, recipe)),
 	pillar(mold, { box }) {
 		for (const x of postsOf(box.x0, box.x1)) for (const y of postsOf(box.y0, box.y1)) if (isRim(box, { x, y, z: 0 })) mold.fill({ ...box, x0: x, x1: x, y0: y, y1: y });
@@ -89,7 +92,7 @@ const MAKERS: Record<Kind, (mold: Mold, recipe: Recipe) => void> = {
 };
 
 /** The places of the pillars in a row: both ends, and as many between them as it needs. */
-function postsOf(low: number, high: number): number[] {
+export function postsOf(low: number, high: number): number[] {
 	const gaps = Math.max(1, Math.ceil((high - low) / PILLAR_GAP));
 	return [...new Set(Array.from({ length: gaps + 1 }, (_, at) => Math.round(low + ((high - low) * at) / gaps)))];
 }
@@ -109,6 +112,42 @@ function makeRoom(mold: Mold, recipe: Recipe) {
 	const { box, style } = recipe;
 	fillPlan(mold, recipe, (isRim, z) => isRim || (style === 'closed' && z === box.z1));
 	if (box.z0 > GROUND) for (const { x, y } of Plan.of(areasOf(recipe)).cells) mold.put(x, y, box.z0 - 1);
+	if (recipe.windows) addWindows(mold, recipe, recipe.windows);
+	if (recipe.hasTorches) addTorches(mold, recipe);
+}
+
+/** Windows and torches come back in the same beat along each wall, and both halves of a wall are the same. */
+const BEAT = 3;
+const WINDOW_AT = 2;
+const TORCH_AT = 1;
+
+/** The straight pieces of the walls, with how far each cell is from the nearest corner. */
+function wallCellsOf(recipe: Recipe): { x: number; y: number; out: number; fromCorner: number }[] {
+	const plan = Plan.of(areasOf(recipe));
+	const isStraight = (x: number, y: number, out: number) => {
+		const sides = plan.has(x, y) ? plan.openSides({ x, y }) : [];
+		return sides.length === 1 && sides[0] === out;
+	};
+	return plan.cells.flatMap(({ x, y }) => {
+		const [out] = plan.openSides({ x, y });
+		if (out === undefined || !isStraight(x, y, out)) return [];
+		const [dx, dy] = WAYS[(out + 1) % 4];
+		let fromCorner = 1;
+		while (isStraight(x + dx * fromCorner, y + dy * fromCorner, out) && isStraight(x - dx * fromCorner, y - dy * fromCorner, out)) fromCorner++;
+		return [{ x, y, out, fromCorner }];
+	});
+}
+
+/** At the height of the eyes. */
+function addWindows(mold: Mold, recipe: Recipe, style: string) {
+	const z = recipe.box.z0 + 1;
+	if (z >= recipe.box.z1) return;
+	for (const { x, y, out, fromCorner } of wallCellsOf(recipe)) if (fromCorner % BEAT === WINDOW_AT) mold.put(x, y, z, mold.shape(shapeId(style), out));
+}
+
+function addTorches(mold: Mold, recipe: Recipe) {
+	const z = Math.min(recipe.box.z1, recipe.box.z0 + 2);
+	for (const { x, y, out, fromCorner } of wallCellsOf(recipe)) if (fromCorner % BEAT === TORCH_AT) mold.put(x + WAYS[out][0], y + WAYS[out][1], z, fitting(TORCH, opposite(out)));
 }
 
 /** Each step stands on a block, and each bend is a flat landing. On the ground, a flat piece needs no blocks. */
@@ -127,7 +166,7 @@ function makeRamp(mold: Mold, recipe: Recipe) {
 		}
 	}
 	for (const { z, ...square } of landingsOf(lane)) for (const { x, y } of Plan.of([square]).cells) floor(x, y, z);
-	if (recipe.edge && recipe.edge !== 'open') addRampSides(mold, lane, recipe.edge);
+	if (recipe.edge && recipe.edge !== 'open') addRampSides(mold, lane, recipe);
 }
 
 /** Along the edge of a deck, with a post on each corner. In one line, it is a straight fence. */

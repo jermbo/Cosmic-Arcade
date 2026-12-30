@@ -3,16 +3,20 @@ import { Plan } from '../../engine/build/area.ts';
 import { boxOf } from '../../engine/build/box.ts';
 import { connected } from '../../engine/build/connect.ts';
 import type { Goal } from '../../engine/build/connect.ts';
+import { isPlace } from '../../engine/build/hall.ts';
 import { lineRecipe, recipeOf } from '../../engine/build/hand.ts';
 import { opposite, turnsOf, WAYS } from '../../engine/build/lane.ts';
-import { gridWith } from '../../engine/build/live.ts';
+import { gridWith, onStilts } from '../../engine/build/live.ts';
 import { areasOf, fitBox, laneOf } from '../../engine/build/recipe.ts';
 import type { Fit, Kind, Recipe } from '../../engine/build/recipe.ts';
+import { standBeside, standBy } from '../../engine/build/stand.ts';
 import type { Live, Rider } from '../../engine/build/world.ts';
 import { GROUND } from '../../engine/grid.ts';
 import { hand } from './hand.svelte.ts';
+import { halls } from './halls.svelte.ts';
 import { lines, NO_WAY } from './lines.svelte.ts';
 import { hands } from './live.svelte.ts';
+import { stands } from './stands.svelte.ts';
 
 export interface Suggestion {
 	name: string;
@@ -24,16 +28,38 @@ export interface Suggestion {
 /** How wide the platform at the end of a ramp is. */
 const PLATFORM = 5;
 const FRONT = 2;
+/** How high the button puts a part. The player can change it. */
+const STILTS = 5;
 
 const suggestions = $derived.by((): Suggestion[] => {
 	const { live, isDrawing } = hands;
 	if (!live || isDrawing || lines.isAdding) return [];
-	return live.recipe.kind === 'ramp' ? forRamp(live) : live.recipe.kind === 'wall' ? [] : forBuilding(live);
+	const { kind } = live.recipe;
+	if (kind === 'ramp') return forRamp(live);
+	if (kind === 'stand') return forStand(live);
+	return kind === 'wall' || kind === 'hall' ? [] : forBuilding(live);
 });
 
-function forRamp({ recipe }: Live): Suggestion[] {
-	if (recipe.link) return [{ name: 'Let go of the building', isAdding: false, act: () => hands.change((live) => ({ ...live, host: null, recipe: fitBox({ ...live.recipe, link: undefined, sketch: undefined }) })) }];
-	return recipe.points!.at(-1)!.z > GROUND ? [{ name: 'Platform at the end', isAdding: true, act: addPlatform }] : [];
+function forRamp({ recipe, riders }: Live): Suggestion[] {
+	const isLong = recipe.points!.length > 1;
+	const beside = isLong && !riders.some((rider) => rider.recipe.kind === 'stand') ? [{ name: 'Fighting spot next to it', isAdding: true, act: addStand(() => standBy(hands.grid.size, hand.now, recipe)) }] : [];
+	if (recipe.link) return [...beside, { name: 'Let go of the building', isAdding: false, act: () => hands.change((live) => ({ ...live, host: null, recipe: fitBox({ ...live.recipe, link: undefined, sketch: undefined }) })) }];
+	return recipe.points!.at(-1)!.z > GROUND ? [...beside, { name: 'Platform at the end', isAdding: true, act: addPlatform }] : beside;
+}
+
+function forStand({ recipe }: Live): Suggestion[] {
+	return [...(stands.isUsed(recipe) ? [] : [{ name: 'I fight here on horde night', isAdding: true, act: () => stands.use(recipe) }]), ...toAnotherRoom()];
+}
+
+const toAnotherRoom = (): Suggestion[] => ([...hands.now.world.built.values()].some(({ recipe }) => isPlace(recipe.kind)) ? [{ name: 'Hallway', isAdding: true, act: startHall }] : []);
+
+/** The hallway starts at the live part. The next click says where it ends. */
+function startHall() {
+	const id = hands.live?.id;
+	if (id === undefined) return;
+	hands.letGo();
+	hand.take({ kind: 'hall' });
+	halls.startFrom(id);
 }
 
 function forBuilding(live: Live): Suggestion[] {
@@ -47,21 +73,37 @@ function forBuilding(live: Live): Suggestion[] {
 	const middle = front[front.length >> 1] ?? { x: box.x0, y: box.y1 };
 	const onTop = { ...box, z0: box.z1 + 1, z1: box.z1 + 1 };
 	const found: Suggestion[] = [];
+	if ((isRoom || kind === 'floor') && box.z0 === GROUND) found.push({ name: 'On stilts', isAdding: true, act: () => hands.change((now) => onStilts(hands.now.world.grid, now, STILTS)) });
 	if (isRoom && !has('door')) found.push({ name: 'Door', isAdding: true, act: addRider(recipeOf(hand.now, 'door', boxOf({ ...middle, z: box.z0 }), { turn: FRONT }), 'side') });
 	if (isRoom && !has('roof', 'fence')) found.push({ name: 'Roof', isAdding: true, act: addRider(recipeOf(hand.now, 'roof', onTop, { turn: 0, areas }), 'top') });
 	if (hasDeck && !has('roof', 'fence')) found.push({ name: 'Fence on top', isAdding: true, act: addRider(recipeOf(hand.now, 'fence', onTop, { turn: 0, areas }), 'top') });
 	const door = kind === 'door' ? recipe : riders.find((rider) => rider.recipe.kind === 'door')?.recipe;
-	if (door && door.box.z0 > GROUND && !riders.some((rider) => rider.recipe.link?.isDoor)) found.push({ name: 'Ramp to the door', isAdding: true, act: addRamp(goalBeside({ x: door.box.x0, y: door.box.y0 }, door.turn, door.box.z0, true)) });
-	if (hasDeck && !has('roof') && !riders.some((rider) => rider.recipe.link && !rider.recipe.link.isDoor)) {
+	const hasWay = (isDoor: boolean) => riders.some(({ recipe: { kind, link } }) => (kind === 'ramp' || kind === 'ladder') && link?.isDoor === isDoor);
+	if (door && door.box.z0 > GROUND && !hasWay(true)) {
+		const goal = goalBeside({ x: door.box.x0, y: door.box.y0 }, door.turn, door.box.z0, true);
+		found.push({ name: 'Ramp to the door', isAdding: true, act: addRamp(goal) }, { name: 'Ladder to the door', isAdding: true, act: addRider(ladderTo(goal), 'way') });
+	}
+	if (hasDeck && !has('roof') && !hasWay(false)) {
 		const beside = front.length > 3 ? front[front.length - 2] : middle;
 		found.push({ name: 'Ramp to the top', isAdding: true, act: addRamp(goalBeside(beside, FRONT, box.z1 + 1, false)) });
 	}
+	if (isRoom && !has('stand')) found.push({ name: 'Fighting spot', isAdding: true, act: addStand(() => standBeside(hands.grid, hand.now, recipe)) });
+	if (hasDeck) found.push(...toAnotherRoom());
 	return found;
 }
 
 const addRider = (recipe: Recipe, fit: Fit) => () => hands.change((live) => ({ ...live, riders: [...live.riders, { id: hands.freshId(), recipe, fit }] }));
 
 const goalBeside = (at: { x: number; y: number }, out: number, z: number, isDoor: boolean): Goal => ({ x: at.x + WAYS[out][0], y: at.y + WAYS[out][1], z, turn: opposite(out), isDoor });
+
+const ladderTo = (goal: Goal): Recipe => recipeOf(hand.now, 'ladder', { ...boxOf(goal), z0: GROUND }, { turn: goal.turn, link: goal, hasLegs: true });
+
+const addStand = (make: () => Recipe | null) => () => {
+	const recipe = make();
+	if (!recipe) return void (hands.note = 'There is no room for a fighting spot here.');
+	addRider(recipe, 'way')();
+	stands.useFirst(recipe);
+};
 
 const addRamp = (goal: Goal) => () => {
 	const { live, now } = hands;

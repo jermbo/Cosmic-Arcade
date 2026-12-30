@@ -27,8 +27,9 @@ export interface Hand {
 	turn: number;
 	isHollow: boolean;
 	mirror?: { x: boolean; y: boolean };
-	/** What is next to a ramp. */
+	/** What is next to a ramp, and next to a hallway. */
 	edge: PathEdge;
+	hallEdge: PathEdge;
 	/** A new part starts as large as the last one. */
 	wallHeight: number;
 	rampWidth: number;
@@ -147,7 +148,7 @@ export function clickRecipe(grid: Grid, hand: Hand, target: Target, isTouch: boo
 	const { kind } = held;
 	const onThing = !isAir(grid, target.index);
 	const hit = spotOf(size, target.index);
-	if (kind === 'plates') return null;
+	if (kind === 'plates' || kind === 'hall' || kind === 'stand') return null;
 	if (kind === 'door' || kind === 'window') {
 		// On a wall, it makes its own hole.
 		if (onThing && isWallSide(side)) {

@@ -5,7 +5,9 @@
 	import { hand } from '../../state/build/hand.svelte.ts';
 	import { hands } from '../../state/build/live.svelte.ts';
 	import { workspace } from '../../state/workspace.svelte.ts';
+	import { FLY_KEYS } from '../parts/fly-keys.ts';
 	import Icon from '../parts/Icon.svelte';
+	import Checklist from './Checklist.svelte';
 	import Library from './Library.svelte';
 	import Options from './Options.svelte';
 	import PartIcon from './PartIcon.svelte';
@@ -15,8 +17,21 @@
 		{ key: 'Shift + click', text: 'add another part' },
 		{ key: 'Arrow keys', text: 'move one block' },
 	];
+	const MOUSE = [
+		{ keys: ['Drag'], text: 'take hold of the base and move it' },
+		{ keys: ['Right drag'], text: 'turn around what is under the mouse' },
+		{ keys: ['Wheel'], text: 'zoom to what is under the mouse' },
+		{ keys: ['Shift + drag'], text: 'turn without a right button' },
+	];
+	const ALWAYS = [
+		{ keys: ['Space + drag'], text: 'move' },
+		{ keys: ['Right drag'], text: 'turn' },
+		{ keys: ['Shift + right drag'], text: 'move without Space' },
+	];
 	const hasOneLevel = $derived(workspace.isCut || workspace.view !== 'model');
 </script>
+
+{#snippet caps(keys: string[])}<span class="keys__caps">{#each keys as key (key)}<kbd>{key}</kbd>{/each}</span>{/snippet}
 
 {#if hand.tool === 'build'}
 	<section class="held">
@@ -46,6 +61,7 @@
 		<button class="btn" onclick={actions.selectAll}>Select everything</button>
 		{#if hasOneLevel}<button class="btn" onclick={actions.selectLevel}>Select this level</button>{/if}
 	</section>
+	<Checklist />
 {:else if hand.tool === 'erase'}
 	<section class="stack">
 		<h2>Erase</h2>
@@ -54,9 +70,17 @@
 	</section>
 {:else}
 	<section class="stack">
-		<h2>Look around</h2>
-		<p>Drag to turn. Use the wheel to zoom.</p>
-		<p class="mute">Shortcut with any tool: drag with the right button, or hold Space.</p>
+		<h2>Free move</h2>
+		<p>Nothing here changes your base.</p>
+		{#each MOUSE as { keys, text } (text)}<p class="keys">{@render caps(keys)}<span>{text}</span></p>{/each}
+	</section>
+	<section class="stack">
+		<h3>With any tool</h3>
+		{#each ALWAYS as { keys, text } (text)}<p class="keys">{@render caps(keys)}<span>{text}</span></p>{/each}
+	</section>
+	<section class="stack">
+		<h3>Fly with the keys</h3>
+		{#each FLY_KEYS as { keys, text } (text)}<p class="keys">{@render caps(keys)}<span>{text}</span></p>{/each}
 	</section>
 {/if}
 
@@ -106,7 +130,14 @@
 
 	.keys {
 		display: flex;
+		align-items: baseline;
 		gap: 0.5rem;
 		font-size: 0.95rem;
+	}
+
+	.keys__caps {
+		display: flex;
+		flex: none;
+		gap: 0.2rem;
 	}
 </style>

@@ -2,19 +2,52 @@
 import { block, EMPTY, firstMaterial, isBlock, isThing } from '../cell.ts';
 import { indexOf, spotOf } from '../grid.ts';
 import type { Box } from '../grid.ts';
+import { blocksOf } from './blocks.ts';
 import { boxOf, sizeOf } from './box.ts';
 import type { Member, Recipe } from './recipe.ts';
-import { NO_CELLS, overlayOf, without, withoutCells } from './world.ts';
+import { doorsOf, walkwayOf } from './walkway.ts';
+import { NO_CELLS, overlayOf, withCells, without, withoutCells } from './world.ts';
 import type { Live, Rider, State, World } from './world.ts';
+
+/** The parts that go along with this one. A hallway goes along with the rooms at both ends. */
+function ridersOf({ built }: World, id: number): Rider[] {
+	return [...built].flatMap(([other, { recipe, fit, host, from }]): Rider[] => {
+		if (host !== id && from !== id) return [];
+		const otherId = host === id ? from : host;
+		const otherRecipe = otherId ? built.get(otherId)?.recipe : undefined;
+		return [{ id: other, recipe, fit, otherEnd: otherId && otherRecipe ? { id: otherId, recipe: otherRecipe, isStart: host === id } : undefined }];
+	});
+}
+
+/** A wall closes again when the door, the hallway or the fighting spot in it goes away. */
+function healed(world: World, source: World, gone: ReadonlySet<number>): World {
+	const hosts = new Set([...gone].flatMap((id) => [source.built.get(id)?.host, source.built.get(id)?.from]));
+	const near = [...world.built].filter(([id, { host }]) => hosts.has(id) || (host !== null && hosts.has(host)));
+	if (!near.length) return world;
+	const { size } = world.grid;
+	const opened = new Set([...gone].flatMap((id) => {
+		const { recipe } = source.built.get(id)!;
+		return [...walkwayOf(size, recipe), ...doorsOf(size, recipe).flatMap((door) => [...door.keys()])];
+	}));
+	source.owner.forEach((owner, index) => gone.has(owner) && opened.add(index));
+	const cells = new Map<number, number>();
+	const owner = world.owner.slice();
+	for (const [id, { recipe }] of near) for (const [index, cell] of blocksOf(size, recipe)) {
+		if (!opened.has(index) || isThing(world.grid.cells[index]) || cells.has(index)) continue;
+		cells.set(index, cell);
+		owner[index] = id;
+	}
+	return { ...world, grid: withCells(world.grid, cells), owner };
+}
 
 /** Takes a part out of the world and makes it live, with all that goes along with it. */
 export function reopen(source: World, id: number): State {
 	const found = source.built.get(id);
 	if (!found) return { world: source, live: null };
-	const riders = [...source.built].flatMap(([other, part]): Rider[] => (part.host === id ? [{ id: other, recipe: part.recipe, fit: part.fit }] : []));
+	const riders = ridersOf(source, id);
 	const ids = new Set([id, ...riders.map((rider) => rider.id)]);
-	const world = { ...without(source, (_, owner) => ids.has(owner)), built: new Map([...source.built].filter(([other]) => !ids.has(other))) };
-	const live: Live = { id, recipe: found.recipe, riders, host: found.host, fit: found.fit, supports: NO_CELLS, source };
+	const world = healed({ ...without(source, (_, owner) => ids.has(owner)), built: new Map([...source.built].filter(([other]) => !ids.has(other))) }, source, ids);
+	const live: Live = { id, recipe: found.recipe, riders, host: found.host, from: found.from, fit: found.fit, supports: NO_CELLS, source };
 	// What the recipe does not make are the pillars from before.
 	const made = overlayOf(world, live).cells;
 	const supports = new Map<number, number>();
@@ -62,19 +95,19 @@ function wholePartsIn({ grid, owner, built }: World, taken: ReadonlySet<number>)
 		if (id && ids.has(id) && !taken.has(index) && isThing(grid.cells[index])) ids.delete(id);
 	});
 	return new Map([...ids].map((id) => {
-		const { recipe, host, fit } = built.get(id)!;
-		return [id, { id, recipe, fit, host: host !== null && ids.has(host) ? host : null }];
+		const { recipe, host, fit, from } = built.get(id)!;
+		return [id, { id, recipe, fit, host: host !== null && ids.has(host) ? host : null, from: from && ids.has(from) ? from : null }];
 	}));
 }
 
-/** The same thing with new ids, for a copy. Its ramps let go of the building. */
+/** The same thing with new ids, for a copy. Its ramps let go of the building, and a hallway stays with the first one. */
 export function copied(live: Live, freshId: () => number): Live {
 	const { members } = live.recipe;
 	const fresh = new Map<number, number>();
 	const idFor = (id: number) => fresh.get(id) ?? fresh.set(id, freshId()).get(id)!;
-	const recipe = { ...live.recipe, link: undefined, sketch: undefined, members: members && {
-		parts: members.parts.map((part) => ({ ...part, id: idFor(part.id), host: part.host && idFor(part.host) })),
+	const recipe = { ...live.recipe, link: undefined, from: undefined, sketch: undefined, members: members && {
+		parts: members.parts.map((part) => ({ ...part, id: idFor(part.id), host: part.host && idFor(part.host), from: part.from && idFor(part.from) })),
 		owners: members.owners.map((id) => id && idFor(id)),
 	} };
-	return { ...live, id: freshId(), recipe, host: null, riders: live.riders.map((rider) => ({ ...rider, id: freshId(), recipe: { ...rider.recipe, sketch: undefined } })), supports: NO_CELLS, source: null };
+	return { ...live, id: freshId(), recipe, host: null, from: null, riders: live.riders.filter(({ recipe: { kind } }) => kind !== 'hall').map((rider) => ({ ...rider, id: freshId(), recipe: { ...rider.recipe, sketch: undefined } })), supports: NO_CELLS, source: null };
 }

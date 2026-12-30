@@ -62,12 +62,15 @@ export interface Settings {
 	data: GameData;
 	/** How many blocks one step of the build guide has at most. */
 	tripSize: number;
+	/** How fast the view turns in walk mode. 1 is normal. */
+	lookSpeed: number;
 	designIds: string[];
 	openId: string | null;
 	parts: Part[];
 }
 
 export const TRIP_SIZES = [20, 40, 80, 9999] as const;
+export const LOOK_SPEEDS = { least: 0.3, most: 2.5 };
 export const MAX_NAME = 50;
 export const MAX_NOTE = 200;
 export const MAX_SPOTS = 6;
@@ -76,7 +79,7 @@ export const MAX_DAY = 9999;
 /** The cell where the player stands. Null when there is no spot yet. */
 export const standOf = (design: Pick<Design, 'spots' | 'spotAt'>): number | null => design.spots[design.spotAt]?.index ?? null;
 
-export const newSettings = (): Settings => ({ theme: 'system', data: structuredClone(DEFAULT_DATA), tripSize: 40, designIds: [], openId: null, parts: [] });
+export const newSettings = (): Settings => ({ theme: 'system', data: structuredClone(DEFAULT_DATA), tripSize: 40, lookSpeed: 1, designIds: [], openId: null, parts: [] });
 
 export function newDesign(id: string, name: string, grid: Grid = newGrid(START_SIZE)): Design {
 	return { id, line: id, day: 7, name, forkOf: null, note: '', startsEmpty: false, grid, parts: noParts(grid), spots: [], spotAt: 0, sides: [2], corner: 0, facing: 0, gathered: [0, 0, 0, 0], marks: new Set(), changedAt: 0 };
@@ -151,6 +154,7 @@ export function readSettings(text: string | null): Settings {
 		theme: saved.theme === 'light' || saved.theme === 'dark' ? saved.theme : 'system',
 		data: readData(saved.data),
 		tripSize: TRIP_SIZES.find((size) => size === saved.tripSize) ?? settings.tripSize,
+		lookSpeed: typeof saved.lookSpeed === 'number' && saved.lookSpeed >= LOOK_SPEEDS.least && saved.lookSpeed <= LOOK_SPEEDS.most ? saved.lookSpeed : settings.lookSpeed,
 		designIds: listOf(saved.designIds).filter((id): id is string => typeof id === 'string'),
 		openId: typeof saved.openId === 'string' ? saved.openId : null,
 		parts: listOf(saved.parts).filter(isPart),

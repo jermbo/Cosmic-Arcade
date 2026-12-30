@@ -38,13 +38,13 @@ let bending: { live: Live; at: number; sheet: Spot } | null = null;
 let lifting: Live | null = null;
 
 /** The live line, when it can get longer. One that arrives at a building is done. */
-const openLine = $derived(hands.live?.recipe.points && !hands.live.recipe.link ? hands.live : null);
+const openLine = $derived(hands.live?.recipe.points && !hands.live.recipe.link && hands.live.recipe.kind !== 'hall' ? hands.live : null);
 const isAdding = $derived(openLine !== null && addingIn === hands.session);
 
-/** The bends that the player can take. A piece that found its own way has none. */
+/** The bends that the player can take. A piece that found its own way has none, and a hallway always finds its own way. */
 const bends = $derived.by((): Bend[] => {
-	const { points, link, sketch } = hands.live?.recipe ?? {};
-	return points ? (link ? (sketch ?? [points[0]]) : points) : [];
+	const { points, link, sketch, kind } = hands.live?.recipe ?? {};
+	return points && kind !== 'hall' ? (link ? (sketch ?? [points[0]]) : points) : [];
 });
 const bendAt = $derived(Math.min(chosen?.session === hands.session ? chosen.at : Infinity, bends.length - 1));
 

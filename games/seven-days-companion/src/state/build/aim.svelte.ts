@@ -4,7 +4,8 @@ import type { Ray } from '../../engine/aim.ts';
 import { TOP } from '../../engine/build/hand.ts';
 import type { Target } from '../../engine/build/hand.ts';
 import type { Recipe } from '../../engine/build/recipe.ts';
-import { isTrap, NO_CELLS, overlayOf } from '../../engine/build/world.ts';
+import { givesWay } from '../../engine/build/legs.ts';
+import { NO_CELLS, overlayOf } from '../../engine/build/world.ts';
 import { isThing } from '../../engine/cell.ts';
 import { LAYERS, spotOf } from '../../engine/grid.ts';
 import type { Grid } from '../../engine/grid.ts';
@@ -42,8 +43,8 @@ export function hitUnder(ray: BuildRay, grid: Grid = hands.grid): Target | null 
 /** What a click works on. A new part does not stand on spikes, it takes their place. */
 export function targetOf(ray: BuildRay): Target | null {
 	const target = hitUnder(ray);
-	const isOverTrap = hand.tool === 'build' && hand.held.kind !== 'block' && target && isTrap(hands.grid.cells[target.index]);
-	return isOverTrap ? { index: target.index, next: target.index, side: TOP } : target;
+	const isOverSmall = hand.tool === 'build' && hand.held.kind !== 'block' && target && givesWay(hands.grid.cells[target.index]);
+	return isOverSmall ? { index: target.index, next: target.index, side: TOP } : target;
 }
 
 /** The block that a click selects. In a pit, a click on the earth selects the pit. */

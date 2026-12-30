@@ -1,6 +1,7 @@
 // Finds a ramp from here to there: it climbs, goes flat and turns back as often as it must.
-import { FITTINGS, SHAPES } from '../../config/blocks.ts';
-import { fittingOf, isBlock, isThing, shapeOf } from '../cell.ts';
+import { SHAPES } from '../../config/blocks.ts';
+import { isBlock, isThing, shapeOf } from '../cell.ts';
+import { givesWay } from './legs.ts';
 import { GROUND, indexOf, isInside } from '../grid.ts';
 import type { Grid } from '../grid.ts';
 import { acrossOf, opposite, runOf, TOP_LEVEL, WAYS, withLevels } from './lane.ts';
@@ -55,7 +56,7 @@ const MAX_NODES = 60_000;
 /** More than 1 looks harder toward the goal. A good way now is better than the best way later. */
 const HURRY = 1.6;
 
-const isInTheWay = (cell: number) => isThing(cell) && !(isBlock(cell) ? SHAPES[shapeOf(cell)].isOpen : FITTINGS[fittingOf(cell)].group === 'trap');
+const isInTheWay = (cell: number) => isThing(cell) && !(isBlock(cell) ? SHAPES[shapeOf(cell)].isOpen : givesWay(cell));
 
 class Search {
 	private readonly heap: Node[] = [];

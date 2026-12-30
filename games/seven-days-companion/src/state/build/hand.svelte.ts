@@ -24,6 +24,7 @@ let isHollow = $state(false);
 let mirror = $state.raw({ x: false, y: false });
 let styles = $state.raw<Partial<Record<Kind, string>>>({});
 let edge = $state<PathEdge>('open');
+let hallEdge = $state<PathEdge>('walls');
 let wallHeight = $state(3);
 let rampWidth = $state(1);
 let pitDepth = $state(3);
@@ -40,7 +41,7 @@ const cell = $derived.by((): number => {
 	if (held.kind !== 'block') return block(material, 0, 0, later);
 	return 'fitting' in held ? fitting(held.fitting, turn) : block(material, held.shape, turn, later, tilt);
 });
-const now = $derived<Hand>({ held, cell, turn, isHollow, mirror: mirror.x || mirror.y ? mirror : undefined, edge, wallHeight, rampWidth, pitDepth, styleOf });
+const now = $derived<Hand>({ held, cell, turn, isHollow, mirror: mirror.x || mirror.y ? mirror : undefined, edge, hallEdge, wallHeight, rampWidth, pitDepth, styleOf });
 const line = $derived(lineOf(now));
 
 export const hand = {
@@ -109,6 +110,12 @@ export const hand = {
 	},
 	set edge(next: PathEdge) {
 		edge = next;
+	},
+	get hallEdge(): PathEdge {
+		return hallEdge;
+	},
+	set hallEdge(next: PathEdge) {
+		hallEdge = next;
 	},
 	get rampWidth(): number {
 		return rampWidth;

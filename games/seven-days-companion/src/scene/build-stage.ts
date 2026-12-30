@@ -1,11 +1,13 @@
-// The 3D view of Build. Mouse: the left button works, the right button turns the view. Fingers: a tap works, a drag turns.
-// A handle of the live part comes first, for both.
-import { MOUSE, Vector3 } from 'three';
+// The 3D view of Build. The left button and a tap work on the base. What the base does not want goes to the camera.
+// A handle of the live part comes first, for the mouse and for a finger.
+import { Vector3 } from 'three';
 import type { Ray } from '../engine/aim.ts';
 import { GROUND } from '../engine/grid.ts';
 import { BaseScene } from './base-scene.ts';
+import { cameraJobOf, listenToCamera } from './camera-input.ts';
 import { LiveMarks } from './live-marks.ts';
 import type { Grip, Handle, Handles, Ribbon } from './live-marks.ts';
+import { isRightButton, pointOn, ROOM } from './scene-input.ts';
 
 /** How the player presses. */
 export interface Press {
@@ -15,7 +17,7 @@ export interface Press {
 }
 
 export interface StageEvents {
-	/** True when a drag from here does something. Then the view does not turn. */
+	/** True when a drag from here does something. Then the camera stays where it is. */
 	press: (ray: Ray, how: Press) => boolean;
 	drag: (ray: Ray, how: Press) => void;
 	release: (isShift: boolean) => void;
@@ -31,8 +33,12 @@ export interface StageEvents {
 	pull: (grip: Grip, by: number, isDone: boolean) => void;
 	/** The handle under the mouse. */
 	hover: (grip: Grip | null) => void;
-	/** True when a drag turns the view with the left button too. */
-	isLooking: () => boolean;
+	/** True in free move: the left button is for the camera too. */
+	isFree: () => boolean;
+	/** True when one finger moves the view, and does not turn it. */
+	fingerMoves: () => boolean;
+	/** The camera moved. */
+	moved: () => void;
 }
 
 interface Start {
@@ -41,14 +47,12 @@ interface Start {
 	y: number;
 	hasMoved: boolean;
 }
-type Job = Start & ({ kind: 'work' | 'tap' | 'remove' | 'turn' } | { kind: 'carry'; grip: Grip } | { kind: 'pull'; handle: Handle; from: number; by: number });
+type Job = Start & ({ kind: 'work' | 'tap' | 'remove' | 'look' } | { kind: 'carry'; grip: Grip } | { kind: 'pull'; handle: Handle; from: number; by: number });
 
-/** How far the pointer moves before it is a drag, and how close it must be to a handle, in pixels. */
-const ROOM = { mouse: 4, finger: 9 };
+/** How close the pointer must be to a handle, in pixels. */
 const REACH = { mouse: 18, finger: 32 };
-const FLY_MS = 320;
-const CORNER_VIEW = new Vector3(0.62, 0.5, 0.86).normalize();
-const TOP_VIEW = new Vector3(0, 1, 0.001).normalize();
+/** These hold a part of the base, so the camera waits. */
+const HOLDING = new Set<Job['kind']>(['work', 'carry', 'pull']);
 
 export class BuildStage {
 	readonly base: BaseScene;
@@ -59,17 +63,16 @@ export class BuildStage {
 	private job: Job | null = null;
 	private hasTwoFingers = false;
 	private height = 1;
-	private flight = 0;
 
 	constructor(canvas: HTMLCanvasElement, events: StageEvents) {
 		this.canvas = canvas;
 		this.events = events;
 		this.base = new BaseScene(canvas);
-		const { controls, scene } = this.base;
-		controls.mouseButtons = { LEFT: null, MIDDLE: MOUSE.PAN, RIGHT: MOUSE.ROTATE };
-		controls.zoomToCursor = true;
-		controls.addEventListener('change', () => this.placeMarks());
-		scene.add(this.marks.group);
+		this.base.scene.add(this.marks.group);
+		this.base.onMove = () => {
+			this.placeMarks();
+			events.moved();
+		};
 		const { signal } = this.end;
 		// On the parent and first, so this can decide before the camera gets the press.
 		canvas.parentElement!.addEventListener('pointerdown', (event) => this.down(event), { capture: true, signal });
@@ -77,7 +80,8 @@ export class BuildStage {
 		canvas.addEventListener('pointerup', (event) => this.up(event), { signal });
 		canvas.addEventListener('pointercancel', (event) => event.pointerId === this.job?.id && this.dropJob(), { signal });
 		canvas.addEventListener('pointerleave', () => this.leave(), { signal });
-		canvas.addEventListener('contextmenu', (event) => event.preventDefault(), { signal });
+		const stopCamera = listenToCamera(canvas, this.base, { jobFor: (event) => (this.isHolding ? null : cameraJobOf(event, events.fingerMoves())), canPinch: () => !this.isHolding });
+		signal.addEventListener('abort', stopCamera);
 	}
 
 	setSize(width: number, height: number) {
@@ -87,7 +91,6 @@ export class BuildStage {
 	}
 
 	stop() {
-		cancelAnimationFrame(this.flight);
 		this.end.abort();
 		this.base.stop();
 	}
@@ -107,31 +110,14 @@ export class BuildStage {
 		this.base.draw();
 	}
 
-	// ---------- The camera
-
-	/** Moves the camera over the base, or back to the usual corner. */
-	lookAt(isFromAbove: boolean) {
-		const { target, position } = this.base.view;
-		const distance = position.distanceTo(target);
-		const to = target.clone().addScaledVector(isFromAbove ? TOP_VIEW : CORNER_VIEW, distance);
-		const time = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : FLY_MS;
-		const began = performance.now();
-		const step = (now: number) => {
-			const part = Math.min(1, Math.max(0, (now - began) / time));
-			const at = position.clone().lerp(to, 1 - (1 - part) ** 3);
-			at.sub(target).setLength(distance).add(target);
-			this.base.view = { position: at, target };
-			if (part < 1) this.flight = requestAnimationFrame(step);
-		};
-		cancelAnimationFrame(this.flight);
-		this.flight = requestAnimationFrame(step);
-	}
-
 	// ---------- Where the pointer is
 
+	private get isHolding(): boolean {
+		return this.job !== null && HOLDING.has(this.job.kind);
+	}
+
 	private rayOf(event: PointerEvent): Ray {
-		const box = this.canvas.getBoundingClientRect();
-		return this.base.rayOf({ x: ((event.clientX - box.left) / box.width) * 2 - 1, y: 1 - ((event.clientY - box.top) / box.height) * 2 });
+		return this.base.rayOf(pointOn(this.canvas, event));
 	}
 
 	/** The nearest handle under the pointer. */
@@ -164,7 +150,6 @@ export class BuildStage {
 
 	private down(event: PointerEvent) {
 		if (event.target !== this.canvas) return;
-		cancelAnimationFrame(this.flight);
 		const isTouch = event.pointerType === 'touch';
 		if (isTouch && !event.isPrimary) {
 			this.hasTwoFingers = true;
@@ -173,23 +158,15 @@ export class BuildStage {
 			return;
 		}
 		this.hasTwoFingers = false;
-		this.base.controls.enabled = true;
-		this.base.controls.mouseButtons.LEFT = null;
 		if (event.button !== 1) this.job = this.jobFor(event);
-		if (this.job && ['work', 'carry', 'pull'].includes(this.job.kind)) {
-			this.base.controls.enabled = false;
-			this.canvas.setPointerCapture(event.pointerId);
-		}
+		if (this.isHolding) this.canvas.setPointerCapture(event.pointerId);
 	}
 
 	private jobFor(event: PointerEvent): Job {
 		const isTouch = event.pointerType === 'touch';
 		const start: Start = { id: event.pointerId, x: event.clientX, y: event.clientY, hasMoved: false };
-		if (event.button === 2) return { ...start, kind: 'remove' };
-		if (!isTouch && this.events.isLooking()) {
-			this.base.controls.mouseButtons.LEFT = MOUSE.ROTATE;
-			return { ...start, kind: 'turn' };
-		}
+		if (!isTouch && this.events.isFree()) return { ...start, kind: 'look' };
+		if (isRightButton(event)) return { ...start, kind: 'remove' };
 		const handle = this.handleAt(event);
 		if (handle && (handle.grip.kind === 'bend' || handle.grip.kind === 'plus')) {
 			this.events.take(handle.grip, this.rayOf(event));
@@ -197,7 +174,6 @@ export class BuildStage {
 		}
 		if (handle) return { ...start, kind: 'pull', handle, from: this.along(event, handle), by: 0 };
 		if (this.events.press(this.rayOf(event), howOf(event))) return { ...start, kind: 'work' };
-		if (!isTouch) this.base.controls.mouseButtons.LEFT = MOUSE.ROTATE;
 		return { ...start, kind: 'tap' };
 	}
 
@@ -228,7 +204,7 @@ export class BuildStage {
 		const handle = this.handleAt(event);
 		this.canvas.classList.toggle('is-on-handle', handle !== null);
 		this.events.hover(handle?.grip ?? null);
-		this.events.point(handle || this.events.isLooking() ? null : this.rayOf(event));
+		this.events.point(handle || this.events.isFree() ? null : this.rayOf(event));
 	}
 
 	private leave() {
@@ -239,7 +215,6 @@ export class BuildStage {
 
 	private up(event: PointerEvent) {
 		const { job } = this;
-		this.base.controls.enabled = true;
 		if (!job || event.pointerId !== job.id) return;
 		this.job = null;
 		if (job.kind === 'work') this.events.release(event.shiftKey);
@@ -253,7 +228,6 @@ export class BuildStage {
 	private dropJob() {
 		const { job } = this;
 		this.job = null;
-		this.base.controls.enabled = true;
 		if (job?.kind === 'pull') this.events.pull(job.handle.grip, 0, true);
 		else if (job?.kind === 'work' || job?.kind === 'carry') this.events.cancel();
 	}

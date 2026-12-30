@@ -1,5 +1,6 @@
 // What can the player see from a place? A line from the eyes to a zombie, in small steps through the base.
 import { FITTINGS, SHAPES } from '../config/blocks.ts';
+import { BODY } from '../config/body.ts';
 import { fittingOf, isBlock, isFitting, shapeOf } from './cell.ts';
 import { indexOf, isEarth, isInside, spotOf } from './grid.ts';
 import type { Grid } from './grid.ts';
@@ -8,7 +9,7 @@ import { isInForm } from './orient.ts';
 /** The cosine of the angle from the middle of the view to its side, about 25 degrees. */
 const IN_VIEW = 0.9;
 /** The eyes of the player and the chest of a zombie, in blocks above the feet. */
-export const EYE_HEIGHT = 1.6;
+export const EYE_HEIGHT = BODY.height - BODY.brow;
 const CHEST_HEIGHT = 1.1;
 const STEP = 0.08;
 

@@ -30,7 +30,7 @@ Example: a player plans a platform 14 blocks up, with a ramp and a gap. The chec
    - a. Plots of 27, 41, 53 and 67 blocks (D25), and 40 layers. 8 layers are below ground and 32 are above. This gives a fall of 14 blocks, a base on top of it, and room to spare
    - b. Each cell holds a material now, a material for later, a shape, a turn and how the block lies, in 32 bits. The lower 16 bits are the cell of version 0.2.0, so older saved bases still open
    - c. Below ground is full of earth. The player digs it out for a basement or a pit
-   - d. The 2D grid and the 3D view can zoom and pan. With a finger, a drag moves the view and a tap builds. With a mouse, a drag builds and the right button moves the view
+   - d. The 2D grid and the 3D view can zoom and move. With a finger, a drag moves or turns the view and a tap builds. With a mouse, a drag builds, the right button turns the view, and Free move moves it ([D29](decision-log.md#d29-the-camera-has-no-fixed-middle)). In walk mode, the player goes through the base on foot ([D30](decision-log.md#d30-the-player-can-walk-through-the-base))
 2. **Design tools**
    - a. Parts that make their own blocks, painted ramps and walls, single blocks, erase, turn, mirror, undo and redo (D24). The [controls page](controls.md) tells how they work
    - b. Select a part of the base over many layers, then move, copy, turn or delete it
@@ -99,7 +99,7 @@ Example: a player plans a platform 14 blocks up, with a ramp and a gap. The chec
     - b. Test: the horde night, one tap away from Build
     - c. Construction: level by level, with a plan, a 3D view and the four sides
 19. **Building in 3D** (D19)
-    - a. A tap on a face places a block there. A drag only turns the view
+    - a. A tap on a face places a block there. A drag of a finger only moves or turns the view
     - b. A see-through block shows where it goes
     - c. All tools of the plan work in 3D
 20. **Shapes** (D21)

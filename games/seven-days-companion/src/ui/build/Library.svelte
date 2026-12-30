@@ -1,14 +1,21 @@
+<script module lang="ts">
+	type Tab = 'build' | 'fight' | 'furnish' | 'blocks';
+	/** Stays open when the list goes away and comes back. */
+	let tab = $state<Tab>('build');
+</script>
+
 <script lang="ts">
-	// What the player can take in the hand. Whole parts first, single blocks below.
+	// What the player can take in the hand, by what they want to do.
 	import { FITTINGS, SHAPES } from '../../config/blocks.ts';
 	import { heldName, isSameHeld } from '../../engine/build/hand.ts';
-	import type { Held } from '../../engine/build/hand.ts';
+	import type { Held, HeldPart } from '../../engine/build/hand.ts';
 	import { readyParts } from '../../engine/parts.ts';
 	import { actions } from '../../state/build/actions.svelte.ts';
 	import { hand } from '../../state/build/hand.svelte.ts';
 	import { settings } from '../../state/settings.svelte.ts';
 	import { workspace } from '../../state/workspace.svelte.ts';
 	import Icon from '../parts/Icon.svelte';
+	import Segments from '../parts/Segments.svelte';
 	import PartIcon from './PartIcon.svelte';
 
 	/** `done` closes the sheet on a phone. */
@@ -16,17 +23,35 @@
 
 	const shapes = (group: string) => SHAPES.flatMap((shape, at): Held[] => (shape.group === group ? [{ kind: 'block', shape: at }] : []));
 	const fittings = (group: string) => FITTINGS.flatMap((known, at): Held[] => (known.group === group ? [{ kind: 'block', fitting: at }] : []));
-	const PARTS: Held[] = [{ kind: 'room' }, { kind: 'wall' }, { kind: 'floor' }, { kind: 'ramp' }, { kind: 'roof' }, { kind: 'pillar' }, { kind: 'fence' }, { kind: 'door' }, { kind: 'window' }, { kind: 'ladder' }, { kind: 'pit' }];
-	const BLOCKS = [
-		{ name: 'Blocks', all: shapes('basic') },
-		{ name: 'Ramps and stairs', all: [...shapes('ramps'), ...shapes('stairs')] },
-		{ name: 'Poles', all: shapes('poles') },
-		{ name: 'Walls, bars and windows', all: shapes('walls') },
-		{ name: 'Doors and home', all: fittings('home') },
-		{ name: 'Traps', all: fittings('trap') },
-		{ name: 'Power', all: fittings('power') },
-		{ name: 'Earth and plates', all: [{ kind: 'earth' }, { kind: 'plates' }] as Held[] },
+	const part = (kind: HeldPart): Held => ({ kind });
+	const things = (...ids: string[]) => ids.map((id): Held => ({ kind: 'block', fitting: FITTINGS.findIndex((known) => known.id === id) }));
+	/** By what the player wants to do. */
+	const TABS: { value: Tab; label: string; groups: { name: string; all: Held[]; size: number }[] }[] = [
+		{ value: 'build', label: 'Build', groups: [
+			{ name: 'Rooms', all: [part('room'), part('hall'), part('wall'), part('floor'), part('roof'), part('pit')], size: 62 },
+			{ name: 'Ways up, and what holds it', all: [part('ramp'), part('ladder'), part('pillar')], size: 62 },
+		] },
+		{ value: 'fight', label: 'Fight', groups: [
+			{ name: 'Where you stand', all: [part('stand'), part('fence'), part('window')], size: 62 },
+			{ name: 'Traps', all: fittings('trap'), size: 48 },
+			{ name: 'Power', all: fittings('power').filter((one) => !isSameHeld(one, things('light')[0])), size: 48 },
+		] },
+		{ value: 'furnish', label: 'Furnish', groups: [
+			{ name: 'Doors, windows and light', all: [part('door'), part('window'), ...things('torch', 'light', 'hatch')], size: 54 },
+			{ name: 'Home', all: things('land-claim', 'bed', 'storage'), size: 54 },
+			{ name: 'Work', all: [...things('workstation'), ...fittings('work')], size: 54 },
+			{ name: 'Look', all: fittings('look').filter((one) => !isSameHeld(one, things('torch')[0])), size: 54 },
+		] },
+		{ value: 'blocks', label: 'Blocks', groups: [
+			{ name: 'Blocks', all: shapes('basic'), size: 40 },
+			{ name: 'Ramps and stairs', all: [...shapes('ramps'), ...shapes('stairs')], size: 40 },
+			{ name: 'Poles', all: shapes('poles'), size: 40 },
+			{ name: 'Walls, bars and windows', all: shapes('walls'), size: 40 },
+			{ name: 'Single doors and ladders', all: things('door', 'ladder'), size: 40 },
+			{ name: 'Earth and plates', all: [{ kind: 'earth' }, { kind: 'plates' }], size: 40 },
+		] },
 	];
+	const open = $derived(TABS.find(({ value }) => value === tab)!);
 	const ready = $derived(readyParts(workspace.material).map((part): Held => ({ kind: 'saved', part })));
 	const own = $derived(settings.parts.map((part) => ({ part, held: { kind: 'saved', part } as Held })));
 	const isHeld = (one: Held) => hand.tool === 'build' && isSameHeld(one, hand.held);
@@ -42,11 +67,14 @@
 {/snippet}
 
 <div class="library">
-	<section>
-		<h3>Parts</h3>
-		<div class="library__grid">{#each PARTS as one (one.kind)}{@render tile(one, 62)}{/each}</div>
-	</section>
-	{#if own.length}
+	<div class="library__tabs"><Segments label="What to build" value={tab} options={TABS} choose={(next) => (tab = next)} /></div>
+	{#each open.groups as { name, all, size } (name)}
+		<section>
+			<h3>{name}</h3>
+			<div class="library__grid">{#each all as one (JSON.stringify(one))}{@render tile(one, size)}{/each}</div>
+		</section>
+	{/each}
+	{#if tab === 'build' && own.length}
 		<section>
 			<h3>Your own parts</h3>
 			<div class="library__grid">
@@ -56,20 +84,11 @@
 			</div>
 		</section>
 	{/if}
-	<details>
-		<summary>Single blocks, traps and power</summary>
-		{#each BLOCKS as { name, all } (name)}
-			<section>
-				<h3>{name}</h3>
-				<div class="library__grid">{#each all as one (heldName(one))}{@render tile(one, 40)}{/each}</div>
-			</section>
-		{/each}
-	</details>
-	<details>
+	{#if tab === 'build'}<details>
 		<summary>Ready parts</summary>
 		<div class="library__grid">{#each ready as one (heldName(one))}{@render tile(one, 56)}{/each}</div>
 		<p class="mute">To save your own, select a piece of the base and choose Save as part.</p>
-	</details>
+	</details>{/if}
 </div>
 
 <style>
@@ -85,8 +104,17 @@
 		cursor: pointer;
 	}
 
-	details section {
-		margin-bottom: 1rem;
+	.library__tabs {
+		display: grid;
+	}
+
+	.library__tabs :global(.segments) {
+		box-shadow: none;
+	}
+
+	.library__tabs :global(.segments__button) {
+		min-height: 44px;
+		padding-inline: 0.3rem;
 	}
 
 	details .mute {
