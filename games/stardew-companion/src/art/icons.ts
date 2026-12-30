@@ -15,6 +15,8 @@ const ICONS = {
 	sun: ['.....oo.....', '.o...oo...o.', '..o.kkkk.o..', '...kyyyyk...', '..kywyyyyk..', 'ookyyyyyykoo', 'ookyyyyyykoo', '..kyyyyyok..', '...kyyook...', '..o.kkkk.o..', '.o...oo...o.', '.....oo.....'],
 	lantern: ['....kkkk....', '...k....k...', '...k....k...', '..kkkkkkkk..', '..kNNNNNNk..', '..kkkkkkkk..', '..kssssssk..', '..ksswwssk..', '..ksswsssk..', '..kssssssk..', '..kkkkkkkk..', '..kNNNNNNk..'],
 	'lantern-lit': ['....kkkk....', '...k....k...', '...k....k...', '..kkkkkkkk..', '..kNNNNNNk..', '..kkkkkkkk..', '..kyyyyyyk..', '..kywwwwyk..', '..kyowwoyk..', '..kyyooyyk..', '..kkkkkkkk..', '..kNNNNNNk..'],
+	hammer: ['............', '.kkkkkkkkk..', 'kswsssssSkk.', 'ksssssssSSSk', 'kSSSSSSSSkk.', '.kkkknnkkk..', '....knNk....', '....knNk....', '....knNk....', '....knNk....', '....knNk....', '.....kk.....'],
+	hen: ['..rr........', '.krrkk......', '.kwwwwk...kk', 'kwwkwwk..kwk', 'oowwwwwkkwwk', '.krwwwwwwwwk', '..kwwwwwwwwk', '..kwwtttwwk.', '...kwwwwwk..', '....kkkkk...', '....o..o....', '...oo.oo....'],
 	spring: ['....kkk.....', '...kiiik....', '.kkkiiikkk..', 'kiiikikiiik.', 'kiiikykiiik.', 'kiiikikiiik.', '.kkkiiikkk..', '...kiiik....', '....kkk..kk.', '.....Gk.kgGk', '.....GkkgGk.', '......GGkk..'],
 	summer: ['.....oo.....', '.o...oo...o.', '..o.kkkk.o..', '...kyyyyk...', '..kywyyyyk..', 'ookyyyyyykoo', 'ookyyyyyykoo', '..kyyyyyok..', '...kyyook...', '..o.kkkk.o..', '.o...oo...o.', '.....oo.....'],
 	fall: ['.....kk.....', '....kook....', '.kk.kook.kk.', '.kokkrokkok.', '..kooroook..', 'kkooorroookk', '.koorrrrook.', '..koorrook..', '...korrok...', '....krrk....', '.....nn.....', '.....n......'],

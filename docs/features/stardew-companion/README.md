@@ -1,6 +1,6 @@
 ---
 name: Stardew Companion
-description: "What Stardew Companion does: what to buy, which fish bite, who gets which gift, how to look things up, and what the app keeps."
+description: "What Stardew Companion does: what to buy, which fish bite, who gets which gift, what animals give, what a building takes, how to look things up, and what the app keeps."
 altitude: overview
 tags:
   - stardew-companion
@@ -11,7 +11,7 @@ parent: ../../README.md
 
 # Stardew Companion
 
-Stardew Companion is a phone app to use next to Stardew Valley 1.6. It answers three questions: what should I buy, what can I catch, and who gets which gift? For all other things, the player types a name. The app is a helper made by a fan, not a game.
+Stardew Companion is a phone app to use next to Stardew Valley 1.6. It answers five questions: what should I buy, what can I catch, who gets which gift, what do animals give, and what does it take to build or craft a thing? For all other things, the player types a name. The app is a helper made by a fan, not a game.
 
 The game is the source of truth. The app never asks the player to keep it in step with the game: there is no "next day" and no list of what is planted. It remembers the season and the last numbers that the player typed.
 
@@ -22,9 +22,12 @@ The game is the source of truth. The app never asks the player to keep it in ste
 | [Buy](#what-should-i-buy) | Type the gold, and see which seeds to buy and how many |
 | [Fish](#what-can-i-catch) | Pick the time of the day and the weather, and see what bites and where |
 | [Gifts](#who-gets-which-gift) | See the birthdays of the season, each with the loved gift that is the least work |
-| Look up | Find an item, an animal, a villager or a bundle. Small typing mistakes are fine. The pages below start here too |
+| [Animals](#what-do-animals-give) | See what each farm animal costs, what it gives and the gold for a day |
+| [Craft](#what-does-it-take) | See what each building and each recipe takes |
+| Look up | Find an item, an animal, a building, a villager or a bundle. Small typing mistakes are fine. The pages below start here too |
 | Item | See where to get it, its seasons, what it is worth, who loves it, which bundles need it and what it makes. A [crop](#the-page-of-a-crop) and [other goods](#the-other-goods) start with where they come from |
 | Animal | See what a [farm animal](#the-page-of-an-animal) costs, what it gives and what that becomes |
+| Building | See what a [building](#what-does-it-take) takes, what comes before and after it, and who can live in it |
 | Season calendar | See the festivals, the birthdays, what the bundles need and what is gone after the season |
 | [Planting plan](#the-planting-plan) | Mix seeds and see what each harvest day brings in |
 | Wild food and trees | See what grows outside, and which trees have fruit |
@@ -35,7 +38,26 @@ The game is the source of truth. The app never asks the player to keep it in ste
 
 A remixed farm first asks which bundles and items it has. Only the items that the farm shows count as done. For example, a player checks Red Mushroom and later picks Beet in its place. Then the check of Red Mushroom does not count.
 
-The four tabs at the bottom are Buy, Fish, Gifts and Look up. The app opens on Buy. The season stands above every page that needs it, and one tap changes it for all of them.
+The six tabs at the bottom are Buy, Fish, Gifts, Animals, Craft and Look up. The app opens on Buy, and the name of the app at the top goes back there. The season stands above every page that needs it, and one tap changes it for all of them.
+
+## The search on each page
+
+The story is [Search on every page](v0.10.0/page-search.md). Each list page has a search field. It makes the list of that page shorter, and it looks at more than the names:
+
+| Page | What the words can be |
+| ---- | --------------------- |
+| Buy, Planting plan | A seed or its crop |
+| Fish | A fish or a place. It shows every fish of the season, at any time and in any weather |
+| Gifts, Villagers | A villager, or a gift that they love |
+| Animals | An animal, its building, what it gives, or what the player makes from that |
+| Craft | A building, a recipe, or a material. "Hardwood" shows everything that takes it |
+| Season calendar | A festival, a birthday or an item |
+| Wild food and trees | A plant or its place |
+| Bundles | A bundle, or an item in it |
+
+At the end stands a button that looks the same words up everywhere. A page that opens again shows everything. "Back" keeps the words.
+
+On a phone the field is at the bottom, where a thumb can reach it. In a wide window it is at the top.
 
 ## What should I buy?
 
@@ -63,6 +85,25 @@ The story is [Gifts](v0.9.0/gifts.md). Each birthday starts with the loved gift 
 - A crop shows the last day to plant it for the birthday. For Pam on spring 18, that is Parsnip by day 14.
 - When every loved gift is a lot of work, the app adds one that the villager likes and that is easy to get.
 - Kent, Leo, Sandy, Krobus and the Dwarf have a note, because a new player cannot meet them yet.
+
+## What do animals give?
+
+The story is [Animals](v0.10.0/animals.md). The 11 farm animals are in two lists, for the Coop and for the Barn. What Marnie sells comes first, with the cheapest at the top.
+
+Each line shows the price or the egg, the building, how often the animal gives something, and each product with its price and the best thing to make from it. The gold for a day counts the best thing that the player can make from what the animal usually gives. For example, a Duck gives an egg every 2 days, and its Duck Mayonnaise sells for 375g, so a Duck brings in 188g a day.
+
+## What does it take?
+
+The story is [Craft](v0.10.0/craft.md). The page has two parts.
+
+| Part | What is in it | What a line shows |
+| ---- | ------------- | ----------------- |
+| Buildings | 20 things that Robin builds, with the house upgrades, and 6 from the Wizard | What it is good for, the gold and the materials |
+| Crafting | Every recipe that the player crafts by hand, in ten groups. What the player learns first is at the top | The materials, how many it makes and how the player learns it |
+
+A bigger building takes the place of the one before it, so its page also adds up the whole way. A Deluxe Coop costs 20,000g. With the Coop and the Big Coop, it is 34,000g, 1,200 Wood and 450 Stone.
+
+Dishes for the kitchen are not on this page. Look up finds them.
 
 ## The page of a crop
 
@@ -191,6 +232,6 @@ When the app cannot read a save, it changes nothing. The player can download the
 
 A script reads the [Stardew Valley Wiki](https://stardewvalleywiki.com) and writes the data files of the app. The app works offline after the first visit.
 
-The data has the growing time of each crop and of each of its stages, the days until it grows again, how many items one harvest gives and the shop, the price and the year of its seed. The page of a crop shows these numbers. It also has the farm animals, what is in each geode, the group of each plant and fish, what each machine takes, and how to work out the price.
+The data has the growing time of each crop and of each of its stages, the days until it grows again, how many items one harvest gives and the shop, the price and the year of its seed. The page of a crop shows these numbers. It also has the farm animals, what each building costs, how the player learns each recipe, what is in each geode, the group of each plant and fish, what each machine takes, and how to work out the price.
 
 The [README of the app](../../../games/stardew-companion/README.md) tells how the code is organized and how to update the data.

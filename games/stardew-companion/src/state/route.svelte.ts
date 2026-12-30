@@ -7,10 +7,11 @@ import type { Move } from '../motion/transitions.ts';
 import { playPage } from '../sound/page-cue.ts';
 import { link, readAddress } from './address.ts';
 import type { Route } from './address.ts';
+import { typeWords } from './view.svelte.ts';
 
 export { link };
 
-export const TABS = ['buy', 'fish', 'gifts', 'search'] as const;
+export const TABS = ['buy', 'fish', 'gifts', 'animals', 'craft', 'search'] as const;
 export type Tab = (typeof TABS)[number];
 
 const first = readAddress(location.hash);
@@ -48,22 +49,25 @@ window.addEventListener('hashchange', () => {
 	}
 	const next = readAddress(location.hash);
 	const origin = origins.get(from.place);
-	const kind = moveBetween(from.route, next, place < from.place, Boolean(tapped?.closest('.tab-bar')));
+	const kind = moveBetween(from.route, next, place < from.place, Boolean(tapped?.closest('.tab-bar, .top-bar__home')));
 	// A screen that opens at one part of itself, such as a bundle, sets its own scroll.
 	const setsOwnTop = next.screen === 'bundles' && next.id && known === undefined;
 	show(next, {
 		kind,
 		top: setsOwnTop ? null : (scrolls.get(place) ?? 0),
+		isNew: known === undefined,
 		findRow: kind === 'back' ? () => origin && findRow(origin) : () => tapped && rowOf(tapped),
 	});
 	isSwiped = false;
 });
 
 /** `top` is where the new screen starts. It is set during the change, so the move already shows the right part. */
-type Way = { kind: Move; top: number | null; findRow?: () => HTMLElement | undefined };
+type Way = { kind: Move; top: number | null; isNew?: boolean; findRow?: () => HTMLElement | undefined };
 
-function show(next: Route, { kind, top, findRow }: Way) {
+function show(next: Route, { kind, top, isNew, findRow }: Way) {
 	const change = () => {
+		// A screen that you open again shows everything. Only Look up keeps its words, so you can go on where you were.
+		if (isNew && next.screen !== 'search') typeWords(next.screen, '');
 		route = next;
 		if (isTab(next.screen)) lastTab = next.screen;
 	};

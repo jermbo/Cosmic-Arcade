@@ -13,6 +13,7 @@
 	import { store } from '../../state/save.svelte.ts';
 	import { rememberItem } from '../../state/view.svelte.ts';
 	import { checkTask } from '../check-off.ts';
+	import { recipeText } from '../craft/recipe-text.ts';
 	import { growthText } from '../growth-text.ts';
 	import AnimalPath from '../item/AnimalPath.svelte';
 	import CropPath from '../item/CropPath.svelte';
@@ -62,7 +63,7 @@
 			['Grows in', shown.growth && growthText(shown.growth)],
 			['Made in', madeFrom ? null : itemById.get(shown.machine ?? '')?.name],
 			['Takes', madeFrom ? null : shown.machineTime],
-			['Recipe from', shown.recipe],
+			['Recipe', shown.recipe && recipeText(shown.recipe)],
 			['Sells for', ways.length > 0 ? null : shown.sellPrice === null ? shown.sellNote : goldText(shown.sellPrice)],
 		];
 		return facts.flatMap(([label, text]) => (text ? [{ label, text }] : []));

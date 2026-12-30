@@ -187,6 +187,12 @@ button {
 	align-items: start;
 }
 
+/* Cards that fill their row, so there are no holes between them. */
+.cards {
+	align-items: stretch;
+	gap: 0.6rem;
+}
+
 .wrap {
 	display: flex;
 	flex-wrap: wrap;

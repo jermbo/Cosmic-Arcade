@@ -19,7 +19,7 @@
 	const progress = $derived(bundleProgress(farm, bundle));
 	const tasks = $derived(filterTasks(farm, bundle, filter));
 	const listed = $derived(farmTasks(farm, bundle).length);
-	const isFiltered = $derived(filter.stillNeeded || filter.season !== null);
+	const isFiltered = $derived(filter.stillNeeded || filter.season !== null || Boolean(filter.words));
 	const fold = $derived(`bundle-${bundle.id}`);
 	// With a filter on, the matching items are the answer, so they show without a tap.
 	const isOpen = $derived(isFiltered || (view.folds[fold] ?? false));

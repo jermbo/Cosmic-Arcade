@@ -1,14 +1,16 @@
 <script lang="ts">
 	import { getItems } from '../../core/data.ts';
 	import { farmBundles, bundleProgress } from '../../core/farm.ts';
-	import { search, simplify } from '../../core/search.ts';
+	import { search } from '../../core/search.ts';
 	import type { Result } from '../../core/search.ts';
+	import { simplify } from '../../core/words.ts';
 	import type { IconName } from '../../art/icons.ts';
 	import { cue } from '../../sound/cues.ts';
 	import { link } from '../../state/route.svelte.ts';
 	import { store } from '../../state/save.svelte.ts';
-	import { view } from '../../state/view.svelte.ts';
+	import { view, wordsOn } from '../../state/view.svelte.ts';
 	import AnimalRow from '../parts/AnimalRow.svelte';
+	import BuildingRow from '../parts/BuildingRow.svelte';
 	import Fold from '../parts/Fold.svelte';
 	import ItemAnswer from '../parts/ItemAnswer.svelte';
 	import ItemRow from '../parts/ItemRow.svelte';
@@ -21,15 +23,17 @@
 	function targetOf(result: Result): { id: string; name: string } {
 		if (result.type === 'item') return result.item;
 		if (result.type === 'animal') return result.animal;
+		if (result.type === 'building') return result.building;
 		return result.type === 'villager' ? result.villager : result.bundle;
 	}
 
-	const results = $derived(search(view.shownQuery, store.farm));
+	const words = $derived(wordsOn('search'));
+	const results = $derived(search(words, store.farm));
 	/** The word is the whole name of the first result. */
 	const isFound = $derived.by(() => {
 		const [first] = results;
 		if (!first) return false;
-		return simplify(targetOf(first).name) === simplify(view.shownQuery);
+		return simplify(targetOf(first).name) === simplify(words);
 	});
 	let wasFound = true;
 	$effect(() => {
@@ -48,7 +52,7 @@
 			.slice(0, 4);
 	});
 
-	/** Everything that is not one of the three questions. */
+	/** Every page that has no tab of its own. */
 	const pages = $derived<{ screen: string; icon: IconName; name: string; note: string }[]>([
 		{ screen: 'villagers', icon: 'heart', name: 'Villagers', note: 'What everybody loves and likes' },
 		store.farm?.route === 'joja'
@@ -62,18 +66,20 @@
 	const keyOf = (result: Result) => `${result.type} ${targetOf(result).id}`;
 </script>
 
-{#if view.shownQuery.trim()}
+{#if words}
 	<h1 class="visually-hidden">Search</h1>
 	<p class="visually-hidden" role="status">{results.length} results</p>
 	{#if results.length > 0}
 		<RowList entries={results} key={keyOf}>
 			{#snippet row(result)}
 				{#if result.type === 'item'}
-					<ItemRow item={result.item} words={view.shownQuery}><ItemAnswer item={result.item} /></ItemRow>
+					<ItemRow item={result.item} {words}><ItemAnswer item={result.item} /></ItemRow>
 				{:else if result.type === 'animal'}
-					<AnimalRow animal={result.animal} words={view.shownQuery} />
+					<AnimalRow animal={result.animal} {words} />
+				{:else if result.type === 'building'}
+					<BuildingRow building={result.building} {words} />
 				{:else if result.type === 'villager'}
-					<VillagerRow villager={result.villager} words={view.shownQuery} />
+					<VillagerRow villager={result.villager} {words} />
 				{:else}
 					<a class="bundle-link" href={link('bundles', result.bundle.id)}>
 						<PixelIcon name="bundle" size={28} />
@@ -84,7 +90,7 @@
 		</RowList>
 	{:else}
 		<div class="panel panel--padded">
-			<h2>Nothing found for “{view.shownQuery.trim()}”</h2>
+			<h2>Nothing found for “{words}”</h2>
 			<p class="soft">Try fewer letters.</p>
 		</div>
 	{/if}
@@ -94,14 +100,14 @@
 			<div class="hero__scene"><Scene /></div>
 			<div class="hero__sign">
 				<h1>Look up anything</h1>
-				<p>Type a name below. You see where to get it, who loves it and which bundle needs it.</p>
+				<p>Type a name. You see where to get it, who loves it and which bundle needs it.</p>
 			</div>
 		</header>
 
 		<nav aria-label="More pages">
 			<RowList entries={pages} key={({ screen }) => screen}>
 				{#snippet row({ screen, icon, name, note })}
-					<a class="page-link" href={link(screen)} onclick={() => (view.villagerQuery = '')}>
+					<a class="page-link" href={link(screen)}>
 						<PixelIcon name={icon} size={28} />
 						<span><strong>{name}</strong><br /><span class="soft small">{note}</span></span>
 						<span class="page-link__arrow" aria-hidden="true">→</span>

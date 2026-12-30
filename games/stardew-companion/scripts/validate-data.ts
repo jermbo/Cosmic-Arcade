@@ -1,7 +1,7 @@
 // Checks the game data in src/data. Run: npm run validate -w stardew-companion
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Animal, Bundle, BundleData, Festival, Harvest, Item, ItemId, JojaData, UniversalGifts, Villager } from '../src/core/types.ts';
+import type { Animal, Building, Bundle, BundleData, Festival, Harvest, Item, ItemId, JojaData, UniversalGifts, Villager } from '../src/core/types.ts';
 import { SEASONS } from '../src/core/types.ts';
 
 const GIFTABLE_VILLAGERS = 34;
@@ -9,9 +9,11 @@ const BUNDLES = 30;
 const ROOMS = 6;
 const DAYS = 28;
 const ANIMALS = 11;
+const BUILDINGS = 26;
 
 const items = read<Item[]>('items');
 const animals = read<Animal[]>('animals');
+const buildings = read<Building[]>('buildings');
 const villagers = read<Villager[]>('villagers');
 const universal = read<UniversalGifts>('universal-gifts');
 const bundles = read<BundleData>('bundles');
@@ -61,6 +63,18 @@ for (const { name, price, hatchesFrom, building, grownAfter, givesEvery, gives, 
 	check(Boolean(building) && grownAfter >= 0 && givesEvery >= 1, `${name} has no building, or days that cannot be right.`);
 	check(gives.some((id) => !needsFriendship.includes(id)) && needsFriendship.every((id) => gives.includes(id)), `${name} gives nothing to a new farmer, or its better things are not in its list.`);
 }
+check(buildings.length === BUILDINGS, `Robin and the Wizard build ${BUILDINGS} things, but the data has ${buildings.length}.`);
+checkUnique('building', buildings.map((building) => building.id));
+for (const { name, price, materials, days, upgradeOf } of buildings) {
+	checkItems(`the materials of the ${name}`, materials.map((material) => material.item));
+	check(price > 0 && days >= 0 && materials.every(({ count }) => count > 0), `${name} has a price, a time or a material that cannot be right.`);
+	check(!upgradeOf || buildings.some((building) => building.id === upgradeOf), `${name} is made from a building that does not exist.`);
+}
+for (const { name, building } of animals) check(buildings.some((home) => home.name === building), `${name} lives in a ${building}, and that building is not in the data.`);
+for (const { name, kind, craft, recipe } of items) {
+	check(kind !== 'Crafted' || craft !== undefined, `${name} has no group on the crafting page.`);
+	check(!craft || Boolean(recipe), `Nobody can learn to craft ${name}.`);
+}
 for (const festival of festivals) {
 	check(isDate(festival.season, festival.from) && isDate(festival.season, festival.to) && festival.from <= festival.to, `${festival.name} has no valid date.`);
 }
@@ -71,7 +85,7 @@ if (problems.length > 0) {
 	console.error(`The game data has ${problems.length} problems:\n${problems.map((problem) => `  ✗ ${problem}`).join('\n')}`);
 	process.exit(1);
 }
-console.log(`✓ Game data: ${items.length} items, ${animals.length} animals, ${villagers.length} villagers, ${bundles.standard.length} bundles in ${bundles.rooms.length} rooms.`);
+console.log(`✓ Game data: ${items.length} items, ${animals.length} animals, ${buildings.length} buildings, ${villagers.length} villagers, ${bundles.standard.length} bundles in ${bundles.rooms.length} rooms.`);
 
 function read<T>(name: string): T {
 	return JSON.parse(readFileSync(join(import.meta.dirname, '../src/data', `${name}.json`), 'utf8')) as T;

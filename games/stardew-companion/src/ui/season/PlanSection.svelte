@@ -2,12 +2,15 @@
 	import { outcomeOf, shopFor, withoutSeeds, withSeeds, withSpeedGro } from '../../core/plan.ts';
 	import type { NotToday, Offer } from '../../core/plan.ts';
 	import type { Item } from '../../core/types.ts';
+	import { hasWords } from '../../core/words.ts';
 	import { store } from '../../state/save.svelte.ts';
+	import { wordsOn } from '../../state/view.svelte.ts';
 	import { growthText } from '../growth-text.ts';
 	import Fold from '../parts/Fold.svelte';
 	import ItemPicture from '../parts/ItemPicture.svelte';
 	import ItemRow from '../parts/ItemRow.svelte';
 	import PixelIcon from '../parts/PixelIcon.svelte';
+	import LookEverywhere from '../parts/LookEverywhere.svelte';
 	import RowList from '../parts/RowList.svelte';
 	import HarvestMonth from './HarvestMonth.svelte';
 	import { goldText, limitText, whyNotText } from './plan-text.ts';
@@ -18,6 +21,10 @@
 	const season = $derived(store.season);
 	const plan = $derived(store.plan);
 	const { offers, notToday } = $derived(shopFor(plan, season));
+	/** The search only makes the lists shorter. The seeds that you picked still count. */
+	const words = $derived(wordsOn('plan'));
+	const seeds = $derived(offers.filter(({ item, crop }) => hasWords(words, item.name, crop.name)));
+	const closed = $derived(notToday.filter(({ plant }) => hasWords(words, plant.item.name)));
 	const outcome = $derived(outcomeOf(offers, plan));
 	const { cost, left, sales, end, later, harvests, speedNeeds } = $derived(outcome);
 	const hasSpeed = $derived(speedNeeds.length > 0);
@@ -30,15 +37,15 @@
 
 <div class="plan">
 	<div class="plan__choose stack">
-		<PlanSetup />
-		{#if offers.length > 0}
-			<Fold id="plan-seeds" title="Pick your seeds" count={offers.length}>
+		{#if !words}<PlanSetup />{/if}
+		{#if seeds.length > 0}
+			<Fold id="plan-seeds" title="Pick your seeds" count={seeds.length} isFound={words !== ''}>
 				<p class="fold__note soft">What you can buy on this day. The best earner per day is at the top.</p>
-				<RowList entries={offers} key={(offer) => offer.item.id}>
+				<RowList entries={seeds} key={(offer) => offer.item.id}>
 					{#snippet row(offer)}<SeedRow {offer} {season} {left} oncount={(count) => setCount(offer, count)} onspeed={(speedGro) => store.setPlan(withSpeedGro(plan, season, offer.item.id, speedGro))} />{/snippet}
 				</RowList>
 			</Fold>
-		{:else}
+		{:else if !words}
 			<p class="panel panel--padded">No seed that you can buy on {season} {plan.day} has time to grow.</p>
 		{/if}
 	</div>
@@ -75,11 +82,11 @@
 	{/if}
 </div>
 
-{#if notToday.length > 0}
-	<Fold id="plan-not-today" title="Not on sale on this day" count={notToday.length} isOpen={false}>
-		<RowList entries={notToday} key={({ plant }) => plant.item.id}>
+{#if closed.length > 0}
+	<Fold id="plan-not-today" title="Not on sale on this day" count={closed.length} isOpen={false} isFound={words !== ''}>
+		<RowList entries={closed} key={({ plant }) => plant.item.id} isWide>
 			{#snippet row({ plant, why }: NotToday)}
-				<ItemRow item={plant.item} detail={plant.item.source ?? undefined}>
+				<ItemRow item={plant.item} {words} detail={plant.item.source ?? undefined}>
 					<span class="wrap tags">
 						<span class="tag tag--need">{whyNotText(why)}</span>
 						{#if why !== 'too-late'}<span class="tag">{limitText(plant, season)}</span>{/if}
@@ -90,6 +97,7 @@
 		</RowList>
 	</Fold>
 {/if}
+<LookEverywhere {words} isEmpty={seeds.length + closed.length === 0} />
 
 <style>
 	.plan {

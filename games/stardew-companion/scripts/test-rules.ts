@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { hasLook } from '../src/art/animals.ts';
+import { hasDrawing } from '../src/art/buildings.ts';
 import { PAINT } from '../src/art/colors.ts';
 import { paintFace } from '../src/art/faces.ts';
 import { lookOf, NAMES_WITH_A_LOOK, paintItem } from '../src/art/item-art.ts';
@@ -21,7 +22,10 @@ import type { DayPart } from '../src/core/fish.ts';
 import { birthdayGifts } from '../src/core/gifts.ts';
 import { fishIn, isRodFish, leavingAfter, plantsIn, skyFor, specialIn, wantedIn, wildIn, yearOf } from '../src/core/seasons.ts';
 import { averageHarvest, growingOf, pageItemOf } from '../src/core/crops.ts';
-import { animalById, animals, animalsGiving, eggOf } from '../src/core/animals.ts';
+import { animalById, animals, animalsGiving, eggOf, goldPerDay, produceOf } from '../src/core/animals.ts';
+import { animalsIn, buildingById, buildingGroups, buildings, buildingsUsing, chainOf, homeOf, totalOf } from '../src/core/buildings.ts';
+import { craftGroups } from '../src/core/crafting.ts';
+import { hasWords } from '../src/core/words.ts';
 import { honeyFrom, onlySourceOf, roeFrom, sourcesOf, waysToSell } from '../src/core/goods.ts';
 import { skillsFor, switchSkill } from '../src/core/skills.ts';
 import type { Skills } from '../src/core/skills.ts';
@@ -29,6 +33,7 @@ import { readSourceParts } from '../src/core/sources.ts';
 import { mostOf, newPlan, outcomeOf, shopFor, withoutSeeds, withSeeds, withSpeedGro } from '../src/core/plan.ts';
 import type { Plan } from '../src/core/plan.ts';
 import { link, readAddress } from '../src/state/address.ts';
+import { buildingNote, recipeText } from '../src/ui/craft/recipe-text.ts';
 import { skillNote } from '../src/ui/item/worth-text.ts';
 import { SEASONS } from '../src/core/types.ts';
 import type { Item, Season } from '../src/core/types.ts';
@@ -40,7 +45,7 @@ const standard = (id: string) => bundleData.standard.find((bundle) => bundle.id 
 const remixed = (id: string) => bundleData.remixed.bundles.find((bundle) => bundle.id === id)!;
 const slotOf = (id: string) => bundleData.remixed.slots.find((slot) => slot.bundles.includes(id))!;
 const names = (query: string, farm: Farm | null = null) =>
-	search(query, farm).map((result) => (result.type === 'item' ? result.item : result.type === 'animal' ? result.animal : result.type === 'villager' ? result.villager : result.bundle).name);
+	search(query, farm).map((result) => (result.type === 'item' ? result.item : result.type === 'animal' ? result.animal : result.type === 'building' ? result.building : result.type === 'villager' ? result.villager : result.bundle).name);
 
 test('a villager has own favorites, and universal gifts without the exceptions', () => {
 	const haley = villagerById.get('haley')!;
@@ -731,4 +736,55 @@ test('a saved plan keeps the skills that the app knows', () => {
 test('a thing that you make by hand has no season', () => {
 	assert.equal(item('scarecrow').seasons, null);
 	assert.ok(isInSeason(item('lightning-rod'), 'winter'));
+});
+
+test('a building has its price, its materials and the buildings before it', () => {
+	const deluxe = buildingById.get('deluxe-coop')!;
+	assert.deepEqual([deluxe.price, deluxe.days, deluxe.materials], [20000, 2, [{ item: 'wood', count: 500 }, { item: 'stone', count: 200 }]]);
+	assert.deepEqual(chainOf(deluxe).map(({ name }) => name), ['Coop', 'Big Coop', 'Deluxe Coop']);
+	assert.deepEqual(totalOf(chainOf(deluxe)), { price: 34000, materials: [{ item: 'wood', count: 1200 }, { item: 'stone', count: 450 }] });
+	assert.equal(buildingById.get('gold-clock')!.price, 10_000_000);
+	assert.ok(buildingsUsing('hardwood').some(({ id }) => id === 'stable'));
+});
+
+test('an animal knows its building, and the building its animals', () => {
+	for (const animal of animals) assert.ok(animalsIn(homeOf(animal)).includes(animal), animal.name);
+	assert.deepEqual(animalsIn(buildingById.get('coop')!).map(({ id }) => id), ['chicken']);
+	assert.ok(animalsIn(buildingById.get('deluxe-barn')!).some(({ id }) => id === 'cow'), 'a Cow can live in a better Barn');
+});
+
+test('every building has a picture, a few words and a place in one group', () => {
+	for (const building of buildings) assert.ok(hasDrawing(building.id) && buildingNote(building), building.name);
+	const grouped = buildingGroups.flatMap((group) => group.buildings);
+	assert.equal(new Set(grouped).size, buildings.length);
+	assert.equal(grouped.length, buildings.length);
+});
+
+test('every recipe is in one group, and says how you learn it', () => {
+	const grouped = craftGroups.flatMap((group) => group.recipes);
+	assert.deepEqual(items.filter((item) => item.craft && !grouped.includes(item)), []);
+	assert.equal(new Set(grouped).size, grouped.length);
+	for (const { name, recipe } of grouped) assert.ok(recipe && !/Skill Icon|Mail -|\bgem\b|for,/.test(recipeText(recipe)), `${name}: ${recipe}`);
+	assert.equal(recipeText('Farming Skill Icon (Level 8)'), 'Farming level 8');
+	assert.equal(recipeText('Krobus (Mail - 3+)'), 'A letter from Krobus at 3 hearts');
+	assert.equal(recipeText('Desert Trader for, Iridium Bar ×10'), 'Buy the recipe: Desert Trader, Iridium Bar ×10');
+});
+
+test('an animal shows what its goods are worth', () => {
+	const cow = produceOf(animalById.get('cow')!, []);
+	assert.deepEqual(cow.map(({ item, gold, best, isForFriends }) => [item.name, gold, best?.item.name, best?.gold, isForFriends]), [['Milk', 125, 'Cheese', 230, false], ['Large Milk', 190, 'Cheese', 345, true]]);
+	assert.equal(goldPerDay(animalById.get('cow')!, []), 230);
+	assert.equal(goldPerDay(animalById.get('goat')!, []), 200, 'a Goat gives milk every second day');
+});
+
+test('the search of a page looks at the start of each word', () => {
+	assert.ok(hasWords('', 'Anything'));
+	assert.ok(hasWords('blu jazz', 'Blue Jazz'));
+	assert.ok(hasWords('coop', 'Chicken', 'Big Coop'));
+	assert.ok(!hasWords('oop', 'Big Coop'));
+	assert.ok(names('big coop').includes('Big Coop'), 'Look up finds a building too');
+	const farm = newFarm('Test', 'community', 'standard');
+	const crops = standard('spring-crops-bundle');
+	assert.deepEqual(filterTasks(farm, crops, { stillNeeded: false, season: null, words: 'pota' }).map(({ item }) => item), ['potato']);
+	assert.equal(filterTasks(farm, crops, { stillNeeded: false, season: null, words: 'spring' }).length, crops.rows.length);
 });

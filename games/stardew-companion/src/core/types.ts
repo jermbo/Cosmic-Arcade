@@ -72,6 +72,8 @@ export type Item = {
 	yields?: number;
 	/** How you learn the recipe. */
 	recipe?: string;
+	/** Only for a thing that you craft by hand: its heading on the crafting page, such as "Sprinklers". */
+	craft?: string;
 	/** What the machine burns for each good. It is not in `oneOf` or `madeFromAny`. */
 	fuel?: ItemId;
 	/** Only for a thing that a machine takes as one of a group. */
@@ -112,6 +114,23 @@ export type Animal = {
 	gives: ItemId[];
 	/** The part of `gives` that needs a happy animal that likes you. */
 	needsFriendship: ItemId[];
+};
+
+export type BuildingId = string;
+
+/** Something that Robin or the Wizard builds. */
+export type Building = {
+	id: BuildingId;
+	name: string;
+	builder: 'robin' | 'wizard';
+	price: number;
+	materials: ItemCount[];
+	/** Days until it is ready. 0: at once. */
+	days: number;
+	/** The building that you need first. This one takes its place. */
+	upgradeOf?: BuildingId;
+	/** The title of the wiki page, when it is not the name. */
+	page?: string;
 };
 
 export type Villager = {

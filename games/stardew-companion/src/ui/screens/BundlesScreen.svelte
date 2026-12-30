@@ -9,11 +9,12 @@
 	import { cue } from '../../sound/cues.ts';
 	import { link } from '../../state/route.svelte.ts';
 	import { store } from '../../state/save.svelte.ts';
-	import { view } from '../../state/view.svelte.ts';
+	import { view, wordsOn } from '../../state/view.svelte.ts';
 	import BundleCard from '../parts/BundleCard.svelte';
 	import Count from '../parts/Count.svelte';
 	import Fold from '../parts/Fold.svelte';
 	import JojaList from '../parts/JojaList.svelte';
+	import LookEverywhere from '../parts/LookEverywhere.svelte';
 	import Meter from '../parts/Meter.svelte';
 	import PageHead from '../parts/PageHead.svelte';
 	import PixelIcon from '../parts/PixelIcon.svelte';
@@ -26,8 +27,9 @@
 	const example = newFarm('My farm', 'community', 'standard');
 	const farm = $derived(store.farm ?? example);
 	const progress = $derived(farmProgress(farm));
-	const filter = $derived({ stillNeeded: view.stillNeeded, season: view.bundleSeason });
-	const isFiltered = $derived(filter.stillNeeded || filter.season !== null);
+	const words = $derived(wordsOn('bundles'));
+	const filter = $derived({ stillNeeded: view.stillNeeded, season: view.bundleSeason, words });
+	const isFiltered = $derived(filter.stillNeeded || filter.season !== null || words !== '');
 	const rooms = $derived.by(() => {
 		const bundles = farmBundles(farm);
 		return bundleData.rooms.map((room) => {
@@ -70,7 +72,9 @@
 {:else}
 	<div class="stack">
 		<PageHead title="Bundles" />
-		{#if store.farm}
+		{#if words}
+			<!-- The answer comes first. -->
+		{:else if store.farm}
 			<div class="bundles__done">
 				<p><strong><Count value={progress.done} /></strong> of {progress.needed} done</p>
 				<Meter done={progress.done} needed={progress.needed} label="Bundles done" />
@@ -88,7 +92,7 @@
 			{/each}
 		</div>
 
-		{#if farm.bundleSet === 'remixed'}
+		{#if farm.bundleSet === 'remixed' && !words}
 			{const open = $derived(unpickedCount(farm))}
 			<div class="panel panel--padded bundles__remix">
 				<p>{open > 0 ? `${open} bundles are not picked yet.` : 'All your bundles are picked.'}</p>
@@ -96,11 +100,11 @@
 			</div>
 		{/if}
 
-		{#if isEmpty}<p class="panel panel--padded">Nothing left with this filter.</p>{/if}
+		{#if isEmpty && !words}<p class="panel panel--padded">Nothing left with this filter.</p>{/if}
 
 		{#each rooms as { room, total, done, unpicked, shown } (room.id)}
 			{#if shown.length > 0 || (!isFiltered && unpicked > 0)}
-				<Fold id="room-{room.id}" title={room.name} isOnGround>
+				<Fold id="room-{room.id}" title={room.name} isOnGround isFound={words !== ''}>
 					{#snippet extra()}
 						<span class={['tag', done === total && 'tag--done']}><span><Count value={done} />/{total}</span></span>
 						<span class="soft small bundles__reward">Reward: {room.reward}</span>
@@ -113,11 +117,12 @@
 		{/each}
 
 		{#if hasTasksFor(farm, missing, filter)}
-			<Fold id="room-after" title="After the Community Center" isOnGround>
+			<Fold id="room-after" title="After the Community Center" isOnGround isFound={words !== ''}>
 				{#snippet extra()}<span class="soft small bundles__reward">In the abandoned JojaMart. Not one of the 30.</span>{/snippet}
 				<div class="grid"><BundleCard {farm} bundle={missing} {filter} /></div>
 			</Fold>
 		{/if}
+		<LookEverywhere {words} isEmpty={isEmpty && !hasTasksFor(farm, missing, filter)} />
 	</div>
 {/if}
 

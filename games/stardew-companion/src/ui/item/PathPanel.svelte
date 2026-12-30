@@ -1,14 +1,15 @@
 <script lang="ts" module>
 	import type { IconName } from '../../art/icons.ts';
-	import type { Animal, Item } from '../../core/types.ts';
+	import type { Animal, Building, Item } from '../../core/types.ts';
 
-	/** One step: a picture of an item, an animal or an icon, a name, and small lines under it. */
-	export type Step = { item?: Item; animal?: Animal; icon?: IconName; name: string; lines: (string | undefined)[]; href?: string };
+	/** One step: a picture of an item, an animal, a building or an icon, a name, and small lines under it. */
+	export type Step = { item?: Item; animal?: Animal; building?: Building; icon?: IconName; name: string; lines: (string | undefined)[]; href?: string };
 </script>
 
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import AnimalPicture from '../parts/AnimalPicture.svelte';
+	import BuildingPicture from '../parts/BuildingPicture.svelte';
 	import ItemPicture from '../parts/ItemPicture.svelte';
 	import PixelIcon from '../parts/PixelIcon.svelte';
 
@@ -19,11 +20,11 @@
 <section class="panel panel--padded path">
 	<h2>{title}</h2>
 	<ol class="path__steps">
-		{#each steps as { item, animal, icon, name, lines, href }, at (at)}
+		{#each steps as { item, animal, building, icon, name, lines, href }, at (at)}
 			<li class="path__step">
 				<svelte:element this={href ? 'a' : 'div'} class="path__thing" {href}>
 					<span data-part={href && 'picture'}>
-						{#if item}<ItemPicture {item} />{:else if animal}<AnimalPicture {animal} />{:else if icon}<PixelIcon name={icon} size={32} />{/if}
+						{#if item}<ItemPicture {item} />{:else if animal}<AnimalPicture {animal} />{:else if building}<BuildingPicture {building} />{:else if icon}<PixelIcon name={icon} size={32} />{/if}
 					</span>
 					<strong data-part={href && 'name'}>{name}</strong>
 				</svelte:element>

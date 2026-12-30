@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ItemId } from '../../src/core/types.ts';
 import { readAnimals } from './animals.ts';
+import { addCraftGroups, readBuildings } from './buildings.ts';
 import { readBundles } from './bundles.ts';
 import { readFestivals, readJoja } from './calendar.ts';
 import { newGaps } from './gaps.ts';
@@ -19,7 +20,8 @@ const { readOn, pages } = JSON.parse(readFileSync(pagesFile, 'utf8')) as { readO
 const gaps = newGaps();
 
 const animals = readAnimals(pages);
-const items = readItems(pages, animals, gaps);
+const items = addCraftGroups(readItems(pages, animals, gaps), pages);
+const buildings = readBuildings(pages);
 const itemPages = new Map<string, ItemId[]>();
 for (const item of items) {
 	const page = item.page ?? item.name;
@@ -34,10 +36,10 @@ checkVillagerPages();
 
 const dataFolder = join(outFolder, 'src/data');
 mkdirSync(dataFolder, { recursive: true });
-const files = { items, animals, villagers, 'universal-gifts': universal, bundles, festivals, joja, about: { readOn, source: 'https://stardewvalleywiki.com' } };
+const files = { items, animals, buildings, villagers, 'universal-gifts': universal, bundles, festivals, joja, about: { readOn, source: 'https://stardewvalleywiki.com' } };
 for (const [name, content] of Object.entries(files)) writeFileSync(join(dataFolder, `${name}.json`), toJson(content));
 writeFileSync(join(outFolder, 'DATA_GAPS.md'), gaps.toMarkdown(readOn));
-console.log(`${items.length} items, ${animals.length} animals, ${villagers.length} villagers, ${bundles.standard.length} standard and ${bundles.remixed.bundles.length} remixed bundles, ${festivals.length} festivals.`);
+console.log(`${items.length} items, ${animals.length} animals, ${buildings.length} buildings, ${villagers.length} villagers, ${bundles.standard.length} standard and ${bundles.remixed.bundles.length} remixed bundles, ${festivals.length} festivals.`);
 
 /** The wiki lists each gift twice: on the item page and on the villager page. This notes where they differ. */
 function checkVillagerPages() {

@@ -28,6 +28,10 @@
 <style>
 	.season-bar {
 		container: page / inline-size;
+		/* As high as the search field, when that is next to it. */
+		display: grid;
+		align-items: center;
+		height: 100%;
 		padding: 0.5rem max(0.75rem, env(safe-area-inset-right)) 0.5rem max(0.75rem, env(safe-area-inset-left));
 		background: var(--panel);
 		box-shadow: 0 var(--pixel) var(--stroke);

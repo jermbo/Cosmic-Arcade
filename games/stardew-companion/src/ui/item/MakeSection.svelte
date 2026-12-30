@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { buildingsUsing } from '../../core/buildings.ts';
 	import { fansOf, itemById, recipesUsing } from '../../core/data.ts';
 	import { onlySourceOf, sourcesOf } from '../../core/goods.ts';
 	import type { Item } from '../../core/types.ts';
 	import { store } from '../../state/save.svelte.ts';
+	import BuildingRow from '../parts/BuildingRow.svelte';
 	import Fold from '../parts/Fold.svelte';
 	import ItemRow from '../parts/ItemRow.svelte';
 	import RowList from '../parts/RowList.svelte';
@@ -17,6 +19,7 @@
 	/** The page shows a good from one thing as a way in three steps. */
 	const parts = $derived(onlySourceOf(item) ? [] : (item.ingredients ?? []).map((part) => ({ part, made: itemById.get(part.item)! })));
 	const uses = $derived([...new Set([...recipesUsing(item.id), ...(seed ? recipesUsing(seed.id) : [])])].filter((made) => !known.includes(made)));
+	const homes = $derived(buildingsUsing(item.id));
 	const loversOf = (made: Item) => fansOf(made.id).loves.map((villager) => villager.name).join(', ');
 </script>
 
@@ -55,6 +58,12 @@
 				</ItemRow>
 			{/snippet}
 		</RowList>
+	</Fold>
+{/if}
+
+{#if homes.length > 0}
+	<Fold id="used-to-build" title="Used to build" count={homes.length} isOpen={false}>
+		<RowList entries={homes} key={(building) => building.id}>{#snippet row(building)}<BuildingRow {building} />{/snippet}</RowList>
 	</Fold>
 {/if}
 

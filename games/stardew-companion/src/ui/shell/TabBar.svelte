@@ -2,15 +2,17 @@
 	import type { IconName } from '../../art/icons.ts';
 	import { link, router, TABS } from '../../state/route.svelte.ts';
 	import type { Tab } from '../../state/route.svelte.ts';
-	import { view } from '../../state/view.svelte.ts';
+	import { typeWords } from '../../state/view.svelte.ts';
 	import { cue } from '../../sound/cues.ts';
 	import PixelIcon from '../parts/PixelIcon.svelte';
 
-	/** Three questions, and a place for everything else. */
+	/** One question each, and a place for everything else. */
 	const tabs: { tab: Tab; icon: IconName; label: string }[] = [
 		{ tab: 'buy', icon: 'coin', label: 'Buy' },
 		{ tab: 'fish', icon: 'fish', label: 'Fish' },
 		{ tab: 'gifts', icon: 'gift', label: 'Gifts' },
+		{ tab: 'animals', icon: 'hen', label: 'Animals' },
+		{ tab: 'craft', icon: 'hammer', label: 'Craft' },
 		{ tab: 'search', icon: 'search', label: 'Look up' },
 	];
 
@@ -18,7 +20,7 @@
 	function press(tab: Tab) {
 		cue.tab(TABS.indexOf(tab));
 		if (router.route.screen !== tab) return;
-		if (tab === 'search') view.query = '';
+		typeWords(tab, '');
 		router.toTop();
 	}
 </script>

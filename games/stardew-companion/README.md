@@ -1,6 +1,6 @@
 # Stardew Companion
 
-A phone app to use next to Stardew Valley 1.6: what to buy, which fish bite, who gets which gift, and where to get every item. Svelte 5, TypeScript, plain CSS. No backend. It works offline after the first visit.
+A phone app to use next to Stardew Valley 1.6: what to buy, which fish bite, who gets which gift, what animals give, what a building takes, and where to get every item. Svelte 5, TypeScript, plain CSS. No backend. It works offline after the first visit.
 
 ## Run it
 
@@ -31,7 +31,7 @@ Everything runs in Docker, from the root of the repo.
 
 ## Add a screen
 
-Add one line to `src/ui/screens.ts`: the name in the address, the screen, and what it needs (nothing, an ID or a farm). Then add it to the list in `scripts/test-screens.ts`, which draws every screen with no browser. A tab goes in `TABS` in `src/state/route.svelte.ts` and gets its icon in `src/ui/shell/TabBar.svelte`.
+Add one line to `src/ui/screens.ts`: the name in the address, the screen, what it needs (nothing, an ID or a farm), and the words in its search field when it has one. Then add it to the list in `scripts/test-screens.ts`, which draws every screen with no browser. A tab goes in `TABS` in `src/state/route.svelte.ts` and gets its icon in `src/ui/shell/TabBar.svelte`.
 
 ## Update the game data
 
@@ -43,7 +43,7 @@ The data comes from the [Stardew Valley Wiki](https://stardewvalleywiki.com). Th
 4. Read `DATA_GAPS.md`. It lists what the wiki does not say. Those values are `null`; nothing is guessed.
 5. Look at the changes with `git diff` before you commit.
 
-The numbers of a crop (growing time, harvest, seed price) are read in `scripts/wiki/crops.ts`. What a machine makes from an item, and at what price, is read in `scripts/wiki/goods.ts`. The farm animals are in `scripts/wiki/animals.ts`, the skills that raise a price in `scripts/wiki/bonuses.ts`, and the growth stages and Speed-Gro in `scripts/wiki/speed-gro.ts`.
+The numbers of a crop (growing time, harvest, seed price) are read in `scripts/wiki/crops.ts`. What a machine makes from an item, and at what price, is read in `scripts/wiki/goods.ts`. The farm animals are in `scripts/wiki/animals.ts`, the buildings and the groups of the recipes in `scripts/wiki/buildings.ts`, the skills that raise a price in `scripts/wiki/bonuses.ts`, and the growth stages and Speed-Gro in `scripts/wiki/speed-gro.ts`.
 
 ## The save
 
@@ -77,19 +77,37 @@ A page starts with three steps when it knows them: `CropPath` (seed to harvest),
 
 `src/core/goods.ts` lists each way to sell a thing. A good is linked in the data and never by hand: `madeFromAny` takes anything of a group, such as Pickles from any vegetable, and `ingredients` or `oneOf` names the items. `src/core/skills.ts` has the nine skills, what each one raises and which ones do not go together. `src/core/speed-gro.ts` compares each Speed-Gro for a crop, and `src/core/growth-stages.ts` has the rule of the game for the days. `src/core/sources.ts` finds the names in "Where to get it" that have a page. Show a price through `priceWith`, so that the skills count everywhere.
 
-## The three questions
+## The questions
 
-Buy, Fish and Gifts each have one file with the rules, one screen and a folder for their rows and words.
+Each question has its rules, one screen and a place for its rows and words.
 
 | Question | Rules | Screen | Rows and words |
 | -------- | ----- | ------ | -------------- |
 | What should I buy? | `src/core/buy.ts` | `BuyScreen.svelte` | `src/ui/buy/` |
 | What can I catch? | `src/core/fish.ts` | `FishScreen.svelte` | `src/ui/fish/` |
 | Who gets which gift? | `src/core/gifts.ts` | `GiftsScreen.svelte` | `src/ui/gifts/` |
+| What do animals give? | `src/core/animals.ts` | `AnimalsScreen.svelte` | `src/ui/animal-text.ts` |
+| What does it take? | `src/core/buildings.ts`, `src/core/crafting.ts` | `CraftScreen.svelte` | `src/ui/craft/` |
 
 `GIFT_WAYS` in `gifts.ts` is the order of the work, from the least to the most. Move a word in that list to change which gift comes first.
 
+A building needs two things that are not on the wiki in a form we can read: a drawing in `src/art/buildings.ts`, and a few words in `NOTES` in `src/ui/craft/recipe-text.ts`. A test fails when one is missing.
+
 The app is a helper, not a copy of the game. Do not add a thing that the player has to keep up to date.
+
+## The search of a page
+
+A screen with a search label in `src/ui/screens.ts` gets the field. In the screen, `wordsOn('fish')` gives the words, and `hasWords(words, name)` in `src/core/words.ts` says if a name fits. Then:
+
+1. Hide the question at the top while there are words, so the answer is in sight above the keyboard.
+2. Give each `Fold` `isFound`, so a closed section opens.
+3. End the page with `LookEverywhere`.
+
+A new screen with a field also gets a line in the search test in `scripts/test-screens.ts`.
+
+## Lists with no holes
+
+Cards next to each other go in `grid cards`, and each row of cards is as high as its highest card. Rows in a panel use `RowList` with `isWide`: one column on a phone, two in a wide window.
 
 ## The season
 

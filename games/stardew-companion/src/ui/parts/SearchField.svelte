@@ -18,7 +18,6 @@
 	}
 </script>
 
-<!-- It sits at the bottom of the screen, where a thumb can reach it. -->
 <search>
 	<form class="search-field" onsubmit={(event) => { event.preventDefault(); input?.blur(); }}>
 		<span class="search-field__icon"><PixelIcon name="search" /></span>

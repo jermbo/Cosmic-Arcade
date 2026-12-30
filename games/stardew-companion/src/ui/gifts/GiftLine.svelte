@@ -9,7 +9,7 @@
 
 <span class="gift-line">
 	<ItemPicture item={gift.item} size="1.75rem" />
-	<span><strong>{gift.item.name}</strong>{#if isLiked}{' '}<span class="tag">Only liked, but easy</span>{/if}<br /><span class="soft small">{giftText(gift)}</span></span>
+	<span><strong>{gift.item.name}</strong>{#if isLiked}{' '}<span class="soft small">Only liked</span>{/if}<br /><span class="soft small">{giftText(gift)}</span></span>
 </span>
 
 <style>

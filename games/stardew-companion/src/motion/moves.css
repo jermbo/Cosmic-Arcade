@@ -16,6 +16,13 @@
 
 .app__main { view-transition-name: page; }
 .app__search { view-transition-name: search-bar; }
+.app__season { view-transition-name: season-bar; }
+
+/* Every tab has the search field at the same place, so there it stays live: a quick tap on it always counts.
+   In a wide window it moves next to the seasons, so it takes part in the move. */
+@container app (width <= 56rem) {
+	:root:active-view-transition-type(left, right) .app__search { view-transition-name: none; }
+}
 
 /* Here the parts can reach the bars, and have to go under them. In the page moves the bars stay live. */
 :root:active-view-transition-type(glide, later, earlier) {
@@ -24,7 +31,7 @@
 }
 
 /* A filter or a search: each row that stays goes to its new place. The browser gives every row a name of its own. */
-:root:active-view-transition-type(glide) :is(.row-list__row, .villagers__card, .bundle):not([inert] *, .fold:not([open]) *) { view-transition-name: match-element; }
+:root:active-view-transition-type(glide) :is(.row-list__row, .card, .bundle):not([inert] *, .fold:not([open]) *) { view-transition-name: match-element; }
 
 .sky {
 	view-transition-name: sky;
@@ -53,7 +60,8 @@
 ::view-transition-new(*):only-child { animation: 200ms ease-out both arrive; }
 ::view-transition-old(*):only-child { display: block; animation: 110ms ease-out both leave; }
 
-::view-transition-group(search-bar) { z-index: 3; overflow: clip; }
+::view-transition-group(search-bar),
+::view-transition-group(season-bar) { z-index: 3; overflow: clip; }
 ::view-transition-group(top-bar) { z-index: 3; }
 ::view-transition-group(tab-bar) { z-index: 4; }
 ::view-transition-group(sky) { z-index: 5; }
@@ -152,6 +160,7 @@
 
 	& .app__main,
 	& .app__search,
+	& .app__season,
 	& .sky { view-transition-name: none; }
 
 	&::view-transition-old(root) { display: block; animation: none; }

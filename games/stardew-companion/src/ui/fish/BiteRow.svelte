@@ -10,14 +10,14 @@
 	import SkyTag from '../season/SkyTag.svelte';
 
 	/** A fish with its hours and its price. Under a place that says it all, the row does not say the place again. */
-	let { fish, water }: { fish: Item; water?: Water } = $props();
+	let { fish, water, words }: { fish: Item; water?: Water; words?: string } = $props();
 	const PLAIN = { ocean: 'Ocean', river: 'River', lake: 'Mountain Lake' } as Record<string, string>;
 	const place = $derived(water && fish.catch?.place === PLAIN[water] ? null : fish.catch?.place);
 	const hours = $derived(hoursText(fish));
 	const special = $derived(specialIn(fish, store.season));
 </script>
 
-<ItemRow item={fish}>
+<ItemRow item={fish} {words}>
 	<span class="bite">
 		<span class="small">{hours === 'Any' ? 'Any time' : hours}{#if place}{' '}<span class="soft">• {place}</span>{/if}</span>
 		{#if fish.sellPrice}<strong class="bite__price">{goldText(fish.sellPrice)}</strong>{/if}

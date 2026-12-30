@@ -1,12 +1,14 @@
-// Finds items, animals, villagers and bundles by name. Small typing mistakes are fine.
+// Finds items, animals, buildings, villagers and bundles by name. Small typing mistakes are fine.
 import { animals } from './animals.ts';
+import { buildings } from './buildings.ts';
 import { pageItemOf, seedOf } from './crops.ts';
 import { bundleData, fansOf, items, villagers } from './data.ts';
 import { farmBundles, needsFor } from './farm.ts';
 import type { Farm } from './farm.ts';
-import type { Animal, Bundle, Item, Villager } from './types.ts';
+import { simplify } from './words.ts';
+import type { Animal, Building, Bundle, Item, Villager } from './types.ts';
 
-export type Result = { type: 'item'; item: Item } | { type: 'animal'; animal: Animal } | { type: 'villager'; villager: Villager } | { type: 'bundle'; bundle: Bundle };
+export type Result = { type: 'item'; item: Item } | { type: 'animal'; animal: Animal } | { type: 'building'; building: Building } | { type: 'villager'; villager: Villager } | { type: 'bundle'; bundle: Bundle };
 
 const MAX_RESULTS = 40;
 /** A typing mistake is allowed from this many letters. */
@@ -22,27 +24,18 @@ const itemEntries = items.filter((item) => pageItemOf(item) === item).flatMap((i
 	return names.map((name) => entry(name, { type: 'item', item }));
 });
 const animalEntries = animals.map((animal) => entry(animal.name, { type: 'animal', animal }));
+const buildingEntries = buildings.map((building) => entry(building.name, { type: 'building', building }));
 const villagerEntries = villagers.map((villager) => entry(villager.name, { type: 'villager', villager }));
 
 export function search(query: string, farm: Farm | null): Result[] {
 	const wanted = simplify(query);
 	if (!wanted) return [];
 	const bundles = farm?.route === 'joja' ? [] : [...(farm ? farmBundles(farm) : bundleData.standard), bundleData.missing];
-	const entries = [...villagerEntries, ...animalEntries, ...itemEntries, ...bundles.map((bundle) => entry(`${bundle.name} Bundle`, { type: 'bundle', bundle }))];
+	const entries = [...villagerEntries, ...animalEntries, ...buildingEntries, ...itemEntries, ...bundles.map((bundle) => entry(`${bundle.name} Bundle`, { type: 'bundle', bundle }))];
 
 	const exact = rank(entries, (candidate) => scoreText(candidate, wanted));
 	if (exact.length > 0 || wanted.length < FUZZY_FROM) return exact;
 	return rank(entries, (candidate) => scoreFuzzy(candidate, wanted));
-}
-
-/** Lower case, with no accents or marks: "Piña Colada" is "pina colada". */
-export function simplify(text: string): string {
-	return text
-		.normalize('NFD')
-		.replace(/[\u0300-\u036f'’.:]/g, '')
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, ' ')
-		.trim();
 }
 
 function entry(name: string, result: Result): Entry {

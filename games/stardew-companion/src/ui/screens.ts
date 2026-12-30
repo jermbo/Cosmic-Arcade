@@ -4,9 +4,12 @@ import type { Farm } from '../core/farm.ts';
 import type { Route } from '../state/address.ts';
 import { store } from '../state/save.svelte.ts';
 import AnimalScreen from './screens/AnimalScreen.svelte';
+import AnimalsScreen from './screens/AnimalsScreen.svelte';
+import BuildingScreen from './screens/BuildingScreen.svelte';
 import BundlesScreen from './screens/BundlesScreen.svelte';
 import BuyScreen from './screens/BuyScreen.svelte';
 import CalendarScreen from './screens/CalendarScreen.svelte';
+import CraftScreen from './screens/CraftScreen.svelte';
 import FarmEditScreen from './screens/FarmEditScreen.svelte';
 import FarmNewScreen from './screens/FarmNewScreen.svelte';
 import FarmsScreen from './screens/FarmsScreen.svelte';
@@ -22,23 +25,26 @@ import VillagersScreen from './screens/VillagersScreen.svelte';
 import WildScreen from './screens/WildScreen.svelte';
 
 type Props = Record<string, unknown>;
-/** With `hasSeason`, the season buttons stand above it. */
-type Screen = { Part: Component<any>; props: Props; hasSeason?: boolean };
+/** With `hasSeason`, the season buttons stand above it. With `find`, it has a search field that says these words. */
+type Screen = { Part: Component<any>; props: Props; hasSeason?: boolean; find?: string };
 /** Gives the screen what it needs from the address. null: the address does not have it. */
 type Opener = (id: string | null) => Screen | null;
 
 const SCREENS: Record<string, Opener> = {
-	buy: withSeason(BuyScreen),
-	fish: withSeason(FishScreen),
-	gifts: withSeason(GiftsScreen),
-	search: plain(SearchScreen),
-	plan: withSeason(PlanScreen),
-	calendar: withSeason(CalendarScreen),
-	wild: withSeason(WildScreen),
-	villagers: plain(VillagersScreen),
-	bundles: (id) => ({ Part: BundlesScreen, props: { openId: id } }),
+	buy: withSeason(BuyScreen, 'Find a seed'),
+	fish: withSeason(FishScreen, 'Find a fish'),
+	gifts: withSeason(GiftsScreen, 'Find a villager or a gift'),
+	animals: plain(AnimalsScreen, 'Find an animal or a product'),
+	craft: plain(CraftScreen, 'Find a building or a recipe'),
+	search: plain(SearchScreen, 'Search everything'),
+	plan: withSeason(PlanScreen, 'Find a seed'),
+	calendar: withSeason(CalendarScreen, 'Find a festival or an item'),
+	wild: withSeason(WildScreen, 'Find wild food or a tree'),
+	villagers: plain(VillagersScreen, 'Find a villager or a gift'),
+	bundles: (id) => ({ Part: BundlesScreen, props: { openId: id }, find: store.farm?.route === 'joja' ? undefined : 'Find a bundle or an item' }),
 	item: withId(ItemScreen),
 	animal: withId(AnimalScreen),
+	building: withId(BuildingScreen),
 	villager: withId(VillagerScreen),
 	farms: plain(FarmsScreen),
 	'farm-new': plain(FarmNewScreen),
@@ -53,12 +59,12 @@ export function screenFor({ screen, id }: Route): Screen {
 	return open(id) ?? SCREENS.buy(null)!;
 }
 
-function plain(Part: Component): Opener {
-	return () => ({ Part, props: {} });
+function plain(Part: Component, find?: string): Opener {
+	return () => ({ Part, props: {}, find });
 }
 
-function withSeason(Part: Component): Opener {
-	return () => ({ Part, props: {}, hasSeason: true });
+function withSeason(Part: Component, find: string): Opener {
+	return () => ({ Part, props: {}, find, hasSeason: true });
 }
 
 function withId(Part: Component<{ id: string }>): Opener {

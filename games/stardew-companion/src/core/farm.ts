@@ -1,6 +1,7 @@
 // A farm and its bundle progress. These functions change nothing: each gives back a new farm.
 import { bundleData, itemById, isInSeason, joja } from './data.ts';
 import { push } from './groups.ts';
+import { hasWords } from './words.ts';
 import type { Bundle, BundleId, BundleItem, Item, ItemId, RemixSlot, Season } from './types.ts';
 
 export type Route = 'community' | 'joja';
@@ -172,13 +173,16 @@ export function isOpen(need: Need): boolean {
 	return !need.isDone && !need.isComplete;
 }
 
-export type TaskFilter = { stillNeeded: boolean; season: Season | null };
+/** `words` finds a bundle by its name, or the items in it. */
+export type TaskFilter = { stillNeeded: boolean; season: Season | null; words?: string };
 
 export function filterTasks(farm: Farm, bundle: Bundle, filter: TaskFilter): Task[] {
 	const { isComplete } = bundleProgress(farm, bundle);
+	const words = filter.words && !hasWords(filter.words, bundle.name) ? filter.words : '';
 	return farmTasks(farm, bundle).filter((task) => {
 		const item = itemById.get(task.item) as Item;
 		if (filter.stillNeeded && (isComplete || isChecked(farm, bundle.id, task.key))) return false;
+		if (!hasWords(words, item.name)) return false;
 		return !filter.season || isInSeason(item, filter.season);
 	});
 }

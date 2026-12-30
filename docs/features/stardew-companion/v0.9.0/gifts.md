@@ -19,7 +19,7 @@ As the player, I want to know which gift to bring on a birthday, so that I can g
 2. Each shows the loved gift that is the least work, with its picture and how to get it
 3. A second loved gift shows when it is easy too, and the names of the others are below
 4. A crop shows the last day to plant it for the birthday
-5. When no loved gift is easy, an easy gift that the villager likes comes with it, and it says "Only liked, but easy"
+5. When no loved gift is easy, an easy gift that the villager likes comes with it, and it says "Only liked"
 6. A villager that a new player cannot meet yet has a note
 7. The page of a villager has all the loved gifts in the same order
 

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { Farm } from '../../core/farm.ts';
-	import { isRodFish, plantsIn, specialIn, wantedIn } from '../../core/seasons.ts';
+	import { isRodFish, plantsIn, specialIn } from '../../core/seasons.ts';
+	import type { Wanted } from '../../core/seasons.ts';
 	import type { Item } from '../../core/types.ts';
 	import { store } from '../../state/save.svelte.ts';
 	import ItemRow from '../parts/ItemRow.svelte';
@@ -10,9 +10,8 @@
 	import SkyTag from './SkyTag.svelte';
 
 	/** What the bundles of a farm still need, of the things that change with the seasons. */
-	let { farm }: { farm: Farm } = $props();
+	let { wanted }: { wanted: Wanted[] } = $props();
 	const season = $derived(store.season);
-	const wanted = $derived(wantedIn(farm, season));
 	const lastDays = $derived(new Map(plantsIn(season).crops.map(({ item, lastDay }) => [item.id, lastDay])));
 
 	/** A crop has to go in the ground in time. */
@@ -25,7 +24,7 @@
 {#if wanted.length === 0}
 	<p class="fold__note">Your bundles need nothing more that only {season} has.</p>
 {:else}
-	<RowList entries={wanted} key={({ item }) => item.id}>
+	<RowList entries={wanted} key={({ item }) => item.id} isWide>
 		{#snippet row({ item })}
 			{const day = $derived(plantBy(item))}
 			{const special = $derived(specialIn(item, season))}

@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { animalById, eggOf, thingsFrom } from '../../core/animals.ts';
+	import { animalById, eggOf, produceOf, thingsFrom } from '../../core/animals.ts';
+	import { homeOf } from '../../core/buildings.ts';
 	import { fansOf, wikiUrl } from '../../core/data.ts';
-	import { waysToSell } from '../../core/goods.ts';
 	import type { Way } from '../../core/goods.ts';
 	import { skillsFor } from '../../core/skills.ts';
-	import type { Animal, Item } from '../../core/types.ts';
+	import type { Animal } from '../../core/types.ts';
 	import { link } from '../../state/route.svelte.ts';
 	import { store } from '../../state/save.svelte.ts';
 	import { costText, givesText, grownText, isTopBuilding } from '../animal-text.ts';
@@ -22,14 +22,10 @@
 	let { id }: { id: string } = $props();
 
 	const animal = $derived(animalById.get(id));
-	const things = $derived(animal ? thingsFrom(animal).map((item) => readThing(animal, item)) : []);
+	const things = $derived(animal ? produceOf(animal, store.plan.skills).map((thing) => ({ ...thing, lovers: loversOf(thing.item.id) })) : []);
 	const skills = $derived(skillsFor(things.flatMap(({ ways }) => ways.map((way) => way.item))));
 
-	function readThing(giver: Animal, item: Item) {
-		const ways = waysToSell(item, store.plan.skills);
-		const [best] = ways.filter((way) => way.item !== item);
-		return { item, ways, best, asItIs: ways.find((way) => way.item === item), isForFriends: giver.needsFriendship.includes(item.id), lovers: fansOf(item.id).loves.map((villager) => villager.name).join(', ') };
-	}
+	const loversOf = (id: string) => fansOf(id).loves.map((villager) => villager.name).join(', ');
 
 	/** "Mayonnaise from it: 3 for 855g". */
 	const bestText = ({ item, makes, gold }: Way) => `${item.name} from it: ${makes > 1 ? `${makes} for ` : ''}${goldText(gold)}`;
@@ -40,7 +36,7 @@
 		const usual = thingsFrom(shown).find((item) => !shown.needsFriendship.includes(item.id))!;
 		return [
 			{ animal: isFromEgg ? undefined : shown, item: isFromEgg ? egg : undefined, name: isFromEgg ? egg.name : shown.name, lines: [isFromEgg ? 'Hatch it' : costText(shown)], href: isFromEgg ? link('item', egg.id) : undefined },
-			{ icon: 'barn', name: shown.building, lines: [isTopBuilding(shown) ? undefined : 'or better', grownText(shown)] },
+			{ building: homeOf(shown), name: shown.building, lines: [isTopBuilding(shown) ? undefined : 'or better', grownText(shown)], href: link('building', homeOf(shown).id) },
 			{ item: usual, name: givesText(shown), lines: [usual.name] },
 		];
 	}
@@ -65,9 +61,9 @@
 				</div>
 				<div class="animal__things">
 					<RowList entries={things} key={({ item }) => item.id}>
-						{#snippet row({ item, asItIs, best, isForFriends, lovers })}
+						{#snippet row({ item, gold, best, isForFriends, lovers })}
 							<ItemRow {item}>
-								<span>Sells for <strong>{goldText(asItIs?.gold ?? item.sellPrice ?? 0)}</strong></span>
+								<span>Sells for <strong>{goldText(gold)}</strong></span>
 								{#if best}<span>{bestText(best)}</span>{/if}
 								{#if isForFriends}<span class="soft small">When it likes you</span>{/if}
 								{#if lovers}<span class="animal__lovers small"><span class="visually-hidden">Loved by</span><span aria-hidden="true">♥</span> {lovers}</span>{/if}

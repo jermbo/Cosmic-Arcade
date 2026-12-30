@@ -39,6 +39,9 @@ const SCREENS: Record<string, string> = {
 	'#/buy': 'Buy <span data-part="name">8 Green Bean</span>',
 	'#/fish': 'What can I catch?',
 	'#/gifts': 'Buy it at the Saloon',
+	'#/animals': 'What do animals give?',
+	'#/craft': 'Homes for animals',
+	'#/building/coop': '300 needed',
 	'#/search': 'Look up anything',
 	'#/plan': 'Add seeds to see what you earn',
 	'#/calendar': 'Egg Festival',
@@ -62,7 +65,7 @@ for (const [hash, words] of Object.entries(SCREENS)) {
 test('the whole app draws its bars around the screen', async () => {
 	const { default: App } = await vite.ssrLoadModule('/src/ui/App.svelte');
 	const { body } = render(App);
-	for (const words of ['Moss Farm', 'Fish', 'Look up', 'Season</legend>', 'style="--count: 4; --place: 0;"']) assert.ok(body.includes(words), words);
+	for (const words of ['Moss Farm', 'Fish', 'Look up', 'Season</legend>', 'Find a seed', 'Animals', 'Craft', 'aria-label="Stardew Companion, first page"', 'style="--count: 6; --place: 0;"']) assert.ok(body.includes(words), words);
 });
 
 test('an address that leads nowhere opens the first tab', () => {
@@ -177,14 +180,49 @@ test('the other goods are connected like a crop', () => {
 	assert.ok(!draw('#/item/scarecrow').includes('My skills'));
 });
 
-test('every item and animal has a page with no broken words', async () => {
+test('every item, animal and building has a page with no broken words', async () => {
 	const { animals } = await vite.ssrLoadModule('/src/core/animals.ts');
 	for (const { id } of animals) assert.ok(!/undefined|NaN|\[object/.test(draw(`#/animal/${id}`)), id);
 	const { items } = await vite.ssrLoadModule('/src/core/data.ts');
+	const { buildings } = await vite.ssrLoadModule('/src/core/buildings.ts');
+	for (const { id } of buildings) assert.ok(!/undefined|NaN|\[object/.test(draw(`#/building/${id}`)), id);
 	for (const { id } of items) assert.ok(!/undefined|NaN|\[object/.test(draw(`#/item/${id}`)), id);
 });
 
 test('a scarecrow is not out of season, and a parsnip shows its year', () => {
 	assert.ok(!draw('#/item/scarecrow').includes('out of season'));
 	assert.ok(draw('#/item/parsnip').includes('in season'));
+});
+
+test('the search of a page keeps what fits, and offers the whole app', async () => {
+	const { typeWords, view } = await vite.ssrLoadModule('/src/state/view.svelte.ts');
+	const drawWith = (screen: string, words: string): string => {
+		typeWords(screen, words);
+		const html = draw(`#/${screen}`);
+		typeWords(screen, '');
+		return html;
+	};
+	const cases: [screen: string, words: string, has: string, hasNot: string][] = [
+		['buy', 'potato', '#/item/potato-seeds', '#/item/kale-seeds'],
+		['fish', 'catfish', '#/item/catfish', '#/item/sunfish'],
+		['gifts', 'haley', '#/villager/haley', '#/villager/lewis'],
+		['gifts', 'pizza', '#/villager/shane', '#/villager/haley'],
+		['animals', 'cheese', '#/animal/cow', '#/animal/pig'],
+		['craft', 'hardwood', '#/building/stable', '#/building/silo'],
+		['craft', 'keg', '#/item/keg', '#/building/barn'],
+		['plan', 'kale', '#/item/kale-seeds', '#/item/potato-seeds'],
+		['wild', 'leek', '#/item/leek', '#/item/daffodil'],
+		['calendar', 'egg', 'Egg Festival', 'Flower Dance'],
+		['villagers', 'amethyst', '#/villager/abigail', '#/villager/alex'],
+		// The rows of a bundle are made when it opens in a browser, so this looks for the cards.
+		['bundles', 'parsnip', 'bundle-spring-crops-bundle', 'bundle-chefs-bundle'],
+	];
+	for (const [screen, words, has, hasNot] of cases) {
+		const html = drawWith(screen, words);
+		assert.ok(html.includes(has), `${screen}, ${words}: ${has} is missing`);
+		assert.ok(!html.includes(hasNot), `${screen}, ${words}: ${hasNot} is still there`);
+		assert.ok(html.includes('everywhere'), screen);
+		assert.ok(drawWith(screen, 'zzz').includes('Nothing on this page has'), screen);
+	}
+	assert.ok(Object.values(view.shown).every((words) => words === ''));
 });
