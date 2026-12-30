@@ -20,8 +20,10 @@ export function dayText(season: Season, day: number): string {
 
 const SHOPS: Record<SeedSale['shop'], string> = { pierre: "at Pierre's", oasis: 'at the Oasis', 'egg-festival': 'at the Egg Festival' };
 
-/** "50g at Pierre's" or "40g at Pierre's, from year 2". */
-export const saleText = ({ price, shop, fromYear }: SeedSale): string => `${goldText(price)} ${SHOPS[shop]}${fromYear ? `, from year ${fromYear}` : ''}`;
+export const shopText = ({ shop }: SeedSale): string => SHOPS[shop];
+
+/** "50g at Pierre's", "40g at Pierre's, from year 2" or "100g at Pierre's, from spring 15". */
+export const saleText = ({ price, shop, fromYear, fromSpringDay }: SeedSale): string => `${goldText(price)} ${SHOPS[shop]}${fromYear ? `, from year ${fromYear}` : fromSpringDay ? `, from spring ${fromSpringDay}` : ''}`;
 
 /** Pierre's is the shop that everybody knows, so only the others are named: "20g each, ready spring 5" or "60g each, ready spring 11, then every 3 days". */
 export function offerText({ sale, crop, days }: Offer, season: Season): string {
@@ -48,5 +50,5 @@ export function limitText({ days, lastDay }: Plant, season: Season): string {
 
 /** For a screen reader: "20 Parsnip and 5 Kale, 1,250g". */
 export function harvestDayText({ picked, gold }: HarvestDay): string {
-	return `${picked.map(({ crop, pieces }) => `${pieces} ${crop.name}`).join(' and ')}, ${goldText(Math.round(gold))}`;
+	return `${picked.map(({ crop, pieces, speedGro }) => `${pieces} ${crop.name}${speedGro ? ` with ${speedGro.name}` : ''}`).join(' and ')}, ${goldText(Math.round(gold))}`;
 }

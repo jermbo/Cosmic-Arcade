@@ -11,7 +11,7 @@ import { allTasks, bundleProgress, farmBundles, farmProgress, farmTasks, filterT
 import type { Farm } from '../src/core/farm.ts';
 import { mergeFarms, newSave, readSave, SCHEMA_VERSION } from '../src/core/save.ts';
 import { search } from '../src/core/search.ts';
-import { bestBuy, compareSpeeds } from '../src/core/speed-gro.ts';
+import { bestBuy, compareSpeeds, saleToday, speedGros } from '../src/core/speed-gro.ts';
 import { daysToGrow } from '../src/core/growth-stages.ts';
 import { SEASON_NOTES } from '../src/core/season-notes.ts';
 import { fishIn, giftsIn, isRodFish, leavingAfter, plantsIn, skyFor, specialIn, wantedIn, wildIn, yearOf } from '../src/core/seasons.ts';
@@ -21,7 +21,7 @@ import { honeyFrom, onlySourceOf, roeFrom, sourcesOf, waysToSell } from '../src/
 import { skillsFor, switchSkill } from '../src/core/skills.ts';
 import type { Skills } from '../src/core/skills.ts';
 import { readSourceParts } from '../src/core/sources.ts';
-import { mostOf, newPlan, outcomeOf, shopFor, withoutSeeds, withSeeds } from '../src/core/plan.ts';
+import { mostOf, newPlan, outcomeOf, shopFor, withoutSeeds, withSeeds, withSpeedGro } from '../src/core/plan.ts';
 import type { Plan } from '../src/core/plan.ts';
 import { link, readAddress } from '../src/state/address.ts';
 import { skillNote } from '../src/ui/item/worth-text.ts';
@@ -430,16 +430,55 @@ test('Max buys what the gold allows, and never takes seeds away', () => {
 	assert.equal(mostParsnip(withSeeds(planOf({ gold: 40 }), 'spring', 'parsnip-seeds', 5)), 5);
 });
 
+const offerOf = (plan: Plan, season: Season, id: string) => shopFor(plan, season).offers.find((offer) => offer.item.id === id);
+
+test('the plan counts the Speed-Gro of a seed: its price, its days and what it brings in', () => {
+	const plain = withSeeds(planOf({ gold: 5000 }), 'summer', 'blueberry-seeds', 10);
+	const fast = withSpeedGro(plain, 'summer', 'blueberry-seeds', 'speed-gro');
+	const { cost, harvests, speedNeeds, moreWithSpeed, end } = outcome(fast, 'summer');
+	assert.deepEqual(harvests.map(({ day }) => day), [12, 16, 20, 24, 28]);
+	assert.deepEqual([cost, moreWithSpeed, end - outcome(plain, 'summer').end], [1800, 510, 510]);
+	assert.deepEqual(speedNeeds.map(({ speedGro, count, price }) => [speedGro.id, count, price]), [['speed-gro', 10, 100]]);
+	assert.equal(harvests[0].picked[0].speedGro?.id, 'speed-gro');
+	assert.equal(mostOf(offerOf(planOf({ gold: 500, speedGros: fast.speedGros }), 'summer', 'blueberry-seeds')!, 500), 2, 'a seed and its Speed-Gro cost 180g');
+	assert.deepEqual(withSeeds(fast, 'summer', 'blueberry-seeds', 0).speedGros.summer, {});
+	assert.deepEqual(withoutSeeds(fast, 'summer').speedGros.summer, {});
+	const order = (plan: Plan) => onSale(plan, 'summer');
+	assert.deepEqual(order(fast), order(plain), 'a seed keeps its place in the list');
+	assert.deepEqual(outcome({ ...plain, skills: ['tiller', 'agriculturist'] }, 'summer').harvests.map(({ day }) => day), [12, 16, 20, 24, 28], 'Agriculturist counts too');
+	assert.equal(offerOf(withSpeedGro(plain, 'summer', 'blueberry-seeds', 'gone'), 'summer', 'blueberry-seeds')!.speed.speedGro, undefined, 'the app does not know it');
+});
+
+test('a Speed-Gro only costs gold when a shop has it that day', () => {
+	const shops = (season: Season, change: Partial<Plan>) => speedGros.map((speedGro) => saleToday(speedGro, season, planOf(change))?.price);
+	assert.deepEqual(shops('spring', { day: 14 }), [undefined, undefined, undefined], "Pierre's starts on spring 15");
+	assert.deepEqual(shops('spring', { day: 15 }), [100, undefined, undefined]);
+	assert.deepEqual(shops('spring', { day: 1, isLaterYear: true }), [100, 150, undefined]);
+	assert.deepEqual(shops('summer', { day: 4, isLaterYear: true, hasDesert: true }), [100, 80, undefined], 'the Oasis on a Thursday');
+	assert.deepEqual(shops('summer', { day: 5, isLaterYear: true, hasDesert: true }), [100, 150, undefined]);
+	const hyper = withSpeedGro(withSeeds(newPlan(), 'summer', 'blueberry-seeds', 2), 'summer', 'blueberry-seeds', 'hyper-speed-gro');
+	const { cost, speedNeeds } = outcome(hyper, 'summer');
+	assert.deepEqual([cost, speedNeeds[0].price], [160, undefined]);
+});
+
+test('Speed-Gro saves a seed that is too late without it', () => {
+	const late = planOf({ day: 17, gold: 1000 });
+	const offer = offerOf(late, 'summer', 'melon-seeds')!;
+	assert.deepEqual([offer.speed.speedGro?.id, offer.days, offer.choices[0].days], ['speed-gro', [27], []]);
+	assert.equal(outcome(withSeeds(late, 'summer', 'melon-seeds', 1), 'summer').moreWithSpeed, 70);
+	assert.equal(whyNot(planOf({ day: 25 }), 'spring', 'parsnip-seeds'), 'too-late', 'it would cost more than it earns');
+});
+
 test('a plan is saved, and a damaged part of it starts fresh', () => {
 	const plansOf = (plans: unknown) => {
 		const read = readSave(JSON.stringify({ ...newSave(), plans }));
 		return read.ok ? read.save.plans : read.problem;
 	};
-	const plan = withSeeds(planOf({ day: 9, gold: 1234, hasDesert: true }), 'fall', 'yam-seeds', 3);
-	assert.deepEqual(plansOf({ moss: plan }), { moss: { ...plan, seeds: { spring: {}, summer: {}, fall: { 'yam-seeds': 3 }, winter: {} } } });
+	const plan = withSpeedGro(withSeeds(planOf({ day: 9, gold: 1234, hasDesert: true }), 'fall', 'yam-seeds', 3), 'fall', 'yam-seeds', 'speed-gro');
+	assert.deepEqual(plansOf({ moss: plan }), { moss: { ...plan, seeds: { spring: {}, summer: {}, fall: { 'yam-seeds': 3 }, winter: {} }, speedGros: { spring: {}, summer: {}, fall: { 'yam-seeds': 'speed-gro' }, winter: {} } } });
 	assert.deepEqual(plansOf(undefined), {}, 'a save from before the plan');
-	const damaged = plansOf({ moss: { day: 40, gold: -1, seeds: { fall: { 'yam-seeds': 'many', 'beet-seeds': 0 } } }, other: 3 });
-	assert.deepEqual(damaged, { moss: { ...newPlan(), seeds: { spring: {}, summer: {}, fall: {}, winter: {} } } });
+	const damaged = plansOf({ moss: { day: 40, gold: -1, seeds: { fall: { 'yam-seeds': 'many', 'beet-seeds': 0 } }, speedGros: { fall: { 'yam-seeds': 7 } } }, other: 3 });
+	assert.deepEqual(damaged, { moss: { ...newPlan(), seeds: { spring: {}, summer: {}, fall: {}, winter: {} }, speedGros: { spring: {}, summer: {}, fall: {}, winter: {} } } });
 });
 
 const ARTISAN: Skills = ['tiller', 'artisan'];

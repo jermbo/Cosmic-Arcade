@@ -10,6 +10,7 @@
 
 	/** More pictures than this do not fit in a day. */
 	const MOST_PICTURES = 2;
+	const speedOn = ({ picked }: HarvestDay) => picked.find(({ speedGro }) => speedGro)?.speedGro;
 	const harvestOn = (day: number) => harvests.find((harvest) => harvest.day === day);
 </script>
 
@@ -19,6 +20,8 @@
 		<span class={['month__day', harvest && 'month__day--full', day === today && 'harvest--today']}>
 			<span class="month__number">{day}</span>
 			{#if harvest}
+				{const speedGro = $derived(speedOn(harvest))}
+				{#if speedGro}<span class="harvest__speed" aria-hidden="true"><ItemPicture item={speedGro} size="1rem" /></span>{/if}
 				<span class="harvest" aria-hidden="true">
 					<span class="harvest__pictures">
 						{#each harvest.picked.slice(0, MOST_PICTURES) as { crop } (crop.id)}<ItemPicture item={crop} size="1.25rem" />{/each}
@@ -36,6 +39,14 @@
 <style>
 	.harvest--today {
 		box-shadow: inset 0 0 0 var(--pixel) var(--gold);
+	}
+
+	/* Across from the number of the day. */
+	.harvest__speed {
+		position: absolute;
+		top: 0.1rem;
+		inset-inline-end: 0.15rem;
+		line-height: 0;
 	}
 
 	.harvest {

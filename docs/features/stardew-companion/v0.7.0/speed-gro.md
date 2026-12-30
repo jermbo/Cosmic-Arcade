@@ -22,7 +22,7 @@ As the player, I want to compare each Speed-Gro for one plant, so that I only bu
 4. One sentence names the best one to buy, or says that none of them pays
 5. Agriculturist counts, and the page says that it does not go with Artisan
 6. A plant that grows all year shows only the days
-7. The planting plan does not change
+7. The planting plan has [its own story](../v0.8.0/speed-gro-plan.md)
 
 ## Acceptance criteria
 

@@ -107,9 +107,10 @@ function readPlans(raw: unknown): Record<string, Plan> {
 	return Object.fromEntries(Object.entries(raw).flatMap(([farmId, plan]) => (isObject(plan) ? [[farmId, readPlan(plan)]] : [])));
 }
 
-function readPlan({ day, gold, isLaterYear, hasDesert, skills, seeds }: Json): Plan {
+function readPlan({ day, gold, isLaterYear, hasDesert, skills, seeds, speedGros }: Json): Plan {
 	const fresh = newPlan();
 	const seasons = isObject(seeds) ? seeds : {};
+	const speeds = isObject(speedGros) ? speedGros : {};
 	return {
 		day: isCount(day, DAYS_IN_SEASON) && day > 0 ? day : fresh.day,
 		gold: isCount(gold, MAX_GOLD) ? gold : fresh.gold,
@@ -117,7 +118,13 @@ function readPlan({ day, gold, isLaterYear, hasDesert, skills, seeds }: Json): P
 		hasDesert: hasDesert === true,
 		skills: Array.isArray(skills) ? inOrder(skills) : [],
 		seeds: Object.fromEntries(SEASONS.map((season) => [season, readCounts(seasons[season])])),
+		speedGros: Object.fromEntries(SEASONS.map((season) => [season, readChoices(speeds[season])])),
 	};
+}
+
+function readChoices(raw: unknown): Record<string, string> {
+	if (!isObject(raw)) return {};
+	return Object.fromEntries(Object.entries(raw).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
 }
 
 function readCounts(raw: unknown): Record<string, number> {

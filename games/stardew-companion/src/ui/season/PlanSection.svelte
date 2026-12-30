@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { outcomeOf, shopFor, withoutSeeds, withSeeds } from '../../core/plan.ts';
+	import { outcomeOf, shopFor, withoutSeeds, withSeeds, withSpeedGro } from '../../core/plan.ts';
 	import type { NotToday, Offer } from '../../core/plan.ts';
 	import type { Item } from '../../core/types.ts';
 	import { store } from '../../state/save.svelte.ts';
 	import { growthText } from '../growth-text.ts';
 	import Fold from '../parts/Fold.svelte';
+	import ItemPicture from '../parts/ItemPicture.svelte';
 	import ItemRow from '../parts/ItemRow.svelte';
 	import PixelIcon from '../parts/PixelIcon.svelte';
 	import RowList from '../parts/RowList.svelte';
@@ -12,12 +13,15 @@
 	import { goldText, limitText, whyNotText } from './plan-text.ts';
 	import PlanSetup from './PlanSetup.svelte';
 	import SeedRow from './SeedRow.svelte';
+	import { needsText, resultText } from './speed-text.ts';
 	import WildFood from './WildFood.svelte';
 
 	const season = $derived(store.season);
 	const plan = $derived(store.plan);
 	const { offers, notToday, trees } = $derived(shopFor(plan, season));
-	const { cost, left, sales, end, later, harvests } = $derived(outcomeOf(offers, plan));
+	const outcome = $derived(outcomeOf(offers, plan));
+	const { cost, left, sales, end, later, harvests, speedNeeds } = $derived(outcome);
+	const hasSpeed = $derived(speedNeeds.length > 0);
 
 	let days = $state<HTMLElement | null>(null);
 
@@ -32,7 +36,7 @@
 			<Fold id="plan-seeds" title="Pick your seeds" count={offers.length}>
 				<p class="fold__note soft">What you can buy today. The best earner per day is at the top.</p>
 				<RowList entries={offers} key={(offer) => offer.item.id}>
-					{#snippet row(offer)}<SeedRow {offer} {season} {left} oncount={(count) => setCount(offer, count)} />{/snippet}
+					{#snippet row(offer)}<SeedRow {offer} {season} {left} oncount={(count) => setCount(offer, count)} onspeed={(speedGro) => store.setPlan(withSpeedGro(plan, season, offer.item.id, speedGro))} />{/snippet}
 				</RowList>
 			</Fold>
 		{:else}
@@ -49,7 +53,7 @@
 						<p class="plan__end">Add seeds to see what you earn</p>
 					{:else if left < 0}
 						<p class="plan__end plan__end--short">You need {goldText(-left)} more</p>
-						<p class="soft small">These seeds cost {goldText(cost)}.</p>
+						<p class="soft small">{hasSpeed ? 'These seeds and their Speed-Gro' : 'These seeds'} cost {goldText(cost)}.</p>
 					{:else}
 						<p class="plan__end">You end {season} with about {goldText(end)}</p>
 						<p class="soft small">{goldText(left)} left to spend today</p>
@@ -61,8 +65,9 @@
 				<div class="stack" bind:this={days}>
 					<HarvestMonth {season} today={plan.day} {harvests} />
 					<div class="plan__sum">
-						<p>Seeds cost {goldText(cost)}. {harvests.length > 0 ? `Harvests in ${season} sell for about ${goldText(sales)}.` : `Nothing is ready in ${season}.`}{#if later > 0}{' '}After {season}, they earn about {goldText(later)} more.{/if}</p>
-						<p class="soft small">For crops of normal quality{plan.skills.includes('tiller') ? ', with 10% more from Tiller' : ''}. Fertilizer is not counted.</p>
+						{#if hasSpeed}<p class="plan__speed"><ItemPicture item={speedNeeds[0].speedGro} size="1.25rem" /><span>{needsText(speedNeeds)} <strong>{resultText(outcome)}</strong></span></p>{/if}
+						<p>{hasSpeed ? 'Seeds and Speed-Gro' : 'Seeds'} cost {goldText(cost)}. {harvests.length > 0 ? `Harvests in ${season} sell for about ${goldText(sales)}.` : `Nothing is ready in ${season}.`}{#if later > 0}{' '}After {season}, they earn about {goldText(later)} more.{/if}</p>
+						<p class="soft small">For crops of normal quality{plan.skills.includes('tiller') ? ', with 10% more from Tiller' : ''}. Fertilizer for better quality is not counted.</p>
 						<button class="button button--plain" type="button" onclick={() => store.setPlan(withoutSeeds(plan, season))}>Clear my seeds</button>
 					</div>
 				</div>
@@ -141,6 +146,13 @@
 	.plan__sum {
 		display: grid;
 		justify-items: start;
+		gap: 0.5rem;
+	}
+
+	/* The same picture marks the days in the calendar. */
+	.plan__speed {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
 		gap: 0.5rem;
 	}
 

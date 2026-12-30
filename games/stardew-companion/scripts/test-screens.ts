@@ -74,7 +74,7 @@ test('every tab of the tab bar has a screen of its own', () => {
 test('the Plan tab shows the seeds, the gold and the harvest days', async () => {
 	const { default: PlanSection } = await vite.ssrLoadModule('/src/ui/season/PlanSection.svelte');
 	const { store } = await vite.ssrLoadModule('/src/state/save.svelte.ts');
-	const { newPlan, withSeeds } = await vite.ssrLoadModule('/src/core/plan.ts');
+	const { newPlan, withSeeds, withSpeedGro } = await vite.ssrLoadModule('/src/core/plan.ts');
 	const drawWith = (season: string, plan: object): string => {
 		store.setSeason(season);
 		store.setPlan({ ...newPlan(), ...plan });
@@ -87,6 +87,10 @@ test('the Plan tab shows the seeds, the gold and the harvest days', async () => 
 	has(drawWith('spring', picked), 'You end spring with about 950g', '0g left to spend today', '10 Parsnip, 350g', 'Seeds cost 500g');
 	has(drawWith('spring', { ...picked, gold: 400 }), 'You need 100g more');
 	has(drawWith('summer', withSeeds(newPlan(), 'summer', 'corn-seeds', 1)), 'After summer, they earn about 350g more');
+	const fast = withSpeedGro(withSeeds({ ...newPlan(), gold: 5000 }, 'summer', 'blueberry-seeds', 10), 'summer', 'blueberry-seeds', 'speed-gro');
+	has(drawWith('summer', fast), '80g each, ready summer 12', 'Ready 2 days sooner, 1 harvest more. 100g at Pierre', '+51g', 'You need 10 Speed-Gro (100g each)', 'It brings in 510g more than it costs', '30 Blueberry with Speed-Gro', 'Seeds and Speed-Gro cost 1,800g');
+	has(drawWith('summer', withSpeedGro(fast, 'summer', 'blueberry-seeds', 'hyper-speed-gro')), 'Not sold', 'No shop has it today. One plant earns 151g more with it, before its cost', 'No shop has Hyper Speed-Gro today');
+	has(drawWith('summer', { day: 17 }), 'Only in time with Speed-Gro');
 	has(drawWith('winter', {}), 'No seed that you can buy on winter 1 has time to grow');
 	for (const season of ['spring', 'summer', 'fall', 'winter']) for (let day = 1; day <= 28; day++) assert.ok(!/NaN|undefined|Infinity/.test(drawWith(season, { day, isLaterYear: true, hasDesert: true })), `${season} ${day}`);
 	drawWith('spring', {});

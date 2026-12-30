@@ -47,7 +47,7 @@ The page of a good with more choices lists what it can be made from. The best on
 
 ## Speed-Gro
 
-The [story](v0.7.0/speed-gro.md) is part of version 0.7.0. Every crop page compares four ways to grow one plant: no Speed-Gro, Speed-Gro, Deluxe Speed-Gro and Hyper Speed-Gro. The player sets the day of planting. Each line shows the days to grow, the number of harvests, a small calendar line and the gold more or less than with no Speed-Gro.
+The stories are [the crop page](v0.7.0/speed-gro.md) and [the planting plan](v0.8.0/speed-gro-plan.md). Every crop page compares four ways to grow one plant: no Speed-Gro, Speed-Gro, Deluxe Speed-Gro and Hyper Speed-Gro. The player sets the day of planting. Each line shows the days to grow, the number of harvests, a small calendar line and the gold more or less than with no Speed-Gro.
 
 Speed-Gro only pays when it fits in one more harvest before the plant dies. For one plant on day 1:
 
@@ -66,7 +66,13 @@ How the app counts:
 - The crop is sold as it is, with Tiller when the player has it.
 - A plant that grows all year, such as Cactus Fruit, shows only the days.
 
-The day is the same as in the planting plan. The plan itself does not count Speed-Gro.
+The day is the same as in the planting plan.
+
+In the planting plan, each seed that the player takes has the same four choices. The harvest days move on the calendar, and a small picture of the Speed-Gro marks them. The plan differs from the crop page in three ways:
+
+- The plan has one planting. A plant that gives one harvest is not planted again, so the button shows only a cost.
+- A Speed-Gro has a price only when a shop has it on the day of the plan: Speed-Gro at Pierre's from spring 15 in year 1, Deluxe at Pierre's from year 2, and Deluxe at the Oasis on Thursdays. Otherwise the button says "Not sold". The player can still pick it, and then its cost is not counted.
+- A seed that is too late by itself stays in the list, when a Speed-Gro from a shop still makes it pay.
 
 The app takes off the days in the same way as the game, also its rounding. For example, a Yam with 10% needs 8 days and not 9. The growth calendars of the wiki agree, but for four numbers of Yam and Taro Root. `DATA_GAPS.md` lists them.
 
@@ -135,7 +141,7 @@ The list has only the seeds that the player can buy that day and that still have
 
 A crop that lives into the next season, such as corn, shows what it earns later in its own sentence.
 
-The plan counts Tiller. It does not count crop quality, fertilizer, other skills, rice next to water, or new seeds that you buy with the harvest gold. Seeds that grow in all seasons, the greenhouse and Ginger Island are not in it.
+The plan counts Tiller, Agriculturist and [Speed-Gro](#speed-gro). It does not count crop quality, fertilizer for better quality, other skills, rice next to water, or new seeds that you buy with the harvest gold. Seeds that grow in all seasons, the greenhouse and Ginger Island are not in it.
 
 The rules are in `src/core/crops.ts` and `src/core/plan.ts`. The gold per day agrees with the wiki page "Crops". The wiki leaves out small chances of an extra crop, and the app counts them.
 

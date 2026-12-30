@@ -26,7 +26,8 @@ export function readSpeedGro(name: string, pages: Pages): SpeedGro | undefined {
 function readShop(shop: SeedSale['shop'], text = ''): SeedSale | undefined {
 	const price = /\{\{Price\|(\d+)\}\}/.exec(text)?.[1];
 	const year = Number(/Year (\d)\+/.exec(text)?.[1] ?? 1);
-	return price ? { shop, price: Number(price), ...(year > 1 ? { fromYear: year } : {}) } : undefined;
+	const springDay = /Spring (\d+)/.exec(text)?.[1];
+	return price ? { shop, price: Number(price), ...(year > 1 ? { fromYear: year } : {}), ...(springDay ? { fromSpringDay: Number(springDay) } : {}) } : undefined;
 }
 
 /** With 10%, 20%, 25%, 33%, 35% and 43%, the first harvest must be on the same day as in the calendars of the wiki. */

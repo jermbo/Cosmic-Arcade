@@ -13,7 +13,8 @@ export type Quality = 'silver' | 'gold' | 'iridium';
 export type ItemCount = { item: ItemId; count: number };
 
 export type SeedShop = 'pierre' | 'oasis' | 'egg-festival';
-export type SeedSale = { shop: SeedShop; price: number; fromYear?: number };
+/** With `fromSpringDay`, the shop starts to sell it on that day of spring in year 1. */
+export type SeedSale = { shop: SeedShop; price: number; fromYear?: number; fromSpringDay?: number };
 
 /** How long a plant grows. `days` is null when it varies. `stages` has the days of each stage, for a crop that Speed-Gro works on. */
 export type Growth = { days: number | null; irrigatedDays?: number; stages?: number[] };

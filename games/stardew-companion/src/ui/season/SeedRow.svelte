@@ -1,15 +1,18 @@
 <script lang="ts">
 	import { MAX_SEEDS, mostOf } from '../../core/plan.ts';
 	import type { Offer } from '../../core/plan.ts';
-	import type { Season } from '../../core/types.ts';
+	import type { ItemId, Season } from '../../core/types.ts';
 	import { link } from '../../state/route.svelte.ts';
 	import ItemPicture from '../parts/ItemPicture.svelte';
 	import NumberField from '../parts/NumberField.svelte';
 	import { offerText } from './plan-text.ts';
+	import SpeedPicker from './SpeedPicker.svelte';
 
 	/** A seed on sale, and how many you take. The + stays in one place, so you can tap it again and again. */
-	let { offer, season, left, oncount }: { offer: Offer; season: Season; left: number; oncount: (count: number) => void } = $props();
+	type Props = { offer: Offer; season: Season; left: number; oncount: (count: number) => void; onspeed: (speedGro: ItemId | null) => void };
+	let { offer, season, left, oncount, onspeed }: Props = $props();
 	const { crop, count } = $derived(offer);
+	const isTooLateWithout = $derived(offer.choices[0].days.length === 0);
 	const most = $derived(mostOf(offer, left));
 </script>
 
@@ -19,6 +22,7 @@
 		<span class="seed__text">
 			<span class="seed__name" data-part="name">{crop.name}</span>
 			<span class="soft small">{offerText(offer, season)}</span>
+			{#if isTooLateWithout}<span class="tag tag--special seed__loss">Only in time with {offer.speed.speedGro?.name}</span>{/if}
 			{#if offer.profit < 0}<span class="tag tag--special seed__loss">Costs more than it earns</span>{/if}
 		</span>
 	</a>
@@ -30,6 +34,7 @@
 		{/if}
 		<button class="button button--plain seed__step" type="button" aria-label="One {crop.name} more" disabled={count >= most} onclick={() => oncount(count + 1)}>+</button>
 	</div>
+	{#if count > 0 && offer.choices.length > 1}<SpeedPicker {offer} onpick={onspeed} />{/if}
 </div>
 
 <style>

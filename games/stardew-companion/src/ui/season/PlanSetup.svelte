@@ -6,7 +6,7 @@
 	import NumberField from '../parts/NumberField.svelte';
 	import DayPicker from './DayPicker.svelte';
 
-	/** Where you are in the game: the day, your gold, the shops that are open to you and your skill. */
+	/** Where you are in the game: the day, your gold, the shops that are open to you and your skills. */
 	const id = $props.id();
 	const plan = $derived(store.plan);
 	const set = (change: Partial<Plan>) => store.setPlan({ ...plan, ...change });
@@ -26,6 +26,7 @@
 		<button class="chip" type="button" aria-pressed={plan.isLaterYear} onclick={() => set({ isLaterYear: !plan.isLaterYear })}>Year 2+</button>
 		<button class="chip" type="button" aria-label="Desert unlocked" aria-pressed={plan.hasDesert} onclick={() => set({ hasDesert: !plan.hasDesert })}>Desert</button>
 		<button class="chip" type="button" aria-pressed={plan.skills.includes('tiller')} onclick={() => set({ skills: switchSkill(plan.skills, 'tiller') })}>Tiller</button>
+		<button class="chip" type="button" aria-pressed={plan.skills.includes('agriculturist')} onclick={() => set({ skills: switchSkill(plan.skills, 'agriculturist') })}>Agriculturist</button>
 	</div>
 </section>
 
@@ -35,7 +36,7 @@
 		gap: 0.75rem;
 	}
 
-	/* All three fit on one line of a 360px phone, also when they are on. */
+	/* The first three fit on one line of a 360px phone, also when they are on. */
 	.setup__facts {
 		display: flex;
 		flex-wrap: wrap;
