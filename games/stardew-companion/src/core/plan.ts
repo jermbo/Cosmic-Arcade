@@ -4,12 +4,12 @@ import type { Growing } from './crops.ts';
 import { festivals } from './data.ts';
 import { DAYS_IN_SEASON, plantsIn } from './seasons.ts';
 import type { Plant } from './seasons.ts';
-import { NO_SKILLS } from './skills.ts';
-import type { Skills } from './skills.ts';
-import type { Item, ItemId, SeedSale, Season } from './types.ts';
+import type { Item, ItemId, SeedSale, Season, Skill } from './types.ts';
 
 /** Where you are in the game, and what you want to plant. */
-export type Plan = Skills & {
+export type Plan = {
+	/** The skills of the player. Each price in the app uses them. */
+	skills: Skill[];
 	day: number;
 	gold: number;
 	isLaterYear: boolean;
@@ -19,7 +19,7 @@ export type Plan = Skills & {
 };
 
 /** What a new farm in the game starts with. */
-export const newPlan = (): Plan => ({ day: 1, gold: 500, isLaterYear: false, hasDesert: false, ...NO_SKILLS, seeds: {} });
+export const newPlan = (): Plan => ({ day: 1, gold: 500, isLaterYear: false, hasDesert: false, skills: [], seeds: {} });
 
 export const MAX_GOLD = 99_999_999;
 export const MAX_SEEDS = 9_999;
@@ -38,7 +38,7 @@ export function shopFor(plan: Plan, season: Season): Shop {
 	const shop: Shop = { offers: [], notToday: [], trees };
 	for (const plant of crops) {
 		const { item } = plant;
-		const growing = growingOf(item, season, plan.day, plan);
+		const growing = growingOf(item, season, plan.day, plan.skills);
 		const why = whyNot(item, growing, plan);
 		if (why || !growing || !item.sale) shop.notToday.push({ plant, why: why ?? 'no-crop' });
 		else shop.offers.push({ ...growing, item, sale: item.sale, count: plan.seeds[season]?.[item.id] ?? 0, profit: growing.days.length * growing.gold - item.sale.price });

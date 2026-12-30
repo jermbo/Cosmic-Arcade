@@ -43,7 +43,7 @@ The data comes from the [Stardew Valley Wiki](https://stardewvalleywiki.com). Th
 4. Read `DATA_GAPS.md`. It lists what the wiki does not say. Those values are `null`; nothing is guessed.
 5. Look at the changes with `git diff` before you commit.
 
-The numbers of a crop (growing time, harvest, seed price) are read in `scripts/wiki/crops.ts`. What a machine makes from it, and at what price, is read in `scripts/wiki/goods.ts`.
+The numbers of a crop (growing time, harvest, seed price) are read in `scripts/wiki/crops.ts`. What a machine makes from an item, and at what price, is read in `scripts/wiki/goods.ts`. The farm animals are in `scripts/wiki/animals.ts`, and the skills that raise a price in `scripts/wiki/bonuses.ts`.
 
 ## The save
 
@@ -69,11 +69,13 @@ Everything is a real thing, and you hear what you see.
 
 Every link and button gets a tap sound by itself. Put `data-sound="none"` on a part that plays its own cue.
 
-## The page of a crop
+## The page of an item
 
 `src/ui/screens/ItemScreen.svelte` puts the page of an item together from the sections in `src/ui/item/`. A seed opens the page of its crop: `pageItemOf` in `src/core/crops.ts` decides that, and the search uses it too.
 
-`src/core/goods.ts` lists each way to sell a plant. A good is linked in the data and never by hand: `madeFromAny` takes any plant of a group, such as Pickles from any vegetable, and `ingredients` or `oneOf` names the items. `src/core/skills.ts` has the bonus of Tiller and Artisan. Show a price through `priceWith`, so that the skills count everywhere.
+A page starts with three steps when it knows them: `CropPath` (seed to harvest), `AnimalPath` (animal to product) or `MadePath` (ore to bar). All three use `PathPanel`. An animal has a page of its own, `AnimalScreen.svelte`, with its rules in `src/core/animals.ts` and its pictures in `src/art/animals.ts`.
+
+`src/core/goods.ts` lists each way to sell a thing. A good is linked in the data and never by hand: `madeFromAny` takes anything of a group, such as Pickles from any vegetable, and `ingredients` or `oneOf` names the items. `src/core/skills.ts` has the eight skills, what each one raises and which ones do not go together. `src/core/sources.ts` finds the names in "Where to get it" that have a page. Show a price through `priceWith`, so that the skills count everywhere.
 
 ## The season guide
 

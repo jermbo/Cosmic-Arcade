@@ -1,34 +1,36 @@
 <script lang="ts">
 	import { fansOf, itemById, recipesUsing } from '../../core/data.ts';
-	import { plantsFor } from '../../core/goods.ts';
-	import type { Item, ItemCount } from '../../core/types.ts';
+	import { onlySourceOf, sourcesOf } from '../../core/goods.ts';
+	import type { Item } from '../../core/types.ts';
 	import { store } from '../../state/save.svelte.ts';
 	import Fold from '../parts/Fold.svelte';
 	import ItemRow from '../parts/ItemRow.svelte';
 	import RowList from '../parts/RowList.svelte';
 	import { goldText } from '../season/plan-text.ts';
 	import SkillChips from './SkillChips.svelte';
+	import { sourceText } from './worth-text.ts';
 
 	/** What this item is made from, and what it makes. `seed` is the seed of a crop: its recipes count too. `known` are goods that the page already shows. */
 	let { item, seed, known }: { item: Item; seed?: Item; known: Item[] } = $props();
 
-	const plants = $derived(plantsFor(item, store.plan));
-	const parts = $derived((item.ingredients ?? item.oneOf ?? []).flatMap((part: ItemCount) => ({ part, made: itemById.get(part.item)! })));
+	const sources = $derived(sourcesOf(item, store.plan.skills));
+	/** The page shows a good from one thing as a way in three steps. */
+	const parts = $derived(onlySourceOf(item) ? [] : (item.ingredients ?? []).map((part) => ({ part, made: itemById.get(part.item)! })));
 	const uses = $derived([...new Set([...recipesUsing(item.id), ...(seed ? recipesUsing(seed.id) : [])])].filter((made) => !known.includes(made)));
 	const loversOf = (made: Item) => fansOf(made.id).loves.map((villager) => villager.name).join(', ');
 </script>
 
-{#if plants.length > 0}
-	<Fold id="make-it-from" title="Make it from" count={plants.length}>
-		<div class="fold__note"><SkillChips /></div>
-		<RowList entries={plants} key={({ plant }) => plant.id}>
-			{#snippet row({ plant, way })}
-				<ItemRow item={plant}><span class="soft">{way.needs > 1 ? `${way.needs} make one for ` : 'Sells for '}{goldText(way.gold)}</span></ItemRow>
+{#if sources.length > 0}
+	<Fold id="make-it-from" title={item.machine ? 'Make it from' : 'Comes from'} count={sources.length}>
+		{#if item.sellPrice === null && item.bonuses}<div class="fold__note"><SkillChips skills={item.bonuses} /></div>{/if}
+		<RowList entries={sources} key={({ from }) => from.id}>
+			{#snippet row({ from, way })}
+				<ItemRow item={from}><span class="soft">{sourceText(way)}</span></ItemRow>
 			{/snippet}
 		</RowList>
 	</Fold>
 {:else if parts.length > 0}
-	<Fold id="made-from" title={item.oneOf ? 'Made from one of' : 'Made from'} count={parts.length}>
+	<Fold id="made-from" title="Made from" count={parts.length}>
 		<RowList entries={parts} key={({ part }) => part.item}>
 			{#snippet row({ part, made })}
 				<ItemRow item={made}><span class="soft">{part.count} needed</span></ItemRow>

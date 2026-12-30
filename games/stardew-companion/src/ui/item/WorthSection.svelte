@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { honeyFrom } from '../../core/goods.ts';
-	import type { Way } from '../../core/goods.ts';
 	import { itemById } from '../../core/data.ts';
+	import { honeyFrom, roeFrom } from '../../core/goods.ts';
+	import type { Way } from '../../core/goods.ts';
+	import { skillsFor } from '../../core/skills.ts';
 	import type { Item } from '../../core/types.ts';
 	import { link } from '../../state/route.svelte.ts';
 	import { store } from '../../state/save.svelte.ts';
@@ -9,41 +10,50 @@
 	import RowList from '../parts/RowList.svelte';
 	import { goldText } from '../season/plan-text.ts';
 	import SkillChips from './SkillChips.svelte';
+	import { amountText, skillNote } from './worth-text.ts';
 
-	/** Each way to sell a plant, the most gold first. */
-	let { plant, ways }: { plant: Item; ways: Way[] } = $props();
+	/** Each way to sell a thing, the most gold first. */
+	let { thing, ways }: { thing: Item; ways: Way[] } = $props();
 
 	const most = $derived(ways[0].each);
-	const honey = $derived(honeyFrom(plant, store.plan));
+	const hasChoice = $derived(ways.length > 1);
+	/** The player keeps the flower and the fish, so these are not in the list. */
+	const honey = $derived(honeyFrom(thing, store.plan.skills));
+	const pond = $derived(roeFrom(thing, store.plan.skills));
+	const skills = $derived(skillsFor([...ways, ...(honey ? [honey] : []), ...(pond ? [pond.aged] : [])].map((way) => way.item)));
 	const machineOf = ({ machine, machineTime }: Item) => [machine && itemById.get(machine)?.name, machineTime].filter(Boolean).join(', ');
 </script>
+
+{#snippet price(way: Way)}<a href={link('item', way.item.id)}>{way.item.name}</a>{/snippet}
 
 <section class="panel worth">
 	<div class="worth__head">
 		<h2>What one is worth</h2>
-		<SkillChips />
+		<SkillChips {skills} />
 	</div>
 	<RowList entries={ways} key={(way) => way.item.id}>
 		{#snippet row(way)}
-			{const isPlant = $derived(way.item === plant)}
-			<svelte:element this={isPlant ? 'div' : 'a'} class="way" href={isPlant ? undefined : link('item', way.item.id)}>
-				<span data-part="picture"><ItemPicture item={way.item} /></span>
+			{const isItself = $derived(way.item === thing)}
+			{const amount = $derived(amountText(way))}
+			<svelte:element this={isItself ? 'div' : 'a'} class="way" href={isItself ? undefined : link('item', way.item.id)}>
+				<span data-part={isItself ? undefined : 'picture'}><ItemPicture item={way.item} /></span>
 				<span class="way__text">
-					<span class="way__name" data-part="name">{isPlant ? 'Sell it as it is' : way.item.name}</span>
-					{#if !isPlant}<span class="soft small">{machineOf(way.item)}</span>{/if}
-					{#if way.needs > 1}<span class="soft small">{way.needs} make one for {goldText(way.gold)}</span>{/if}
+					<span class="way__name" data-part={isItself ? undefined : 'name'}>{isItself ? 'Sell it as it is' : way.item.name}</span>
+					{#if !isItself}<span class="soft small">{machineOf(way.item)}</span>{/if}
+					{#if amount}<span class="soft small">{amount}</span>{/if}
 				</span>
 				<span class="way__gold">
 					<strong>{goldText(Math.floor(way.each))}</strong>
-					{#if way.each === most && ways.length > 1}<span class="tag tag--done">Most gold</span>{/if}
+					{#if way.each === most && hasChoice}<span class="tag tag--done">Most gold</span>{/if}
 				</span>
-				<span class="way__bar" style:--part={way.each / most}></span>
+				{#if hasChoice}<span class="way__bar" style:--part={way.each / most}></span>{/if}
 			</svelte:element>
 		{/snippet}
 	</RowList>
 	<div class="worth__foot small">
-		{#if honey}<p><strong>Next to a Bee House:</strong> <a href={link('item', honey.item.id)}>{honey.item.name}</a> sells for {goldText(honey.gold)}. You keep the flower.</p>{/if}
-		<p class="soft">For normal quality. {plant.bonus === 'tiller' ? 'Tiller: 10% more for crops. ' : ''}Artisan: 40% more for artisan goods.</p>
+		{#if honey}<p><strong>Next to a Bee House:</strong> {@render price(honey)} sells for {goldText(honey.gold)}. You keep the flower.</p>{/if}
+		{#if pond}<p><strong>In a Fish Pond:</strong> {@render price(pond.roe)} sells for {goldText(pond.roe.gold)}, and {@render price(pond.aged)} from it for {goldText(pond.aged.gold)}. You keep the fish.</p>{/if}
+		<p class="soft">For normal quality. {skillNote(skills)}</p>
 	</div>
 </section>
 

@@ -24,7 +24,7 @@ export function growingOf(seed: Item, season: Season, day: number, skills: Skill
 	const lastDay = seasonsLeft(seed, season) * DAYS_IN_SEASON;
 	const days: number[] = [];
 	for (let harvest = day + growsFor; harvest <= lastDay; harvest += crop.harvest.regrowDays ?? Infinity) days.push(harvest);
-	return { crop, days, gold: averageHarvest(crop.harvest) * priceWith(crop.sellPrice, crop.bonus, skills) };
+	return { crop, days, gold: averageHarvest(crop.harvest) * priceWith(crop.sellPrice, crop.bonuses, skills) };
 }
 
 /** The chance of one more counts again for each one, so 20% gives 0.25 more on average. */

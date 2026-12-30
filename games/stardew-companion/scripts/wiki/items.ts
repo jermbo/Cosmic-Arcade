@@ -1,9 +1,10 @@
 // Turns each item page of the wiki into an Item.
-import type { Item, ItemCount, Season } from '../../src/core/types.ts';
+import type { Animal, Item, ItemCount, Season } from '../../src/core/types.ts';
 import { SEASONS } from '../../src/core/types.ts';
+import { joinBonuses } from './bonuses.ts';
 import { cropNotes, readGrowth, readHarvest, readSale, seedOf } from './crops.ts';
 import type { Gaps } from './gaps.ts';
-import { joinGoods, readTime, readYield } from './goods.ts';
+import { joinGoods, readOutputs, readTime, readYield } from './goods.ts';
 import { addCommas, balanced, capital, findTables, findTemplates, plain, readInfobox, readTable, slug, toNumber } from './wikitext.ts';
 import type { Fields } from './wikitext.ts';
 
@@ -64,7 +65,7 @@ const KIND_BY_CATEGORY: [string, string][] = [
 
 const FORAGE = /\[\[Category:(Spring|Summer|Fall|Winter|Mines|Desert|Beach) Forage/;
 
-export function readItems(pages: Pages, gaps: Gaps): Item[] {
+export function readItems(pages: Pages, animals: Animal[], gaps: Gaps): Item[] {
 	const items = new Map<string, Item>();
 	const add = (item: Item) => {
 		if (!items.has(item.id)) items.set(item.id, item);
@@ -94,7 +95,9 @@ export function readItems(pages: Pages, gaps: Gaps): Item[] {
 		}
 		if (!item.source) gaps.add('Items with no source', item.name);
 	}
-	joinGoods(all, pages);
+	const outputs = readOutputs(pages);
+	joinGoods(all, pages, outputs);
+	joinBonuses(all, pages, animals, outputs);
 	return all;
 }
 

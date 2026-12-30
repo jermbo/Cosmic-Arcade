@@ -3,6 +3,7 @@ import type { BundleSet, Farm, Route } from './farm.ts';
 import { MAX_GOLD, MAX_SEEDS, newPlan } from './plan.ts';
 import type { Plan } from './plan.ts';
 import { DAYS_IN_SEASON } from './seasons.ts';
+import { inOrder } from './skills.ts';
 import { SEASONS } from './types.ts';
 import type { Season } from './types.ts';
 
@@ -106,7 +107,7 @@ function readPlans(raw: unknown): Record<string, Plan> {
 	return Object.fromEntries(Object.entries(raw).flatMap(([farmId, plan]) => (isObject(plan) ? [[farmId, readPlan(plan)]] : [])));
 }
 
-function readPlan({ day, gold, isLaterYear, hasDesert, hasTiller, hasArtisan, seeds }: Json): Plan {
+function readPlan({ day, gold, isLaterYear, hasDesert, skills, seeds }: Json): Plan {
 	const fresh = newPlan();
 	const seasons = isObject(seeds) ? seeds : {};
 	return {
@@ -114,8 +115,7 @@ function readPlan({ day, gold, isLaterYear, hasDesert, hasTiller, hasArtisan, se
 		gold: isCount(gold, MAX_GOLD) ? gold : fresh.gold,
 		isLaterYear: isLaterYear === true,
 		hasDesert: hasDesert === true,
-		hasTiller: hasTiller === true || hasArtisan === true,
-		hasArtisan: hasArtisan === true,
+		skills: Array.isArray(skills) ? inOrder(skills) : [],
 		seeds: Object.fromEntries(SEASONS.map((season) => [season, readCounts(seasons[season])])),
 	};
 }

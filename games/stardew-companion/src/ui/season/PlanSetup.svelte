@@ -25,7 +25,7 @@
 	<div class="setup__facts" role="group" aria-label="What is true for you">
 		<button class="chip" type="button" aria-pressed={plan.isLaterYear} onclick={() => set({ isLaterYear: !plan.isLaterYear })}>Year 2+</button>
 		<button class="chip" type="button" aria-label="Desert unlocked" aria-pressed={plan.hasDesert} onclick={() => set({ hasDesert: !plan.hasDesert })}>Desert</button>
-		<button class="chip" type="button" aria-pressed={plan.hasTiller} onclick={() => set(switchSkill(plan, 'tiller'))}>Tiller</button>
+		<button class="chip" type="button" aria-pressed={plan.skills.includes('tiller')} onclick={() => set({ skills: switchSkill(plan.skills, 'tiller') })}>Tiller</button>
 	</div>
 </section>
 

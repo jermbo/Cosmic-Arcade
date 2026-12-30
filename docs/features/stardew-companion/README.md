@@ -17,8 +17,9 @@ Stardew Companion is a phone app to use next to Stardew Valley 1.6. The player t
 
 | Part | What the player can do |
 | ---- | ---------------------- |
-| Search | Find an item, a villager or a bundle. Small typing mistakes are fine |
-| Item | See where to get it, its seasons, who loves it, which bundles need it and what it makes. A crop has [more](#the-page-of-a-crop) |
+| Search | Find an item, an animal, a villager or a bundle. Small typing mistakes are fine |
+| Item | See where to get it, its seasons, what it is worth, who loves it, which bundles need it and what it makes. A [crop](#the-page-of-a-crop) and [other goods](#the-other-goods) start with where they come from |
+| Animal | See what a [farm animal](#the-page-of-an-animal) costs, what it gives and what that becomes |
 | Calendar | Pick a season, then see its fish, birthdays, festivals, open bundles and a planting plan |
 | Villagers | See the birthday, the home and the gifts of each villager |
 | Bundles | Check off items, and filter by season or by what is still needed |
@@ -41,13 +42,46 @@ A seed and its crop share one page, because the player thinks of one plant. For 
 
 A potato sells for 80g as it is, for 180g as Juice and for 210g as Pickles, and Harvey loves Pickles. A good that needs 5 fruits shows the gold for one. A flower shows the honey of a Bee House near it, because the player keeps the flower.
 
-The page of a good that takes any fruit, vegetable or flower lists the plants that it can be made from. The best one for Pickles is Pumpkin, at 690g.
+The page of a good with more choices lists what it can be made from. The best one for Pickles is Magma Cap at 850g, and the best plant is Pumpkin at 690g.
+
+## The page of an animal
+
+Each of the 11 farm animals has a page. It shows the price at Marnie's or the egg that it hatches from, the building, when it is grown up and how often it gives something. Then it lists each thing that the animal gives, with its price, the best thing to make from it and who loves it. Some things only come from an animal that likes the player, and the page says so.
+
+## The other goods
+
+Animal products, ore, bars, gems, fish, mushrooms and wild food have the same links as a crop. Each page lists the ways to sell the good, the most gold first.
+
+| Good | What its page adds |
+| ---- | ------------------ |
+| Animal product | It starts with the animal, and a tap opens it. Wool shows both the Rabbit and the Sheep |
+| Good from one thing | The way to make it. For example: 5 Copper Ore and 1 Coal, then 30 minutes in the Furnace, then a Copper Bar |
+| Ore | What one is worth as a bar. Copper Ore is worth 12g each, because five make a bar of 60g |
+| Fish | Smoked Fish in the list. Under it, the Roe from a Fish Pond and the Aged Roe or Caviar from that |
+| Geode | What can be inside, the most gold first. There are no chances |
+
+The gold counts what the machine really gives. Large Milk makes Cheese of gold quality, so it shows 345g and not 230g. A Golden Egg makes 3 jars of Mayonnaise, which sell for 855g together. A line that needs Coal says so, but the price of the Coal is not taken off.
+
+In "Where to get it", a name is a link when the app has a page for it. So a mineral leads to its geode.
 
 ## The skills
 
-The player sets Tiller and Artisan for each farm. Tiller raises the price of a crop by 10%, and Artisan raises an artisan good by 40%. With both, Pickles from a potato sell for 294g. Some things get no bonus, as in the game: Coffee, Oil, Sweet Gem Berry and wild fruit.
+The player sets the skills for each farm. A page shows only the skills that change a price on it.
 
-Artisan turns Tiller on, because only a Tiller can become an Artisan. The app cuts off a part of 1g, as the game does. All prices are for normal quality.
+| Skill | What it raises | How much | In the game |
+| ----- | -------------- | -------- | ----------- |
+| Tiller | Crops | 10% | Not with Rancher |
+| Rancher | Animal products | 20% | Not with Tiller or Artisan |
+| Artisan | Artisan goods | 40% | Needs Tiller |
+| Blacksmith | Metal bars | 50% | Not with Gemologist |
+| Gemologist | Gems and minerals | 30% | Not with Blacksmith |
+| Fisher | Fish | 25% | |
+| Angler | Fish | 50%, in place of the 25% | Needs Fisher |
+| Tapper | Syrup | 25% | |
+
+A skill turns on the one that it needs, and turns off the one that the game does not allow next to it. With Tiller and Artisan, Pickles from a potato sell for 294g. Some things get no bonus, as in the game: Coffee, Oil, Sweet Gem Berry, wild fruit and Truffles.
+
+The app cuts off a part of 1g, as the game does. All prices are for normal quality, unless the line names another one.
 
 ## The planting plan
 
@@ -88,6 +122,6 @@ When the app cannot read a save, it changes nothing. The player can download the
 
 A script reads the [Stardew Valley Wiki](https://stardewvalleywiki.com) and writes the data files of the app. The app works offline after the first visit.
 
-The data has the growing time of each crop, the days until it grows again, how many items one harvest gives and the shop, the price and the year of its seed. The page of a crop shows these numbers. It also has the group of each plant, what each machine takes, and how to work out the price.
+The data has the growing time of each crop, the days until it grows again, how many items one harvest gives and the shop, the price and the year of its seed. The page of a crop shows these numbers. It also has the farm animals, what is in each geode, the group of each plant and fish, what each machine takes, and how to work out the price.
 
 The [README of the app](../../../games/stardew-companion/README.md) tells how the code is organized and how to update the data.

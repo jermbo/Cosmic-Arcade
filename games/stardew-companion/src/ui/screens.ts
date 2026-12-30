@@ -3,6 +3,7 @@ import type { Component } from 'svelte';
 import type { Farm } from '../core/farm.ts';
 import type { Route } from '../state/address.ts';
 import { store } from '../state/save.svelte.ts';
+import AnimalScreen from './screens/AnimalScreen.svelte';
 import BundlesScreen from './screens/BundlesScreen.svelte';
 import CalendarScreen from './screens/CalendarScreen.svelte';
 import FarmEditScreen from './screens/FarmEditScreen.svelte';
@@ -26,6 +27,7 @@ const SCREENS: Record<string, Opener> = {
 	villagers: plain(VillagersScreen),
 	bundles: (id) => ({ Part: BundlesScreen, props: { openId: id } }),
 	item: withId(ItemScreen),
+	animal: withId(AnimalScreen),
 	villager: withId(VillagerScreen),
 	farms: plain(FarmsScreen),
 	'farm-new': plain(FarmNewScreen),

@@ -21,17 +21,20 @@ export type Growth = { days: number | null; irrigatedDays?: number };
 /** What one plant gives. `max` is there when the number varies, and `extraChance` (0 to 1) is the chance of one more, again and again. A plant with no `regrowDays` gives one harvest. */
 export type Harvest = { min: number; max?: number; extraChance?: number; regrowDays?: number };
 
-/** What the game counts a plant as. It decides what a machine makes from it. */
-export type PlantGroup = 'fruit' | 'vegetable' | 'flower';
+/** What the game counts a thing as. It decides what a machine makes from it. `forage` is wild food that is not a fruit or a mushroom. */
+export type Group = 'fruit' | 'vegetable' | 'flower' | 'fish' | 'mushroom' | 'forage';
 
-/** What a machine takes when any plant of a group will do, such as "any fruit" for Wine. */
-export type MadeFromAny = { group: PlantGroup; count: number; except?: ItemId[] };
+/** What a machine takes when anything of a group will do, such as "any fruit" for Wine. */
+export type MadeFromAny = { groups: Group[]; count: number; except?: ItemId[] };
 
-/** The price of such a good: `times` the price of the plant, and `plus` on top. */
+/** One of the things that a machine takes for a good. `yields` and `quality` are what the machine gives for it: a Golden Egg gives 3 Mayonnaise of gold quality. */
+export type Choice = ItemCount & { yields?: number; quality?: Quality };
+
+/** The price of a good that takes it from what goes in: `times` that price, and `plus` on top. */
 export type GoodPrice = { times: number; plus: number };
 
 /** A skill that raises the price of an item. The game calls it a profession. */
-export type Skill = 'tiller' | 'artisan';
+export type Skill = 'tiller' | 'rancher' | 'artisan' | 'blacksmith' | 'gemologist' | 'fisher' | 'angler' | 'tapper';
 
 export type Item = {
 	id: ItemId;
@@ -55,17 +58,21 @@ export type Item = {
 	/** The ingredients in words, when they are not a plain list of items. */
 	ingredientsNote?: string;
 	/** For a good with a choice: one of these is enough, such as Corn or Sunflower for Oil. */
-	oneOf?: ItemCount[];
+	oneOf?: Choice[];
 	madeFromAny?: MadeFromAny;
 	pricing?: GoodPrice;
 	/** How many the recipe makes. Without it, one. */
 	yields?: number;
 	/** How you learn the recipe. */
 	recipe?: string;
-	/** Only for a plant that a machine takes. */
-	group?: PlantGroup;
-	/** The skill that raises its price. */
-	bonus?: Skill;
+	/** What the machine burns for each good. It is not in `oneOf` or `madeFromAny`. */
+	fuel?: ItemId;
+	/** Only for a thing that a machine takes as one of a group. */
+	group?: Group;
+	/** The skills that raise its price. */
+	bonuses?: Skill[];
+	/** Only for a geode: what can be inside. */
+	contains?: ItemId[];
 	growth?: Growth;
 	seed?: ItemId;
 	harvest?: Harvest;
@@ -76,6 +83,27 @@ export type Item = {
 	machineTime?: string;
 	/** The title of the wiki page, when it is not the name. */
 	page?: string;
+};
+
+export type AnimalId = string;
+
+/** A farm animal. It is not an item, because you cannot hold it. */
+export type Animal = {
+	id: AnimalId;
+	name: string;
+	/** The price at Marnie's Ranch. null: she does not sell it. */
+	price: number | null;
+	/** The egg, for an animal that can come out of an incubator. */
+	hatchesFrom?: ItemId;
+	/** The smallest building that it can live in. */
+	building: string;
+	/** Days until it gives something. 0: right away. */
+	grownAfter: number;
+	/** Days between two things. */
+	givesEvery: number;
+	gives: ItemId[];
+	/** The part of `gives` that needs a happy animal that likes you. */
+	needsFriendship: ItemId[];
 };
 
 export type Villager = {

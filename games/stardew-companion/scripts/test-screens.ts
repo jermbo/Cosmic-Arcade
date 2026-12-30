@@ -42,6 +42,7 @@ const SCREENS: Record<string, string> = {
 	'#/bundles': 'Crafts Room',
 	'#/item/parsnip': '4 days',
 	'#/item/scarecrow': 'Scarecrow',
+	'#/animal/cow': 'What it gives',
 	'#/villager/haley': 'Birthday',
 	'#/farms': 'Moss Farm',
 	'#/farm-new': 'Add a farm',
@@ -105,7 +106,7 @@ test('the page of a crop shows what is special about it', () => {
 	has('#/item/garlic', '40g at Pierre', 'from year 2', 'Open my plan');
 	has('#/item/grape', 'Get the crop:', 'Foraging, Farming');
 	has('#/item/pickles', 'Make it from', 'Sells for 690g');
-	has('#/item/cheese', 'Made from one of', 'Large Milk');
+	has('#/item/cheese', 'Make it from', 'Large Milk', 'one of gold quality for 345g');
 	assert.ok(!draw('#/item/parsnip').includes('Every'), 'a parsnip gives one harvest');
 	assert.ok(!draw('#/item/sweet-gem-berry').includes('Most gold'), 'there is nothing to compare');
 });
@@ -113,13 +114,32 @@ test('the page of a crop shows what is special about it', () => {
 test('the prices of a page use the skills of the farm', async () => {
 	const { store } = await vite.ssrLoadModule('/src/state/save.svelte.ts');
 	const { newPlan } = await vite.ssrLoadModule('/src/core/plan.ts');
-	store.setPlan({ ...newPlan(), day: 25, hasTiller: true, hasArtisan: true });
+	store.setPlan({ ...newPlan(), day: 25, skills: ['tiller', 'artisan'] });
 	for (const words of ['294g', '252g', '88g', 'Too late to plant on spring 25']) assert.ok(draw('#/item/potato').includes(words), words);
-	assert.ok(draw('#/item/cheese').includes('322g with Artisan'));
+	assert.ok(draw('#/item/cheese').includes('322g'));
 	store.setPlan(newPlan());
 });
 
-test('every item has a page with no broken words', async () => {
+test('the other goods are connected like a crop', () => {
+	const has = (hash: string, ...words: string[]) => words.forEach((word) => assert.ok(draw(hash).includes(word), `${hash}: ${word}`));
+	has('#/animal/cow', '1,500g at Marnie', 'or better', 'Grown up after 5 days', 'Cheese from it: 345g', 'When it likes you');
+	has('#/animal/void-chicken', 'Void Egg', 'Hatch it');
+	has('#/animal/unicorn', 'This animal is not here');
+	has('#/item/milk', 'From a Cow', 'Lives in a Barn or better', '#/animal/cow', '230g', 'Rancher');
+	has('#/item/wool', 'From a Rabbit', 'From a Sheep');
+	has('#/item/golden-egg', 'Gives 3 of gold quality', '855g');
+	has('#/item/copper-ore', '5 and 1 Coal make one for 60g', 'Blacksmith');
+	has('#/item/copper-bar', 'How to make it', '5 Copper Ore', 'and 1 Coal', '30 minutes');
+	has('#/item/salmon', 'In a Fish Pond', '134g', 'Angler', 'Needs 1 Coal');
+	has('#/item/geode', 'Can be inside', 'Alamite', 'Gemologist');
+	has('#/item/alamite', 'href="#/item/omni-geode"');
+	assert.ok(!draw('#/item/copper-ore').includes('Tiller'), 'only the skills that matter');
+	assert.ok(!draw('#/item/scarecrow').includes('My skills'));
+});
+
+test('every item and animal has a page with no broken words', async () => {
+	const { animals } = await vite.ssrLoadModule('/src/core/animals.ts');
+	for (const { id } of animals) assert.ok(!/undefined|NaN|\[object/.test(draw(`#/animal/${id}`)), id);
 	const { items } = await vite.ssrLoadModule('/src/core/data.ts');
 	for (const { id } of items) assert.ok(!/undefined|NaN|\[object/.test(draw(`#/item/${id}`)), id);
 });

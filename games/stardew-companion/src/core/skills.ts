@@ -1,21 +1,61 @@
 // The skills of the player, and the price that they give. The game calls them professions.
 import type { Skill } from './types.ts';
 
-export type Skills = { hasTiller: boolean; hasArtisan: boolean };
+export type Skills = readonly Skill[];
 
-export const NO_SKILLS: Skills = { hasTiller: false, hasArtisan: false };
+type SkillFacts = {
+	name: string;
+	/** A whole number, because 1.1 and 1.4 are not exact in a computer. */
+	percent: number;
+	raises: string;
+	/** The skill that you pick first in the game. */
+	needs?: Skill;
+	/** The game makes you choose between the two. */
+	rival?: Skill;
+	/** It counts in place of the skill that it needs, and not on top of it. */
+	isInPlace?: boolean;
+};
 
-/** Whole percents, because 1.1 and 1.4 are not exact in a computer. */
-const PERCENT: Record<Skill, number> = { tiller: 110, artisan: 140 };
+/** Each page shows them in this order. */
+export const SKILLS: Record<Skill, SkillFacts> = {
+	tiller: { name: 'Tiller', percent: 110, raises: 'crops', rival: 'rancher' },
+	rancher: { name: 'Rancher', percent: 120, raises: 'animal products', rival: 'tiller' },
+	blacksmith: { name: 'Blacksmith', percent: 150, raises: 'metal bars', rival: 'gemologist' },
+	gemologist: { name: 'Gemologist', percent: 130, raises: 'gems and minerals', rival: 'blacksmith' },
+	fisher: { name: 'Fisher', percent: 125, raises: 'fish' },
+	angler: { name: 'Angler', percent: 150, raises: 'fish', needs: 'fisher', isInPlace: true },
+	tapper: { name: 'Tapper', percent: 125, raises: 'syrup' },
+	artisan: { name: 'Artisan', percent: 140, raises: 'artisan goods', needs: 'tiller' },
+};
+
+export const SKILL_IDS = Object.keys(SKILLS) as Skill[];
+
+/** The skills of the player that change this price. */
+function activeBonuses(bonuses: Skill[] = [], skills: Skills): Skill[] {
+	const active = bonuses.filter((skill) => skills.includes(skill));
+	return active.filter((skill) => !active.some((other) => SKILLS[other].isInPlace && SKILLS[other].needs === skill));
+}
 
 /** The price with the skills of the player. The game cuts off a part of 1g. */
-export function priceWith(gold: number, bonus: Skill | undefined, skills: Skills): number {
-	const isOn = bonus === 'tiller' ? skills.hasTiller : bonus === 'artisan' && skills.hasArtisan;
-	return bonus && isOn ? Math.floor((gold * PERCENT[bonus]) / 100) : gold;
+export function priceWith(gold: number, bonuses: Skill[] | undefined, skills: Skills): number {
+	const active = activeBonuses(bonuses, skills);
+	return Math.floor(active.reduce((price, skill) => price * SKILLS[skill].percent, gold) / 100 ** active.length);
 }
 
-/** Only a Tiller can become an Artisan. So Artisan turns Tiller on, and Tiller off turns Artisan off. */
-export function switchSkill({ hasTiller, hasArtisan }: Skills, skill: Skill): Skills {
-	if (skill === 'tiller') return { hasTiller: !hasTiller, hasArtisan: hasArtisan && !hasTiller };
-	return { hasTiller: hasTiller || !hasArtisan, hasArtisan: !hasArtisan };
+/** A skill brings the one that it needs, and sends its rivals away. Without a skill, the ones that need it go too. */
+export function switchSkill(skills: Skills, skill: Skill): Skill[] {
+	if (skills.includes(skill)) return withoutSkill(skills, skill);
+	const { needs, rival } = SKILLS[skill];
+	const before = needs && !skills.includes(needs) ? switchSkill(skills, needs) : skills;
+	return inOrder([...(rival ? withoutSkill(before, rival) : before), skill]);
 }
+
+const withoutSkill = (skills: Skills, gone: Skill): Skill[] => skills.filter((skill) => skill !== gone && SKILLS[skill].needs !== gone);
+
+export const inOrder = (skills: Iterable<Skill>): Skill[] => {
+	const wanted = new Set(skills);
+	return SKILL_IDS.filter((skill) => wanted.has(skill));
+};
+
+/** The skills that raise one of these prices. */
+export const skillsFor = (prices: { bonuses?: Skill[] }[]): Skill[] => inOrder(prices.flatMap(({ bonuses }) => bonuses ?? []));

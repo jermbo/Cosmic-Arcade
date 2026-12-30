@@ -6,10 +6,11 @@
 	import { store } from '../../state/save.svelte.ts';
 	import { view } from '../../state/view.svelte.ts';
 	import { chanceText, growthText, harvestText, regrowText } from '../growth-text.ts';
-	import ItemPicture from '../parts/ItemPicture.svelte';
-	import PixelIcon from '../parts/PixelIcon.svelte';
 	import SeasonTags from '../parts/SeasonTags.svelte';
 	import { limitText, saleText, whyNotText } from '../season/plan-text.ts';
+	import PathPanel from './PathPanel.svelte';
+	import type { Step } from './PathPanel.svelte';
+	import SourceText from './SourceText.svelte';
 
 	/** The way from the seed to the harvest, and into the planting plan. */
 	let { crop, seed }: { crop: Item; seed: Item } = $props();
@@ -17,8 +18,11 @@
 	const plan = $derived(store.plan);
 	const place = $derived(seedInPlan(plan, seed, store.season));
 	const plant = $derived(place && plantsIn(place.season).crops.find(({ item }) => item === seed));
-	const chance = $derived(crop.harvest && chanceText(crop.harvest));
-	const again = $derived(regrowText(crop));
+	const steps: Step[] = $derived([
+		{ item: seed, name: seed.name, lines: [seed.sale ? saleText(seed.sale) : 'No fixed price'] },
+		{ icon: 'sprout', name: seed.growth ? growthText(seed.growth) : 'Varies', lines: [place && plant ? limitText(plant, place.season) : undefined] },
+		{ item: crop, name: harvestText(crop.harvest!), lines: [chanceText(crop.harvest!), regrowText(crop)] },
+	]);
 	/** Some crops grow wild too. The others only say "Grow from" and the seed. */
 	const alsoFrom = $derived(crop !== seed && !crop.source?.startsWith('Grow from') ? crop.source : null);
 
@@ -31,28 +35,9 @@
 	}
 </script>
 
-<section class="panel panel--padded path">
-	<h2>From seed to harvest</h2>
-	<ol class="path__steps">
-		<li class="path__step">
-			<ItemPicture item={seed} />
-			<strong>{seed.name}</strong>
-			<span class="soft small">{seed.sale ? saleText(seed.sale) : 'No fixed price'}</span>
-		</li>
-		<li class="path__step">
-			<PixelIcon name="sprout" size={32} />
-			<strong>{seed.growth ? growthText(seed.growth) : 'Varies'}</strong>
-			{#if place && plant}<span class="soft small">{limitText(plant, place.season)}</span>{/if}
-		</li>
-		<li class="path__step">
-			<ItemPicture item={crop} />
-			<strong>{harvestText(crop.harvest!)}</strong>
-			{#if chance}<span class="soft small">{chance}</span>{/if}
-			{#if again}<span class="soft small">{again}</span>{/if}
-		</li>
-	</ol>
-	{#if seed.source}<p class="small"><strong>Get the seed:</strong> <span class="soft">{seed.source}</span></p>{/if}
-	{#if alsoFrom}<p class="small"><strong>Get the crop:</strong> <span class="soft">{alsoFrom}</span></p>{/if}
+<PathPanel title="From seed to harvest" {steps}>
+	{#if seed.source}<p class="small"><strong>Get the seed:</strong> <span class="soft"><SourceText source={seed.source} /></span></p>{/if}
+	{#if alsoFrom}<p class="small"><strong>Get the crop:</strong> <span class="soft"><SourceText source={alsoFrom} /></span></p>{/if}
 	{#if crop.seasons && !hasSeasons(crop)}<SeasonTags seasons={crop.seasons} />{/if}
 	{#if place}
 		<div class="path__plan">
@@ -62,43 +47,9 @@
 			</button>
 		</div>
 	{/if}
-</section>
+</PathPanel>
 
 <style>
-	.path {
-		display: grid;
-		gap: 0.7rem;
-	}
-
-	.path__steps {
-		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 1.1rem;
-	}
-
-	.path__step {
-		position: relative;
-		display: grid;
-		align-content: start;
-		justify-items: center;
-		gap: 0.15rem;
-		line-height: 1.3;
-		text-align: center;
-		overflow-wrap: anywhere;
-	}
-
-	/* An arrow to the next step. */
-	.path__step:not(:last-child)::after {
-		content: '';
-		position: absolute;
-		top: 0.55rem;
-		inset-inline-end: -0.95rem;
-		width: 0.8rem;
-		height: 0.9rem;
-		background: var(--ink-soft);
-		clip-path: polygon(0 35%, 50% 35%, 50% 0, 100% 50%, 50% 100%, 50% 65%, 0 65%);
-	}
-
 	.path__plan {
 		display: flex;
 		flex-wrap: wrap;

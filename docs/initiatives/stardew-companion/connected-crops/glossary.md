@@ -19,4 +19,4 @@ parent: README.md
 
 **Next step**: a thing that you can make from a crop, seen from the page of the crop.
 
-**Skill**: what the game calls a profession. The app has two: Tiller and Artisan.
+**Skill**: what the game calls a profession. Version 0.5.0 has two: Tiller and Artisan. Version 0.6.0 has [eight](../connected-goods/glossary.md).

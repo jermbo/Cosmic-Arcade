@@ -44,7 +44,7 @@
 			</div>
 		</main>
 		{#if route.screen === 'search'}
-			<div class="app__search"><SearchField bind:value={view.query} label="Item, villager or bundle" /></div>
+			<div class="app__search"><SearchField bind:value={view.query} label="Item, animal, villager, bundle" /></div>
 		{:else if route.screen === 'villagers'}
 			<div class="app__search"><SearchField bind:value={view.villagerQuery} label="Find a villager" /></div>
 		{/if}

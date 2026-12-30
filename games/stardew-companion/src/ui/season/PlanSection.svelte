@@ -62,7 +62,7 @@
 					<HarvestMonth {season} today={plan.day} {harvests} />
 					<div class="plan__sum">
 						<p>Seeds cost {goldText(cost)}. {harvests.length > 0 ? `Harvests in ${season} sell for about ${goldText(sales)}.` : `Nothing is ready in ${season}.`}{#if later > 0}{' '}After {season}, they earn about {goldText(later)} more.{/if}</p>
-						<p class="soft small">For crops of normal quality{plan.hasTiller ? ', with 10% more from Tiller' : ''}. Fertilizer is not counted.</p>
+						<p class="soft small">For crops of normal quality{plan.skills.includes('tiller') ? ', with 10% more from Tiller' : ''}. Fertilizer is not counted.</p>
 						<button class="button button--plain" type="button" onclick={() => store.setPlan(withoutSeeds(plan, season))}>Clear my seeds</button>
 					</div>
 				</div>

@@ -7,6 +7,7 @@
 	import { link } from '../../state/route.svelte.ts';
 	import { store } from '../../state/save.svelte.ts';
 	import { view } from '../../state/view.svelte.ts';
+	import AnimalRow from '../parts/AnimalRow.svelte';
 	import Fold from '../parts/Fold.svelte';
 	import ItemAnswer from '../parts/ItemAnswer.svelte';
 	import ItemRow from '../parts/ItemRow.svelte';
@@ -16,13 +17,18 @@
 	import VillagerRow from '../parts/VillagerRow.svelte';
 	import { bundleTitle } from '../task-text.ts';
 
+	function targetOf(result: Result): { id: string; name: string } {
+		if (result.type === 'item') return result.item;
+		if (result.type === 'animal') return result.animal;
+		return result.type === 'villager' ? result.villager : result.bundle;
+	}
+
 	const results = $derived(search(view.shownQuery, store.farm));
 	/** The word is the whole name of the first result. */
 	const isFound = $derived.by(() => {
 		const [first] = results;
 		if (!first) return false;
-		const { name } = first.type === 'item' ? first.item : first.type === 'villager' ? first.villager : first.bundle;
-		return simplify(name) === simplify(view.shownQuery);
+		return simplify(targetOf(first).name) === simplify(view.shownQuery);
 	});
 	let wasFound = true;
 	$effect(() => {
@@ -41,7 +47,7 @@
 			.slice(0, 4);
 	});
 
-	const keyOf = (result: Result) => (result.type === 'item' ? `item ${result.item.id}` : result.type === 'villager' ? `villager ${result.villager.id}` : `bundle ${result.bundle.id}`);
+	const keyOf = (result: Result) => `${result.type} ${targetOf(result).id}`;
 </script>
 
 {#if view.shownQuery.trim()}
@@ -52,6 +58,8 @@
 			{#snippet row(result)}
 				{#if result.type === 'item'}
 					<ItemRow item={result.item} words={view.shownQuery}><ItemAnswer item={result.item} /></ItemRow>
+				{:else if result.type === 'animal'}
+					<AnimalRow animal={result.animal} words={view.shownQuery} />
 				{:else if result.type === 'villager'}
 					<VillagerRow villager={result.villager} words={view.shownQuery} />
 				{:else}

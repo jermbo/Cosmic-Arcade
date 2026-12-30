@@ -1,0 +1,13 @@
+[
+	{"id":"chicken","name":"Chicken","price":800,"hatchesFrom":"egg","building":"Coop","grownAfter":3,"givesEvery":1,"gives":["egg","brown-egg","large-egg","large-brown-egg"],"needsFriendship":["large-egg","large-brown-egg"]},
+	{"id":"cow","name":"Cow","price":1500,"building":"Barn","grownAfter":5,"givesEvery":1,"gives":["milk","large-milk"],"needsFriendship":["large-milk"]},
+	{"id":"dinosaur","name":"Dinosaur","price":null,"hatchesFrom":"dinosaur-egg","building":"Big Coop","grownAfter":0,"givesEvery":7,"gives":["dinosaur-egg"],"needsFriendship":[]},
+	{"id":"duck","name":"Duck","price":1200,"hatchesFrom":"duck-egg","building":"Big Coop","grownAfter":5,"givesEvery":2,"gives":["duck-egg","duck-feather"],"needsFriendship":["duck-feather"]},
+	{"id":"goat","name":"Goat","price":4000,"building":"Big Barn","grownAfter":5,"givesEvery":2,"gives":["goat-milk","large-goat-milk"],"needsFriendship":["large-goat-milk"]},
+	{"id":"golden-chicken","name":"Golden Chicken","price":null,"hatchesFrom":"golden-egg","building":"Big Coop","grownAfter":3,"givesEvery":1,"gives":["golden-egg"],"needsFriendship":[]},
+	{"id":"ostrich","name":"Ostrich","price":null,"hatchesFrom":"ostrich-egg","building":"Barn","grownAfter":7,"givesEvery":7,"gives":["ostrich-egg"],"needsFriendship":[]},
+	{"id":"pig","name":"Pig","price":16000,"building":"Deluxe Barn","grownAfter":10,"givesEvery":1,"gives":["truffle"],"needsFriendship":[]},
+	{"id":"rabbit","name":"Rabbit","price":8000,"building":"Deluxe Coop","grownAfter":6,"givesEvery":4,"gives":["rabbits-foot","wool"],"needsFriendship":["rabbits-foot"]},
+	{"id":"sheep","name":"Sheep","price":8000,"building":"Deluxe Barn","grownAfter":4,"givesEvery":3,"gives":["wool"],"needsFriendship":[]},
+	{"id":"void-chicken","name":"Void Chicken","price":null,"hatchesFrom":"void-egg","building":"Big Coop","grownAfter":3,"givesEvery":1,"gives":["void-egg"],"needsFriendship":[]}
+]
