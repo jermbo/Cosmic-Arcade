@@ -18,5 +18,5 @@ export const materialsText = (amounts: Materials, data: GameData): string => amo
 
 export function placeText(size: number, index: number): string {
 	const { x, y, z } = spotOf(size, index);
-	return `layer ${layerName(z)}, column ${x + 1}, row ${y + 1}`;
+	return `level ${layerName(z)}, column ${x + 1}, row ${y + 1}`;
 }

@@ -1,5 +1,6 @@
 // What the zombies do: the route, the places to fight from, "what if" changes, and horde damage.
-// The Design screen shows the route too, while the player draws a path.
+// Build shows the route too, when the player turns it on.
+import { untrack } from 'svelte';
 import { airAt, copyGrid } from '../engine/grid.ts';
 import type { Grid } from '../engine/grid.ts';
 import { block } from '../engine/cell.ts';
@@ -10,7 +11,6 @@ import type { CombatSpot } from '../engine/save.ts';
 import type { SpotReport } from '../engine/spots.ts';
 import { ask } from '../worker/client.ts';
 import { store } from './designs.svelte.ts';
-import { pathing } from './pathing.svelte.ts';
 import { router } from './router.svelte.ts';
 import { settings } from './settings.svelte.ts';
 import { walker } from './walker.svelte.ts';
@@ -43,9 +43,10 @@ let horde = $state.raw<HordeReport | null>(null);
 /** How many hits of the horde run are shown. */
 let hitCount = $state(0);
 
-/** The base that the route is for: with the path that is not built yet, or as it is. */
-const routeGrid = $derived(router.screen === 'design' ? (pathing.preview ?? store.grid) : store.grid);
-const isRouteShown = $derived(router.screen === 'zombies' || (router.screen === 'design' && workspace.showsRoute));
+/** How many lists on the screen need the route and the reports. */
+let followers = $state(0);
+const isFollowed = $derived(followers > 0);
+const isRouteShown = $derived(router.screen === 'test' || (router.screen === 'build' && (workspace.showsRoute || isFollowed)));
 
 const changedGrid = $derived.by(() => {
 	if (!changes.size) return store.grid;
@@ -76,7 +77,6 @@ export function watchZombies() {
 	});
 	$effect(() => {
 		void openId;
-		pathing.clear();
 		report = null;
 		isLooking = false;
 		showsShortcut = false;
@@ -85,7 +85,7 @@ export function watchZombies() {
 		if (!isRouteShown) return;
 		const { sides } = store.open;
 		const { stand } = store;
-		const grid = routeGrid;
+		const { grid } = store;
 		if (stand === null) {
 			report = null;
 			return;
@@ -112,7 +112,7 @@ export function watchZombies() {
 		});
 	});
 	$effect(() => {
-		if (router.screen !== 'zombies' || mode !== 'spots') return;
+		if (!isFollowed && (router.screen !== 'test' || mode !== 'spots')) return;
 		const { spots, sides } = store.open;
 		const { grid } = store;
 		if (!spots.length) {
@@ -130,7 +130,10 @@ export function watchZombies() {
 		walker.stop();
 	});
 	$effect(() => {
-		if (router.screen !== 'zombies') isLooking = false;
+		// What a tap does belongs to one screen.
+		void router.screen;
+		isLooking = false;
+		tool = 'look';
 	});
 }
 
@@ -167,6 +170,10 @@ export const zombies = {
 	set tool(next: ZombieTool) {
 		tool = next;
 		isLooking = false;
+	},
+	/** True when the next tap on the base puts a spot down. */
+	get placesSpot(): boolean {
+		return tool === 'new-spot' || tool === 'move-spot';
 	},
 	get report(): RouteReport | null {
 		return report;
@@ -217,9 +224,9 @@ export const zombies = {
 		return hitCount;
 	},
 
-	/** Starts to choose a place: the next tap on the base is a new spot. */
+	/** Starts to choose a place: the next tap on the base is a new spot. In Build, the player stays there. */
 	askForSpot() {
-		this.mode = 'spots';
+		if (router.screen === 'test') this.mode = 'spots';
 		tool = 'new-spot';
 	},
 	/** Puts a new spot here, or moves the open one. */
@@ -228,6 +235,19 @@ export const zombies = {
 		if (tool === 'move-spot' && spots.length) changeSpots(spots.map((spot, at) => (at === spotAt ? { ...spot, index } : spot)), spotAt);
 		else if (spots.length < MAX_SPOTS) changeSpots([...spots, { name: `Spot ${spots.length + 1}`, index }], spots.length);
 		tool = 'look';
+	},
+	/** Makes this place the one that counts on horde night. */
+	fightFrom(index: number) {
+		const { spots, spotAt } = store.open;
+		const known = spots.findIndex((spot) => spot.index === index);
+		if (known >= 0) this.standAt(known);
+		else if (spots.length < MAX_SPOTS) changeSpots([...spots, { name: `Fighting spot ${spots.length + 1}`, index }], spots.length);
+		else changeSpots(spots.map((spot, at) => (at === spotAt ? { ...spot, index } : spot)), spotAt);
+	},
+	/** Keeps the route and the reports up to date in Build. Gives back what ends it. */
+	follow(): () => void {
+		untrack(() => followers++);
+		return () => followers--;
 	},
 	standAt(at: number) {
 		if (at !== store.open.spotAt) store.change({ spotAt: at });

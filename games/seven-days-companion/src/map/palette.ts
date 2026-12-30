@@ -68,5 +68,17 @@ const HORDE: Palette = {
 	soil: ['#7a4a44', '#6a3d35', '#4a2a28'],
 };
 
-export type Mood = 'day' | 'dark' | 'horde';
-export const PALETTES: Record<Mood, Palette> = { day: DAY, dark: DARK, horde: HORDE };
+/** Construction. Blue paper with light lines, so the colors of the blocks stand out. */
+const BLUEPRINT: Palette = {
+	...DAY,
+	paper: '#1d4e78',
+	line: '#3c719d',
+	ink: '#eaf4ff',
+	earth: '#4a5a62',
+	hole: '#0f2e4a',
+	select: '#ffd84a',
+	soil: ['#6d8a86', '#5a6c70', '#3f5058'],
+};
+
+export type Mood = 'day' | 'dark' | 'horde' | 'blueprint';
+export const PALETTES: Record<Mood, Palette> = { day: DAY, dark: DARK, horde: HORDE, blueprint: BLUEPRINT };

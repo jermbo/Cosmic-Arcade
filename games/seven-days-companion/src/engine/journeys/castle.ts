@@ -37,6 +37,7 @@ export const castle: Sample = {
 	name: 'The Castle',
 	group: 'Journey',
 	about: 'Stays on the ground, like a real castle. First the keep, then a wall, a moat and a yard full of turns. Each new line slows them down in front of the last one.',
+	riff: 'Move the gate to a corner. Or fill the moat with spikes.',
 	size: 51,
 	days: [
 		{

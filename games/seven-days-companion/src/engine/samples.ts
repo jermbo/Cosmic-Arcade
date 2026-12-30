@@ -1,12 +1,28 @@
-// The sample bases. The ones with five hordes are in `journeys/`. Each one is a list of horde days, and each day goes on from the day before.
+// The sample bases. The ones with five hordes are in `journeys/`, and the ones with their own look are in `bases/`. Each one is a list of horde days, and each day goes on from the day before.
 // To add one: write a function for each day, and put it in SAMPLES. The tests check that it stands and that zombies can walk it.
 import { HALF, POLE } from '../config/blocks.ts';
 import type { GameData } from '../config/blocks.ts';
+import { barn } from './bases/barn.ts';
+import { chimney } from './bases/chimney.ts';
+import { coveredBridge } from './bases/covered-bridge.ts';
+import { girders } from './bases/girders.ts';
+import { lighthouse } from './bases/lighthouse.ts';
+import { pagoda } from './bases/pagoda.ts';
+import { pillbox } from './bases/pillbox.ts';
+import { planB } from './bases/plan-b.ts';
+import { porch } from './bases/porch.ts';
+import { rocket } from './bases/rocket.ts';
+import { saucer } from './bases/saucer.ts';
+import { skull } from './bases/skull.ts';
+import { treehouse } from './bases/treehouse.ts';
+import { windmill } from './bases/windmill.ts';
+import { ziggurat } from './bases/ziggurat.ts';
 import { ark } from './journeys/ark.ts';
 import { castle } from './journeys/castle.ts';
 import { corkscrew } from './journeys/corkscrew.ts';
 import { rings } from './journeys/rings.ts';
 import { sinkhole } from './journeys/sinkhole.ts';
+import { moveIndex, resizeGrid, roomierSize } from './grid.ts';
 import { barWindow, COBBLESTONE, CONCRETE, LEGS, lowWall, platform, STEEL, WOOD } from './sample-kit.ts';
 import type { Sample, SampleDay } from './sample-kit.ts';
 import { Site } from './site.ts';
@@ -19,6 +35,7 @@ const box: Sample = {
 	name: 'The box that grows',
 	group: 'Early',
 	about: 'Starts as a wood box for the first horde and ends as a fortress. Shows how little you need to add each week.',
+	riff: 'Skip a day, and see how much more you must do at once. Or put the ramp at the back.',
 	size: 41,
 	days: [
 		{
@@ -96,6 +113,7 @@ const bunker: Sample = {
 	name: 'Bunker with a hallway',
 	group: 'Early',
 	about: 'Zombies walk past your window on their way to the back door. You hit them through the bars the whole time.',
+	riff: 'Move the back door to one side. Or make the hallway one turn longer.',
 	size: 31,
 	days: [
 		{
@@ -125,6 +143,7 @@ const trench: Sample = {
 	name: 'Trench island',
 	group: 'Early',
 	about: 'A deep trench does the work of walls. Zombies fall in, walk around your island and come up one ramp.',
+	riff: 'Dig two blocks deeper. Or put a tower on the island.',
 	size: 31,
 	days: [
 		{
@@ -161,6 +180,7 @@ const towerSample: Sample = {
 	name: 'Tower with a ramp',
 	group: 'Mid',
 	about: 'One straight ramp to a platform 14 blocks up. A zombie you knock off falls the whole way. Grows over three hordes.',
+	riff: 'Bend the ramp once, so they are longer in sight. Or make the platform wider.',
 	size: 51,
 	days: [
 		{
@@ -206,6 +226,7 @@ const bridge: Sample = {
 	name: 'Bridge with a gap',
 	group: 'Mid',
 	about: 'Zombies have to jump one gap right in front of you. Hit them while they jump, and they fall 14 blocks.',
+	riff: 'Leave out a second block. Or put a blade trap at the landing.',
 	size: 51,
 	days: [
 		{
@@ -230,6 +251,7 @@ const dropMaze: Sample = {
 	name: 'Drop maze',
 	group: 'Mid',
 	about: 'A narrow path goes back and forth in front of you, 14 blocks up and with no sides. Each step is a chance to knock them off.',
+	riff: 'Add two more rows. Or make the last row one block lower.',
 	size: 51,
 	days: [
 		{
@@ -256,6 +278,7 @@ const steelMaze: Sample = {
 	name: 'Steel maze',
 	group: 'Late',
 	about: 'On the ground, but nobody gets through steel. A long maze past traps and turrets, with you behind bars at the end.',
+	riff: 'Swap the traps around. Or put one more turn in front of the bars.',
 	size: 41,
 	days: [
 		{
@@ -295,6 +318,7 @@ const fortress: Sample = {
 	name: 'Fortress',
 	group: 'Late',
 	about: 'A keep 10 blocks up. The path circles it under your windows, and a tower on the roof covers the ramp. Grows over three hordes.',
+	riff: 'Lead the path around twice. Or change the legs to one solid base.',
 	size: 51,
 	days: [
 		{
@@ -352,7 +376,12 @@ const fortress: Sample = {
 	],
 };
 
-export const SAMPLES: Sample[] = [box, bunker, trench, towerSample, bridge, dropMaze, steelMaze, fortress, corkscrew, rings, ark, castle, sinkhole];
+export const SAMPLES: Sample[] = [
+	...[box, bunker, trench, treehouse, barn, porch, coveredBridge, pillbox],
+	...[towerSample, bridge, dropMaze, girders, chimney, windmill, lighthouse, planB],
+	...[steelMaze, fortress, pagoda, ziggurat, rocket, skull, saucer],
+	...[corkscrew, rings, ark, castle, sinkhole],
+];
 
 /** Builds all days of a sample. */
 export function buildSample(id: string, data: GameData): SampleDay[] {
@@ -361,6 +390,7 @@ export function buildSample(id: string, data: GameData): SampleDay[] {
 	return sample.days.map(({ day, note, build, spots }) => {
 		build(site);
 		const grid = site.finishDay(data, spots.map(({ at }) => at));
-		return { day, note, grid, spots: spots.map(({ name, at }) => ({ name, index: site.at(at) })), sides: sample.sides ?? [2] };
+		const size = roomierSize(sample.size);
+		return { day, note, grid: resizeGrid(grid, size).grid, spots: spots.map(({ name, at }) => ({ name, index: moveIndex(site.at(at), sample.size, size)! })), sides: sample.sides ?? [2] };
 	});
 }

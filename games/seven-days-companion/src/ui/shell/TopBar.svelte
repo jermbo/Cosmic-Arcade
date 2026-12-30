@@ -5,15 +5,13 @@
 </script>
 
 <header class="top">
+	<button class="btn top__bases" aria-current={router.screen === 'bases' ? 'page' : undefined} onclick={() => router.go('bases')} aria-label="All bases" title="All bases"><Icon name="bases" /><span class="top__word">Bases</span></button>
 	<button class="top__name" onclick={() => router.openSheet('name')} aria-label="Name, day and plot size of {store.open.name}">
 		<span>{store.open.name}</span><small>{store.open.grid.size} × {store.open.grid.size}</small>
 	</button>
 	<div class="top__buttons">
+		<button class="btn top__fork" onclick={() => router.openSheet('versions')} aria-label="Forks. This base has {store.family.length} {store.family.length === 1 ? 'version' : 'versions'}."><Icon name="fork" />{#if store.family.length > 1}{store.family.length}{:else}<span class="top__word">Fork</span>{/if}</button>
 		<button class="btn" onclick={() => router.openSheet('days')} aria-label="Day {store.open.day}. Show the base over time."><Icon name="day" />Day {store.open.day}</button>
-		{#if router.screen === 'design'}
-			<button class="btn btn--icon" disabled={!store.canUndo} onclick={() => store.undo()} aria-label="Undo"><Icon name="undo" /></button>
-			<button class="btn btn--icon" disabled={!store.canRedo} onclick={() => store.redo()} aria-label="Redo"><Icon name="redo" /></button>
-		{/if}
 		<button class="btn btn--icon" onclick={() => router.openSheet('settings')} aria-label="Settings"><Icon name="settings" /></button>
 	</div>
 </header>
@@ -27,7 +25,29 @@
 		padding: calc(0.45rem + env(safe-area-inset-top)) max(0.6rem, env(safe-area-inset-right)) 0.45rem max(0.6rem, env(safe-area-inset-left));
 	}
 
+	.top__bases {
+		flex: none;
+		padding-inline: 0.6rem;
+	}
+
+	.top__bases[aria-current] {
+		background: var(--hi);
+		color: var(--hi-ink);
+	}
+
+	/* On a phone, the name of the base needs the room. */
+	.top__word {
+		display: none;
+	}
+
+	@container app (width >= 60rem) {
+		.top__word {
+			display: inline;
+		}
+	}
+
 	.top__name {
+		flex: 1;
 		display: grid;
 		justify-items: start;
 		min-height: 44px;

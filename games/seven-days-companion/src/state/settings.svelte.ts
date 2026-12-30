@@ -32,6 +32,9 @@ export const settings = {
 	get tripSize(): number {
 		return current.tripSize;
 	},
+	get lookSpeed(): number {
+		return current.lookSpeed;
+	},
 	get parts(): Part[] {
 		return current.parts;
 	},
@@ -42,6 +45,7 @@ export const settings = {
 	reportFull: (full: boolean) => (isFull = full),
 	setTheme: (theme: Theme) => changeSettings({ theme }),
 	setTripSize: (tripSize: number) => changeSettings({ tripSize }),
+	setLookSpeed: (lookSpeed: number) => changeSettings({ lookSpeed }),
 	setNumber: (material: number, key: NumberKey, value: number) => changeData((data) => (data.materials[material][key] = value)),
 	setRule: (key: 'fittingBreakCost' | 'jumpGap' | 'rageFall' | 'meleeReach' | 'hordeEvery', value: number) => changeData((data) => (data[key] = value)),
 	setRange: (id: string, value: number) => changeData((data) => (data.ranges[id] = value)),

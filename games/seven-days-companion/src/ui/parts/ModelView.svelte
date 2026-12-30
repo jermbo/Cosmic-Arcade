@@ -8,38 +8,50 @@
 	import { untrack } from 'svelte';
 	import type { Snippet } from 'svelte';
 	import { BaseScene } from '../../scene/base-scene.ts';
-	import type { ModelPicture, Picked, View } from '../../scene/base-scene.ts';
-	import Icon from './Icon.svelte';
+	import type { Ray } from '../../engine/aim.ts';
+	import type { ModelPicture } from '../../scene/base-scene.ts';
+	import { cameraJobOf, listenToCamera } from '../../scene/camera-input.ts';
+	import type { View } from '../../scene/camera-rig.ts';
+	import { cameraChoice } from '../../state/camera.svelte.ts';
+	import CameraButtons from './CameraButtons.svelte';
+	import { listenToFlyKeys } from './fly-keys.ts';
 
 	interface Props {
 		picture: ModelPicture;
 		/** The id of the base. Another base gets its own camera. */
 		frameKey: string;
-		pick?: (picked: Picked) => void;
+		tap?: (ray: Ray) => void;
 		/** Looks from one cell to another, with the eyes of the player. */
 		eyes?: { from: number; to: number } | null;
 		/** Where the zombie is on its walk. */
 		walkAt?: number | null;
 		children?: Snippet;
 	}
-	const { picture, frameKey, pick, eyes = null, walkAt = null, children }: Props = $props();
+	const { picture, frameKey, tap, eyes = null, walkAt = null, children }: Props = $props();
 
 	let canvas = $state<HTMLCanvasElement | null>(null);
 	let width = $state(0);
 	let height = $state(0);
 	let scene = $state.raw<BaseScene | null>(null);
 	let hasProblem = $state(false);
+	let isFromAbove = $state(false);
 	let shownKey = '';
+
+	const showAll = () => scene?.frameBase({ isFlying: true });
 
 	$effect(() => {
 		if (!canvas) return;
 		try {
-			const made = new BaseScene(canvas, (picked) => pick?.(picked));
+			const made = new BaseScene(canvas, (ray) => tap?.(ray));
+			const stopCamera = listenToCamera(canvas, made, { jobFor: (event) => cameraJobOf(event, cameraChoice.fingerMoves), canPinch: () => true });
+			made.onMove = () => (isFromAbove = made.rig.isFromAbove);
 			scene = made;
 			return () => {
+				stopCamera();
 				if (shownKey) lastViews.set(shownKey, made.view);
 				made.stop();
 				scene = null;
+				shownKey = '';
 			};
 		} catch {
 			hasProblem = true;
@@ -50,17 +62,18 @@
 	$effect(() => {
 		const made = scene;
 		const key = frameKey;
-		if (!made) return;
-		// Only another base moves the camera, not each edit.
+		// Each edit runs this too, but only another base moves the camera.
+		if (!made || key === shownKey) return;
 		untrack(() => {
-			if (shownKey && shownKey !== key) lastViews.set(shownKey, made.view);
+			if (shownKey) lastViews.set(shownKey, made.view);
 			const last = lastViews.get(key);
 			if (last) made.view = last;
-			else made.frameBase(picture.grid);
+			else made.frameBase();
 		});
 		shownKey = key;
 	});
 	$effect(() => scene?.lookFrom(eyes));
+	$effect(() => (scene ? listenToFlyKeys(scene.rig, showAll) : undefined));
 	$effect(() => {
 		void picture;
 		scene?.walkTo(walkAt ?? 0);
@@ -68,15 +81,11 @@
 </script>
 
 <div class="model" bind:clientWidth={width} bind:clientHeight={height}>
-	<canvas class="model__canvas" bind:this={canvas} aria-label="3D view of the base. Drag to turn it."></canvas>
+	<canvas class="model__canvas" bind:this={canvas} aria-label="3D view of the base. Drag to move it, and drag with the right button to turn it."></canvas>
 	{#if hasProblem}
 		<p class="model__problem">This browser cannot show 3D. The plan still works.</p>
 	{/if}
-	{#if !eyes}
-		<div class="model__zoom">
-			<button class="btn btn--icon" onclick={() => scene?.frameBase(picture.grid)} aria-label="Show the whole base"><Icon name="fit" /></button>
-		</div>
-	{/if}
+	{#if !eyes}<CameraButtons rig={scene?.rig} {isFromAbove} {showAll} />{/if}
 	{@render children?.()}
 </div>
 
@@ -97,15 +106,13 @@
 		cursor: grab;
 	}
 
+	.model__canvas:active {
+		cursor: grabbing;
+	}
+
 	.model__problem {
 		position: absolute;
 		inset: auto 1rem 50%;
 		text-align: center;
-	}
-
-	.model__zoom {
-		position: absolute;
-		left: 0.5rem;
-		bottom: 0.6rem;
 	}
 </style>

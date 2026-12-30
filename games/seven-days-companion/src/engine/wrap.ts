@@ -1,8 +1,9 @@
 // Puts plates around a pillar. It stays slim to look at, but a zombie has to break much more.
-import { PLATE, SHAPES } from '../config/blocks.ts';
+import { PLATE } from '../config/blocks.ts';
 import { block, isBlock, isThing, shapeOf } from './cell.ts';
 import { copyGrid, isEarth, isInside, LAYERS, spotOf } from './grid.ts';
 import type { Grid } from './grid.ts';
+import { isLow } from './orient.ts';
 
 /** A larger group is a wall. Then only the tapped column gets plates. */
 const MAX_COLUMNS = 9;
@@ -19,7 +20,7 @@ const SIDES = [
 
 const isPlate = (cell: number): boolean => isBlock(cell) && shapeOf(cell) === PLATE;
 /** Zombies walk on ramps and other low shapes, so plates next to one would block the path. */
-const isCore = (cell: number): boolean => isBlock(cell) && !isPlate(cell) && SHAPES[shapeOf(cell)].walk === 'full';
+const isCore = (cell: number): boolean => isBlock(cell) && !isPlate(cell) && !isLow(cell);
 
 /** `plates` is 0 when nothing here can get a plate. */
 export function wrapPillar(grid: Grid, index: number, material: number, later = material): { grid: Grid; plates: number } {

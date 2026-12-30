@@ -19,15 +19,23 @@ My bases stand high up, with a drop of 14 blocks or more under the path. What ha
 
 ## What's in it
 
-- **Samples:** 13 bases to start from. Five of them grow from day 7 to day 35: a corkscrew tower, three rings in the sky, a ship on stilts, a castle and a sinkhole.
-- **Design:** draw your base layer by layer, in 2D and 3D. It tells you which blocks fall and what it all costs.
-- **Maze:** tap where the path goes, and it builds the floor, the ramps and the pillars. It also tells you how much longer the path can get before they go through a wall.
+- **Samples:** 28 bases to start from, such as a treehouse, a windmill, a rocket and a skull. Each one has an idea for a change to try. Five of them grow from day 7 to day 35: a corkscrew tower, three rings in the sky, a ship on stilts, a castle and a sinkhole.
+- **Build:** drag out rooms, roofs and doors right in 3D, or on the flat plan. Pillars show up by themselves where something would fall. Turn on what you want to see: the way the zombies walk, how well each block holds, or what is new.
+- **Stilts and hallways:** put a room on legs with one tap, then click two rooms to join them. The hallway finds its own way, stairs and all.
+- **Fighting spots:** a floor behind bars, right next to the ramp. They walk past, you swing.
+- **Furnish:** windows, torches, beds, workbenches and more. They stay with their room when you move it.
+- **Checklist:** what your base still needs before horde night, and a button to fix it.
+- **Free move:** drag to go anywhere, turn around whatever you point at, or fly with W A S D.
+- **Walk mode:** stand in your base and walk, run, jump, duck and climb through it, with a mouse or with two thumbs.
+- **Shapes:** 26 of them, from ramps and stairs to bars, arches and arrow slits. Turn them, or tip them over.
+- **Forks:** copy a solid base, change it, and put the two side by side.
+- **Ramps:** paint the way they walk. It climbs, goes flat, turns back, climbs again and connects to your door. It also tells you how much longer the path can get before they go through a wall.
 - **Plates:** put plates around a thin pillar, and see how many blocks have to break before it all comes down.
 - **Spots:** pick a few places to fight from. See what each one sees, then look through your own eyes.
-- **Zombies:** it shows the way they take, what they break and where they drop. Press Watch and one walks it for you.
+- **Test:** the horde night. It shows the way they take, what they break and where they drop. Press Watch and one walks it for you.
 - **Over time:** plan day 7, then day 14, then day 21. Each new day shows only what to add and what to gather.
 - **Damage:** let the horde in and watch what comes down.
-- **Build:** steps in a safe order, with what to carry for each trip. Prop your phone up next to the keyboard.
+- **Construction:** the blueprints. Steps in a safe order, level by level, with side views and what to carry for each trip. Prop your phone up next to the keyboard.
 - **Ideas:** no plan yet? Press "Surprise me" and change what you get.
 
 ## How much can you trust it?

@@ -4,16 +4,18 @@
 	import { applyMood, look } from '../state/look.svelte.ts';
 	import { router } from '../state/router.svelte.ts';
 	import { settings } from '../state/settings.svelte.ts';
+	import { walking } from '../state/build/walk.svelte.ts';
 	import { update } from '../state/update.svelte.ts';
 	import { watchZombies } from '../state/zombies.svelte.ts';
 	import DaysPanel from './panels/DaysPanel.svelte';
 	import NamePanel from './panels/NamePanel.svelte';
 	import SettingsPanel from './panels/SettingsPanel.svelte';
+	import VersionsPanel from './panels/VersionsPanel.svelte';
 	import Sheet from './parts/Sheet.svelte';
 	import BasesScreen from './screens/BasesScreen.svelte';
 	import BuildScreen from './screens/BuildScreen.svelte';
-	import DesignScreen from './screens/DesignScreen.svelte';
-	import ZombiesScreen from './screens/ZombiesScreen.svelte';
+	import ConstructionScreen from './screens/ConstructionScreen.svelte';
+	import TestScreen from './screens/TestScreen.svelte';
 	import TabBar from './shell/TabBar.svelte';
 	import TopBar from './shell/TopBar.svelte';
 
@@ -27,7 +29,7 @@
 </script>
 
 <div class="app" bind:clientWidth={width}>
-	<div class="app__frame">
+	<div class={['app__frame', walking.start && 'app__frame--walk']}>
 		<div class="app__top"><TopBar /></div>
 		{#if settings.isFull}
 			<p class="app__notice" role="alert">This browser has no room left, so your last change is not saved. Delete a base you do not need.</p>
@@ -36,14 +38,14 @@
 		{/if}
 		<main class="app__main">
 			{#if width}
-				{#if router.screen === 'zombies'}
-					<ZombiesScreen />
-				{:else if router.screen === 'build'}
-					<BuildScreen />
+				{#if router.screen === 'test'}
+					<TestScreen />
+				{:else if router.screen === 'construction'}
+					<ConstructionScreen />
 				{:else if router.screen === 'bases'}
 					<BasesScreen />
 				{:else}
-					<DesignScreen />
+					<BuildScreen />
 				{/if}
 			{/if}
 		</main>
@@ -57,6 +59,8 @@
 	<Sheet title="This base"><NamePanel /></Sheet>
 {:else if router.sheet === 'days'}
 	<Sheet title="{store.open.name}, over time"><DaysPanel /></Sheet>
+{:else if router.sheet === 'versions'}
+	<Sheet title="Versions of this base"><VersionsPanel /></Sheet>
 {/if}
 
 <style>
@@ -95,6 +99,11 @@
 		grid-area: tabs;
 		border-top: var(--edge);
 		background: var(--panel);
+	}
+
+	/* On foot, nothing is next to the thumbs but the controls of the walk. */
+	.app__frame--walk > :is(.app__top, .app__tabs) {
+		display: none;
 	}
 
 	@container app (width >= 60rem) {

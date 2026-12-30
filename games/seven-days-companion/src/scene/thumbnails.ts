@@ -20,7 +20,7 @@ export function thumbnailOf(grid: Grid, player: number | null, data: GameData): 
 		scene.setSize(WIDTH, HEIGHT);
 	}
 	scene.show({ grid, stage: 'last', materials: data.materials, palette: PALETTES.day, player });
-	scene.frameBase(grid, PICTURE_ROOM);
+	scene.frameBase({ room: PICTURE_ROOM });
 	const picture = scene.takePicture();
 	pictures.set(grid, picture);
 	return picture;

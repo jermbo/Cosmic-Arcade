@@ -79,7 +79,7 @@
 					</li>
 				{/each}
 			</ul>
-			<p class="mute">Plates use the material of your brush, {settings.data.materials[workspace.material].name.toLowerCase()}. A pillar with plates on four sides is five blocks strong.</p>
+			<p class="mute">Plates use the material in your hand, {settings.data.materials[workspace.material].name.toLowerCase()}. A pillar with plates on four sides is five blocks strong.</p>
 		{:else}
 			<p>No small group of blocks near the ground brings anything down.</p>
 		{/if}

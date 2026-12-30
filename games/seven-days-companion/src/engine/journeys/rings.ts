@@ -34,6 +34,7 @@ export const rings: Sample = {
 	name: 'Three rings',
 	group: 'Journey',
 	about: 'Grows out. You stand on one small platform in the middle, 14 blocks up. Each horde has to walk one more half ring around you, always in your sight.',
+	riff: 'Give one ring a gap to jump. Or make the middle one the lowest.',
 	size: 51,
 	days: [
 		{

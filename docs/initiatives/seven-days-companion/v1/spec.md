@@ -1,6 +1,6 @@
 ---
 name: Seven Days Companion v1 spec
-description: "The draft scope of the base planner: a large grid, stability, build stages, cost, zombie routes, horde damage, the build guide, ideas and compare."
+description: "The draft scope of the base planner: a large grid, 3D building, block shapes, forks, stability, cost, zombie routes, horde damage and the build guide."
 altitude: initiative
 tags:
   - seven-days-companion
@@ -12,7 +12,7 @@ status: draft
 
 # Seven Days Companion v1 spec
 
-This is a draft until the play-test. Parts 1 to 12 are built in version 0.1.0 ([D9](decision-log.md#d9-build-all-parts-for-one-test)), and parts 13 to 17 in version 0.2.0. Stories go in `docs/features/seven-days-companion/v<version>/`.
+This is a draft until the play-test. Parts 1 to 12 are built in version 0.1.0 ([D9](decision-log.md#d9-build-all-parts-for-one-test)), parts 13 to 17 in version 0.2.0, and parts 18 to 21 in version 0.3.0. Stories go in `docs/features/seven-days-companion/v<version>/`.
 
 ## The problem
 
@@ -27,12 +27,12 @@ Example: a player plans a platform 14 blocks up, with a ramp and a gap. The chec
 ## In scope
 
 1. **The grid** (D3)
-   - a. Plots of 21, 31, 41 and 51 blocks, and 40 layers. 8 layers are below ground and 32 are above. This gives a fall of 14 blocks, a base on top of it, and room to spare
-   - b. Each cell holds a material, a shape and a rotation in 16 bits. The prototype uses 8 bits, which has no room for a sixth shape
+   - a. Plots of 27, 41, 53 and 67 blocks (D25), and 40 layers. 8 layers are below ground and 32 are above. This gives a fall of 14 blocks, a base on top of it, and room to spare
+   - b. Each cell holds a material now, a material for later, a shape, a turn and how the block lies, in 32 bits. The lower 16 bits are the cell of version 0.2.0, so older saved bases still open
    - c. Below ground is full of earth. The player digs it out for a basement or a pit
-   - d. The 2D grid and the 3D view can zoom and pan. With a finger, a drag pans and a tap builds. An area takes two taps. With a mouse, a drag draws
+   - d. The 2D grid and the 3D view can zoom and move. With a finger, a drag moves or turns the view and a tap builds. With a mouse, a drag builds, the right button turns the view, and Free move moves it ([D29](decision-log.md#d29-the-camera-has-no-fixed-middle)). In walk mode, the player goes through the base on foot ([D30](decision-log.md#d30-the-player-can-walk-through-the-base))
 2. **Design tools**
-   - a. Draw, fill, walls, erase, pick up, turn, height, mirror, copy layer up, undo and redo
+   - a. Parts that make their own blocks, painted ramps and walls, single blocks, erase, turn, mirror, undo and redo (D24). The [controls page](controls.md) tells how they work
    - b. Select a part of the base over many layers, then move, copy, turn or delete it
    - c. Move the whole base on the plot, or up and down
    - d. A line that shows the height above the ground, for the length of a fall
@@ -72,9 +72,9 @@ Example: a player plans a platform 14 blocks up, with a ramp and a gap. The chec
 11. **Saving**: the player keeps many designs, and can name, open, duplicate and delete them. Designs and progress stay in localStorage, with a schema version. What does not fit is dropped. Each design is stored as a design code, which counts equal cells in a row, and the code is checked when it is read. A name is text, never HTML
 12. **Offline**: the planner installs and works with no network after the first visit
 13. **The maze** (D12)
-    - a. The player taps points. The planner makes the floor, the ramps and the pillars between them
+    - a. The player paints a ramp, by a drag or by points. The planner makes the slopes, the landings and the pillars (D24)
     - b. The path is 1, 2 or 3 blocks wide. Its sides are open, bars or walls
-    - c. The route of the zombies shows on the Design screen, also before the path is built
+    - c. The route of the zombies shows in Build, also before the path is built
     - d. The planner tells how many steps the route can grow before a way through a wall is cheaper
     - e. "Watch" lets a zombie walk the route
 14. **Plates** (D11)
@@ -92,6 +92,38 @@ Example: a player plans a platform 14 blocks up, with a ramp and a gap. The chec
 17. **Samples**
     - a. Eight bases for one stage of the game (D15): three early ones on the ground, three in the middle of the game that stand high, and two late ones
     - b. Five bases that grow over five hordes, from day 7 to day 35 (D16)
+    - c. Fifteen bases with their own look (D23): five early, five in the middle of the game and five late
+    - d. Each sample has an idea for a fork of it (D23)
+18. **Two modes** (D17, D18, D22): see [Build, Test and Construction](modes.md)
+    - a. Build: one large view, the tools, and the toggles of "Show"
+    - b. Test: the horde night, one tap away from Build
+    - c. Construction: level by level, with a plan, a 3D view and the four sides
+19. **Building in 3D** (D19)
+    - a. A tap on a face places a block there. A drag of a finger only moves or turns the view
+    - b. A see-through block shows where it goes
+    - c. All tools of the plan work in 3D
+20. **Shapes** (D21)
+    - a. 26 shapes: the 6 old ones and 20 new ones
+    - b. 24 ways to lie: 6 sides that can be up, and 4 turns for each
+    - c. Each shape is one description of its solid parts. The 3D view, the plan, the sides, the picture on the button, the line of sight and the rule for zombies all come from it
+    - d. A shape whose top a zombie can walk on is "low". All others are a wall. This is a guess
+21. **Forks** (D20)
+    - a. "Fork" copies the base with all its days, and keeps a link to the first one
+    - b. "Versions" shows the base and its forks
+    - c. Compare two versions side by side: blocks, stability, route, longest fall, materials, and how many blocks differ
+    - d. Mark the blocks that differ on the base itself
+
+## The shapes
+
+The names are ours, not the names of the game. The owner checks them against the shape menu of the game.
+
+| Group | Shapes |
+| ----- | ------ |
+| Basic | Block, half block, thin slab, small cube, beam |
+| Ramps | Ramp, ramp corner, inner ramp corner, ramp tip, gentle ramp (low), gentle ramp (high), pyramid |
+| Stairs | Stairs, stair corner, inner stair corner |
+| Poles | Pole, side pole, corner pole, round pillar |
+| Walls | Plate, corner plate, bars, railing, arrow slit, window, arch |
 
 ## The game data
 
@@ -104,7 +136,7 @@ One typed file holds all numbers, and the player can change them in the app.
 | Concrete | 10 | 120 | 10 concrete mix |
 | Steel | 20 | 320 (not confirmed) | 10 forged steel |
 
-The costs add up: concrete costs wood, cobblestone and concrete mix. Assumption: each shape counts as a full block.
+The costs add up: concrete costs wood, cobblestone and concrete mix. Assumption: each shape counts as a full block, in cost, mass and hit points. One [guide](https://xgamingserver.com/blog/7-days-to-die-base-building-guide/) says that shapes keep the strength of their material. We did not find numbers for each shape.
 
 ## Tests of the engine
 
@@ -118,6 +150,11 @@ The costs add up: concrete costs wood, cobblestone and concrete mix. Assumption:
 8. A bare pillar falls after 1 block. With plates on 4 sides, it falls after 5
 9. Each day of each sample stands, and zombies can walk to each of its spots that needs it
 10. The guide of a new day ends in the design of that day
+11. A base that was saved in version 0.2.0 opens with the same blocks
+12. The 6 old shapes keep their rule for zombies and for the line of sight
+13. Each shape comes back to the same form after four turns, and after two mirrors
+14. A tap in 3D finds the block and the face that the player sees, on a ramp and on the ground too
+15. A fork has the same blocks as its first base, and a change to one does not change the other
 
 ## What the tests of the large grid showed
 
@@ -132,18 +169,30 @@ Measured on 2026-12-25 with the logic of the prototype, on test bases of up to 8
 
 The 3D view uses Three.js (D8). It draws equal blocks as one group (instancing), and draws only when something changes. With 8,000 blocks on the owner's Mac, an edit takes about 3 ms and a picture about 13 ms. It was not measured on a phone.
 
+The same engine on the largest plot of version 0.4.0, measured on 2026-12-28 in the Docker container:
+
+| Subject | Result |
+| ------- | ------ |
+| Stability check, 67 × 67 × 40 | 9 ms for a tower of 3,270 blocks, 8 ms for a flat deck of 4,499 blocks on one pillar |
+| Build guide, 67 × 67 × 40 | 220 ms for that tower |
+
+The 3D view was not measured again on this plot.
+
 ## Open questions
 
 1. **The numbers of the shortcut.** Do zombies go through the wall at the point where the planner says so? This needs a test in the game.
 2. **Plates.** Does a plate of the game have the same hit points and mass as a full block of its material?
-3. **Grid size.** Are plots up to 51 blocks and 32 layers above ground enough?
+3. **Grid size.** The owner needed more than 51 blocks, so the largest plot is now 67. Is that enough, with 32 layers above ground?
 4. **Stages.** Does the owner build all in wood first, upgrade each part at once, or mix the two?
 5. **The stack.** The first plan asks for SvelteKit, Tailwind, Vitest and Playwright. The app uses Svelte, Vite, plain CSS and the test runner of Node, as the other games do. Is that right?
 6. **The cost of wood.** Is it 8 or 10 wood in the owner's version of the game?
 7. **The version of the game.** Which version do the numbers follow?
+8. **The shapes.** Which shapes of the game does the owner miss, and what are they called there?
+9. **Zombies and shapes.** Do zombies walk over ramp corners, pyramids and thin slabs as the planner says?
+10. **Forks.** Should a change to the first base go into its forks, when the player asks for it?
 
 ## Not in scope
 
 - Sharing by link, QR code or file (D7)
-- Existing buildings of the game, accounts, automatic sync, a full list of shapes, and mods
+- Existing buildings of the game, accounts, automatic sync, all shapes of the game, and mods
 - An exact copy of how zombies think

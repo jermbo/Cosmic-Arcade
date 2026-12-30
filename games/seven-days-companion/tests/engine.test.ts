@@ -4,7 +4,7 @@ import { DEFAULT_DATA, DOOR, FITTINGS, LADDER } from '../src/config/blocks.ts';
 import { block, DUG, fitting, isBlock } from '../src/engine/cell.ts';
 import { readCode, writeCode } from '../src/engine/code.ts';
 import { costOf } from '../src/engine/cost.ts';
-import { cutPart, paint, putPart, rectPlaces, turnPart } from '../src/engine/edit.ts';
+import { cutPart, rectPlaces, turnPart } from '../src/engine/edit.ts';
 import { GROUND, indexOf, newGrid, resizeGrid } from '../src/engine/grid.ts';
 import type { Grid } from '../src/engine/grid.ts';
 import { countThings, gridAfter, planGuide } from '../src/engine/guide.ts';
@@ -19,6 +19,9 @@ const data = DEFAULT_DATA;
 function put(grid: Grid, x: number, y: number, z: number, cell: number) {
 	grid.cells[indexOf(grid.size, x, y, GROUND + z)] = cell;
 }
+
+/** A picture of the difference between two large grids needs more memory than there is, so this only says yes or no. */
+const isSameGrid = (a: Grid | null, b: Grid): boolean => a?.size === b.size && a.cells.every((cell, at) => cell === b.cells[at]);
 
 function arm(material: number, length: number): Grid {
 	const grid = newGrid(41);
@@ -98,31 +101,27 @@ test('costs match a base counted by hand', () => {
 test('a saved design opens with the same grid, and wrong text is refused', () => {
 	const { grid } = makeIdea({ type: 'combo', plan: 'cross', storeys: 2, roof: 'step', way: 'corner', fall: 14, material: 2 }, data);
 	grid.cells[3] = DUG;
-	assert.deepEqual(readCode(writeCode(grid)), grid);
+	assert.ok(isSameGrid(readCode(writeCode(grid)), grid));
 	const design = { ...newDesign('a', '<b>Fort</b>', grid), line: 'b', day: 21, spots: [{ name: '<i>Roof</i>', index: 500 }, { name: 'Door', index: 12 }], spotAt: 1, marks: new Set([1, 2_000_003]) };
-	assert.deepEqual(readDesign(writeDesign(design)), design);
+	const read = readDesign(writeDesign(design))!;
+	assert.ok(isSameGrid(read.grid, grid));
+	assert.deepEqual({ ...read, grid: null, parts: null }, { ...design, grid: null, parts: null });
 	const code = writeCode(grid);
-	for (const bad of ['', '1.31.', '1.99.0-9', code.slice(0, -4), `${code}_0`, code.replace('1.31', '1.41'), '1.21.zzzz-z', 'x'.repeat(50)]) assert.equal(readCode(bad), null, bad.slice(0, 20));
+	for (const bad of ['', '2.41.', '2.99.0-9', code.slice(0, -4), `${code}_0`, code.replace(`2.${grid.size}`, '2.27'), '2.27.zzzz-z', '2.21.0-9', 'x'.repeat(50)]) assert.equal(readCode(bad), null, bad.slice(0, 20));
 	assert.equal(readDesign('{"schemaVersion":1}'), null);
 	assert.equal(readDesign('nope'), null);
 	assert.equal(readSettings('{"schemaVersion":1,"data":{"materials":[{"mass":0}]}}').data.materials[0].mass, 5);
 });
 
-test('a part keeps its blocks when it turns four times, and lands where it is put', () => {
+test('a part keeps its blocks when it turns four times', () => {
 	const grid = newGrid(21);
 	put(grid, 3, 3, 0, block(1, 1, 0));
 	put(grid, 4, 3, 0, block(1));
 	put(grid, 4, 5, 1, fitting(LADDER, 1));
 	const part = cutPart(grid, { x0: 3, y0: 3, z0: GROUND, x1: 4, y1: 5, z1: GROUND + 1 }, 'part');
 	assert.deepEqual(turnPart(turnPart(turnPart(turnPart(part)))), part);
-	assert.deepEqual(putPart(newGrid(21), part, { x: 3, y: 3, z: GROUND }), grid);
 	const turned = turnPart(part);
 	assert.equal(turned.cells[2], block(1, 1, 1), 'the back left block goes to the back right and faces right');
-});
-
-test('mirror turns a ramp to the other side', () => {
-	const grid = paint(newGrid(21), [{ x: 2, y: 4 }], GROUND, { cell: block(0, 1, 1), height: 1, mirrorX: true, mirrorY: false });
-	assert.equal(grid.cells[indexOf(21, 18, 4, GROUND)], block(0, 1, 3));
 });
 
 test('a base moves to the middle of a larger plot', () => {

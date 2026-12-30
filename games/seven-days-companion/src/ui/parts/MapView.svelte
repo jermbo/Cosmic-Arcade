@@ -4,6 +4,7 @@
 	import { MapCamera } from '../../map/map-camera.ts';
 	import type { PlanBox, Place } from '../../map/map-camera.ts';
 	import { listenToMap } from '../../map/map-input.ts';
+	import type { MapHandlers } from '../../map/map-input.ts';
 	import { paintMap } from '../../map/map-painter.ts';
 	import type { MapPicture } from '../../map/map-painter.ts';
 	import Icon from './Icon.svelte';
@@ -19,7 +20,7 @@
 		/** Pixels at the top that buttons cover. */
 		roomOnTop?: number;
 		tap: (place: Place) => void;
-		draw?: { press: (place: Place, isErasing: boolean) => void; drag: (place: Place) => void; release: () => void };
+		draw?: Pick<MapHandlers, 'press' | 'drag' | 'release'>;
 		hover?: (place: Place | null) => void;
 		children?: Snippet;
 	}
@@ -35,8 +36,8 @@
 		if (!canvas) return;
 		return listenToMap(canvas, camera, {
 			canDraw: () => Boolean(draw),
-			press: (place, isErasing) => draw?.press(place, isErasing),
-			drag: (place) => draw?.drag(place),
+			press: (place, isErasing, keys) => draw?.press(place, isErasing, keys),
+			drag: (place, keys) => draw?.drag(place, keys),
 			release: () => draw?.release(),
 			tap: (place) => tap(place),
 			hover: (place) => hover?.(place),

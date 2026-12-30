@@ -9,9 +9,9 @@ import { reportSpot } from '../src/engine/spots.ts';
 import { findFalling } from '../src/engine/stability.ts';
 import { WalkMap } from '../src/engine/walk.ts';
 
-test('there are eight samples for one stage of the game, and five that grow over five hordes', () => {
+test('there are 23 samples for one stage of the game, and five that grow over five hordes', () => {
 	const journeys = SAMPLES.filter((sample) => sample.group === 'Journey');
-	assert.equal(SAMPLES.length - journeys.length, 8);
+	assert.equal(SAMPLES.length - journeys.length, 23);
 	assert.equal(journeys.length, 5);
 	for (const { name, days } of journeys) assert.deepEqual(days.map(({ day }) => day), [7, 14, 21, 28, 35], name);
 	assert.equal(new Set(SAMPLES.map((sample) => sample.id)).size, SAMPLES.length);

@@ -1,9 +1,9 @@
 // Which screen and which sheet is open. Both are in the browser history, so the back button of a phone
-// closes a sheet or goes to the last screen, and does not leave the app.
-export type Screen = 'design' | 'zombies' | 'build' | 'bases';
-export type Sheet = 'brush' | 'check' | 'cost' | 'parts' | 'routes' | 'damage' | 'carry' | 'settings' | 'name' | 'idea' | 'days' | 'spots';
+// closes a sheet or goes to the last screen, and does not leave the app. Walk mode is a sheet too: back steps out.
+export type Screen = 'build' | 'test' | 'construction' | 'bases';
+export type Sheet = 'library' | 'check' | 'cost' | 'routes' | 'damage' | 'carry' | 'settings' | 'name' | 'idea' | 'days' | 'spots' | 'versions' | 'walk';
 
-const SCREENS: Screen[] = ['design', 'zombies', 'build', 'bases'];
+const SCREENS: Screen[] = ['build', 'test', 'construction', 'bases'];
 
 interface Place {
 	screen: Screen;
@@ -13,11 +13,11 @@ interface Place {
 function placeNow(): Place {
 	const [screen] = location.hash.replace(/^#\/?/, '').split('/');
 	const sheet = (history.state as { sheet?: Sheet } | null)?.sheet ?? null;
-	return { screen: SCREENS.find((known) => known === screen) ?? 'design', sheet };
+	return { screen: SCREENS.find((known) => known === screen) ?? 'build', sheet };
 }
 
 // A reload keeps the screen but closes the sheet.
-history.replaceState(null, '', location.hash || '#/design');
+history.replaceState(null, '', location.hash || '#/build');
 let place = $state.raw<Place>(placeNow());
 window.addEventListener('popstate', () => (place = placeNow()));
 

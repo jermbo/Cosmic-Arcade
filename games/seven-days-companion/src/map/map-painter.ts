@@ -3,13 +3,15 @@ import { FITTINGS, PLATE } from '../config/blocks.ts';
 import type { Material } from '../config/blocks.ts';
 import { DUG, fittingOf, isBlock, isThing, materialOf, shapeOf, turnOf } from '../engine/cell.ts';
 import type { Stage } from '../engine/cell.ts';
-import type { Rect } from '../engine/edit.ts';
+import type { Rect } from '../engine/build/area.ts';
 import { GROUND, spotOf } from '../engine/grid.ts';
 import type { Box, Grid } from '../engine/grid.ts';
 import { HOLD } from '../engine/stability.ts';
-import type { MapCamera } from './map-camera.ts';
+import type { MapCamera, Place } from './map-camera.ts';
+import { paintMove, paintPlus } from './handle-marks.ts';
 import type { Palette } from './palette.ts';
-import { drawSymbol } from './symbols.ts';
+import { drawFromAbove } from './from-above.ts';
+import { drawSymbol, hasSymbol } from './symbols.ts';
 
 export interface RouteLine {
 	cells: number[];
@@ -43,8 +45,8 @@ export interface MapPicture {
 	/** The other places to fight from. */
 	otherSpots?: number[];
 	/** The points of a path that the player draws, and the steps between them. */
-	pathPoints?: number[];
-	pathWay?: number[];
+	/** The bends of the ramp or the wall in the hand, and where the next piece starts. */
+	line?: { bends: Place[]; chosen: number; plus: Place | null; isAdding: boolean } | null;
 	/** Where the zombie is on its walk. */
 	walkAt?: { cells: number[]; at: number } | null;
 	/** Cells with a thick colored frame. */
@@ -87,7 +89,7 @@ class Painter {
 		this.paintFrames();
 		this.paintRanges();
 		this.paintRoutes();
-		this.paintPathPoints();
+		this.paintLine();
 		this.paintPlayers();
 		this.paintWalker();
 		if (this.picture.area) this.paintArea(this.picture.area);
@@ -150,13 +152,27 @@ class Painter {
 		const { palette, holds, showsStability } = this.picture;
 		const hold = holds?.[index] ?? HOLD.none;
 		const color = showsStability && isBlock(cell) && hold ? this.holdColor(hold) : this.colorOf(cell);
-		if (isBlock(cell) && shapeOf(cell) === PLATE) this.paintPlate(cell, x, y, color);
+		if (isBlock(cell) && !hasSymbol(cell)) this.paintForm(cell, x, y, color);
 		else {
-			this.fill(x, y, color, 0.5);
-			this.outline(x, y);
+			if (isBlock(cell) && shapeOf(cell) === PLATE) this.paintPlate(cell, x, y, color);
+			else {
+				this.fill(x, y, color, 0.5);
+				this.outline(x, y);
+			}
+			drawSymbol(this.context, cell, x, y, this.camera.cell, this.camera.turn);
 		}
-		drawSymbol(this.context, cell, x, y, this.camera.cell, this.camera.turn);
 		if (!showsStability && hold >= HOLD.close) this.frame(x, y, hold === HOLD.falls ? palette.falls : palette.close);
+	}
+
+	private paintForm(cell: number, x: number, y: number, color: string) {
+		const { context } = this;
+		const { cell: size, turn } = this.camera;
+		context.save();
+		context.translate(x + size / 2, y + size / 2);
+		context.rotate((turn * Math.PI) / 2);
+		context.translate(-size / 2, -size / 2);
+		drawFromAbove(context, cell, size, color);
+		context.restore();
 	}
 
 	/** A thin bar at the side that the plate stands against, so a pillar with plates still looks slim. */
@@ -416,26 +432,31 @@ class Painter {
 		}
 	}
 
-	private paintPathPoints() {
-		const { pathPoints = [], pathWay = [], grid, palette } = this.picture;
-		const { context } = this;
-		context.beginPath();
-		for (const index of pathWay) {
-			const { x, y } = this.centerOf(index, grid.size);
-			context.lineTo(x, y);
+	/** The line in the hand: white marks change it, and the green plus adds to it. */
+	private paintLine() {
+		const { line, palette } = this.picture;
+		if (!line) return;
+		const { context, camera } = this;
+		const middleOf = ({ x, y }: Place) => {
+			const corner = camera.toCanvas(x, y);
+			return { x: corner.x + camera.cell / 2, y: corner.y + camera.cell / 2 };
+		};
+		const radius = Math.max(9, camera.cell * 0.42);
+		if (line.plus) {
+			const [from, to] = [middleOf(line.bends.at(-1)!), middleOf(line.plus)];
+			context.beginPath();
+			context.moveTo(from.x, from.y);
+			context.lineTo(to.x, to.y);
+			context.setLineDash([5, 4]);
+			context.lineWidth = 2;
+			context.strokeStyle = palette.ink;
+			context.stroke();
+			context.setLineDash([]);
+			paintPlus(context, to.x, to.y, radius);
 		}
-		context.strokeStyle = palette.select;
-		context.lineWidth = Math.max(4, this.camera.cell * 0.45);
-		context.lineJoin = 'round';
-		context.stroke();
-		pathPoints.forEach((index, at) => {
-			const { x, y } = this.centerOf(index, grid.size);
-			const radius = Math.max(9, this.camera.cell * 0.4);
-			this.context.beginPath();
-			this.context.arc(x, y, radius, 0, Math.PI * 2);
-			this.context.fillStyle = palette.select;
-			this.context.fill();
-			this.write(String(at + 1), x, y, radius * 1.3, '#ffffff');
+		line.bends.forEach((bend, at) => {
+			const { x, y } = middleOf(bend);
+			paintMove(context, x, y, line.isAdding ? radius * 0.45 : radius, at === line.chosen && !line.isAdding ? palette.select : null);
 		});
 	}
 

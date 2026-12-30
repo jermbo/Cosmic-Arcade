@@ -24,7 +24,7 @@
 
 	const GROUPS: { group: SampleGroup; title: string }[] = [
 		{ group: 'Journey', title: 'Five hordes: watch a base grow' },
-		{ group: 'Early', title: 'Early game, on the ground' },
+		{ group: 'Early', title: 'Early game, small and cheap' },
 		{ group: 'Mid', title: 'Mid game, high up' },
 		{ group: 'Late', title: 'Late game, everything on it' },
 	];
@@ -59,7 +59,7 @@
 
 	function start() {
 		workspace.reset();
-		router.go('design');
+		router.go('build');
 	}
 </script>
 

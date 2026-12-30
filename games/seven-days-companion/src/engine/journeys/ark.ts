@@ -70,6 +70,7 @@ export const ark: Sample = {
 	name: 'The Ark',
 	group: 'Journey',
 	about: 'A ship on stilts, 14 blocks up. It starts as a raft, and each horde adds a real part of a ship that also does a job in the fight.',
+	riff: 'Turn it around, so they come in at the back. Or add a second ship.',
 	size: 51,
 	days: [
 		{

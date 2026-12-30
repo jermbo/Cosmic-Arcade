@@ -44,7 +44,7 @@ export function watchBase() {
 		void ask('fallsInOther', store.grid, workspace.stage === 'first' ? 'last' : 'first', settings.data).then((falls) => (fallsInOther = falls ?? fallsInOther));
 	});
 	$effect(() => {
-		if (router.screen !== 'build') return;
+		if (router.screen !== 'construction') return;
 		const { grid } = store;
 		void ask('guide', grid, settings.data, settings.tripSize, guideStart()).then((plan) => {
 			if (plan && grid === store.open.grid) guide = plan;

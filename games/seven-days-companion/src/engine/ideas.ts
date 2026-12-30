@@ -2,7 +2,7 @@
 import { DOOR, FITTINGS, LADDER, SPIKES, HALF, POLE, RAMP } from '../config/blocks.ts';
 import type { GameData } from '../config/blocks.ts';
 import { block, EMPTY, fitting } from './cell.ts';
-import { GROUND, indexOf, isInside, LAYERS, newGrid, PLOT_SIZES } from './grid.ts';
+import { GROUND, indexOf, isInside, LAYERS, moveIndex, newGrid, OLD_PLOT_SIZES, resizeGrid, roomierSize } from './grid.ts';
 import type { Grid } from './grid.ts';
 import { makeSteady } from './steady.ts';
 import { WalkMap } from './walk.ts';
@@ -50,7 +50,9 @@ export function randomOptions(random: () => number = Math.random): IdeaOptions {
 }
 
 export function makeIdea(options: IdeaOptions, data: GameData): Idea {
-	return new IdeaBuilder(options, data).make();
+	const idea = new IdeaBuilder(options, data).make();
+	const size = roomierSize(idea.grid.size);
+	return { ...idea, grid: resizeGrid(idea.grid, size).grid, spot: moveIndex(idea.spot, idea.grid.size, size)! };
 }
 
 const WOOD = 0;
@@ -105,13 +107,13 @@ class IdeaBuilder {
 	private choosePlot(): { size: number; middleY: number } {
 		const { type, way } = this.options;
 		const edge = HALF_WIDTH + 1;
-		if (type === 'home') return { size: PLOT_SIZES[0], middleY: PLOT_SIZES[0] >> 1 };
+		if (type === 'home') return { size: OLD_PLOT_SIZES[0], middleY: OLD_PLOT_SIZES[0] >> 1 };
 		if (way === 'corner') {
-			const size = PLOT_SIZES.find((plot) => (plot >> 1) - 1 + (plot >> 1) >= this.entryLayer + 2) ?? PLOT_SIZES[3];
+			const size = OLD_PLOT_SIZES.find((plot) => (plot >> 1) - 1 + (plot >> 1) >= this.entryLayer + 2) ?? OLD_PLOT_SIZES[3];
 			return { size: Math.max(size, 31), middleY: Math.max(size, 31) >> 1 };
 		}
 		const length = edge + this.entryLayer + 1 + (way === 'gap' ? 4 : 0);
-		const size = PLOT_SIZES.find((plot) => plot - 1 - length >= edge) ?? PLOT_SIZES[3];
+		const size = OLD_PLOT_SIZES.find((plot) => plot - 1 - length >= edge) ?? OLD_PLOT_SIZES[3];
 		return { size, middleY: Math.min(size >> 1, size - 1 - length) };
 	}
 

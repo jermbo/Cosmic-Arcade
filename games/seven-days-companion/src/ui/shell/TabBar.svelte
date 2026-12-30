@@ -1,14 +1,14 @@
 <script lang="ts">
+	// The three steps of a base. The list of all bases is a button in the top bar.
 	import { router } from '../../state/router.svelte.ts';
 	import type { Screen } from '../../state/router.svelte.ts';
 	import Icon from '../parts/Icon.svelte';
 	import type { IconName } from '../parts/icons.ts';
 
 	const TABS: { screen: Screen; name: string; icon: IconName }[] = [
-		{ screen: 'design', name: 'Design', icon: 'design' },
-		{ screen: 'zombies', name: 'Zombies', icon: 'zombies' },
 		{ screen: 'build', name: 'Build', icon: 'build' },
-		{ screen: 'bases', name: 'Bases', icon: 'bases' },
+		{ screen: 'test', name: 'Test', icon: 'zombies' },
+		{ screen: 'construction', name: 'Construction', icon: 'design' },
 	];
 </script>
 
@@ -21,7 +21,7 @@
 <style>
 	.tabs {
 		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
+		grid-template-columns: repeat(3, minmax(0, 1fr));
 		padding-bottom: env(safe-area-inset-bottom);
 	}
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Goes up and down the layers. It sits on the plan, near the thumb.
+	// Goes up and down the levels. It sits on the view, near the thumb.
 	import { GROUND, layerName, LAYERS } from '../../engine/grid.ts';
 	import { workspace } from '../../state/workspace.svelte.ts';
 	import Stepper from '../parts/Stepper.svelte';
@@ -8,7 +8,7 @@
 </script>
 
 <div class="layers">
-	<Stepper label="Layer" value={layerName(workspace.layer)} isTall less={() => (workspace.layer -= 1)} more={() => (workspace.layer += 1)} canLess={workspace.layer > 0} canMore={workspace.layer < LAYERS - 1} />
+	<Stepper label="Level" value={layerName(workspace.layer)} isTall less={() => (workspace.layer -= 1)} more={() => (workspace.layer += 1)} canLess={workspace.layer > 0} canMore={workspace.layer < LAYERS - 1} />
 	<!-- How far a zombie falls from the bottom of this layer to the ground. -->
 	<p class="layers__height">{heightText}</p>
 </div>

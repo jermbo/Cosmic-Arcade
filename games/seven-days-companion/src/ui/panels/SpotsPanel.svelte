@@ -3,7 +3,6 @@
 	import { MAX_NAME, MAX_SPOTS } from '../../engine/save.ts';
 	import type { SpotReport } from '../../engine/spots.ts';
 	import { store } from '../../state/designs.svelte.ts';
-	import { look } from '../../state/look.svelte.ts';
 	import { router } from '../../state/router.svelte.ts';
 	import { settings } from '../../state/settings.svelte.ts';
 	import { workspace } from '../../state/workspace.svelte.ts';
@@ -26,7 +25,7 @@
 
 	function lookFrom(at: number) {
 		zombies.standAt(at);
-		if (!look.isWide) workspace.view = 'model';
+		workspace.showModel();
 		zombies.isLooking = true;
 		if (router.sheet) router.closeSheet();
 	}

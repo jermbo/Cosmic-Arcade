@@ -23,15 +23,14 @@
 
 	function resize(event: Event & { currentTarget: HTMLSelectElement }) {
 		const size = Number(event.currentTarget.value);
-		const { grid, lost } = resizeGrid(store.open.grid, size);
+		const { lost } = resizeGrid(store.open.grid, size);
 		if (lost) {
 			event.currentTarget.value = String(store.open.grid.size);
 			message = `The base does not fit on ${size} × ${size}. Move or erase ${count(lost, 'block')} first.`;
 			return;
 		}
 		message = '';
-		workspace.cancel();
-		store.edit(grid);
+		store.resize(size);
 	}
 </script>
 

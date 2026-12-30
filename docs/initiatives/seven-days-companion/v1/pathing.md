@@ -60,8 +60,9 @@ The planner draws a line from the eyes of the player, 1.6 blocks above the floor
 2. From an open place a zombie can walk to the 4 sides, go up 1 block, fall down, or climb a ladder.
 3. A zombie can also go through a block. Each material has its own cost, and the player can change it.
 4. The planner finds the cheapest route from each side to the player spot.
-5. The planner finds the places next to the route where a hit or a missing block makes a zombie fall. From each landing place, it finds the way back.
-6. A route changes when the base changes, so the planner runs this again after each edit.
+5. A block that a zombie can walk on from its lowest point to its top, such as a ramp or a thin slab, is no wall for its feet. Each other shape counts as a full block.
+6. The planner finds the places next to the route where a hit or a missing block makes a zombie fall. From each landing place, it finds the way back.
+7. A route changes when the base changes, so the planner runs this again after each edit.
 
 The code is pure TypeScript in the engine, like the stability check.
 

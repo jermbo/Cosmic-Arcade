@@ -35,6 +35,7 @@ export const sinkhole: Sample = {
 	name: 'The Sinkhole',
 	group: 'Journey',
 	about: 'Grows down. A shovel does the work: zombies drop into the hole and must climb around your island to get to you. The cheapest of the five.',
+	riff: 'Dig it wider for a longer way up. Or leave out the ramp on one side.',
 	size: 41,
 	days: [
 		{

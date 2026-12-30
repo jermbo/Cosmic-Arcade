@@ -30,7 +30,7 @@ export class Site {
 		return indexOf(this.grid.size, x + middle, y + middle, z + GROUND);
 	}
 
-	block = (shape = 0, turn = 0): number => block(this.material, shape, turn);
+	block = (shape = 0, turn = 0, tilt = 0): number => block(this.material, shape, turn, this.material, tilt);
 
 	put(point: Point, cell = this.block()) {
 		this.grid.cells[this.at(point)] = cell;

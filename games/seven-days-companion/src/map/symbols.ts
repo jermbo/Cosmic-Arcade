@@ -1,6 +1,6 @@
 // The small drawings that tell shapes and fittings apart on the 2D plan.
 import { FITTINGS } from '../config/blocks.ts';
-import { fittingOf, isBlock, shapeOf, turnOf } from '../engine/cell.ts';
+import { fittingOf, isBlock, shapeOf, tiltOf, turnOf } from '../engine/cell.ts';
 
 type Drawing = (path: CanvasRenderingContext2D, size: number) => void;
 
@@ -14,7 +14,7 @@ const circle = (path: CanvasRenderingContext2D, size: number, radius: number) =>
 	path.arc(0, 0, radius * size, 0, Math.PI * 2);
 };
 
-/** In the order of SHAPES. A full block has no symbol. */
+/** The first shapes of SHAPES, in the same order. A full block has no symbol. All others are drawn as they look from above. */
 const SHAPE_DRAWINGS: (Drawing | null)[] = [
 	null,
 	(path, size) => {
@@ -84,11 +84,53 @@ const FITTING_DRAWINGS: Record<string, Drawing> = {
 		circle(path, size, 0.1);
 		circle(path, size, 0.26);
 	},
+	torch: (path, size) => {
+		circle(path, size, 0.12);
+		line(path, size, 0, -0.12, 0, -0.4);
+	},
+	campfire: (path, size) => {
+		circle(path, size, 0.28);
+		line(path, size, -0.14, 0.12, 0, -0.18, 0.14, 0.12);
+	},
+	forge: (path, size) => {
+		box(path, size, -0.34, -0.28, 0.68, 0.56);
+		circle(path, size, 0.12);
+	},
+	workbench: (path, size) => {
+		box(path, size, -0.38, -0.24, 0.76, 0.48);
+		line(path, size, -0.38, -0.08, 0.38, -0.08);
+	},
+	chemistry: (path, size) => {
+		box(path, size, -0.36, -0.26, 0.72, 0.52);
+		circle(path, size, 0.1);
+	},
+	mixer: (path, size) => {
+		circle(path, size, 0.3);
+		line(path, size, -0.2, -0.2, 0.2, 0.2);
+	},
+	'land-claim': (path, size) => {
+		box(path, size, -0.3, -0.3, 0.6, 0.6);
+		line(path, size, -0.12, 0.18, -0.12, -0.18, 0.16, -0.06, -0.12, 0.04);
+	},
+	table: (path, size) => box(path, size, -0.38, -0.32, 0.76, 0.64),
+	chair: (path, size) => {
+		box(path, size, -0.2, -0.2, 0.4, 0.4);
+		line(path, size, -0.24, -0.26, 0.24, -0.26);
+	},
+	picture: (path, size) => box(path, size, -0.36, -0.44, 0.72, 0.14),
+	flag: (path, size) => line(path, size, -0.4, -0.42, 0.4, -0.42, 0.4, -0.26, -0.4, -0.26),
+	planter: (path, size) => {
+		box(path, size, -0.36, -0.22, 0.72, 0.44);
+		line(path, size, -0.16, 0, 0.16, 0);
+	},
 	light: (path, size) => {
 		circle(path, size, 0.16);
 		for (const [x, y] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) line(path, size, x * 0.24, y * 0.24, x * 0.38, y * 0.38);
 	},
 };
+
+/** True for a block with a symbol of its own: one of the first shapes that stands upright. */
+export const hasSymbol = (cell: number): boolean => shapeOf(cell) === 0 || (shapeOf(cell) < SHAPE_DRAWINGS.length && tiltOf(cell) === 0);
 
 const DARK_INK = '#1c211b';
 const LIGHT_INK = '#ffffff';
