@@ -15,8 +15,11 @@ export type ItemCount = { item: ItemId; count: number };
 export type SeedShop = 'pierre' | 'oasis' | 'egg-festival';
 export type SeedSale = { shop: SeedShop; price: number; fromYear?: number };
 
-/** How long a plant grows. `days` is null when it varies. */
-export type Growth = { days: number | null; irrigatedDays?: number };
+/** How long a plant grows. `days` is null when it varies. `stages` has the days of each stage, for a crop that Speed-Gro works on. */
+export type Growth = { days: number | null; irrigatedDays?: number; stages?: number[] };
+
+/** What Speed-Gro does, and the shops that sell it for gold. */
+export type SpeedGro = { percent: number; sales: SeedSale[] };
 
 /** What one plant gives. `max` is there when the number varies, and `extraChance` (0 to 1) is the chance of one more, again and again. A plant with no `regrowDays` gives one harvest. */
 export type Harvest = { min: number; max?: number; extraChance?: number; regrowDays?: number };
@@ -34,7 +37,10 @@ export type Choice = ItemCount & { yields?: number; quality?: Quality };
 export type GoodPrice = { times: number; plus: number };
 
 /** A skill that raises the price of an item. The game calls it a profession. */
-export type Skill = 'tiller' | 'rancher' | 'artisan' | 'blacksmith' | 'gemologist' | 'fisher' | 'angler' | 'tapper';
+export type PriceSkill = 'tiller' | 'rancher' | 'artisan' | 'blacksmith' | 'gemologist' | 'fisher' | 'angler' | 'tapper';
+
+/** Agriculturist raises no price: it makes crops grow faster. */
+export type Skill = PriceSkill | 'agriculturist';
 
 export type Item = {
 	id: ItemId;
@@ -70,7 +76,7 @@ export type Item = {
 	/** Only for a thing that a machine takes as one of a group. */
 	group?: Group;
 	/** The skills that raise its price. */
-	bonuses?: Skill[];
+	bonuses?: PriceSkill[];
 	/** Only for a geode: what can be inside. */
 	contains?: ItemId[];
 	growth?: Growth;
@@ -78,6 +84,7 @@ export type Item = {
 	harvest?: Harvest;
 	/** Where a shop sells this seed for gold. Without it, no shop has a fixed price in gold. */
 	sale?: SeedSale;
+	speedGro?: SpeedGro;
 	machine?: ItemId;
 	/** In words, such as "about 4 days". */
 	machineTime?: string;

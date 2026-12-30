@@ -20,6 +20,7 @@
 	import InsideSection from '../item/InsideSection.svelte';
 	import MadePath from '../item/MadePath.svelte';
 	import MakeSection from '../item/MakeSection.svelte';
+	import SpeedSection from '../item/SpeedSection.svelte';
 	import SourceText from '../item/SourceText.svelte';
 	import WorthSection from '../item/WorthSection.svelte';
 	import CheckRow from '../parts/CheckRow.svelte';
@@ -126,6 +127,7 @@
 			{#if ways.length > 0}<div class="item__worth"><WorthSection thing={item} {ways} /></div>{/if}
 
 			<div class="stack item__rest">
+				{#if seed}<SpeedSection crop={item} {seed} />{/if}
 				{#if needs.length > 0}
 					<section class="item__part">
 						<h2>{farm ? `Bundles on ${farm.name}` : 'Bundles that need it'}</h2>

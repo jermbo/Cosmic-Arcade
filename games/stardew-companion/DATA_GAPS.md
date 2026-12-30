@@ -8,6 +8,13 @@ What the Stardew Valley Wiki did not say when the pages were read on 2026-12-28.
 - Mixed Flower Seeds
 - Mixed Seeds
 
+## Growing times where the calendar differs from the rule (4)
+
+- Yam, 10% faster: 9 days in the calendar, 8 with the rule.
+- Taro Root, 10% faster: 9 days in the calendar, 8 with the rule.
+- Taro Root, 20% faster: 8 days in the calendar, 7 with the rule.
+- Taro Root, 43% faster next to water: 3 days in the calendar, 4 with the rule.
+
 ## Gift tastes that the wiki lists twice (8)
 
 - Bait And Bobber: Penny is in "love" and "neutral". The app uses "love".

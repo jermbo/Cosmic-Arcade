@@ -1,5 +1,5 @@
 // Which skills raise the price of an item. The wiki says it in tables with the higher prices, or in a sentence on the page.
-import type { Animal, Item, ItemId, Skill } from '../../src/core/types.ts';
+import type { Animal, Item, ItemId, PriceSkill } from '../../src/core/types.ts';
 import type { Outputs } from './goods.ts';
 import type { Pages } from './items.ts';
 import { findTables, readTable, slug } from './wikitext.ts';
@@ -16,7 +16,7 @@ export function joinBonuses(items: Item[], pages: Pages, animals: Animal[], { ra
 	for (const item of items) {
 		const page = pages[item.page ?? item.name] ?? '';
 		const isRaisedByRancher = raisedByRancher.has(item.id) || (fromAnimals.has(item.id) && !knownToRancher.has(item.id));
-		const has: Record<Skill, boolean> = {
+		const has: Record<PriceSkill, boolean> = {
 			tiller: crops.has(item.id),
 			rancher: isRaisedByRancher,
 			artisan: getsArtisanBonus(item, page),
@@ -26,7 +26,7 @@ export function joinBonuses(items: Item[], pages: Pages, animals: Animal[], { ra
 			angler: fish.has(item.id) || /benefits? from [^.\n]*\|Angler\]\]/.test(page),
 			tapper: /instead from the \[\[[^\]]*\|Tapper Profession\]\]/.test(page),
 		};
-		const bonuses = (Object.keys(has) as Skill[]).filter((skill) => has[skill]);
+		const bonuses = (Object.keys(has) as PriceSkill[]).filter((skill) => has[skill]);
 		if (bonuses.length > 0) item.bonuses = bonuses;
 	}
 }

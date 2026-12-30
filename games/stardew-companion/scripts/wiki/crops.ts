@@ -35,12 +35,15 @@ const NUMBER = '(\\d+|one|two|three|four)';
 /** "Produces 4-7", "giving either one or two". Not "will also produce 0-2 Sunflower Seeds", because that is not the crop. */
 const COUNT = new RegExp(`(?<!also )\\b(?:gives?|giving|yields?|produces?) (?:at least |either )?${NUMBER}(?:(?:-| or )${NUMBER})?\\b`, 'i');
 
-/** What the page "Crops" says about one crop, above its table. */
-export function cropNotes(cropsPage: string, name: string): string {
+/** What the page "Crops" has for one crop, up to the next heading. */
+export function cropSection(cropsPage: string, name: string): string {
 	const heading = new RegExp(`^===[^\\n]*\\[\\[${name}\\]\\]\\s*===[^\\n]*$`, 'm').exec(cropsPage);
 	if (!heading) return '';
-	return cropsPage.slice(heading.index + heading[0].length).split('{|')[0];
+	return cropsPage.slice(heading.index + heading[0].length).split(/^==/m)[0];
 }
+
+/** What it says above the table. */
+export const cropNotes = (cropsPage: string, name: string): string => cropSection(cropsPage, name).split('{|')[0];
 
 /** The wiki says a number only when it is not always one: "Sell Price per Harvest is normally the same as the Sell Price of one crop". */
 export function readHarvest(page: string, notes: string): Harvest {

@@ -36,6 +36,7 @@ A seed and its crop share one page, because the player thinks of one plant. For 
 | ---- | --------------- |
 | From seed to harvest | What does the seed cost, how long does it grow, and what does it give? A button puts it in the planting plan |
 | What one is worth | What do I do with it? Each way to sell it, the most gold first, with the machine and the time |
+| With Speed-Gro | How much faster does it grow, and [does that pay](#speed-gro)? |
 | Bundles | Which bundle needs it? |
 | Gifts | Who loves it, and who loves a thing that you make from it? |
 | Used to make | Which dishes need it, and what do they sell for? |
@@ -43,6 +44,31 @@ A seed and its crop share one page, because the player thinks of one plant. For 
 A potato sells for 80g as it is, for 180g as Juice and for 210g as Pickles, and Harvey loves Pickles. A good that needs 5 fruits shows the gold for one. A flower shows the honey of a Bee House near it, because the player keeps the flower.
 
 The page of a good with more choices lists what it can be made from. The best one for Pickles is Magma Cap at 850g, and the best plant is Pumpkin at 690g.
+
+## Speed-Gro
+
+The [story](v0.7.0/speed-gro.md) is part of version 0.7.0. Every crop page compares four ways to grow one plant: no Speed-Gro, Speed-Gro, Deluxe Speed-Gro and Hyper Speed-Gro. The player sets the day of planting. Each line shows the days to grow, the number of harvests, a small calendar line and the gold more or less than with no Speed-Gro.
+
+Speed-Gro only pays when it fits in one more harvest before the plant dies. For one plant on day 1:
+
+| Crop | Speed-Gro | Deluxe Speed-Gro |
+| ---- | --------- | ---------------- |
+| Blueberry | 11 days in place of 13, 51g more | 9 days, 1g more |
+| Starfruit | 11 days in place of 13, 100g less | 9 days, 270g more |
+| Potato | 5 days in place of 6, 50g less | 4 days, 50g less |
+
+How the app counts:
+
+- A plant that gives one harvest is planted again the same day, with a new seed. The Speed-Gro stays in the soil, so it is paid once.
+- For a plant that grows again, Speed-Gro only makes the first harvest faster.
+- No shop sells Hyper Speed-Gro. Its line shows the gold before the cost of crafting.
+- Deluxe Speed-Gro costs 150g at Pierre's from year 2. It costs 80g at the Oasis when "Desert" is on in the planting plan, or when the seed is from the Oasis too.
+- The crop is sold as it is, with Tiller when the player has it.
+- A plant that grows all year, such as Cactus Fruit, shows only the days.
+
+The day is the same as in the planting plan. The plan itself does not count Speed-Gro.
+
+The app takes off the days in the same way as the game, also its rounding. For example, a Yam with 10% needs 8 days and not 9. The growth calendars of the wiki agree, but for four numbers of Yam and Taro Root. `DATA_GAPS.md` lists them.
 
 ## The page of an animal
 
@@ -66,13 +92,14 @@ In "Where to get it", a name is a link when the app has a page for it. So a mine
 
 ## The skills
 
-The player sets the skills for each farm. A page shows only the skills that change a price on it.
+The player sets the skills for each farm. A page shows only the skills that change a number on it.
 
 | Skill | What it raises | How much | In the game |
 | ----- | -------------- | -------- | ----------- |
 | Tiller | Crops | 10% | Not with Rancher |
 | Rancher | Animal products | 20% | Not with Tiller or Artisan |
-| Artisan | Artisan goods | 40% | Needs Tiller |
+| Artisan | Artisan goods | 40% | Needs Tiller. Not with Agriculturist |
+| Agriculturist | The growing speed of crops, and no price | 10% | Needs Tiller. Not with Artisan |
 | Blacksmith | Metal bars | 50% | Not with Gemologist |
 | Gemologist | Gems and minerals | 30% | Not with Blacksmith |
 | Fisher | Fish | 25% | |
@@ -122,6 +149,6 @@ When the app cannot read a save, it changes nothing. The player can download the
 
 A script reads the [Stardew Valley Wiki](https://stardewvalleywiki.com) and writes the data files of the app. The app works offline after the first visit.
 
-The data has the growing time of each crop, the days until it grows again, how many items one harvest gives and the shop, the price and the year of its seed. The page of a crop shows these numbers. It also has the farm animals, what is in each geode, the group of each plant and fish, what each machine takes, and how to work out the price.
+The data has the growing time of each crop and of each of its stages, the days until it grows again, how many items one harvest gives and the shop, the price and the year of its seed. The page of a crop shows these numbers. It also has the farm animals, what is in each geode, the group of each plant and fish, what each machine takes, and how to work out the price.
 
 The [README of the app](../../../games/stardew-companion/README.md) tells how the code is organized and how to update the data.

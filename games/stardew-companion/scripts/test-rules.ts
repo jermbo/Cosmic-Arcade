@@ -11,6 +11,8 @@ import { allTasks, bundleProgress, farmBundles, farmProgress, farmTasks, filterT
 import type { Farm } from '../src/core/farm.ts';
 import { mergeFarms, newSave, readSave, SCHEMA_VERSION } from '../src/core/save.ts';
 import { search } from '../src/core/search.ts';
+import { bestBuy, compareSpeeds } from '../src/core/speed-gro.ts';
+import { daysToGrow } from '../src/core/growth-stages.ts';
 import { SEASON_NOTES } from '../src/core/season-notes.ts';
 import { fishIn, giftsIn, isRodFish, leavingAfter, plantsIn, skyFor, specialIn, wantedIn, wildIn, yearOf } from '../src/core/seasons.ts';
 import { averageHarvest, growingOf, pageItemOf } from '../src/core/crops.ts';
@@ -26,6 +28,7 @@ import { skillNote } from '../src/ui/item/worth-text.ts';
 import { SEASONS } from '../src/core/types.ts';
 import type { Item, Season } from '../src/core/types.ts';
 import { cropNotes, readGrowth, readHarvest, readSale, seedOf } from './wiki/crops.ts';
+import { readCalendar, readStages } from './wiki/speed-gro.ts';
 import { readAnyOf, readGoodPrice, readOneOf, readTime, readYield, withoutFuel } from './wiki/goods.ts';
 
 const standard = (id: string) => bundleData.standard.find((bundle) => bundle.id === id)!;
@@ -518,7 +521,49 @@ test('a fish in a pond gives roe', () => {
 	assert.equal(pond('potato'), null);
 });
 
+test('Speed-Gro takes off the same days as the game', () => {
+	const daysOf = (id: string) => [10, 20, 25, 33, 35, 43].map((percent) => daysToGrow(item(id).growth!.stages!, percent));
+	// From the growth calendars of the wiki.
+	assert.deepEqual(daysOf('potato'), [5, 4, 4, 4, 3, 3]);
+	assert.deepEqual(daysOf('blueberry'), [11, 10, 9, 8, 8, 7]);
+	assert.deepEqual(daysOf('hot-pepper'), [4, 3, 3, 3, 3, 2], '20% of 5 days counts as a little more than one');
+	assert.deepEqual(daysOf('hops'), [9, 8, 8, 7, 7, 7], 'a day is lost on a stage with none left');
+	assert.deepEqual(daysOf('ancient-fruit'), [25, 22, 21, 18, 18, 15]);
+	assert.equal(daysToGrow(item('yam').growth!.stages!, 10), 8, 'as players see in the game');
+});
+
+test('each Speed-Gro shows its harvests and what it brings in', () => {
+	const compare = (id: string, change: Partial<Plan> = {}, season: Season = 'spring') => compareSpeeds(item(id), item(item(id).seed!), { ...newPlan(), ...change }, season)!;
+	const rows = (id: string, change: Partial<Plan> = {}, season?: Season) => compare(id, change, season).speeds.map(({ growsFor, harvests, more }) => [growsFor, harvests.length, more]);
+	assert.deepEqual(rows('potato'), [[6, 4, 0], [5, 5, -50], [4, 6, -50], [4, 6, 100]]);
+	assert.deepEqual(rows('blueberry'), [[13, 4, 0], [11, 5, 51], [9, 5, 1], [8, 5, 151]], 'the days between two harvests stay the same');
+	assert.deepEqual(compare('blueberry').speeds[1].harvests, [12, 16, 20, 24, 28]);
+	assert.deepEqual(rows('starfruit'), [[13, 2, 0], [11, 2, -100], [9, 3, 270], [8, 3, 350]], 'its seeds are from the Oasis, so the Speed-Gro can be too');
+	assert.equal(rows('blueberry', { hasDesert: true })[2][2], 71, 'the Oasis is cheaper');
+	assert.deepEqual(rows('starfruit', { skills: ['tiller', 'agriculturist'] }).map(([days]) => days), [11, 10, 8, 7]);
+	assert.deepEqual(rows('cauliflower', { day: 18 }), [[12, 0, 0], [10, 1, -5], [9, 1, -55], [8, 1, 95]], 'only Speed-Gro is in time');
+	assert.deepEqual(rows('potato', { day: 28 }).map(([, harvests, more]) => [harvests, more]), [[0, 0], [0, 0], [0, 0], [0, 0]]);
+	assert.equal(bestBuy(compare('starfruit'))?.speedGro?.id, 'deluxe-speed-gro');
+	assert.equal(bestBuy(compare('potato')), null, 'Hyper Speed-Gro is not in a shop');
+	assert.equal(compare('cactus-fruit').season, null, 'it grows all year');
+	assert.equal(compare('corn', {}, 'fall').season, 'fall');
+	assert.equal(compareSpeeds(item('tea-leaves'), item('tea-sapling'), newPlan(), 'spring'), null, 'a bush is not a crop');
+});
+
+test('the growth stages and the calendars come from the wiki', () => {
+	const table = '===[[File:Rice.png]] [[Rice]]===\n{|\n!Seeds\n|-\n|[[File:Rice Stage 1.png]]\n|-\n| 1 day\n| 2 days <sup>1</sup><br /> 1 day <sup>2</sup>\n|3 days\n|Total: 6 days\n|}\n===[[Next]]===';
+	assert.deepEqual(readStages(table, 'Rice'), [1, 2, 3]);
+	assert.equal(readStages(table, 'Next'), undefined);
+	const calendar = (title: string, ...pictures: string[]) => `!colspan="7"|${title}\n${pictures.map((picture) => `|[[File:${picture}.png|center]]`).join('\n')}\n`;
+	assert.deepEqual(readCalendar(calendar('Base', 'Kale Stage 1') + calendar('10%*', 'Kale Stage 1', 'Kale Stage 2', 'Kale') + calendar('25% Irrigated', 'Kale Stage 1', 'Kale') + calendar('10%*', 'Kale', 'Kale')), [
+		{ percent: 10, days: 2, isIrrigated: false },
+		{ percent: 25, days: 1, isIrrigated: true },
+	]);
+});
+
 test('the skills follow the rules of the game', () => {
+	assert.deepEqual(switchSkill(ARTISAN, 'agriculturist'), ['tiller', 'agriculturist'], 'Artisan or Agriculturist');
+	assert.deepEqual(switchSkill(['tiller', 'agriculturist'], 'rancher'), ['rancher']);
 	assert.deepEqual(switchSkill([], 'artisan'), ARTISAN, 'Artisan needs Tiller');
 	assert.deepEqual(switchSkill(ARTISAN, 'tiller'), []);
 	assert.deepEqual(switchSkill(ARTISAN, 'artisan'), ['tiller']);

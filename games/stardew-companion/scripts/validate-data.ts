@@ -46,6 +46,8 @@ for (const item of items) {
 	checkItems(`the recipe of ${item.name}`, (item.ingredients ?? []).map((ingredient) => ingredient.item));
 	checkItems(`the choices for ${item.name}`, [...(item.oneOf ?? []).map((choice) => choice.item), ...(item.contains ?? []), ...(item.fuel ? [item.fuel] : [])]);
 	if (item.seed) checkItems(`the seed of ${item.name}`, [item.seed]);
+	check(!item.growth?.stages || item.growth.stages.reduce((sum, days) => sum + days, 0) === item.growth.days, `The stages of ${item.name} do not add up to its growing time.`);
+	check(!item.speedGro || (item.speedGro.percent > 0 && item.speedGro.sales.every(({ price }) => price > 0)), `${item.name} has a speed or a price that cannot be right.`);
 	check(!item.growth || item.growth.days === null || item.growth.days > 0, `${item.name} has a growing time that is not a number of days.`);
 	check(!item.seed === !item.harvest, `${item.name} needs both a seed and a harvest, or neither.`);
 	if (item.harvest) checkHarvest(item.name, item.harvest);

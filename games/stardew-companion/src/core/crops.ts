@@ -21,10 +21,17 @@ export function growingOf(seed: Item, season: Season, day: number, skills: Skill
 	const growsFor = seed.growth?.days;
 	if (!crop?.harvest || !crop.sellPrice || !growsFor) return null;
 
-	const lastDay = seasonsLeft(seed, season) * DAYS_IN_SEASON;
-	const days: number[] = [];
-	for (let harvest = day + growsFor; harvest <= lastDay; harvest += crop.harvest.regrowDays ?? Infinity) days.push(harvest);
+	const days = harvestDays({ first: day + growsFor, every: crop.harvest.regrowDays ?? Infinity, last: lastDayOf(seed, season) });
 	return { crop, days, gold: averageHarvest(crop.harvest) * priceWith(crop.sellPrice, crop.bonuses, skills) };
+}
+
+/** The last day that the plant lives, counted from the start of this season. */
+export const lastDayOf = (seed: Item, season: Season): number => seasonsLeft(seed, season) * DAYS_IN_SEASON;
+
+export function harvestDays({ first, every, last }: { first: number; every: number; last: number }): number[] {
+	const days: number[] = [];
+	for (let harvest = first; harvest <= last; harvest += every) days.push(harvest);
+	return days;
 }
 
 /** The chance of one more counts again for each one, so 20% gives 0.25 more on average. */

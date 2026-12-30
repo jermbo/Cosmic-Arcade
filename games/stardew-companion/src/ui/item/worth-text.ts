@@ -27,7 +27,7 @@ export function sourceText(way: Way): string {
 
 /** "Rancher: 20% more for animal products. Artisan: 40% more for artisan goods. In the game you have Rancher or Artisan, not both." */
 export function skillNote(skills: Skill[]): string {
-	const facts = skills.map((skill) => `${SKILLS[skill].name}: ${SKILLS[skill].percent - 100}% more for ${SKILLS[skill].raises}.`);
+	const facts = skills.map((skill) => `${SKILLS[skill].name}: ${SKILLS[skill].percent - 100}% more ${skill === 'agriculturist' ? '' : 'for '}${SKILLS[skill].raises}.`);
 	const rivals = skills.flatMap((one, at) => skills.slice(at + 1).flatMap((other) => (switchSkill([one], other).includes(one) ? [] : [`In the game you have ${SKILLS[one].name} or ${SKILLS[other].name}, not both.`])));
 	return [...facts, ...rivals].join(' ');
 }

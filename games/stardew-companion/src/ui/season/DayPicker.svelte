@@ -3,12 +3,12 @@
 	import type { Season } from '../../core/types.ts';
 
 	/** Drag for a big step, or tap the buttons for one day. */
-	let { season, day, onday }: { season: Season; day: number; onday: (day: number) => void } = $props();
+	let { season, day, label = 'Today is', onday }: { season: Season; day: number; label?: string; onday: (day: number) => void } = $props();
 	const id = $props.id();
 </script>
 
 <div class="day-picker">
-	<label class="day-picker__label" for={id}>Today is <strong class="day-picker__day">{season} {day}</strong></label>
+	<label class="day-picker__label" for={id}>{label} <strong class="day-picker__day">{season} {day}</strong></label>
 	<div class="day-picker__bar">
 		<button class="button button--plain day-picker__step" type="button" aria-label="One day earlier" disabled={day === 1} onclick={() => onday(day - 1)}>−</button>
 		<input {id} class="day-picker__slide" type="range" min="1" max={DAYS_IN_SEASON} aria-valuetext="{season} {day}" bind:value={() => day, onday} />

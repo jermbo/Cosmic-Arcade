@@ -15,10 +15,10 @@ Stardew Companion version 0.6.0. The scope and the decisions are in the [spec](.
 
 | Story | Persona | Depends on | Status |
 | --- | --- | --- | --- |
-| [See what an animal gives](goods-animals.md) | the player | None | ready |
-| [See what any good is worth](goods-worth.md) | the player | None | ready |
-| [See what is in a geode](goods-geodes.md) | the player | See what any good is worth | ready |
-| [Count every skill](goods-skills.md) | the player | See what any good is worth | ready |
+| [See what an animal gives](goods-animals.md) | the player | None | built |
+| [See what any good is worth](goods-worth.md) | the player | None | built |
+| [See what is in a geode](goods-geodes.md) | the player | See what any good is worth | built |
+| [Count every skill](goods-skills.md) | the player | See what any good is worth | built |
 
 ## The steps
 

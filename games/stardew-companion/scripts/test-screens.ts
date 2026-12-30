@@ -120,6 +120,14 @@ test('the prices of a page use the skills of the farm', async () => {
 	store.setPlan(newPlan());
 });
 
+test('a crop page compares each Speed-Gro', () => {
+	const has = (hash: string, ...words: string[]) => words.forEach((word) => assert.ok(draw(hash).includes(word), `${hash}: ${word}`));
+	has('#/item/potato', 'With Speed-Gro', '5 days to grow', '100g at Pierre', 'Only from crafting', 'Agriculturist', '#/item/hyper-speed-gro');
+	has('#/item/cactus-fruit', 'With Speed-Gro', '10 days to grow');
+	assert.ok(!draw('#/item/tea-leaves').includes('With Speed-Gro'));
+	assert.ok(!draw('#/item/milk').includes('With Speed-Gro'));
+});
+
 test('the other goods are connected like a crop', () => {
 	const has = (hash: string, ...words: string[]) => words.forEach((word) => assert.ok(draw(hash).includes(word), `${hash}: ${word}`));
 	has('#/animal/cow', '1,500g at Marnie', 'or better', 'Grown up after 5 days', 'Cheese from it: 345g', 'When it likes you');

@@ -5,6 +5,7 @@ import { joinBonuses } from './bonuses.ts';
 import { cropNotes, readGrowth, readHarvest, readSale, seedOf } from './crops.ts';
 import type { Gaps } from './gaps.ts';
 import { joinGoods, readOutputs, readTime, readYield } from './goods.ts';
+import { checkCalendars, hasCalendar, readSpeedGro, readStages } from './speed-gro.ts';
 import { addCommas, balanced, capital, findTables, findTemplates, plain, readInfobox, readTable, slug, toNumber } from './wikitext.ts';
 import type { Fields } from './wikitext.ts';
 
@@ -77,7 +78,12 @@ export function readItems(pages: Pages, animals: Animal[], gaps: Gaps): Item[] {
 		const kind = box && itemKind(box.type, page);
 		if (!box || !kind) continue;
 		const item = readItem(title, kind, box.fields);
-		if (item.seed) item.harvest = readHarvest(page, cropNotes(pages.Crops, title));
+		if (item.seed) {
+			item.harvest = readHarvest(page, cropNotes(pages.Crops, title));
+			const stages = readStages(pages.Crops, title);
+			if (stages && item.growth && hasCalendar(pages['Crop Growth Calendars'], title)) item.growth.stages = stages;
+		}
+		if (kind === 'Fertilizer') item.speedGro = readSpeedGro(title, pages);
 		item.source ??= kind === 'Dish' ? 'Cooking' : readSourceSentence(page);
 		add(item);
 		for (const name of SAME_PAGE[title] ?? []) add({ ...item, id: slug(name), name, page: title });
@@ -95,6 +101,7 @@ export function readItems(pages: Pages, animals: Animal[], gaps: Gaps): Item[] {
 		}
 		if (!item.source) gaps.add('Items with no source', item.name);
 	}
+	checkCalendars(all, pages['Crop Growth Calendars'], gaps);
 	const outputs = readOutputs(pages);
 	joinGoods(all, pages, outputs);
 	joinBonuses(all, pages, animals, outputs);

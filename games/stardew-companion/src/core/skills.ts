@@ -5,7 +5,7 @@ export type Skills = readonly Skill[];
 
 type SkillFacts = {
 	name: string;
-	/** A whole number, because 1.1 and 1.4 are not exact in a computer. */
+	/** What it does to a price, or to the growing speed. A whole number, because 1.1 and 1.4 are not exact in a computer. */
 	percent: number;
 	raises: string;
 	/** The skill that you pick first in the game. */
@@ -25,7 +25,8 @@ export const SKILLS: Record<Skill, SkillFacts> = {
 	fisher: { name: 'Fisher', percent: 125, raises: 'fish' },
 	angler: { name: 'Angler', percent: 150, raises: 'fish', needs: 'fisher', isInPlace: true },
 	tapper: { name: 'Tapper', percent: 125, raises: 'syrup' },
-	artisan: { name: 'Artisan', percent: 140, raises: 'artisan goods', needs: 'tiller' },
+	artisan: { name: 'Artisan', percent: 140, raises: 'artisan goods', needs: 'tiller', rival: 'agriculturist' },
+	agriculturist: { name: 'Agriculturist', percent: 110, raises: 'growing speed', needs: 'tiller', rival: 'artisan' },
 };
 
 export const SKILL_IDS = Object.keys(SKILLS) as Skill[];
