@@ -4,81 +4,57 @@
 	import { router } from '../state/route.svelte.ts';
 	import { store } from '../state/save.svelte.ts';
 	import { applyTheme, theme } from '../state/theme.svelte.ts';
-	import { view } from '../state/view.svelte.ts';
+	import { typeWords, view } from '../state/view.svelte.ts';
 	import { setInstrument, setMood } from '../sound/player.ts';
 	import SearchField from './parts/SearchField.svelte';
-	import BundlesScreen from './screens/BundlesScreen.svelte';
-	import CalendarScreen from './screens/CalendarScreen.svelte';
-	import FarmEditScreen from './screens/FarmEditScreen.svelte';
-	import FarmNewScreen from './screens/FarmNewScreen.svelte';
-	import FarmsScreen from './screens/FarmsScreen.svelte';
-	import ItemScreen from './screens/ItemScreen.svelte';
-	import RemixScreen from './screens/RemixScreen.svelte';
-	import SearchScreen from './screens/SearchScreen.svelte';
-	import SettingsScreen from './screens/SettingsScreen.svelte';
-	import VillagerScreen from './screens/VillagerScreen.svelte';
-	import VillagersScreen from './screens/VillagersScreen.svelte';
+	import { screenFor } from './screens.ts';
 	import Notices from './shell/Notices.svelte';
+	import SeasonBar from './shell/SeasonBar.svelte';
 	import TabBar from './shell/TabBar.svelte';
 	import TopBar from './shell/TopBar.svelte';
 
 	const route = $derived(router.route);
-	const farm = $derived(route.id ? store.getFarm(route.id) : null);
+	const open = $derived(screenFor(route));
 	let page = $state<HTMLElement | null>(null);
+	/** The page below the season buttons scrolls by itself, so a new season moves only that part. */
+	let sheet = $state<HTMLElement | null>(null);
 
 	$effect(applyTheme);
 	$effect(() => setInstrument(store.sound === 'off' ? null : store.sound));
 	$effect(() => setMood({ season: store.season, isNight: theme.isDark }));
 	$effect(() => router.setPage(page));
+	$effect(() => router.setPart(sheet));
 
 	// The words in the box change at once. The list follows them, and its rows move to their new place.
 	$effect(() => {
-		const { query, villagerQuery } = view;
-		if (query === untrack(() => view.shownQuery) && villagerQuery === untrack(() => view.shownVillagerQuery)) return;
-		move('glide', () => {
-			view.shownQuery = query;
-			view.shownVillagerQuery = villagerQuery;
-		}, { settle: () => router.toTop() });
+		const { screen } = route;
+		const words = view.typed[screen] ?? '';
+		if (words === untrack(() => view.shown[screen] ?? '')) return;
+		move('glide', () => typeWords(screen, view.typed[screen]), { settle: () => router.toTop() });
 	});
 </script>
 
 <div class="app">
 	<div class="app__shell">
 		<div class="app__top"><TopBar /></div>
-		<main class="app__main" bind:this={page}>
+		{#if open.hasSeason}<div class="app__season"><SeasonBar /></div>{/if}
+		{#snippet screen()}
 			<div class="app__page">
 				<Notices />
 				{#key `${route.screen}/${route.id}`}
-					{#if route.screen === 'item' && route.id}
-						<ItemScreen id={route.id} />
-					{:else if route.screen === 'villager' && route.id}
-						<VillagerScreen id={route.id} />
-					{:else if route.screen === 'calendar'}
-						<CalendarScreen />
-					{:else if route.screen === 'villagers'}
-						<VillagersScreen />
-					{:else if route.screen === 'bundles'}
-						<BundlesScreen openId={route.id} />
-					{:else if route.screen === 'farms'}
-						<FarmsScreen />
-					{:else if route.screen === 'farm-new'}
-						<FarmNewScreen />
-					{:else if route.screen === 'farm-edit' && farm}
-						<FarmEditScreen {farm} />
-					{:else if route.screen === 'farm-setup' && farm}
-						<RemixScreen {farm} />
-					{:else if route.screen === 'settings'}
-						<SettingsScreen />
-					{:else}
-						<SearchScreen />
-					{/if}
+					<open.Part {...open.props} />
 				{/key}
 			</div>
+		{/snippet}
+		<main class="app__main" bind:this={page}>
+			{#if open.hasSeason}
+				<div class="app__sheet" bind:this={sheet}>{@render screen()}</div>
+			{:else}
+				{@render screen()}
+			{/if}
 		</main>
-		{#if route.screen === 'search'}
-			<div class="app__search"><SearchField bind:value={view.query} label="Item, villager or bundle" /></div>
-		{:else if route.screen === 'villagers'}
-			<div class="app__search"><SearchField bind:value={view.villagerQuery} label="Find a villager" /></div>
+		{#if open.find}
+			<div class="app__search">{#key route.screen}<SearchField bind:value={() => view.typed[route.screen] ?? '', (words) => (view.typed[route.screen] = words)} label={open.find} />{/key}</div>
 		{/if}
 		<div class="app__tabs"><TabBar /></div>
 	</div>
@@ -96,9 +72,15 @@
 
 	.app__shell {
 		display: grid;
-		grid-template-rows: auto minmax(0, 1fr) auto auto;
+		grid-template: 'top' auto 'season' auto 'main' minmax(0, 1fr) 'search' auto 'tabs' auto / minmax(0, 1fr);
 		height: 100%;
 	}
+
+	.app__top { grid-area: top; }
+	.app__season { grid-area: season; }
+	.app__main { grid-area: main; }
+	.app__search { grid-area: search; }
+	.app__tabs { grid-area: tabs; }
 
 	.app__main {
 		container: page / inline-size;
@@ -113,13 +95,10 @@
 		padding: 1rem max(0.75rem, env(safe-area-inset-right)) 2rem max(0.75rem, env(safe-area-inset-left));
 	}
 
-	/* The calendar has its own pages, and each of them scrolls by itself. */
-	.app__page:has(:global(.calendar)) {
-		display: flex;
-		flex-direction: column;
-		width: 100%;
+	.app__sheet {
 		height: 100%;
-		padding: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
 	}
 
 	.app__top {
@@ -127,6 +106,12 @@
 		z-index: 2;
 	}
 
+	.app__season {
+		position: relative;
+		z-index: 2;
+	}
+
+	/* It sits at the bottom, where a thumb can reach it. */
 	.app__search {
 		position: relative;
 		z-index: 1;
@@ -141,8 +126,28 @@
 
 	/* The keyboard is open: the results need the room more than the tabs do. */
 	@container app (height < 27rem) {
-		.app__shell:has(:global(input[type='search']:focus)) .app__tabs {
+		.app__shell:has(:global(input[type='search']:focus)) :is(.app__tabs, .app__season) {
 			display: none;
+		}
+	}
+
+	/* With a mouse and a wide window, the search is at the top, next to the seasons. */
+	@container app (width > 56rem) {
+		.app__shell {
+			grid-template:
+				'top top' auto
+				'season search' auto
+				'main main' minmax(0, 1fr)
+				'tabs tabs' auto / minmax(0, 1fr) minmax(0, 1fr);
+		}
+
+		.app__search {
+			z-index: 2;
+			box-shadow: 0 var(--pixel) var(--stroke);
+		}
+
+		.app__shell:not(:has(.app__season)) .app__search {
+			grid-column: 1 / -1;
 		}
 	}
 </style>

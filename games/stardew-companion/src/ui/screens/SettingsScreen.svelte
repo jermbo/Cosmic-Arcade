@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { bindVersionDoor, perfOverlay, setPerfOverlay } from '@arcade/app-life';
+	import { batterySaver, bindVersionDoor, onBatterySaver, perfOverlay, setBatterySaver, setPerfOverlay } from '@arcade/app-life';
 	import { version } from '../../../package.json';
 	import { DATA_READ_ON } from '../../core/data.ts';
 	import { readSave } from '../../core/save.ts';
@@ -11,25 +11,22 @@
 	import PageHead from '../parts/PageHead.svelte';
 	import { downloadJson, exportName } from '../save-file.ts';
 
-	let theme = $state<Theme>(store.theme);
-	let sound = $state<Sound>(store.sound);
 	let waiting = $state<Save | null>(null);
 	let message = $state('');
+	let isSaving = $state(batterySaver());
 	let hasPerf = $state(perfOverlay());
 	let versionLine = $state<HTMLElement | null>(null);
 	const isKept = navigator.storage?.persisted?.() ?? Promise.resolve(false);
 
-	$effect(() => {
-		if (theme !== store.theme) store.setTheme(theme);
-	});
-	// The new instrument plays a few notes, so you hear what you pick.
-	$effect(() => {
-		if (sound === store.sound) return;
+	$effect(() => onBatterySaver((isOn) => (isSaving = isOn)));
+	$effect(() => (versionLine ? bindVersionDoor(versionLine, version) : undefined));
+
+	/** The new instrument plays a few notes, so you hear what you pick. */
+	function pickSound(sound: Sound) {
 		store.setSound(sound);
 		setInstrument(sound === 'off' ? null : sound);
 		cue.sample();
-	});
-	$effect(() => (versionLine ? bindVersionDoor(versionLine, version) : undefined));
+	}
 
 	async function choose(event: Event & { currentTarget: HTMLInputElement }) {
 		const input = event.currentTarget;
@@ -47,8 +44,6 @@
 		const count = waiting.farms.length;
 		if (how === 'add') store.addFrom(waiting);
 		else store.replaceWith(waiting);
-		theme = store.theme;
-		sound = store.sound;
 		waiting = null;
 		message = `Done. ${count} ${count === 1 ? 'farm' : 'farms'} imported.`;
 	}
@@ -68,7 +63,7 @@
 
 	<Choice
 		legend="Look"
-		bind:value={theme}
+		bind:value={() => store.theme, (theme: Theme) => store.setTheme(theme)}
 		options={[
 			{ value: 'system', label: 'Same as my phone' },
 			{ value: 'light', label: 'Light' },
@@ -79,7 +74,7 @@
 	<div data-sound="none">
 		<Choice
 			legend="Sound"
-			bind:value={sound}
+			bind:value={() => store.sound, pickSound}
 			options={[
 				{ value: 'keys', label: 'Soft keys', note: 'A calm electric piano' },
 				{ value: 'kalimba', label: 'Kalimba', note: 'A small thumb piano' },
@@ -122,7 +117,11 @@
 		<h2>About</h2>
 		<p>A fan-made helper. Stardew Valley is made by ConcernedApe, who has nothing to do with this app.</p>
 		<p>The game data comes from the <a href="https://stardewvalleywiki.com" target="_blank" rel="noreferrer">Stardew Valley Wiki</a>, read on {DATA_READ_ON}. Its text is shared under <a href="https://creativecommons.org/licenses/by-nc-sa/3.0/" target="_blank" rel="noreferrer">CC BY-NC-SA 3.0</a>, and so is the data here.</p>
-		<button class="chip settings__perf" type="button" aria-pressed={hasPerf} onclick={flipPerf}>Performance overlay</button>
+		<div class="wrap">
+			<button class="chip" type="button" aria-pressed={isSaving} onclick={() => setBatterySaver(!isSaving)}>Battery saver</button>
+			<button class="chip" type="button" aria-pressed={hasPerf} onclick={flipPerf}>Performance overlay</button>
+		</div>
+		<p class="soft small">Battery saver leaves out the petals, leaves and snow. Both buttons work for every game in the arcade.</p>
 		<p class="soft small" bind:this={versionLine} role="status"></p>
 	</section>
 </div>
@@ -155,8 +154,7 @@
 		border-top: 2px solid var(--line);
 	}
 
-	.settings__keep,
-	.settings__perf {
+	.settings__keep {
 		justify-self: start;
 	}
 </style>

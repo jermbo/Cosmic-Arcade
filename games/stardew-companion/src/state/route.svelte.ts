@@ -5,23 +5,26 @@ import type { Origin } from '../motion/origin.ts';
 import { move } from '../motion/transitions.ts';
 import type { Move } from '../motion/transitions.ts';
 import { playPage } from '../sound/page-cue.ts';
+import { link, readAddress } from './address.ts';
+import type { Route } from './address.ts';
+import { typeWords } from './view.svelte.ts';
 
-export const TABS = ['search', 'calendar', 'villagers', 'bundles'] as const;
+export { link };
+
+export const TABS = ['buy', 'fish', 'gifts', 'animals', 'craft', 'search'] as const;
 export type Tab = (typeof TABS)[number];
-export type Route = { screen: string; id: string | null };
 
-const first = parse();
+const first = readAddress(location.hash);
 let route = $state<Route>(first);
-let lastTab = $state<Tab>(isTab(first.screen) ? first.screen : 'search');
+let lastTab = $state<Tab>(isTab(first.screen) ? first.screen : 'buy');
 
 /** The place of this screen in the history of the app. Each one keeps its scroll position. */
 let place: number = history.state?.place ?? 0;
-let newest = place;
 const scrolls = new Map<number, number>();
 /** The row that each place was opened from, so that it can become that row again. */
 const origins = new Map<number, Origin>();
 let page: HTMLElement | null = null;
-/** A part of the page that scrolls in place of the page, such as the open tab of the calendar. */
+/** A part of the page that scrolls in place of the page, such as the page below the season. */
 let part: HTMLElement | null = null;
 
 history.replaceState({ place }, '');
@@ -36,8 +39,7 @@ window.addEventListener('hashchange', () => {
 	scrolls.set(place, (part ?? page)?.scrollTop ?? 0);
 	const known: number | undefined = history.state?.place;
 	if (known === undefined) {
-		newest = place + 1;
-		place = newest;
+		place += 1;
 		scrolls.delete(place);
 		origins.delete(place);
 		if (tapped) origins.set(place, originOf(tapped));
@@ -45,24 +47,27 @@ window.addEventListener('hashchange', () => {
 	} else {
 		place = known;
 	}
-	const next = parse();
+	const next = readAddress(location.hash);
 	const origin = origins.get(from.place);
-	const kind = moveBetween(from.route, next, place < from.place, Boolean(tapped?.closest('.tab-bar')));
+	const kind = moveBetween(from.route, next, place < from.place, Boolean(tapped?.closest('.tab-bar, .top-bar__home')));
 	// A screen that opens at one part of itself, such as a bundle, sets its own scroll.
-	const setsOwnTop = next.id && isTab(next.screen) && known === undefined;
+	const setsOwnTop = next.screen === 'bundles' && next.id && known === undefined;
 	show(next, {
 		kind,
 		top: setsOwnTop ? null : (scrolls.get(place) ?? 0),
+		isNew: known === undefined,
 		findRow: kind === 'back' ? () => origin && findRow(origin) : () => tapped && rowOf(tapped),
 	});
 	isSwiped = false;
 });
 
 /** `top` is where the new screen starts. It is set during the change, so the move already shows the right part. */
-type Way = { kind: Move; top: number | null; findRow?: () => HTMLElement | undefined };
+type Way = { kind: Move; top: number | null; isNew?: boolean; findRow?: () => HTMLElement | undefined };
 
-function show(next: Route, { kind, top, findRow }: Way) {
+function show(next: Route, { kind, top, isNew, findRow }: Way) {
 	const change = () => {
+		// A screen that you open again shows everything. Only Look up keeps its words, so you can go on where you were.
+		if (isNew && next.screen !== 'search') typeWords(next.screen, '');
 		route = next;
 		if (isTab(next.screen)) lastTab = next.screen;
 	};
@@ -85,11 +90,6 @@ function moveBetween(from: Route, to: Route, isBack: boolean, isTabTap: boolean)
 		return way < 0 ? 'left' : 'right';
 	}
 	return isBack ? 'back' : 'open';
-}
-
-function parse(): Route {
-	const [screen = '', id = null] = location.hash.replace(/^#\/?/, '').split('/');
-	return { screen: screen || 'search', id: id && decodeURIComponent(id) };
 }
 
 function isTab(screen: string): screen is Tab {
@@ -122,10 +122,6 @@ export const router = {
 	/** Opens a screen in place of this one, so that back does not return to a form. */
 	swap(screen: string, id?: string) {
 		history.replaceState({ place }, '', link(screen, id));
-		show(parse(), { kind: 'open', top: 0 });
+		show(readAddress(location.hash), { kind: 'open', top: 0 });
 	},
 };
-
-export function link(screen: string, id?: string): string {
-	return `#/${screen}${id ? `/${encodeURIComponent(id)}` : ''}`;
-}

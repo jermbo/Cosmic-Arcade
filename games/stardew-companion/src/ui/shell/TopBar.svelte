@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { farmProgress, jojaProgress } from '../../core/farm.ts';
-	import { link } from '../../state/route.svelte.ts';
+	import { link, router } from '../../state/route.svelte.ts';
 	import { store } from '../../state/save.svelte.ts';
 	import { theme } from '../../state/theme.svelte.ts';
 	import { move } from '../../motion/transitions.ts';
@@ -11,6 +11,11 @@
 
 	const farm = $derived(store.farm);
 	const progress = $derived(farm && (farm.route === 'joja' ? jojaProgress(farm) : farmProgress(farm)));
+
+	/** On the first page there is nowhere to go, so it goes back to the top. */
+	function goHome() {
+		if (router.route.screen === 'buy') router.toTop();
+	}
 
 	/** The new light spreads out from this button. */
 	function flipLight(event: MouseEvent & { currentTarget: HTMLElement }) {
@@ -25,13 +30,19 @@
 </script>
 
 <header class="top-bar">
-	<a class="top-bar__farm" href={farm ? link('farms') : link('farm-new')}>
+	<a class="top-bar__home" href={link('buy')} onclick={goHome} aria-label="Stardew Companion, first page">
 		<PixelIcon name="barn" size={28} />
-		<span class="top-bar__name">{farm?.name ?? 'Add your farm'}</span>
-		{#if progress}<span class="top-bar__count"><span class="visually-hidden">Done:</span> <Count value={progress.done} />/{progress.needed}</span>{/if}
+		<span class={['top-bar__name', farm && 'top-bar__name--spare']}>Stardew Companion</span>
 	</a>
+	<!-- A farm is only for checking off bundles. -->
+	{#if farm && progress}
+		<a class="top-bar__farm" href={link('farms')}>
+			<span class="top-bar__name">{farm.name}</span>
+			<span class="top-bar__count"><span class="visually-hidden">Done:</span> <Count value={progress.done} />/{progress.needed}</span>
+		</a>
+	{/if}
 	<button class="top-bar__button" type="button" data-sound="none" onclick={flipLight} aria-label={theme.isDark ? 'Use light mode' : 'Use dark mode'}>
-		{#key theme.isDark}<span class="top-bar__light"><PixelIcon name={theme.isDark ? 'moon' : 'sun'} size={28} /></span>{/key}
+		{#key theme.isDark}<span class="top-bar__light"><PixelIcon name={theme.isDark ? 'lantern-lit' : 'lantern'} size={28} /></span>{/key}
 	</button>
 	<a class="top-bar__button" href={link('settings')} aria-label="Settings"><PixelIcon name="gear" size={28} /></a>
 </header>
@@ -54,8 +65,8 @@
 			0 var(--pixel) var(--stroke);
 	}
 
+	.top-bar__home,
 	.top-bar__farm {
-		flex: 1;
 		display: flex;
 		align-items: center;
 		gap: 0.6rem;
@@ -65,6 +76,23 @@
 		color: inherit;
 		font: 500 1.2rem/1.1 var(--font-title);
 		text-decoration: none;
+	}
+
+	/* The buttons stay at the far end. */
+	.top-bar__home:not(:has(+ .top-bar__farm)),
+	.top-bar__farm {
+		margin-inline-end: auto;
+	}
+
+	.top-bar__home {
+		flex: none;
+	}
+
+	/* On a phone the name of the farm needs the room. */
+	@container app (width < 44rem) {
+		.top-bar__name--spare {
+			display: none;
+		}
 	}
 
 	.top-bar__name {

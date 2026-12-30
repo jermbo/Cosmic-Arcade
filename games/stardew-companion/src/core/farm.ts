@@ -1,5 +1,7 @@
 // A farm and its bundle progress. These functions change nothing: each gives back a new farm.
 import { bundleData, itemById, isInSeason, joja } from './data.ts';
+import { push } from './groups.ts';
+import { hasWords } from './words.ts';
 import type { Bundle, BundleId, BundleItem, Item, ItemId, RemixSlot, Season } from './types.ts';
 
 export type Route = 'community' | 'joja';
@@ -41,8 +43,18 @@ function newId(): string {
 	return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-/** Every item a bundle can ask for. */
+const tasksByBundle = new Map<Bundle, Task[]>();
+
+/** Every item a bundle can ask for. The list is made once, because bundles never change. */
 export function allTasks(bundle: Bundle): Task[] {
+	const known = tasksByBundle.get(bundle);
+	if (known) return known;
+	const tasks = listTasks(bundle);
+	tasksByBundle.set(bundle, tasks);
+	return tasks;
+}
+
+function listTasks(bundle: Bundle): Task[] {
 	const seen = new Map<ItemId, number>();
 	return bundle.rows.flatMap((row, choice) =>
 		row.map((item) => {
@@ -97,8 +109,14 @@ export type Progress = { done: number; needed: number; isComplete: boolean };
 
 export function bundleProgress(farm: Farm, bundle: Bundle): Progress {
 	const needed = bundle.gold ? 1 : bundle.pick;
-	const done = Math.min(farm.done[bundle.id]?.length ?? 0, needed);
+	const done = Math.min(countChecked(farm, bundle), needed);
 	return { done, needed, isComplete: done >= needed };
+}
+
+/** Only what the farm shows counts. A remixed farm can hold the check of an item that the player swapped for another one. */
+function countChecked(farm: Farm, bundle: Bundle): number {
+	if (bundle.gold) return isChecked(farm, bundle.id, PAID) ? 1 : 0;
+	return farm.done[bundle.id] ? farmTasks(farm, bundle).filter((task) => isChecked(farm, bundle.id, task.key)).length : 0;
 }
 
 /** Finished bundles out of all 30. A bundle that is not picked yet counts as not finished. */
@@ -117,20 +135,37 @@ export function jojaProgress(farm: Farm): Progress & { goldLeft: number } {
 
 export type Need = { bundle: Bundle; task: Task; isDone: boolean; isComplete: boolean };
 
+type NeedsByItem = Map<ItemId, Need[]>;
+
+/** Made once for each farm. Every change makes a new farm, so a list in here is never out of date. */
+const needsByFarm = new WeakMap<Farm, NeedsByItem>();
+const standardNeeds = listNeeds(null);
+
 /** Where a farm needs an item. With no farm, this is the standard Community Center. */
 export function needsFor(farm: Farm | null, id: ItemId): Need[] {
-	if (farm?.route === 'joja') return [];
-	const bundles = [...(farm ? farmBundles(farm) : bundleData.standard), bundleData.missing];
-	return bundles.flatMap((bundle) =>
-		(farm ? farmTasks(farm, bundle) : allTasks(bundle))
-			.filter((task) => task.item === id)
-			.map((task) => ({
-				bundle,
-				task,
-				isDone: farm ? isChecked(farm, bundle.id, task.key) : false,
-				isComplete: farm ? bundleProgress(farm, bundle).isComplete : false,
-			})),
-	);
+	return allNeeds(farm).get(id) ?? [];
+}
+
+function allNeeds(farm: Farm | null): NeedsByItem {
+	if (!farm) return standardNeeds;
+	const known = needsByFarm.get(farm);
+	if (known) return known;
+	const needs = listNeeds(farm);
+	needsByFarm.set(farm, needs);
+	return needs;
+}
+
+function listNeeds(farm: Farm | null): NeedsByItem {
+	const needs: NeedsByItem = new Map();
+	if (farm?.route === 'joja') return needs;
+	for (const bundle of [...(farm ? farmBundles(farm) : bundleData.standard), bundleData.missing]) {
+		const isComplete = farm ? bundleProgress(farm, bundle).isComplete : false;
+		for (const task of farm ? farmTasks(farm, bundle) : allTasks(bundle)) {
+			const isDone = farm ? isChecked(farm, bundle.id, task.key) : false;
+			push(needs, task.item, { bundle, task, isDone, isComplete });
+		}
+	}
+	return needs;
 }
 
 /** True while checking this item would bring the bundle closer to its end. */
@@ -138,13 +173,16 @@ export function isOpen(need: Need): boolean {
 	return !need.isDone && !need.isComplete;
 }
 
-export type TaskFilter = { stillNeeded: boolean; season: Season | null };
+/** `words` finds a bundle by its name, or the items in it. */
+export type TaskFilter = { stillNeeded: boolean; season: Season | null; words?: string };
 
 export function filterTasks(farm: Farm, bundle: Bundle, filter: TaskFilter): Task[] {
 	const { isComplete } = bundleProgress(farm, bundle);
+	const words = filter.words && !hasWords(filter.words, bundle.name) ? filter.words : '';
 	return farmTasks(farm, bundle).filter((task) => {
 		const item = itemById.get(task.item) as Item;
 		if (filter.stillNeeded && (isComplete || isChecked(farm, bundle.id, task.key))) return false;
+		if (!hasWords(words, item.name)) return false;
 		return !filter.season || isInSeason(item, filter.season);
 	});
 }

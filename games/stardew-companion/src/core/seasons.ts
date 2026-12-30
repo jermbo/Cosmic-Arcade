@@ -1,10 +1,10 @@
 // What you can get in a season, and what is gone after it.
-import { birthdaysIn, getItems, itemById, items } from './data.ts';
+import { itemById, items } from './data.ts';
 import { farmBundles, farmTasks, isOpen, needsFor } from './farm.ts';
 import type { Farm, Need } from './farm.ts';
 import { SEASON_NOTES } from './season-notes.ts';
 import { SEASONS } from './types.ts';
-import type { Item, Season, Villager } from './types.ts';
+import type { Item, Season } from './types.ts';
 
 export const DAYS_IN_SEASON = 28;
 
@@ -77,14 +77,14 @@ export function plantsIn(season: Season): { crops: Plant[]; trees: Item[] } {
 }
 
 function plantingTime(item: Item, season: Season): Omit<Plant, 'item'> {
-	const days = Number(item.growth?.match(/^\d+/)?.[0]) || null;
+	const days = item.growth?.days ?? null;
 	if (days === null) return { days, lastDay: 'any' };
 	const last = seasonsLeft(item, season) * DAYS_IN_SEASON - days;
 	return { days, lastDay: last < 1 ? null : last >= DAYS_IN_SEASON ? 'any' : last };
 }
 
 /** How many seasons in a row the plant lives, from this one on. In winter the year ends. */
-function seasonsLeft(item: Item, season: Season): number {
+export function seasonsLeft(item: Item, season: Season): number {
 	const rest = SEASONS.slice(SEASONS.indexOf(season));
 	const end = rest.findIndex((other) => !isIn(item, other));
 	return end === -1 ? rest.length : end;
@@ -128,14 +128,4 @@ export function leavingAfter(farm: Farm | null, season: Season): Leaving[] {
 /** The next season when the item is there in the normal way. */
 export function backAfter(item: Item, season: Season): Season {
 	return [1, 2, 3].map((steps) => nextOf(season, steps)).find((other) => isIn(item, other) && !specialIn(item, other)) ?? season;
-}
-
-/** `now` are the loved gifts of this season. `anytime` are the ones with no season. */
-export type Birthday = { villager: Villager; day: number; now: Item[]; anytime: Item[] };
-
-export function giftsIn(season: Season): Birthday[] {
-	return birthdaysIn(season).map(({ villager, day }) => {
-		const loved = getItems(villager.loves);
-		return { villager, day, now: loved.filter((item) => hasSeasons(item) && isIn(item, season)), anytime: loved.filter((item) => !hasSeasons(item)) };
-	});
 }

@@ -1,52 +1,78 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { fansOf, itemById, recipesUsing, wikiUrl } from '../../core/data.ts';
-	import type { Item, ItemCount } from '../../core/types.ts';
+	import { animalsGiving } from '../../core/animals.ts';
+	import { pageItemOf, seedOf } from '../../core/crops.ts';
+	import { itemById, wikiUrl } from '../../core/data.ts';
 	import { needsFor } from '../../core/farm.ts';
-	import { hasSeasons } from '../../core/seasons.ts';
 	import type { Need } from '../../core/farm.ts';
+	import { onlySourceOf, waysToSell } from '../../core/goods.ts';
+	import { hasSeasons } from '../../core/seasons.ts';
+	import { readSourceParts } from '../../core/sources.ts';
+	import type { Item } from '../../core/types.ts';
 	import { link } from '../../state/route.svelte.ts';
 	import { store } from '../../state/save.svelte.ts';
 	import { rememberItem } from '../../state/view.svelte.ts';
+	import { checkTask } from '../check-off.ts';
+	import { recipeText } from '../craft/recipe-text.ts';
+	import { growthText } from '../growth-text.ts';
+	import AnimalPath from '../item/AnimalPath.svelte';
+	import CropPath from '../item/CropPath.svelte';
+	import GiftSection from '../item/GiftSection.svelte';
+	import InsideSection from '../item/InsideSection.svelte';
+	import MadePath from '../item/MadePath.svelte';
+	import MakeSection from '../item/MakeSection.svelte';
+	import SpeedSection from '../item/SpeedSection.svelte';
+	import SourceText from '../item/SourceText.svelte';
+	import WorthSection from '../item/WorthSection.svelte';
 	import CheckRow from '../parts/CheckRow.svelte';
-	import Fold from '../parts/Fold.svelte';
 	import ItemPicture from '../parts/ItemPicture.svelte';
-	import ItemRow from '../parts/ItemRow.svelte';
 	import PageHead from '../parts/PageHead.svelte';
 	import RowList from '../parts/RowList.svelte';
 	import SeasonTags from '../parts/SeasonTags.svelte';
-	import VillagerChip from '../parts/VillagerChip.svelte';
+	import { goldText } from '../season/plan-text.ts';
 	import YearStrip from '../season/YearStrip.svelte';
-	import { checkTask } from '../check-off.ts';
 	import { taskAmount } from '../task-text.ts';
 
+	/** The page of an item. The address of a seed opens the page of its crop. */
 	let { id }: { id: string } = $props();
 
-	const item = $derived(itemById.get(id));
+	const asked = $derived(itemById.get(id));
+	const item = $derived(asked && pageItemOf(asked));
+	const seed = $derived(item && seedOf(item));
+	const animals = $derived(item ? animalsGiving(item) : []);
+	const madeFrom = $derived(item ? onlySourceOf(item) : null);
+	/** The page starts with three steps to the item. Then the sources are a small line. */
+	const hasOwnSteps = $derived(madeFrom !== null || animals.length > 0);
 	const farm = $derived(store.farm);
-	const needs = $derived(needsFor(farm, id));
-	const fans = $derived(fansOf(id));
-	const uses = $derived(recipesUsing(id));
+	const needs = $derived(item ? needsFor(farm, item.id) : []);
+	const ways = $derived(item ? waysToSell(item, store.plan.skills) : []);
+	const goods = $derived(ways.map((way) => way.item).filter((good) => good !== item));
 	const facts = $derived(item ? listFacts(item) : []);
 
 	// Every item opens its own screen, so once is enough.
 	onMount(() => {
-		if (item) rememberItem(id);
+		if (item) rememberItem(item.id);
 	});
 
+	/** The steps to a good and the list of prices have their own sections. */
 	function listFacts(shown: Item): { label: string; text: string }[] {
-		const price = shown.sellPrice !== null ? `${shown.sellPrice.toLocaleString('en')}g` : shown.sellNote;
 		const facts: [string, string | null | undefined][] = [
-			['Place', shown.catch?.place],
+			['Place', shown.catch?.place === shown.source ? null : shown.catch?.place],
 			['Time', shown.catch?.time],
 			['Weather', shown.catch?.weather],
-			['Grows in', shown.growth],
-			['Made in', shown.machine && itemById.get(shown.machine)?.name],
-			['Takes', shown.machineTime],
-			['Recipe from', shown.recipe],
-			['Sells for', price],
+			['Grows in', shown.growth && growthText(shown.growth)],
+			['Made in', madeFrom ? null : itemById.get(shown.machine ?? '')?.name],
+			['Takes', madeFrom ? null : shown.machineTime],
+			['Recipe', shown.recipe && recipeText(shown.recipe)],
+			['Sells for', ways.length > 0 ? null : shown.sellPrice === null ? shown.sellNote : goldText(shown.sellPrice)],
 		];
 		return facts.flatMap(([label, text]) => (text ? [{ label, text }] : []));
+	}
+
+	/** The steps already show the animal and the machine, so a source with nothing else says nothing new. */
+	function isInSteps(source: string): boolean {
+		const machine = item?.machine && itemById.get(item.machine);
+		return readSourceParts(source).every((part) => /^(, | • | or )$/.test(part.text) || (part.animal && animals.includes(part.animal)) || (part.item && part.item === machine));
 	}
 
 	function toggle(need: Need, box: Element) {
@@ -54,8 +80,21 @@
 	}
 
 	const needKey = (need: Need) => `${need.bundle.id} ${need.task.key}`;
-	const ingredientsOf = (shown: Item) => (shown.ingredients ?? []).flatMap((part: ItemCount) => ({ part, made: itemById.get(part.item)! }));
 </script>
+
+{#snippet whereToGet(shown: Item)}
+	{#if hasOwnSteps}
+		{#if shown.source && !isInSteps(shown.source)}<p class="small"><strong>Where to get it:</strong> <span class="soft"><SourceText source={shown.source} /></span></p>{/if}
+	{:else}
+		<p>{#if shown.source}<SourceText source={shown.source} />{:else}The wiki doesn't say.{/if}</p>
+	{/if}
+	{#if shown.seasons && !hasSeasons(shown)}<SeasonTags seasons={shown.seasons} />{/if}
+	{#if facts.length > 0}
+		<dl class="item__facts">
+			{#each facts as { label, text } (label)}<div class="item__fact"><dt class="soft">{label}</dt><dd>{text}</dd></div>{/each}
+		</dl>
+	{/if}
+{/snippet}
 
 {#if !item}
 	<PageHead title="This item is not here"><p class="soft">The link may be old. Try a search.</p></PageHead>
@@ -68,79 +107,53 @@
 
 		{#if hasSeasons(item)}<YearStrip {item} />{/if}
 
-		<div class="grid">
-			<section class="panel panel--padded item__part">
-				<h2>Where to get it</h2>
-				<p>{item.source ?? "The wiki doesn't say."}</p>
-				{#if item.seasons && !hasSeasons(item)}<SeasonTags seasons={item.seasons} />{/if}
-				{#if facts.length > 0}
-					<dl class="item__facts">
-						{#each facts as { label, text } (label)}<div class="item__fact"><dt class="soft">{label}</dt><dd>{text}</dd></div>{/each}
-					</dl>
+		<div class={['grid', ways.length > 0 && 'item__priced']}>
+			<div class="stack">
+				{#if seed}
+					<CropPath crop={item} {seed} />
+				{:else if madeFrom}
+					<MadePath good={item} source={madeFrom}>{@render whereToGet(item)}</MadePath>
+				{:else if animals.length > 0}
+					{#each animals as animal, at (animal.id)}
+						<AnimalPath {animal} {item}>{#if at === animals.length - 1}{@render whereToGet(item)}{/if}</AnimalPath>
+					{/each}
+				{:else}
+					<section class="panel panel--padded item__part">
+						<h2>Where to get it</h2>
+						{@render whereToGet(item)}
+					</section>
 				{/if}
-			</section>
+			</div>
 
-			{#if needs.length > 0}
-				<section class="item__part">
-					<h2>{farm ? `Bundles on ${farm.name}` : 'Bundles that need it'}</h2>
-					<RowList entries={needs} key={needKey}>
-						{#snippet row(need)}
-							{#snippet bundleLink()}
-								<a class="item__bundle" href={link('bundles', farm ? need.bundle.id : undefined)}>
-									<span><strong class="task__name">{need.bundle.name}</strong> <span class="soft">{taskAmount(need.task)}</span></span>
-									{#if need.isComplete}<span class="tag tag--done">Bundle done</span>{/if}
-								</a>
+			{#if ways.length > 0}<div class="item__worth"><WorthSection thing={item} {ways} /></div>{/if}
+
+			<div class="stack item__rest">
+				{#if seed}<SpeedSection crop={item} {seed} />{/if}
+				{#if needs.length > 0}
+					<section class="item__part">
+						<h2>{farm ? `Bundles on ${farm.name}` : 'Bundles that need it'}</h2>
+						<RowList entries={needs} key={needKey}>
+							{#snippet row(need)}
+								{#snippet bundleLink()}
+									<a class="item__bundle" href={link('bundles', need.bundle.id)}>
+										<span><strong class="task__name">{need.bundle.name}</strong> <span class="soft">{taskAmount(need.task)}</span></span>
+										{#if need.isComplete}<span class="tag tag--done">Bundle done</span>{/if}
+									</a>
+								{/snippet}
+								{#if farm}
+									<CheckRow checked={need.isDone} isDim={need.isComplete} label="{item.name} for {need.bundle.name}" onchange={(box) => toggle(need, box)}>{@render bundleLink()}</CheckRow>
+								{:else}
+									<div class="item__bundle-only">{@render bundleLink()}</div>
+								{/if}
 							{/snippet}
-							{#if farm}
-								<CheckRow checked={need.isDone} isDim={need.isComplete} label="{item.name} for {need.bundle.name}" onchange={(box) => toggle(need, box)}>{@render bundleLink()}</CheckRow>
-							{:else}
-								<div class="item__bundle-only">{@render bundleLink()}</div>
-							{/if}
-						{/snippet}
-					</RowList>
-				</section>
-			{/if}
+						</RowList>
+					</section>
+				{/if}
 
-			{#if fans.universal || fans.loves.length > 0 || fans.likes.length > 0}
-				<section class="panel panel--padded item__part">
-					{#if fans.loves.length > 0}
-						<h2><span class="item__heart" aria-hidden="true">♥</span> Loved by</h2>
-						<div class="wrap">{#each fans.loves as villager (villager.id)}<VillagerChip {villager} />{/each}</div>
-					{/if}
-					{#if fans.universal}
-						<h2>Almost everyone {fans.universal} it</h2>
-						{#if fans.not.length > 0}
-							<p class="soft">But not these villagers:</p>
-							<div class="wrap">{#each fans.not as villager (villager.id)}<VillagerChip {villager} />{/each}</div>
-						{/if}
-					{/if}
-					{#if fans.likes.length > 0}
-						<h2>Liked by</h2>
-						<div class="wrap">{#each fans.likes as villager (villager.id)}<VillagerChip {villager} />{/each}</div>
-					{/if}
-				</section>
-			{/if}
-
-			{#if item.ingredients}
-				<Fold id="made-from" title="Made from" count={item.ingredients.length}>
-					<RowList entries={ingredientsOf(item)} key={({ part }) => part.item}>
-						{#snippet row({ part, made })}
-							<ItemRow item={made}><span class="soft">{part.count === 1 ? '1 needed' : `${part.count} needed`}</span></ItemRow>
-						{/snippet}
-					</RowList>
-				</Fold>
-			{:else if item.ingredientsNote}
-				<section class="panel panel--padded item__part">
-					<h2>Made from</h2>
-					<p>{item.ingredientsNote}</p>
-				</section>
-			{/if}
-
-			{#if uses.length > 0}
-				<Fold id="used-for" title="Used to make" count={uses.length} isOpen={false}>
-					<RowList entries={uses} key={(made) => made.id}>{#snippet row(made)}<ItemRow item={made} />{/snippet}</RowList>
-				</Fold>
-			{/if}
+				<GiftSection {item} {goods} />
+				<InsideSection geode={item} />
+				<MakeSection {item} {seed} known={goods} />
+			</div>
 		</div>
 
 		<p><a class="button button--plain" href={wikiUrl(item.page ?? item.name)} target="_blank" rel="noreferrer">Open on the wiki <span aria-hidden="true">↗</span></a></p>
@@ -173,10 +186,6 @@
 		gap: 0.5rem;
 	}
 
-	.item__heart {
-		color: var(--heart);
-	}
-
 	.item__bundle {
 		display: flex;
 		flex-wrap: wrap;
@@ -191,5 +200,22 @@
 
 	.item__bundle-only {
 		padding-inline-start: 1rem;
+	}
+
+	.item__rest:not(:has(> *)) {
+		display: none;
+	}
+
+	/* The prices get a column of their own, next to all the other parts. */
+	@container page (width > 44rem) {
+		.item__priced {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			grid-template-rows: auto 1fr;
+		}
+
+		.item__priced > .item__worth {
+			grid-column: 2;
+			grid-row: 1 / span 2;
+		}
 	}
 </style>

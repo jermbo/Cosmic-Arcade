@@ -1,14 +1,14 @@
 {
 	"name": "stardew-companion",
 	"private": true,
-	"version": "0.1.0",
+	"version": "0.10.0",
 	"type": "module",
 	"scripts": {
 		"dev": "vite --open --host --port 4028",
 		"build": "npm run validate && npm test && npm run check && vite build",
 		"preview": "vite preview",
 		"check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json",
-		"test": "node scripts/test-rules.ts",
+		"test": "node scripts/test-rules.ts && node --conditions=browser --import ./scripts/svelte-in-node.ts scripts/test-state.ts && node --test-force-exit scripts/test-screens.ts",
 		"validate": "node scripts/validate-data.ts",
 		"data": "node scripts/wiki/fetch-pages.ts /tmp/wiki-pages.json && node scripts/wiki/build-data.ts /tmp/wiki-pages.json && npm run validate",
 		"icons": "node scripts/make-icons.ts"

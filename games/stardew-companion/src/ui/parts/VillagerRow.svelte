@@ -7,9 +7,9 @@
 	import Matched from './Matched.svelte';
 	import PixelIcon from './PixelIcon.svelte';
 
-	/** `day` puts the day of the month in front, for the calendar. `children` take the place of the loved gifts. */
-	let { villager, day, words, children }: { villager: Villager; day?: number; words?: string; children?: Snippet } = $props();
-	const loved = $derived(getItems(villager.loves).map((item) => item.name).join(', '));
+	/** `day` puts the day of the month in front, for the calendar. `lovedFirst` are the gifts to name first. `children` take the place of the loved gifts. */
+	let { villager, day, words, lovedFirst = [], children }: { villager: Villager; day?: number; words?: string; lovedFirst?: string[]; children?: Snippet } = $props();
+	const loved = $derived([...new Set([...lovedFirst, ...getItems(villager.loves).map((item) => item.name)])].join(', '));
 </script>
 
 <a class="villager-row" href={link('villager', villager.id)}>
@@ -22,7 +22,7 @@
 				<span class="tag villager-row__birthday"><PixelIcon name={villager.birthday.season} size={14} />{villager.birthday.season} {villager.birthday.day}</span>
 			{/if}
 		</span>
-		{#if children}{@render children()}{:else}<span class="villager-row__loves"><span class="visually-hidden">Loves</span><span class="villager-row__heart" aria-hidden="true">♥</span> {loved}</span>{/if}
+		{#if children}{@render children()}{:else}<span class="villager-row__loves"><span class="visually-hidden">Loves</span><span class="villager-row__heart" aria-hidden="true">♥</span> <Matched name={loved} words={lovedFirst[0]} /></span>{/if}
 	</span>
 </a>
 

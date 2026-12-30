@@ -24,7 +24,7 @@ export function checkTask(farm: Farm, bundle: Bundle, key: string, box: Element)
 	const after = bundleProgress(next, bundle);
 	const isNewlyDone = after.isComplete && !before.isComplete;
 	if (isNewlyDone && target === bag) turnIntoStar(bag, icon);
-	store.updateFarm(next);
+	store.keepFarm(next);
 
 	if (!isChecked(next, bundle.id, key)) {
 		cue.uncheck();

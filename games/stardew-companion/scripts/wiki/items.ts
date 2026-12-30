@@ -1,7 +1,11 @@
 // Turns each item page of the wiki into an Item.
-import type { Item, ItemCount, Season } from '../../src/core/types.ts';
+import type { Animal, Item, ItemCount, Season } from '../../src/core/types.ts';
 import { SEASONS } from '../../src/core/types.ts';
+import { joinBonuses } from './bonuses.ts';
+import { cropNotes, readGrowth, readHarvest, readSale, seedOf } from './crops.ts';
 import type { Gaps } from './gaps.ts';
+import { joinGoods, readOutputs, readTime, readYield } from './goods.ts';
+import { checkCalendars, hasCalendar, readSpeedGro, readStages } from './speed-gro.ts';
 import { addCommas, balanced, capital, findTables, findTemplates, plain, readInfobox, readTable, slug, toNumber } from './wikitext.ts';
 import type { Fields } from './wikitext.ts';
 
@@ -62,7 +66,7 @@ const KIND_BY_CATEGORY: [string, string][] = [
 
 const FORAGE = /\[\[Category:(Spring|Summer|Fall|Winter|Mines|Desert|Beach) Forage/;
 
-export function readItems(pages: Pages, gaps: Gaps): Item[] {
+export function readItems(pages: Pages, animals: Animal[], gaps: Gaps): Item[] {
 	const items = new Map<string, Item>();
 	const add = (item: Item) => {
 		if (!items.has(item.id)) items.set(item.id, item);
@@ -74,6 +78,12 @@ export function readItems(pages: Pages, gaps: Gaps): Item[] {
 		const kind = box && itemKind(box.type, page);
 		if (!box || !kind) continue;
 		const item = readItem(title, kind, box.fields);
+		if (item.seed) {
+			item.harvest = readHarvest(page, cropNotes(pages.Crops, title));
+			const stages = readStages(pages.Crops, title);
+			if (stages && item.growth && hasCalendar(pages['Crop Growth Calendars'], title)) item.growth.stages = stages;
+		}
+		if (kind === 'Fertilizer') item.speedGro = readSpeedGro(title, pages);
 		item.source ??= kind === 'Dish' ? 'Cooking' : readSourceSentence(page);
 		add(item);
 		for (const name of SAME_PAGE[title] ?? []) add({ ...item, id: slug(name), name, page: title });
@@ -91,6 +101,10 @@ export function readItems(pages: Pages, gaps: Gaps): Item[] {
 		}
 		if (!item.source) gaps.add('Items with no source', item.name);
 	}
+	checkCalendars(all, pages['Crop Growth Calendars'], gaps);
+	const outputs = readOutputs(pages);
+	joinGoods(all, pages, outputs);
+	joinBonuses(all, pages, animals, outputs);
 	return all;
 }
 
@@ -113,12 +127,16 @@ function readItem(title: string, kind: string, fields: Fields): Item {
 	const isHat = kind === 'Hat';
 	const sellPrice = isHat ? null : readPrice(priceText);
 	const sellNote = sellPrice === null && !isHat ? plain(priceText) : null;
-	const season = readSeasons(fields.season);
+	// The season of a thing that you make, such as a Scarecrow, only says when it is useful. You can make it all year.
+	const season = kind === 'Crafted' ? { seasons: null } : readSeasons(fields.season);
+	const id = slug(name);
+	const source = readSource(kind, fields);
+	const seed = seedOf(id, fields.seed ? itemCounts(fields.seed)[0]?.item : undefined);
 	return dropEmpty({
-		id: slug(name),
+		id,
 		name,
 		kind,
-		source: readSource(kind, fields),
+		source,
 		seasons: season.seasons,
 		seasonNote: season.note,
 		sellPrice,
@@ -126,11 +144,12 @@ function readItem(title: string, kind: string, fields: Fields): Item {
 		catch: kind === 'Fish' ? { place: plain(fields.location), time: plain(fields.time), weather: plain(fields.weather) } : undefined,
 		...readIngredients(fields.ingredients),
 		recipe: plain(fields.recipe) ?? undefined,
-		growth: plain(fields.growth) ?? undefined,
-		seed: fields.seed ? itemCounts(fields.seed)[0]?.item : undefined,
-		seedPrice: kind === 'Seed' ? (readPrice(fields.gPrice) ?? readPrice(fields.oPrice) ?? undefined) : undefined,
+		growth: readGrowth(plain(fields.growth), seed),
+		seed,
+		sale: kind === 'Seed' ? readSale(source) : undefined,
 		machine: fields.craftingstation ? itemCounts(fields.craftingstation)[0]?.item : undefined,
-		machineTime: plain(fields.crafttime) ?? undefined,
+		machineTime: readTime(plain(fields.crafttime)),
+		yields: readYield(fields.produces),
 		page: title === name ? undefined : title,
 	});
 }
@@ -272,7 +291,7 @@ function readPreserves(pages: Pages): Item[] {
 			sellNote: '2 × base price + 50',
 			ingredientsNote: from,
 			machine: 'preserves-jar',
-			machineTime: time,
+			machineTime: readTime(time ?? null),
 			page: title,
 		}),
 	);

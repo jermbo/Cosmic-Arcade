@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { seedOf } from '../../core/crops.ts';
 	import { fansOf } from '../../core/data.ts';
 	import { isOpen, needsFor } from '../../core/farm.ts';
 	import { hasSeasons, isRodFish } from '../../core/seasons.ts';
@@ -14,6 +15,12 @@
 	const needs = $derived(needsFor(store.farm, item.id));
 	const open = $derived([...new Set(needs.filter(isOpen).map((need) => need.bundle.name))]);
 	const fans = $derived(fansOf(item.id));
+	/** The name of a seed finds its crop, so the answer always names the seed. */
+	const source = $derived.by(() => {
+		const seed = seedOf(item);
+		if (!item.source) return 'Source unknown';
+		return seed && seed !== item && !item.source.includes(seed.name) ? `${item.source}, or grow from ${seed.name}` : item.source;
+	});
 	const lovers = $derived(fans.loves.map((villager) => villager.name));
 </script>
 
@@ -28,7 +35,7 @@
 	<span class="answer__fans"><span class="visually-hidden">Loved by</span><span aria-hidden="true">♥</span> {lovers.slice(0, MAX_NAMES).join(', ')}{lovers.length > MAX_NAMES ? ` +${lovers.length - MAX_NAMES}` : ''}</span>
 {/if}
 {#if isRodFish(item)}<span class="wrap tags">{#if hasSeasons(item)}<SeasonTags seasons={item.seasons} />{/if}<SkyTag fish={item} /></span>{/if}
-<span class="answer__source">{item.source ?? 'Source unknown'}</span>
+<span class="answer__source">{source}</span>
 
 <style>
 	.answer__tags {

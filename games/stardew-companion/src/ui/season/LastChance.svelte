@@ -11,7 +11,7 @@
 	import SkyTag from './SkyTag.svelte';
 
 	/** What is gone or harder to get after this season. */
-	let { leaving }: { leaving: Leaving[] } = $props();
+	let { leaving, isFound = false }: { leaving: Leaving[]; isFound?: boolean } = $props();
 	const season = $derived(store.season);
 	const next = $derived(SEASONS[(SEASONS.indexOf(season) + 1) % SEASONS.length]);
 
@@ -22,7 +22,7 @@
 	}
 </script>
 
-<Fold id="last-chance" title="Get these before {season} ends" count={leaving.length}>
+<Fold id="last-chance" title="Get these before {season} ends" count={leaving.length} {isFound}>
 	<p class="fold__note soft">They are gone or harder to get in {next}.</p>
 	<RowList entries={leaving} key={({ item }) => item.id}>
 		{#snippet row(entry)}

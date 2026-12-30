@@ -1,57 +1,59 @@
-// Finds items, villagers and bundles by name. Small typing mistakes are fine.
-import { fansOf, items, villagers } from './data.ts';
+// Finds items, animals, buildings, villagers and bundles by name. Small typing mistakes are fine.
+import { animals } from './animals.ts';
+import { buildings } from './buildings.ts';
+import { pageItemOf, seedOf } from './crops.ts';
+import { bundleData, fansOf, items, villagers } from './data.ts';
 import { farmBundles, needsFor } from './farm.ts';
 import type { Farm } from './farm.ts';
-import { bundleData } from './data.ts';
-import type { Bundle, Item, Villager } from './types.ts';
+import { simplify } from './words.ts';
+import type { Animal, Building, Bundle, Item, Villager } from './types.ts';
 
-export type Result = { type: 'item'; item: Item } | { type: 'villager'; villager: Villager } | { type: 'bundle'; bundle: Bundle };
+export type Result = { type: 'item'; item: Item } | { type: 'animal'; animal: Animal } | { type: 'building'; building: Building } | { type: 'villager'; villager: Villager } | { type: 'bundle'; bundle: Bundle };
 
 const MAX_RESULTS = 40;
 /** A typing mistake is allowed from this many letters. */
 const FUZZY_FROM = 4;
 
-type Entry = { name: string; words: string[]; result: Result };
+/** `weight` puts useful results first. Lower is better. */
+type Entry = { name: string; words: string[]; weight: number; result: Result };
 
-const itemEntries = items.map((item) => entry(item.name, { type: 'item', item }));
+/** A crop is found by the name of its seed too. The seed has no result of its own, because the two share one page. */
+const itemEntries = items.filter((item) => pageItemOf(item) === item).flatMap((item) => {
+	const seed = seedOf(item);
+	const names = seed && seed !== item ? [item.name, seed.name] : [item.name];
+	return names.map((name) => entry(name, { type: 'item', item }));
+});
+const animalEntries = animals.map((animal) => entry(animal.name, { type: 'animal', animal }));
+const buildingEntries = buildings.map((building) => entry(building.name, { type: 'building', building }));
 const villagerEntries = villagers.map((villager) => entry(villager.name, { type: 'villager', villager }));
 
 export function search(query: string, farm: Farm | null): Result[] {
 	const wanted = simplify(query);
 	if (!wanted) return [];
 	const bundles = farm?.route === 'joja' ? [] : [...(farm ? farmBundles(farm) : bundleData.standard), bundleData.missing];
-	const entries = [...villagerEntries, ...itemEntries, ...bundles.map((bundle) => entry(`${bundle.name} Bundle`, { type: 'bundle', bundle }))];
+	const entries = [...villagerEntries, ...animalEntries, ...buildingEntries, ...itemEntries, ...bundles.map((bundle) => entry(`${bundle.name} Bundle`, { type: 'bundle', bundle }))];
 
 	const exact = rank(entries, (candidate) => scoreText(candidate, wanted));
 	if (exact.length > 0 || wanted.length < FUZZY_FROM) return exact;
 	return rank(entries, (candidate) => scoreFuzzy(candidate, wanted));
 }
 
-/** Lower case, with no accents or marks: "Piña Colada" is "pina colada". */
-export function simplify(text: string): string {
-	return text
-		.normalize('NFD')
-		.replace(/[\u0300-\u036f'’.:]/g, '')
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, ' ')
-		.trim();
-}
-
 function entry(name: string, result: Result): Entry {
 	const simple = simplify(name);
-	return { name: simple, words: simple.split(' '), result };
+	return { name: simple, words: simple.split(' '), weight: weightOf(result), result };
 }
 
-/** Lower is better. null: no match. */
+/** Lower is better. null: no match. A crop that both of its names find is there once, at its best place. */
 function rank(entries: Entry[], score: (candidate: Entry) => number | null): Result[] {
-	return entries
+	const found = entries
 		.flatMap((candidate) => {
 			const points = score(candidate);
-			return points === null ? [] : [{ candidate, points: points + weight(candidate.result) }];
+			return points === null ? [] : [{ candidate, points: points + candidate.weight }];
 		})
 		.sort((a, b) => a.points - b.points || a.candidate.name.length - b.candidate.name.length || a.candidate.name.localeCompare(b.candidate.name))
-		.slice(0, MAX_RESULTS)
 		.map(({ candidate }) => candidate.result);
+	const isFirst = (result: Result, at: number) => result.type !== 'item' || found.findIndex((other) => other.type === 'item' && other.item === result.item) === at;
+	return found.filter(isFirst).slice(0, MAX_RESULTS);
 }
 
 function scoreText({ name, words }: Entry, wanted: string): number | null {
@@ -71,7 +73,7 @@ function scoreFuzzy({ name, words }: Entry, wanted: string): number | null {
 }
 
 /** Items that answer a question come first. A chair that nobody asks about comes last. */
-function weight(result: Result): number {
+function weightOf(result: Result): number {
 	if (result.type !== 'item') return -2;
 	const fans = fansOf(result.item.id);
 	const isUseful = fans.universal || fans.loves.length > 0 || needsFor(null, result.item.id).length > 0;
